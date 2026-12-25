@@ -4,11 +4,11 @@
  * Mail selbst: Wer sie löscht, muss zuerst den Versand stoppen.
  */
 import { copyOrigin } from "@/lib/copy-mark";
-import { findRole } from "@/lib/mailboxes";
+import { lastingId } from "@/lib/mail-id";
 import { m } from "@/paraglide/messages";
 import { SCHEDULED_NAME } from "../../server/scheduled/scheduled";
 import { CAPABILITIES, isJmapError, type JmapClient } from "./client";
-import { createMailbox } from "./mail-change";
+import { roleFolder } from "./role-folder";
 import { cancelSubmissions } from "./submissions";
 import type { Mailbox } from "./types";
 
@@ -18,26 +18,12 @@ const USING = [CAPABILITIES.core, CAPABILITIES.mail, CAPABILITIES.submission];
  * Der Ordner „Geplant“, beim ersten Mal angelegt: mit den Freigaben von „Gesendet“, damit
  * Vertretungen und wer nur liest, ihn auch sehen.
  */
-export const scheduledFolder = async (
-  client: JmapClient,
-  accountId: string,
-  mailboxes: Mailbox[],
-): Promise<string> => {
-  const existing = findRole(mailboxes, "scheduled");
-  if (existing) return existing.id;
-  const sent = findRole(mailboxes, "sent");
-  const { list } = await client.call<{ list: { shareWith?: Record<string, unknown> | null }[] }>(
-    "Mailbox/get",
-    { accountId, ids: sent ? [sent.id] : [], properties: ["shareWith"] },
-  );
-  const shareWith = list[0]?.shareWith ?? undefined;
-  // Stalwart lehnt zwei Ordner gleichen Namens ab (crates/jmap/src/mailbox/set.rs).
-  const taken = mailboxes.some(
-    ({ name, parentId }) => !parentId && name.toLowerCase() === SCHEDULED_NAME.toLowerCase(),
-  );
-  const name = taken ? `${SCHEDULED_NAME} (Kontext)` : SCHEDULED_NAME;
-  return createMailbox(client, accountId, name, null, { role: "scheduled", shareWith });
-};
+export const scheduledFolder = (client: JmapClient, accountId: string, mailboxes: Mailbox[]) =>
+  roleFolder(client, accountId, mailboxes, {
+    role: "scheduled",
+    name: SCHEDULED_NAME,
+    sharedLike: "sent",
+  });
 
 /**
  * Wie Stalwart jemandem antwortet, der kein Mitglied des Kontos ist: Eine Vertretung hat das Konto,
@@ -63,8 +49,8 @@ type Submission = { id: string; emailId: string; undoStatus: string };
 /**
  * Alle Versände dieser Mails, je mit der Kennung aus `emailIds`; wirft verständlich, wenn man sie
  * nicht sehen darf. Nach dem Zusammenlegen zweier Unterhaltungen nennt der Versand die Mail noch bei
- * der alten Kennung, die Suche findet ihn aber unter der neuen (Stalwart,
- * crates/jmap/src/submission/query.rs und get.rs): Dann sagt nur die Suche je Mail, wozu er gehört.
+ * der alten Kennung, die Suche findet ihn aber auch unter der neuen (Stalwart 1.3.2,
+ * crates/jmap/src/submission/query.rs und get.rs): Zugeordnet wird darum nach dem Teil, der bleibt.
  */
 const submissionsOf = async (
   client: JmapClient,
@@ -80,9 +66,11 @@ const submissionsOf = async (
   if (!ids.length) return [];
   const get = { accountId, ids, properties: ["emailId", "undoStatus"] };
   const { list } = await client.call<{ list: Submission[] }>("EmailSubmission/get", get, USING);
-  if (list.every(({ emailId }) => emailIds.includes(emailId))) return list;
-  if (emailIds.length === 1) return list.map((found) => ({ ...found, emailId: emailIds[0]! }));
-  return (await Promise.all(emailIds.map((id) => submissionsOf(client, accountId, [id])))).flat();
+  const idNow = new Map(emailIds.map((id) => [lastingId(id), id]));
+  return list.map((found) => ({
+    ...found,
+    emailId: idNow.get(lastingId(found.emailId)) ?? found.emailId,
+  }));
 };
 
 /**

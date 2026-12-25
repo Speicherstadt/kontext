@@ -77,12 +77,13 @@ type Taking = Required<Omit<FolderSync, "previous" | "save">>;
 
 /**
  * Importiert einen Stapel Mails, die das Konto noch nicht hat: welche ankamen und, an Stalwarts
- * Upload-Grenze, die UID der ersten, die Stalwart nicht angenommen hat.
+ * Upload-Grenze, die UID der ersten, die Stalwart nicht angenommen hat; dazu die Kategorien, die
+ * nicht mehr in das Konto passten.
  */
 const importBatch = async (
   { importer, source, accountId, path, mailboxId, known, keywordsFor, keyOf }: Taking,
   batch: MailHead[],
-): Promise<{ imported: MailHead[]; stop: number | undefined }> => {
+): Promise<{ imported: MailHead[]; leftOut: string[]; stop: number | undefined }> => {
   const raw = await source.sources(
     path,
     batch.map((head) => head.uid),
@@ -113,6 +114,7 @@ const importBatch = async (
   const first = outcome.deferred[0];
   return {
     imported: taken.flatMap(({ head }, i) => (outcome.ids[i] ? [head] : [])),
+    leftOut: outcome.categoriesLeftOut ?? [],
     stop: first === undefined ? undefined : taken[first]!.head.uid,
   };
 };
@@ -124,18 +126,20 @@ type Halt = { stop: number | undefined; error?: unknown };
 const importFresh = async (
   taking: Taking,
   heads: MailHead[],
-): Promise<{ imported: MailHead[] } & Halt> => {
+): Promise<{ imported: MailHead[]; leftOut: string[] } & Halt> => {
   const imported: MailHead[] = [];
+  const leftOut: string[] = [];
   for (const batch of batchesOf(heads)) {
     try {
       const outcome = await importBatch(taking, batch);
       imported.push(...outcome.imported);
-      if (outcome.stop !== undefined) return { imported, stop: outcome.stop };
+      leftOut.push(...outcome.leftOut);
+      if (outcome.stop !== undefined) return { imported, leftOut, stop: outcome.stop };
     } catch (error) {
-      return { imported, stop: batch[0]!.uid, error };
+      return { imported, leftOut, stop: batch[0]!.uid, error };
     }
   }
-  return { imported, stop: undefined };
+  return { imported, leftOut, stop: undefined };
 };
 
 /**
@@ -160,7 +164,7 @@ const takePage = async (
   );
   // Larger than the limit by the server's own word: not even fetched.
   const fitting = fresh.filter((head) => head.size <= MAX_MAIL_BYTES);
-  const { imported, stop, error } = await importFresh(taking, fitting);
+  const { imported, leftOut, stop, error } = await importFresh(taking, fitting);
   const done = (list: MailHead[]) =>
     stop === undefined ? list.length : list.filter((head) => head.uid < stop).length;
   return {
@@ -168,6 +172,7 @@ const takePage = async (
       imported: done(imported),
       added: done(again),
       failed: done(fresh) - done(imported),
+      ...(leftOut.length ? { categoriesLeftOut: leftOut } : {}),
     },
     stop,
     error,

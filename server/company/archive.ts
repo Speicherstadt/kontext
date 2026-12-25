@@ -16,7 +16,7 @@
  * (archive-routes.ts) decide whose items a caller may see.
  */
 import type { Result } from "./accounts";
-import { type Invocation, resultOf, type SetResult } from "./management";
+import { afterWrite, type Invocation, resultOf, type SetResult } from "./management";
 
 type Request = (methodCalls: Invocation[]) => Promise<Invocation[]>;
 
@@ -165,8 +165,10 @@ export const createArchive = (request: Request) => {
         }),
       );
       if (!changed.ok) return changed;
-      return resultOf(
-        await call<SetResult>("x:Action/set", { create: { r: { "@type": "ReloadSettings" } } }),
+      return afterWrite(
+        call<SetResult>("x:Action/set", { create: { r: { "@type": "ReloadSettings" } } }).then(
+          resultOf,
+        ),
       );
     });
 

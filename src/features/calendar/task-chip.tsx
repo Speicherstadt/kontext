@@ -79,10 +79,7 @@ export const TaskChip = ({
     try {
       await actions.update(task.id, { status: "done" });
       toast.show(m.calendar_task_done({ title: task.title }), "info", {
-        action: {
-          label: m.mail_undo(),
-          run: () => void actions.update(task.id, { status: task.status }),
-        },
+        undo: () => actions.update(task.id, { status: task.status }),
       });
     } catch (error) {
       toast.show(m.common_error({ message: (error as Error).message }), "error");

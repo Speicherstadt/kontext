@@ -3,7 +3,7 @@
  * and its token, an API key of the Kontext server made for SCIM only; Stalwart shows its secret
  * once, when it is made (server/company/sso.ts).
  */
-import { Check, Copy } from "lucide-react";
+import { Check, CircleAlert, Copy } from "lucide-react";
 import { useState } from "react";
 import { useCompanyChange } from "@/company-core/queries";
 import { SettingsCard } from "@/components/settings-card";
@@ -13,7 +13,7 @@ import { useErrorToast } from "@/components/use-error-toast";
 import { LOCALE } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 import { ConfirmButton } from "./fields";
-import { createScimToken, removeScimToken, type SsoView } from "./sso-api";
+import { createScimToken, type NewScimKey, removeScimToken, type SsoView } from "./sso-api";
 
 /** A value to copy into the provider's settings. */
 export const CopyValue = ({
@@ -43,7 +43,19 @@ const madeOn = (createdAt: string | null) =>
       })
     : m.company_scim_token_exists();
 
-const SecretNotice = ({ secret, canDelete }: { secret: string; canDelete: boolean }) => {
+/** Wer tauscht, weil das alte Token in falsche Hände kam, muss wissen, dass es noch gilt. */
+const OldTokenWarning = ({ reason }: { reason: string }) => (
+  <div role="alert" className="flex items-start gap-2 text-[13px]">
+    <CircleAlert size={16} className="mt-px shrink-0 text-warn" />
+    <div className="flex min-w-0 flex-col gap-1 break-words">
+      <span className="font-medium">{m.company_scim_token_old_kept()}</span>
+      <span>{m.company_scim_token_old_kept_next()}</span>
+      <span className="text-muted">{m.company_scim_token_old_kept_reason({ reason })}</span>
+    </div>
+  </div>
+);
+
+const SecretNotice = ({ secret, canDelete, oldKept }: NewScimKey) => {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     await navigator.clipboard?.writeText(secret).catch(() => undefined);
@@ -65,6 +77,7 @@ const SecretNotice = ({ secret, canDelete }: { secret: string; canDelete: boolea
         </Button>
       </div>
       <p className="m-0 text-[13px] text-muted">{m.company_scim_token_once()}</p>
+      {oldKept ? <OldTokenWarning reason={oldKept} /> : null}
       {canDelete ? null : (
         <p className="m-0 text-[13px] text-muted">{m.company_scim_no_delete()}</p>
       )}
@@ -74,7 +87,7 @@ const SecretNotice = ({ secret, canDelete }: { secret: string; canDelete: boolea
 
 export const ScimCard = ({ view }: { view: SsoView }) => {
   const toast = useToast();
-  const [created, setCreated] = useState<{ secret: string; canDelete: boolean } | null>(null);
+  const [created, setCreated] = useState<NewScimKey | null>(null);
   const create = useCompanyChange(createScimToken);
   const remove = useCompanyChange(removeScimToken);
   const fail = useErrorToast();
@@ -89,7 +102,7 @@ export const ScimCard = ({ view }: { view: SsoView }) => {
   return (
     <SettingsCard title={m.company_scim()} description={m.company_scim_hint()}>
       <CopyValue label={m.company_scim_url()} value={view.scimUrl} testId="scim-url" />
-      {created ? <SecretNotice {...created} /> : null}
+      {created ? <SecretNotice key={created.secret} {...created} /> : null}
       <p className="m-0 text-[13px]" data-testid="scim-token-state">
         {view.scimKey ? madeOn(view.scimKey.createdAt) : m.company_scim_token_none()}
       </p>

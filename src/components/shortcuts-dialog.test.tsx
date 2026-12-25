@@ -1,5 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { SHORTCUTS } from "@/lib/shortcuts";
 import { ShortcutList } from "./shortcuts-dialog";
 
@@ -16,5 +16,13 @@ describe("ShortcutList", () => {
     // No raw action names slip through.
     for (const term of screen.getAllByRole("term"))
       expect(term.textContent).not.toMatch(/^[a-z][A-Za-z]+$/);
+  });
+
+  it("nennt auf dem Mac Cmd statt Strg", () => {
+    const platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    render(<ShortcutList />);
+    expect(screen.getByText("Cmd+Z")).toBeTruthy();
+    expect(screen.queryByText(/Strg/)).toBeNull();
+    platform.mockRestore();
   });
 });

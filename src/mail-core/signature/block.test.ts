@@ -69,4 +69,21 @@ describe("SignatureBlock", () => {
     expect(html).toContain("<p>Zitat</p>");
     expect(html).toContain(markedSignature(LAYOUT));
   });
+
+  it("kommt nur einmal zurück, wenn Strg+Z im Text sie schon wiederbrachte", () => {
+    const undo: (() => void)[] = [];
+    editor = new Editor({
+      extensions: [
+        ...richText(),
+        SignatureBlock.configure({ onRemoved: (restore) => undo.push(restore) }),
+      ],
+      content: `<p>Hallo</p>${markedSignature(LAYOUT)}`,
+    });
+    editor.view.dom.querySelector<HTMLElement>(".signature-block button")!.click();
+    editor.commands.undo();
+    const back = editor.getHTML();
+    expect(back).toContain(markedSignature(LAYOUT));
+    undo[0]!();
+    expect(editor.getHTML()).toBe(back);
+  });
 });

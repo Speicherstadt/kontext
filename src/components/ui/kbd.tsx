@@ -16,6 +16,9 @@ export const Kbd = ({ className, ...props }: ComponentProps<"kbd">) => (
 
 const onApple = () => typeof navigator !== "undefined" && isApple(navigator.platform);
 
+/** Wie Strg auf diesem Gerät heißt, ausgeschrieben: „Strg“, „Ctrl“, auf dem Mac „Cmd“. */
+export const ctrlKeyName = (): string => (onApple() ? "Cmd" : m.shortcuts_key_ctrl());
+
 /** The caps of an action's shortcut on this device: [Strg] [Enter], on a Mac [⌘] [Enter]. */
 export const deviceCaps = (action: ShortcutAction | undefined): string[] =>
   action ? shortcutCaps(action, { apple: onApple(), ctrl: m.shortcuts_key_ctrl() }) : [];

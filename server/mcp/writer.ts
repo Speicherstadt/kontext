@@ -25,6 +25,7 @@ import { mailLink } from "@/lib/tasks";
 import type { EmailAddress, Identity } from "@/model/jmap";
 import type { Task, TaskLink } from "../model/tasks";
 import { appointmentForm } from "./appointment";
+import { type AttachmentInput, draftAttachments } from "./attachments";
 import { bodyText, htmlToText } from "./format";
 import type { AccountInfo, Reader } from "./reader";
 
@@ -68,6 +69,24 @@ const addresses = (list: string[] | undefined, what: string): EmailAddress[] => 
 export const senderOf = (identities: Identity[], account: AccountInfo): Identity | undefined =>
   identities.find((identity) => identity.email.toLowerCase() === account.name.toLowerCase()) ??
   identities[0];
+
+/** A reply as the app makes it: recipients, "Re:", the original quoted, the thread headers. */
+const replyStart = async (
+  client: JmapClient,
+  accountId: string,
+  emailId: string,
+  all: boolean | undefined,
+  identities: Identity[],
+) => {
+  const original = await getEmail(client, accountId, emailId);
+  if (!original) throw toolError(`Mail nicht gefunden: ${emailId}`);
+  return startCompose(
+    all ? "replyAll" : "reply",
+    original,
+    textToHtml(bodyText(original)),
+    identities.map((own) => own.email),
+  );
+};
 
 type Colleague = { id: string; name: string; email: string | null };
 
@@ -128,6 +147,7 @@ export const createWriter = ({ client, reader, taskApi }: WriterDeps) => {
     text: string;
     replyToEmailId?: string;
     replyAll?: boolean;
+    attachments?: AttachmentInput[];
   }): Promise<Done> => {
     const account = await accountFor("mail", input.accountId);
     const [identities, mailboxes] = await Promise.all([
@@ -138,24 +158,16 @@ export const createWriter = ({ client, reader, taskApi }: WriterDeps) => {
     if (!identity) throw toolError(`In ${account.name} gibt es keine Absenderadresse.`);
     const drafts = findRole(mailboxes, "drafts");
     if (!drafts) throw toolError(`${account.name} hat keinen Ordner „Entwürfe“.`);
-    const original = input.replyToEmailId
-      ? await getEmail(client, account.id, input.replyToEmailId)
-      : null;
-    if (input.replyToEmailId && !original) {
-      throw toolError(`Mail nicht gefunden: ${input.replyToEmailId}`);
-    }
-    // A reply as the app makes it: recipients, "Re:", the original quoted, the thread headers.
-    const reply = original
-      ? startCompose(
-          input.replyAll ? "replyAll" : "reply",
-          original,
-          textToHtml(bodyText(original)),
-          identities.map((own) => own.email),
-        )
+    const reply = input.replyToEmailId
+      ? await replyStart(client, account.id, input.replyToEmailId, input.replyAll, identities)
       : null;
     const to = input.to?.length ? addresses(input.to, "An") : (reply?.to ?? []);
     const cc = input.cc?.length ? addresses(input.cc, "Cc") : (reply?.cc ?? []);
     if (!to.length) throw toolError("Der Entwurf braucht einen Empfänger.");
+    const attachments = await draftAttachments(
+      { client, accounts: await reader.accounts(), accountId: account.id },
+      input.attachments ?? [],
+    );
     // The reply's quote stays below the agent's text, as in the app; the text part follows it.
     const typed = textToHtml(input.text);
     const html = reply ? `${typed}${reply.html.replace(/^<p><\/p>/, "")}` : typed;
@@ -170,14 +182,15 @@ export const createWriter = ({ client, reader, taskApi }: WriterDeps) => {
         subject: input.subject ?? reply?.subject ?? "",
         html,
         text: htmlToText(html),
-        attachments: [],
+        attachments,
         inReplyTo: reply?.inReplyTo ?? null,
         references: reply?.references ?? null,
       },
       drafts.id,
     );
+    const files = attachments.map(({ name }) => `„${name}“`).join(", ");
     return {
-      message: `Entwurf an ${to.map((a) => a.email).join(", ")} liegt in „Entwürfe“ von ${account.name}. Er wird erst gesendet, wenn ihn jemand in Kontext abschickt.`,
+      message: `Entwurf an ${to.map((a) => a.email).join(", ")}${files && ` mit Anhang ${files}`} liegt in „Entwürfe“ von ${account.name}. Er wird erst gesendet, wenn ihn jemand in Kontext abschickt.`,
       accountId: account.id,
       emailId: draftId,
     };

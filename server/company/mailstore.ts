@@ -14,6 +14,7 @@ import {
 import type { Rule } from "../rules/script";
 import type { Result } from "./accounts";
 import {
+  requestInPieces,
   resultOf,
   type SetResult,
   type StalwartDownload,
@@ -54,10 +55,10 @@ export const createMailstore = (
   const call = async <T>(method: string, args: Record<string, unknown>, using: string[]) =>
     (await request([[method, args, "0"]], using))[0]![1] as T;
 
-  /** The folders of several accounts in one request. */
+  /** The folders of several accounts. */
   const listFolders = async (accountIds: string[]): Promise<Record<string, Folder[]>> => {
-    if (!accountIds.length) return {};
-    const responses = await request(
+    const responses = await requestInPieces(
+      request,
       accountIds.map((accountId, index) => [
         "Mailbox/get",
         { accountId, properties: ["role", "shareWith"] },
@@ -123,7 +124,8 @@ export const createMailstore = (
     return done(await saveFilters(filters, accountId, { rules, vacation }));
   };
 
-  const applyRules = (accountId: string, rules: Rule[]) => applyToInbox(request, accountId, rules);
+  const applyRules = (accountId: string, rules: Rule[], onWritten?: () => void) =>
+    applyToInbox(request, accountId, rules, onWritten);
 
   /** Someone who left is back: their offboarding script stops, their rules run again. */
   const endOffboardingOf = async (accountId: string): Promise<Result<null>> =>

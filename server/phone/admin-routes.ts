@@ -3,7 +3,7 @@
  * Telefonanlage and who hears calls ring. Behind the Firmenverwaltung's own check (company admins only).
  */
 import { type Context, Hono } from "hono";
-import type { Env, Loaded } from "../company/context";
+import { applied, type Env, type Loaded } from "../company/context";
 import { toE164 } from "../model/phone-numbers";
 import { randomSecret } from "../secrets";
 import {
@@ -22,7 +22,7 @@ import {
   ringSchema,
 } from "./admin-schemas";
 import type { PhoneService } from "./service";
-import type { PhoneStore } from "./store";
+import type { PhoneSettings, PhoneStore } from "./store";
 
 const newLineId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) =>
@@ -34,7 +34,19 @@ const ownerOf = (loaded: Loaded, id: string) =>
   [...loaded.company.employees, ...loaded.company.mailboxes].find((owner) => owner.id === id) ??
   null;
 
-const saveLine = async (c: Context<Env>, store: PhoneStore, service: PhoneService) => {
+type Save = (c: Context<Env>, settings: PhoneSettings) => Promise<Response>;
+
+/** Speichert und gibt die Einstellungen an die Boxen weiter. */
+const createSave =
+  (store: PhoneStore, service: PhoneService): Save =>
+  async (c, settings) => {
+    await store.saveSettings(settings);
+    applied(c);
+    await service.reconfigure();
+    return c.body(null, 204);
+  };
+
+const saveLine = async (c: Context<Env>, store: PhoneStore, save: Save) => {
   const parsed = lineInput.safeParse(await c.req.json().catch(() => ({})));
   if (!parsed.success) return c.json({ error: "Angaben unvollständig" }, 400);
   const settings = await store.settings();
@@ -43,9 +55,7 @@ const saveLine = async (c: Context<Env>, store: PhoneStore, service: PhoneServic
   if (settings.extraLines.some((line) => line.username === parsed.data.username)) {
     return c.json({ error: "Jeder Benutzername nur einmal" }, 400);
   }
-  await store.saveSettings({ ...settings, line: { ...parsed.data, password } });
-  await service.reconfigure();
-  return c.body(null, 204);
+  return save(c, { ...settings, line: { ...parsed.data, password } });
 };
 
 export const createPhoneAdminRoutes = ({
@@ -62,6 +72,7 @@ export const createPhoneAdminRoutes = ({
   sounds: Hono<Env>;
 }) => {
   const app = new Hono<Env>();
+  const save = createSave(store, service);
   app.route("/sounds", sounds);
 
   app.get("/", async (c) => {
@@ -105,7 +116,7 @@ export const createPhoneAdminRoutes = ({
     });
   });
 
-  app.put("/line", (c) => saveLine(c, store, service));
+  app.put("/line", (c) => saveLine(c, store, save));
 
   app.put("/ring", async (c) => {
     const parsed = ringSchema.safeParse(await c.req.json().catch(() => ({})));
@@ -118,15 +129,13 @@ export const createPhoneAdminRoutes = ({
     const number = forward ? toE164(forward.number) : null;
     if (forward && !number) return c.json({ error: "Keine gültige Nummer" }, 400);
     const settings = await store.settings();
-    await store.saveSettings({
+    return save(c, {
       ...settings,
       ring: [...new Set(members)],
       ringMode: mode,
       ringStepSeconds: stepSeconds,
       forward: forward && number ? { number, afterSeconds: forward.afterSeconds } : null,
     });
-    await service.reconfigure();
-    return c.body(null, 204);
   });
 
   // Missed calls leave "Zurückrufen" on this board: a person's own or a shared mailbox's.
@@ -159,9 +168,7 @@ export const createPhoneAdminRoutes = ({
       if (!password) return c.json({ error: `Kennwort für „${line.label}“ fehlt` }, 400);
       extraLines.push({ ...line, id: before?.id ?? newLineId(), password });
     }
-    await store.saveSettings({ ...settings, extraLines });
-    await service.reconfigure();
-    return c.body(null, 204);
+    return save(c, { ...settings, extraLines });
   });
 
   // Desk phones at the box: each gets a password once; the box hands it to the phone with its
@@ -187,9 +194,7 @@ export const createPhoneAdminRoutes = ({
         password: before?.password ?? randomSecret(18),
       };
     });
-    await store.saveSettings({ ...settings, deskPhones });
-    await service.reconfigure();
-    return c.body(null, 204);
+    return save(c, { ...settings, deskPhones });
   });
 
   app.put("/menu", async (c) => {
@@ -209,9 +214,7 @@ export const createPhoneAdminRoutes = ({
     if (!options.every((option) => option.members.every((id) => known.has(id)))) {
       return c.json({ error: "Unbekannte Person" }, 400);
     }
-    await store.saveSettings({ ...settings, menu: parsed.data });
-    await service.reconfigure();
-    return c.body(null, 204);
+    return save(c, { ...settings, menu: parsed.data });
   });
 
   app.put("/recording", async (c) => {
@@ -222,9 +225,7 @@ export const createPhoneAdminRoutes = ({
     if (notice && !settings.sounds.some((sound) => sound.id === notice)) {
       return c.json({ error: "Unbekannte Ansage" }, 400);
     }
-    await store.saveSettings({ ...settings, recording: parsed.data });
-    await service.reconfigure();
-    return c.body(null, 204);
+    return save(c, { ...settings, recording: parsed.data });
   });
 
   app.put("/fax", async (c) => {
@@ -237,15 +238,13 @@ export const createPhoneAdminRoutes = ({
     }
     const owner = parsed.data.deliverTo ? ownerOf(c.get("loaded"), parsed.data.deliverTo) : null;
     if (parsed.data.deliverTo && !owner) return c.json({ error: "Unbekanntes Postfach" }, 400);
-    await store.saveSettings({
+    return save(c, {
       ...settings,
       fax: {
         ...parsed.data,
         deliverTo: owner ? { accountId: owner.id, email: owner.email } : null,
       },
     });
-    await service.reconfigure();
-    return c.body(null, 204);
   });
 
   app.put("/door", async (c) => {
@@ -267,7 +266,7 @@ export const createPhoneAdminRoutes = ({
     const settings = await store.settings();
     const kept = settings.blocked.numbers;
     const me = c.get("loaded").selfId;
-    await store.saveSettings({
+    return save(c, {
       ...settings,
       blocked: {
         anonymous: parsed.data.anonymous,
@@ -281,8 +280,6 @@ export const createPhoneAdminRoutes = ({
         ),
       },
     });
-    await service.reconfigure();
-    return c.body(null, 204);
   });
 
   app.put("/mailbox", async (c) => {
@@ -295,15 +292,13 @@ export const createPhoneAdminRoutes = ({
     }
     const owner = deliverTo ? ownerOf(c.get("loaded"), deliverTo) : null;
     if (deliverTo && !owner) return c.json({ error: "Unbekanntes Postfach" }, 400);
-    await store.saveSettings({
+    return save(c, {
       ...settings,
       mailbox: {
         ...parsed.data,
         deliverTo: owner ? { accountId: owner.id, email: owner.email } : null,
       },
     });
-    await service.reconfigure();
-    return c.body(null, 204);
   });
 
   app.put("/hours", async (c) => {
@@ -320,9 +315,7 @@ export const createPhoneAdminRoutes = ({
     const days = [...new Map(closedDays.map((entry) => [entry.day, entry])).values()].sort(
       (left, right) => left.day.localeCompare(right.day),
     );
-    await store.saveSettings({ ...settings, hours: { ...parsed.data, closedDays: days } });
-    await service.reconfigure();
-    return c.body(null, 204);
+    return save(c, { ...settings, hours: { ...parsed.data, closedDays: days } });
   });
 
   // A new box: its pairing code is shown once and holds for half an hour.
@@ -334,7 +327,10 @@ export const createPhoneAdminRoutes = ({
   });
 
   app.delete("/boxes/:id", async (c) => {
-    await store.removeBox(c.req.param("id"));
+    const id = c.req.param("id");
+    const box = (await store.boxes()).find((candidate) => candidate.id === id);
+    c.set("about", { name: box?.name });
+    await store.removeBox(id);
     return c.body(null, 204);
   });
 

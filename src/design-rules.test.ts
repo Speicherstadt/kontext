@@ -119,6 +119,13 @@ describe("design rules", () => {
     ).toBe(1);
   });
 
+  it("bieten „Rückgängig“ nur über `undo` an, sonst fehlten Tasten und Ansage (ui/toast.tsx)", () => {
+    const named = readdirSync("src", { recursive: true, encoding: "utf8" })
+      .filter((file) => /\.tsx?$/.test(file) && !/^paraglide|\.test\./.test(file))
+      .filter((file) => readFileSync(`src/${file}`, "utf8").includes("m.mail_undo("));
+    expect(named).toEqual(["components/ui/toast.tsx"]);
+  });
+
   it("label a control as tall as a md button in the button's 14px", () => {
     // 36px is the md size, and md is labelled in 14px: a file picker styled as a button stands
     // beside real buttons.

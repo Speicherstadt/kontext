@@ -6,11 +6,13 @@
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useClient } from "@/auth/auth";
-import { createMailbox, listMailboxes, moveEmails } from "@/jmap/mail";
+import { listMailboxes, moveEmails } from "@/jmap/mail";
+import { snoozedFolder } from "@/jmap/role-folder";
+import { mailKey } from "@/lib/mail-id";
 import { findRole } from "@/lib/mailboxes";
 import { mailboxesKey, patchCachedEmails } from "@/mail-core/accounts";
 import { useWaiting } from "@/mail-core/scheduled-mails";
-import { RESURFACED, SNOOZED_NAME, type Snooze } from "../../../server/snooze/snooze";
+import { RESURFACED, type Snooze } from "../../../server/snooze/snooze";
 
 export { RESURFACED, type Snooze };
 
@@ -47,13 +49,13 @@ const snoozesQuery = (accountId: string) => ({
   enabled: Boolean(accountId),
 });
 
-/** When each mail of the account comes back, by mail id. */
+/** When each mail of the account comes back, by `mailKey`. */
 export const useSnoozes = (accountId: string): Map<string, string> => {
   const { data } = useQuery(snoozesQuery(accountId));
-  return new Map((data ?? []).map((snooze) => [snooze.emailId, snooze.until]));
+  return new Map((data ?? []).map((snooze) => [mailKey(accountId, snooze.emailId), snooze.until]));
 };
 
-/** When each mail of these accounts comes back, by account and mail id („Alle Wiedervorlagen“). */
+/** When each mail of these accounts comes back, by `mailKey` („Alle Wiedervorlagen“). */
 export const useSnoozesOf = (accountIds: string[]): Map<string, string> => {
   // `combine` gibt dieselben Daten zurück, solange sich keine Abfrage ändert: Die Liste sortiert
   // dann nicht bei jedem Zeichnen neu.
@@ -65,7 +67,10 @@ export const useSnoozesOf = (accountIds: string[]): Map<string, string> => {
         key
           .split(",")
           .flatMap((accountId, index) =>
-            (lists[index] ?? []).map((snooze) => [`${accountId}/${snooze.emailId}`, snooze.until]),
+            (lists[index] ?? []).map((snooze) => [
+              mailKey(accountId, snooze.emailId),
+              snooze.until,
+            ]),
           ),
       ),
     [lists, key],
@@ -86,12 +91,12 @@ export const useSnoozeActions = () => {
       queryFn: () => listMailboxes(client, accountId),
     });
 
-  /** The snoozed folder; created on first use, like the archive. */
+  /** Der Ordner „Wiedervorlage“; ein neuer steht danach auch in der Seitenleiste. */
   const snoozedId = async (accountId: string): Promise<string> => {
-    const existing = findRole(await folders(accountId), "snoozed");
-    if (existing) return existing.id;
-    const id = await createMailbox(client, accountId, SNOOZED_NAME, null, { role: "snoozed" });
-    await queryClient.invalidateQueries({ queryKey: mailboxesKey(accountId) });
+    const mailboxes = await folders(accountId);
+    const id = await snoozedFolder(client, accountId, mailboxes);
+    if (!mailboxes.some((mailbox) => mailbox.id === id))
+      await queryClient.invalidateQueries({ queryKey: mailboxesKey(accountId) });
     return id;
   };
 

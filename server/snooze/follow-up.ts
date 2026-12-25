@@ -12,7 +12,8 @@
  * alternative, but how the value is matched there is left to the server; comparing the headers
  * here is unambiguous.
  */
-import { type Call, RESURFACED, type Snooze } from "./snooze";
+import { findMerged } from "../merged-mail";
+import { assertSees, type Call, RESURFACED, type Sees, type Snooze } from "./snooze";
 
 /** Header property for `Auto-Submitted`: an out-of-office reply sets it to "auto-replied". */
 const AUTO_SUBMITTED = "header:Auto-Submitted:asText";
@@ -40,7 +41,12 @@ export type ThreadMail = {
 };
 
 /** What the notice may name: whom the mail went to, and its subject. */
-export type Unanswered = { subject: string | null; to: Address[] };
+export type Unanswered = {
+  /** Its id now, as in `WokenMail` (snooze.ts). */
+  id: string;
+  subject: string | null;
+  to: Address[];
+};
 
 const addressesOf = (list: Address[] | null) =>
   new Set((list ?? []).map((address) => address.email.toLowerCase()));
@@ -77,7 +83,7 @@ export const answered = (
 };
 
 /** Inbox, Sent, the sent mail and every mail of its conversation, in one request. */
-const lookUp = async (call: Call, { accountId, emailId }: Snooze) => {
+const lookUp = async (call: Call, accountId: string, emailId: string) => {
   const [inbox, sentBox, scheduledBox, got, , thread] = await call<{
     ids?: string[];
     list?: (SentMail & ThreadMail)[];
@@ -109,28 +115,64 @@ const lookUp = async (call: Call, { accountId, emailId }: Snooze) => {
       "r",
     ],
   ]);
+  // An open question is no "gone": thrown, so the time is kept.
+  if (!inbox?.ids || !sentBox?.ids || !scheduledBox?.ids || !got?.list)
+    throw new Error("Postfach nicht lesbar");
   return {
-    inboxId: inbox?.ids?.[0],
-    sentId: sentBox?.ids?.[0],
-    scheduledId: scheduledBox?.ids?.[0],
-    mail: got?.list?.[0],
+    inboxId: inbox.ids[0],
+    sentId: sentBox.ids[0],
+    scheduledId: scheduledBox.ids[0],
+    mail: got.list[0],
     thread: thread?.list,
   };
 };
 
+/** `createdAt`: when it was first stored, right after sending. */
+type Reminder = Snooze & { createdAt: Date };
+
+/** How far the clocks of Stalwart and Kontext may differ, and how long sending may take. */
+const AROUND_MS = 60 * 60_000;
+
+/**
+ * The same for the mail under the id it has now, if its conversation was merged with another
+ * (merged-mail.ts). Sent can hold tens of thousands of mails, so only those that arrived around the
+ * time the reminder was stored are searched: the app stores it right after creating the mail, also
+ * for a scheduled one, and neither filing nor merging changes `receivedAt`.
+ */
+const lookUpMerged = async (call: Call, { accountId, emailId, createdAt }: Reminder) => {
+  const found = await lookUp(call, accountId, emailId);
+  if (found.mail) return found;
+  const at = (ms: number) => new Date(createdAt.getTime() + ms).toISOString();
+  const around = { after: at(-AROUND_MS), before: at(AROUND_MS) };
+  const merged = await findMerged(call, { accountId, emailId }, around, ["id"]);
+  if (!merged) return found;
+  const now = await lookUp(call, accountId, merged.id);
+  if (!now.mail) throw new Error("Mail gerade nicht lesbar");
+  return now;
+};
+
 /**
  * Brings a sent mail without answer to the inbox. Null when there is nothing to remind of: an
- * answer came, or the mail is gone or no longer in Sent (taken back, deleted, moved on).
+ * answer came, or the mail is gone or no longer in Sent (taken back, deleted, moved on). Throws like
+ * `wake` when that stays open.
  */
-export const remind = async (call: Call, snooze: Snooze): Promise<Unanswered | null> => {
-  const { inboxId, sentId, scheduledId, mail, thread } = await lookUp(call, snooze);
+export const remind = async (
+  call: Call,
+  snooze: Reminder,
+  sees?: Sees,
+): Promise<Unanswered | null> => {
+  const { inboxId, sentId, scheduledId, mail, thread } = await lookUpMerged(call, snooze);
   if (!inboxId) throw new Error("Kein Posteingang");
   // Noch in „Geplant“ (der Versand verzögert sich, server/scheduled): beim nächsten Mal.
   if (scheduledId && mail?.mailboxIds[scheduledId]) throw new Error("Noch nicht gesendet");
-  if (!mail || !sentId || !mail.mailboxIds[sentId] || mail.keywords.$draft) return null;
+  if (mail?.keywords.$draft) return null;
+  if (!mail || !sentId || !mail.mailboxIds[sentId]) {
+    await assertSees(sees, ["sent", "scheduled"]);
+    return null;
+  }
   // Without the conversation it cannot be told whether an answer came: tried again next time.
   if (!thread) throw new Error("Thread/get");
-  if (answered({ ...mail, id: snooze.emailId }, thread)) return null;
+  if (answered(mail, thread)) return null;
   const [set] = await call<{ notUpdated?: Record<string, { description?: string }> }>([
     [
       "Email/set",
@@ -138,7 +180,7 @@ export const remind = async (call: Call, snooze: Snooze): Promise<Unanswered | n
         accountId: snooze.accountId,
         update: {
           // In addition to Sent: it stays where it was sent from, and shows up in the inbox.
-          [snooze.emailId]: {
+          [mail.id]: {
             [`mailboxIds/${inboxId}`]: true,
             "keywords/$seen": null,
             [`keywords/${RESURFACED}`]: true,
@@ -148,7 +190,7 @@ export const remind = async (call: Call, snooze: Snooze): Promise<Unanswered | n
       "u",
     ],
   ]);
-  const failed = set?.notUpdated?.[snooze.emailId];
+  const failed = set?.notUpdated?.[mail.id];
   if (!set || failed) throw new Error(failed?.description ?? "Email/set");
-  return { subject: mail.subject, to: mail.to ?? [] };
+  return { id: mail.id, subject: mail.subject, to: mail.to ?? [] };
 };

@@ -11,6 +11,7 @@ import {
   toolError,
 } from "@speicherstadt/mcp";
 import { z } from "zod";
+import { MCP_MAX_BODY } from "./attachments";
 import type { Scope } from "./connections";
 import type { Tool, ToolContext } from "./tool";
 import { toolsFor } from "./tools";
@@ -102,6 +103,7 @@ const endpointFor = (allowedOrigins: readonly string[]): McpEndpoint => {
   if (known) return known;
   const endpoint = createMcpEndpoint({
     allowedOrigins,
+    maxRequestBodySize: MCP_MAX_BODY,
     server: ({ authInfo }) => {
       const options = authInfo?.extra?.options as McpServerOptions | undefined;
       if (!options) throw new Error("MCP-Optionen fehlen in authInfo");

@@ -7,6 +7,70 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Mail: in the list, open mails assigned to you now stand out in teal: with your name behind the sender
+  and a tint at the row's edge. The assignment always stands behind the sender, where a full row of
+  badges no longer cuts it off; what colleagues have or is done stays grey. Under “Assigned to me” no
+  row is marked, as all are yours.
+- Snooze: a snoozed mail no longer stays in “Snoozed” for good when you are signed out at the chosen time and only a
+  deputy is signed in who does not see that folder, or who may only read. Kontext then tries the next signed-in
+  colleague, and otherwise brings the mail back once you or someone who sees the folder signs in. The same goes for
+  “Remind me if there’s no reply” (#740).
+- Snooze: when Kontext creates the “Snoozed” folder with your first snoozed mail, everyone who can see your inbox now
+  sees it too, for example your deputy; before, they did not. A “Snoozed” folder that already exists keeps its
+  shares: to include it, share again under *Settings → Deputy*.
+- Backup: with Object Lock, the nightly run no longer spends hours trying to delete locked files, which
+  also blocked “Back up now” meanwhile. `backup.sh` now only removes old snapshots at night and deletes
+  their data once a week, on Sunday, without rewriting partly used files
+  (`restic prune --max-repack-size 0`). In return the backup can take more storage; the size shown and
+  the warning from 8 GB on now count everything stored. The first Sundays after the update can still
+  take longer, until the lock on files left over from before has run out.
+- Company admin: the employee list shows for each person whether a code, a passkey, both or no second step is set
+  up, or that they sign in via the company account, and above it for how many (#422).
+- Company admin: **Reset second step** replaces “Reset code sign-in”. After a lost phone it removes the code and all
+  passkeys and signs the person out of Kontext on all devices; before, passkeys and signed-in devices stayed. It is
+  also there for people with only a passkey. AI agents and app passwords from Kontext stop working with it; the
+  dialog says so first, and what mail programs can still use (#422).
+- Snooze: a snoozed mail also comes back to the inbox at the chosen time when its conversation was merged with
+  another in the meantime; before, it stayed in “Snoozed” without a notice. “Remind me if there’s no reply” works
+  then, too, the list keeps showing the time, and the time is no longer lost when the mail server fails to answer.
+  Mails whose time had already passed stay in “Snoozed”; move them to the inbox by hand (#735).
+- Company admin: new **Activity log** under *Settings → Company*: who changed what, when and for whom, with a filter
+  by person and type and an export as CSV. It holds no passwords, keys or texts, and nobody can change or delete an
+  entry. Entries stay for one year; you can choose 3 months to 10 years. It starts with this update; the server
+  creates the table itself on its first start (#423).
+- Company admin: when you create a new SCIM token and Stalwart does not confirm that the old one is deleted, Kontext
+  now shows the new token together with a warning that the old one probably still works, and what to do. The
+  activity log marks the change as “Only partly done”. The new token also stays visible when the page cannot
+  refresh afterwards; a note then says that the rest may be out of date.
+- Company admin: a change that was saved no longer shows an error only because Kontext could not refresh the
+  session afterwards.
+- Company admin: the password you see once after adding an employee, resetting a password or restoring a deleted
+  account now stays visible when Kontext cannot refresh the page afterwards. A note then says that the rest may be
+  out of date, and “Reload” brings it up to date once the server answers again. If the page fails to load in the
+  first place, it now names the error instead of a missing permission (#741).
+- Company admin: you can no longer reset your own password there. It signed you out before the new password was
+  shown, and the old one no longer worked. Your entry now leads to *Settings → Password and security* (#741).
+- Company admin: it now also opens with more than 16 shared mailboxes; before, the mail server refused the request
+  and the whole area stayed empty.
+- Company admin: if only the rooms, the migrations or the people in the activity log fail to load, the page says so
+  instead of claiming there are none. After “Reload”, the keyboard continues in the page (#741).
+- Company admin: on phones, the names of shared mailboxes no longer run past the edge of the employee dialog.
+- Schedule send: a scheduled mail no longer stays in “Scheduled” after it went out when its conversation was merged
+  with another in the meantime. The list and the mail keep showing the send time, and “Unsend” works. This also
+  covers mails already scheduled (#726).
+- Shared mailboxes: saving the categories of info@ no longer undoes what a colleague added, changed or removed
+  while your dialog was open. If you both change the same category, the last change counts (#728).
+- Migration: an old mailbox with many categories no longer replaces your own with the three default ones. Kontext
+  fills the mailbox up to 30 categories, keeps those already there, and the migration lists the ones without room;
+  all mails come along. A list that is already too long shows completely again, and you can shorten it in the
+  dialog (#729).
+- Undo: `z` and Ctrl+Z (Cmd+Z on a Mac) now work in every area, not only in mail and calendar: they take back
+  what the message at the bottom offers, for example a task ticked off in the calendar or a snoozed mail, while
+  the message is there. In mail, they no longer reach back after the message is gone. Messages with a button
+  stay for 10 seconds, and as long as the mouse or the keyboard focus is on them (after sending, exactly as long
+  as set under “Undo send”); screen readers hear the key. A deleted appointment waits just as long (#682).
+- Mail: “Undo” after removing the signature no longer adds it a second time when Ctrl+Z in the text had already
+  brought it back (#682).
 - Mail: archiving a mail from a shared mailbox that is assigned to you also ticks it off as “Done”, so
   it leaves “All assigned to me”; “Undo” takes back both. What is assigned to colleagues stays open, and
   so does a mail you archive while making a task from it.
@@ -88,6 +152,13 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   jumping to the corner. After choosing how recipients without a key get the mail, the keyboard goes
   on at “…” instead of at the top of the page, and after a key search without a result at “Find key”.
   Ctrl+Enter on “…” or “Schedule send” sends the mail without also opening the menu.
+- Mail: turning on “Send confidentially” while Kontext was just saving the draft could leave an
+  unencrypted draft on the server; now Kontext deletes it. Turned off again, or after “Send without
+  the lock”, the mail is saved as a draft again; before, closing it lost the text without a word. A
+  draft deleted elsewhere while you go on writing no longer leaves several copies in “Drafts”.
+- Mail: “Send” while Kontext was just saving a mail with attachments could fail and delete the draft;
+  now the mail goes out. If the draft was deleted elsewhere, “Send” no longer reports an error although
+  the mail did go out.
 - **Upgrade** Quadlet: Caddy, LiveKit, LiveKit SIP and Redis run hardened like Kontext and Stalwart
   (no capabilities except Caddy's for ports 80/443, LiveKit and Redis without root, read-only, no new
   privileges, a memory limit), in `deploy/compose.yaml` and the Quadlet files. Copy the new lines into
@@ -100,8 +171,7 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   12 months) instead of one per day. With Object Lock, a day with several runs (“Back up now”, updates)
   made the next run try to delete the extra snapshots of that day while they were still locked, and
   restic retried for many minutes. The guides now name the prefixes to lock (`data/`, `snapshots/`,
-  `keys/`, `config`; not `locks/` and `index/`) and say that tidying up can still meet a locked
-  file in `data/` now and then (a short delay, the backup stays complete).
+  `keys/`, `config`; not `locks/` and `index/`).
 - Calendar: notes in HTML, such as a Teams invitation from Outlook, appear formatted with clickable
   links instead of as HTML code, cleaned like a mail (no scripts, no pictures from the internet); in
   the event and on the answer page of an invitation. Web addresses in notes as text are links. Edited

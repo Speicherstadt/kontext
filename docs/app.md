@@ -108,6 +108,21 @@ incoming calls, **even when Kontext is fully closed**.
   (see [On the phone](#am-handy)).
 - **Keyboard shortcuts** are at the bottom of the same page; on the PC `?` shows them everywhere.
 
+## Undo { #ruckgangig }
+
+Some steps can be taken back: moving, archiving, deleting or snoozing a mail, sending, ticking off a task
+in the calendar, deleting an appointment, removing the signature while writing. The message at the bottom then
+offers “Undo”. On the PC, `z` or Ctrl+Z (on the Mac Cmd+Z) does the same, in every area of the app, even
+if you have moved on to another one:
+
+- It takes back what the message offers. With several messages, the newest comes first and the next press takes
+  the one before. When the message is gone, there is nothing left to take back.
+- In a text field, the keys belong to the field. On a select field, `z` jumps to an entry, and only Ctrl+Z takes
+  back. While a dialog, a menu or a list of choices is open, both rest.
+- The message stays for 10 seconds, and as long as the mouse is on it or the focus is in it. After sending, it
+  stays exactly as long as you set under “Undo send”, because the mail then leaves.
+- Other buttons, such as “Unsend” after “Schedule send”, have no key.
+
 ## Use as email app { #als-mailprogramm-verwenden }
 
 A click on an email address on a web page (`mailto:`) then opens a new mail in
@@ -154,9 +169,11 @@ anyway. Server updates are installed by the operator
   other programs that signed in directly with the mail server via OAuth (“Revoke
   access”), the app passwords, the AI agents and the further mailboxes, each with a
   way to where you manage them. [More](architecture.md#zugange)
-- **Lost the phone with the authenticator app:** The company admin resets the sign-in with code
-  (*Settings → Company → Employees*); after that you sign in with the password only again
-  and set up the code anew ([Company admin](company.md)).
+- **Lost the phone with the authenticator app or a passkey:** The company admin resets the second step
+  (*Settings → Company → Employees*). That removes the code and all passkeys and signs you out of Kontext
+  everywhere, including on the lost phone; AI agents and app passwords from Kontext stop working. After that you
+  sign in with the password only and set up the code or a passkey anew. Change the password too if it was saved
+  on the phone ([what else keeps working](company.md#zweite-stufe-zurucksetzen)).
 - Mail programs and phones keep connecting directly to the mail server (IMAP, SMTP, CalDAV,
   CardDAV); tasks are available there as CalDAV task lists ([Tasks](tasks.md)).
 - **Outlook and phone apps via Exchange (Beta):** If Exchange is turned on in the company admin

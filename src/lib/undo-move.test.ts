@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createUndoSlot, reverseMove, stillMoved } from "./undo-move";
+import { reverseMove, stillMoved } from "./undo-move";
 
 describe("reverseMove", () => {
   it("swaps the folders of an archive or trash move", () => {
@@ -33,26 +33,5 @@ describe("stillMoved", () => {
       { id: "2", mailboxIds: { trash: true } },
     ];
     expect(stillMoved(move, now)).toEqual({ ...move, ids: ["1"] });
-  });
-});
-
-describe("createUndoSlot", () => {
-  it("hands out the last undo once", () => {
-    const slot = createUndoSlot<string>();
-    slot.set("first");
-    slot.set("second");
-    expect(slot.take()).toBe("second");
-    expect(slot.take()).toBeUndefined();
-  });
-
-  it("drops an undo only while it is the last one", () => {
-    const slot = createUndoSlot<string>();
-    slot.set("first");
-    slot.set("second");
-    slot.drop("first");
-    expect(slot.take()).toBe("second");
-    slot.set("third");
-    slot.drop("third");
-    expect(slot.take()).toBeUndefined();
   });
 });

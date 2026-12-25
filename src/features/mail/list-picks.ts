@@ -2,7 +2,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import type { Virtualizer } from "@tanstack/react-virtual";
 import { useEffect, useState } from "react";
-import { useUndoShortcut } from "@/components/undo";
 import { useShortcuts } from "@/components/use-shortcuts";
 import type { MailSearch } from "@/features/mail/search-params";
 import {
@@ -122,5 +121,4 @@ export const useListKeys = ({
   });
   // Auch direkt nach dem Ankreuzen, wenn der Fokus noch auf dem Kästchen steht.
   useShortcuts({ "/": onSearch }, { onCheckbox: true });
-  useUndoShortcut();
 };

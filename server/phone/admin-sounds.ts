@@ -6,7 +6,7 @@
 
 import { Hono } from "hono";
 import { limitBody } from "../body-limit";
-import type { Env } from "../company/context";
+import { applied, type Env } from "../company/context";
 import { isPhoneWav, soundId, wavInfo } from "../model/phone-sounds";
 import { type PhoneFiles, wavResponse } from "./files";
 import type { PhoneService } from "./service";
@@ -61,6 +61,7 @@ export const createPhoneSoundRoutes = ({
       ...settings,
       sounds: [...settings.sounds.filter((other) => other.id !== sound.id), sound],
     });
+    c.set("about", { name });
     return c.json({ sound });
   });
 
@@ -72,7 +73,10 @@ export const createPhoneSoundRoutes = ({
 
   app.delete("/:id", async (c) => {
     const id = c.req.param("id");
-    await store.saveSettings(withoutSound(await store.settings(), id));
+    const settings = await store.settings();
+    c.set("about", { name: settings.sounds.find((sound) => sound.id === id)?.name });
+    await store.saveSettings(withoutSound(settings, id));
+    applied(c);
     await files.removeSound(id).catch(() => undefined);
     await service.reconfigure();
     return c.body(null, 204);

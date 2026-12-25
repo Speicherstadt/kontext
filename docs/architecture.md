@@ -90,7 +90,8 @@ The rights to a shared mailbox:
 Kontext adapts the toolbar to the folder's `myRights`. Anyone without a sender address
 in the mailbox (Stalwart gives identities only to members) replies from their own account; the
 reply then lands in their own Sent folder. The company admin sets both levels; “Read
-only” shares all existing folders of the mailbox (not folders created later, except [Scheduled](#geplant)).
+only” shares all existing folders of the mailbox (not folders created later, except [Scheduled](#geplant) and
+Snoozed, which Kontext creates with the shares of Sent and of the inbox, `src/jmap/role-folder.ts`).
 
 Stalwart also lists the addresses of the groups you are a member of as identities of your
 own account. Kontext nevertheless sends a mail written as info@ in your own mailbox
@@ -480,7 +481,7 @@ from both, from the move and from the keyword (`crates/jmap/src/email/set.rs`).
 
 Archiving, moving to the trash, spam/not spam and moving within a mailbox
 are an `Email/set` that takes one folder out of `mailboxIds` and adds one. “Undo” in
-the notice afterwards (and `z`, Ctrl+Z outside text fields) does the same in reverse
+the notice afterwards does the same in reverse
 (`reverseMove` in `src/lib/undo-move.ts`): the mails go back to their folder, keywords that were set
 are removed and removed ones set – so after spam, `$notjunk` as with “Not spam”.
 Other folders of a mail stay untouched, and a mail that has since been moved elsewhere
@@ -753,6 +754,40 @@ Stalwart does not let the key grant roles or rights it does not have itself. The
 role of the server account therefore inherits *User* (otherwise it could not give anyone the role *User*)
 and additionally has only the rights for accounts, roles and domains (see [Installation](installation.md)).
 
+### Activity log { #protokoll }
+
+Who changed what in Company admin is in the table `audit_log` (`server/db/schema/company.ts`): time, actor, action,
+affected accounts and details. Actor and accounts are copied in with id, name and address, so an entry stays
+readable after the account is gone. Rows are only added; the one thing that deletes them is the retention.
+
+- **One place writes:** the middleware in `server/company/audit.ts` runs before every route under `/api/company`,
+  the telephony's included. After a successful change it looks up the route in `DESCRIPTIONS` (`audit-people.ts`,
+  `audit-settings.ts`) and adds one entry. A description names each field it takes from the request, so
+  a new or unknown field never gets in by itself. Where the path has only an internal id, the route says who or
+  what it was (`c.set("about", …)`).
+- **No route is forgotten:** `audit.test.ts` compares every registered route that is not a GET with `DESCRIPTIONS`
+  and `NOT_LOGGED`, and fails for a new one without either. `NOT_LOGGED` holds the routes that are no change of
+  their own, with the reason: the SSO test, and the pieces of an uploaded file, which belong to the entry of
+  `POST /migrations`.
+- **What counts as done:** a refused change leaves no entry. Routes with several steps call `noted` or `applied`
+  (`context.ts`) once Stalwart has taken one; if a later step fails, the entry is still written, with the detail
+  `partly`. It lists what was intended, because Kontext cannot tell how far Stalwart got. If Stalwart's answer to
+  the first step is lost, there is no entry, although Stalwart may have carried it out. A new SCIM token is `partly`
+  although the answer is 200: it carries the only copy of the new token, and `oldKept` says why the old one may
+  still work.
+- **If writing the entry fails** (disk full), the change and its answer stay as they are: Stalwart already has the
+  change, and the answer may hold a password that is shown only once. An error would only make the admin repeat it.
+  The complete entry goes to the server's output instead (`Protokoll nicht geschrieben`).
+- **Deleted items:** restoring or deleting your own (or those of a mailbox you are a member of) is not Company
+  admin and leaves no entry; doing it for another account does.
+- **Reading:** `GET /api/company/audit` (`person`, `area`, `before`, `limit`), page by page from the newest entry by
+  its number, so that new entries do not shift the pages. The texts are in the app
+  (`src/features/company/audit-text.ts`), which also builds the CSV: UTF-8 with a BOM, and a cell that a spreadsheet
+  would run as a formula gets an apostrophe in front (`toCsv` in `src/lib/csv.ts`). There is no route that changes
+  or deletes an entry.
+- **Retention:** `company_setting` `audit_retention_days`, 90 days to 10 years, 365 if unset or unreadable. The
+  server deletes older entries on save, on startup and hourly (`server/wiring/company.ts`).
+
 ## Migration { #umzug }
 
 Under *Settings → Company → Migration* the boss fetches an employee's data from the old
@@ -765,7 +800,11 @@ can therefore be repeated safely.
 categories, with the color from `masterCategories` (for this the app additionally needs
 `MailboxSettings.Read`; without it they get their own colors); via IMAP the keywords, Thunderbird's
 `$label1`–`$label5` under their German names (“Wichtig”, “Arbeit”, …). If a category is missing in the
-new mailbox, it is created. Not from Outlook files (PST): `readpst` writes out categories
+new mailbox, it is created, until the mailbox has 30: categories that were there before always stay, and
+the migration names the first 100 without room (`categoriesLeftOut` in its numbers). Their mails still get the
+keyword, so a category created later under the same name shows on them, unless the name has no Latin
+letters or digits to build one from. The same goes for
+[additional mailboxes](#weitere-postfacher). Not from Outlook files (PST): `readpst` writes out categories
 only for contacts and events, not for mails.
 
 **Stalwart's upload quota**: Stalwart counts uploads per account in fixed windows of `uploadTtl`
@@ -1021,6 +1060,15 @@ without sitting twice in two folders as with Gmail's labels.
 - **Shared mailboxes:** categories on a mail in info@ are seen by all members. This turns
   info@ into a small task list (“In Bearbeitung” → “Erledigt”). A change to the list itself
   [reaches the others without a reload](#geteilte-daten).
+- **Saving** the dialog sends only what the person changed (`PATCH /api/categories/<account>`: new, renamed,
+  recolored and removed categories), and the server applies it to the current list in one transaction
+  (`server/categories/changes.ts`). So two people can edit at the same time: what the other one added or
+  removed meanwhile stays that way. If both change the same category, the last change counts, separately
+  for name and color; the same new name from both becomes one category.
+- **Limits:** at most 30 per mailbox, each with its own keyword. A new one that no longer fits is refused; the
+  dialog says so and keeps what was typed. A longer list, stored by a migration before this limit applied
+  there, stays complete: categories can be renamed, recolored and removed, and new ones are possible again
+  once the list has at most 30 with them.
 - **Set** in the mail's “Category” menu (several in a row, the menu stays open);
   **find** via the sidebar, which searches `in:info@ kategorie:"…"`, or with
   `kategorie:`/`label:` in search; **automatically** via a rule (“Set category”: Sieve
@@ -1934,10 +1982,14 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
   `crates/email/src/message/delete.rs`); if no one is signed in until then, such a mail or copy counts
   as sent.
 - **Merged conversation:** if Stalwart merges the conversation with another after scheduling, the mail gets
-  a new id, while the submission and the stored time keep the old one. Deleting then needs a second call
-  too; if the tab closes before it, the mail stays in Scheduled until you delete it. If the mail goes out,
-  the server does not find it either and it stays in Scheduled; deleting it answers that it is too late
-  until Stalwart has forgotten the submission.
+  a new id, while the submission and the stored time keep the old one. In Stalwart an id is made of the
+  conversation and the mail (`crates/types/src/id.rs` in 1.3.2), and only the mail's part lasts, so server
+  and app compare that part, always within one account (`src/lib/mail-id.ts`); ids of any other form count
+  only as a whole. If the server does not find the mail under the stored id, it looks for it in Scheduled
+  (`findMerged` in `server/merged-mail.ts`); if that fails, it keeps the time and tries again.
+  “Unsend” and deleting then need a second call to move the mail; if the tab closes before it, the server
+  puts the mail among the drafts at the send time. After deleting, your own copy goes to Trash only then,
+  too.
 - **Time:** `GET /api/scheduled` gives it to everyone who can see the Scheduled folder, including deputies
   and read-only access. “Unsend” is only offered to members, as Stalwart shows only them the submission;
   the notice in the mail tells the others why. If Kontext does not deliver the times, members see
@@ -1985,7 +2037,9 @@ A mail “out of the way until …”: the button with the alarm clock above the
 1 pm or 5 pm, tomorrow or Monday at 8 am, in a week, or a time of your choice (up to a year).
 
 - **Folder:** the mail moves to the folder with the JMAP role `snoozed` (“Snoozed”, in IMAP
-  `\Snoozed`, so also visible in Thunderbird); Kontext creates it the first time. There every mail
+  `\Snoozed`, so also visible in Thunderbird); Kontext creates it the first time, with the shares of the
+  inbox (`src/jmap/role-folder.ts`): the mail comes back there, so whoever sees it here would see it anyway.
+  A folder that already exists keeps its shares. There every mail
   shows “Back …”, the next one first, and inside the mail “Bring back now”.
 - **Time:** JMAP has no snooze; the times are stored in Kontext's SQLite (`snoozes`,
   `server/snooze/`), per account – in info@ the team sees when a mail comes back, also when
@@ -1997,7 +2051,22 @@ A mail “out of the way until …”: the button with the alarm clock above the
   `kontext.resurfaced`, and the person who snoozed it gets a notification – if it came back via a
   colleague's session, without sender and subject (they might have lost access to the mailbox in
   the meantime). No background job uses expired sessions.
-  If someone has moved the mail elsewhere in the meantime, it stays where it is.
+  If someone has moved the mail elsewhere in the meantime, it stays where it is, and its time is
+  forgotten. An error or a missing answer from Stalwart is not taken for that: the time stays, and the
+  server tries again a minute later.
+- **Who can tell:** Stalwart shows a [deputy](#vertretung) only the folders shared with them and answers for a mail
+  in any other as if it did not exist. Snoozed may be one of these: earlier versions created it without
+  shares, and shares can be taken back per folder. So a mail that is not found is forgotten only with a session that is sure of it
+  (`Sees` in `server/snooze/snooze.ts`): that of the owner or a member of the shared mailbox, who see
+  everything, even if Snoozed no longer exists, or one that may read Snoozed. Any other, and one that fails
+  (a deputy who may only read), leaves the mail to the next session; if none is left, the time stays and the
+  server tries again a minute later. As such mails can wait for weeks and are always first in line, a run asks
+  each session only once which accounts it sees, and does not log that the right session is missing.
+- **Merged conversation:** if Stalwart merges the conversation with another, the mail gets a new id, as
+  [described for scheduled mails](#geplant), while the time is stored under the old one. The server then looks
+  for the mail in Snoozed by the part of the id that lasts and brings it back under the new id, which the
+  notification links to as well. The list and the open mail find the time the same way; a new time and
+  “Bring back now” replace or remove the old entry (`server/snooze/store.ts`).
 - **Several at once:** the bar above selected mails offers the alarm clock if every mail is in a
   folder it may leave (not drafts, Scheduled, Sent or a read-only folder; `snoozeTargets` in
   `src/lib/selection.ts`) – otherwise not at all, rather than snoozing only some. One call per
@@ -2020,7 +2089,12 @@ A mail “out of the way until …”: the button with the alarm clock above the
   so an answer that keeps the subject is in it; an `Email/query` with a `header` filter would leave
   the matching to the server. Without an answer the mail gets the inbox as a second folder, unread
   and with `kontext.resurfaced`, and a notification as above. If the mail was taken back or moved
-  out of Sent, nothing happens; while it still waits in Scheduled, the server tries again. A reminder before a scheduled send time is refused; through another
+  out of Sent, nothing happens; while it still waits in Scheduled, the server tries again. A deputy's
+  session has to see both Sent and Scheduled before a mail it does not find counts as gone.
+  If its conversation was merged with another, the server looks for it only among the mails that arrived
+  within an hour of storing the reminder, as Sent can be very large: the app stores the reminder right
+  after creating the mail, also for a scheduled one, and neither filing nor merging changes `receivedAt`.
+  A reminder before a scheduled send time is refused; through another
   mailbox (Gmail, GMX, …) there is none, as Kontext does not learn which mail in Sent it became;
   nor with a shared mailbox's address that goes out through the own account (`groupViaOwn`), as
   the answer lands in the shared mailbox (`followUpRefused` in `composer-send.ts`).
@@ -2303,6 +2377,12 @@ for the keys of the calendar, of the contacts (not while editing) and of the app
 `src/components/use-shortcuts.ts`): closing the context menu of a calendar or a task leaves the focus
 on its checkbox. The same goes for Esc in mail and contacts: it first clears the selection; the open mail
 closes only with the next press (`last`), not while the key is held.
+
+`z` and Ctrl+Z belong to the notices, not to a page: `ToastProvider` (`src/components/ui/toast.tsx`) sits
+above the router, so they work in every area and only while a notice offers it. An action to be taken back is
+passed as `undo` (`toast.show(text, "info", { undo })`), which brings the button, the keys, the hint for screen
+readers and the error message; `action` is for any other button and gets no key. `onGone` runs when the notice
+has expired or made room for newer ones, so that something can wait for it.
 
 ## Notifications { #benachrichtigungen }
 
@@ -2710,8 +2790,8 @@ Dragging in the week grid always changes only that one occurrence.
   zone has no such name writes it in Berlin time.
 - An event ends on 31 December 9999 at the latest, because a `LocalDateTime` has four-digit years.
 
-Deleting waits for the “Undo” notice (`src/features/calendar/pending-delete.ts`): until then the app only
-hides the appointment, and nothing reaches the server or the attendees. Waiting deletions run one after
+Deleting waits for the “Undo” notice to go (`src/features/calendar/pending-delete.ts`), however long the mouse
+or the focus keeps it: until then the app only hides the appointment, and nothing reaches the server or the attendees. Waiting deletions run one after
 another, and “this and all following” reads the series only then, so that none overwrites another's change.
 Closing or reloading the tab asks first; when the sign-in ends on its own, the waiting deletions are dropped.
 
@@ -3406,7 +3486,7 @@ of the person who connected it (`server/mcp/`).
   | `search_contacts`   | contacts by name, company, address or number                                      |
   | `customer_overview` | contact, recent emails (all mailboxes), events before and after, tasks            |
   | `search_mail`       | search with the search field's language (`von:`, `nach:`, `in:info@`, `ist:ungelesen` …) |
-  | `get_mail`          | one email as text, with folders and attachment names                              |
+  | `get_mail`          | one email as text, with folders and attachments (`partId`, name, type, size)      |
   | `get_thread`        | the emails of a conversation                                                      |
   | `list_events`       | events between two days, series as individual events                              |
   | `list_colleagues`   | the people in the company you can assign tasks to                                 |
@@ -3421,7 +3501,7 @@ of the person who connected it (`server/mcp/`).
 
   | Tool             | Does                                                                                |
   | ---------------- | ----------------------------------------------------------------------------------- |
-  | `create_draft`   | email as a draft in “Drafts” (own or shared mailbox); as a reply with recipients, “Re:”, quote and thread headers as in the app (`startCompose`) |
+  | `create_draft`   | email as a draft in “Drafts” (own or shared mailbox); as a reply with recipients, “Re:”, quote and thread headers as in the app (`startCompose`); with attachments (below) |
   | `create_event`   | event in a calendar; invites colleagues (address or id from `list_colleagues`), no one from outside |
   | `create_contact` | contact in an address book                                                          |
   | `update_contact` | change fields of a contact; whatever is not named stays ([contact form](#kontaktformular)) |
@@ -3437,6 +3517,16 @@ of the person who connected it (`server/mcp/`).
   not signed for this. Emails are outside text and can slip an agent
   instructions (prompt injection); the description of `get_mail` and the
   server's instructions tell it to take email text only as information.
+- **Attachments of a draft** (`server/mcp/attachments.ts`): A new file comes as Base64
+  (`contentBase64`, with `name` and `type`), an existing one from an email the agent may read
+  (`fromEmailId` and `partId`, with `fromAccountId` from another mailbox). A draft takes
+  at most 20 files, 6 MB together: Stalwart takes 10 MB per request and Base64 is a third larger.
+  `/mcp` reads up to 12 MB per request, so that somewhat too large files still get the tool's
+  message instead of a 413. New files count towards [Stalwart's upload quota](#umzug) of the
+  draft's account; once it is used up, no draft is created and the message says so. Everything is checked and uploaded (`Blob/upload`) before the draft is
+  written, so a refused file leaves no draft. Names lose paths, line breaks and control
+  characters, and a file from an email keeps its own name: whoever sends the draft sees only name and
+  size. The log names the files, never their content.
 - **Log and limit:** Every change is recorded with its message in `mcp_log` and in the
   settings with the connection (“Recent changes”). The server rejects more than 100 changes per hour.
 - **Connecting, two ways:** Both give the agent **its own session with its own

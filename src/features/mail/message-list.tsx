@@ -5,6 +5,7 @@ import type { MailSearch } from "@/features/mail/search-params";
 import type { Mailbox } from "@/jmap/types";
 import { acceptsImport } from "@/lib/eml-import";
 import { bySendTime, bySnooze, pinResurfaced, resurfacedFilter } from "@/lib/inboxes";
+import { lastingId, mailKey } from "@/lib/mail-id";
 import { mailboxName, mailboxRights } from "@/lib/mailboxes";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { useThreadView } from "@/mail-core/thread-view";
@@ -15,8 +16,7 @@ import { RESURFACED, useSnoozes } from "../snooze/queries";
 import { EmlImportButton, useEmlImport } from "./eml-import";
 import { canEmpty, EmptyFolder } from "./empty-folder";
 import { FetchNowButton } from "./fetch-now-button";
-import { FilterChips } from "./filter-chips";
-import { ListFrame, type Row, SharedMailbox } from "./list-frame";
+import { FilterChips, ListFrame, type Row, SharedMailbox } from "./list-frame";
 import { useEmailList, useHeldMails, useMailAccounts } from "./queries";
 import { useMailSort } from "./sort-setting";
 
@@ -56,17 +56,22 @@ const useFolderRows = (
   const isSent = mailbox.role === "sent";
   const held = useHeldMails(isSent || isScheduled ? accountId : "");
   const rows = useMemo((): Row[] => {
-    const sendAt = new Map(held.map((mail) => [mail.emailId, mail.sendAt]));
+    const sendAt = new Map(held.map((mail) => [lastingId(mail.emailId), mail.sendAt]));
     const listed: Row[] =
       list.data?.pages.flatMap((page) =>
-        page.emails.map((email) => ({ email, sendAt: sendAt.get(email.id) })),
+        page.emails.map((email) => ({ email, sendAt: sendAt.get(lastingId(email.id)) })),
       ) ?? [];
     if (isScheduled) {
-      const sendAtOf = (row: Row) => sendTimes.get(`${accountId}/${row.email.id}`) ?? row.sendAt;
+      const sendAtOf = (row: Row) => sendTimes.get(mailKey(accountId, row.email.id)) ?? row.sendAt;
       return bySendTime(listed.map((row) => ({ ...row, sendAt: sendAtOf(row) })));
     }
     if (isSnoozed)
-      return bySnooze(listed.map((row) => ({ ...row, snoozedUntil: snoozes.get(row.email.id) })));
+      return bySnooze(
+        listed.map((row) => ({
+          ...row,
+          snoozedUntil: snoozes.get(mailKey(accountId, row.email.id)),
+        })),
+      );
     const backRows: Row[] = isInbox
       ? (back.data?.pages.flatMap((page) => page.emails.map((email) => ({ email }))) ?? [])
       : [];

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { applyToInbox, factsOf, patchFor } from "./apply";
 import type { Invocation } from "./filters";
 import type { Rule } from "./script";
@@ -137,6 +137,21 @@ describe("applyToInbox", () => {
       "Email/get",
       "Email/set",
     ]);
+  });
+
+  it("tells of each written page, but not of one Stalwart refused altogether", async () => {
+    const written = vi.fn();
+    await applyToInbox(account(250).request, "a", [rule()], written);
+    expect(written).toHaveBeenCalledTimes(3);
+
+    const refused = vi.fn();
+    const { request } = account(2);
+    const refusing = async (calls: Invocation[]): Promise<Invocation[]> =>
+      calls[0]![0] === "Email/set"
+        ? [["Email/set", { updated: null, notUpdated: { e1: { type: "forbidden" } } }, "set"]]
+        : request(calls);
+    expect(await applyToInbox(refusing, "a", [rule()], refused)).toBe(0);
+    expect(refused).not.toHaveBeenCalled();
   });
 
   it("asks for no change where no rule matches, and for nothing without an inbox", async () => {

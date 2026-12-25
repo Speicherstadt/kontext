@@ -1,15 +1,24 @@
 /** Wiedervorlagen in Kontext's SQLite, and the sign-ins that can bring them back. */
 import { and, asc, desc, eq, gt, inArray, lte } from "drizzle-orm";
+import { groupBy } from "../../src/lib/group-by";
+import { lastingId } from "../../src/lib/mail-id";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
 import type { Snooze } from "./snooze";
 
+/** `createdAt`: when a time was first stored for this mail; a new time keeps it. */
+export type DueSnooze = Snooze & { userId: string; createdAt: Date };
+
 export type SnoozeStore = {
   list: (accountId: string) => Promise<Snooze[]>;
+  /**
+   * `put` and `remove` also take out the entry under the id a mail had before its conversation was
+   * merged with another (src/lib/mail-id.ts), else it would come back a second time.
+   */
   put: (snoozes: Snooze[], userId: string) => Promise<void>;
   remove: (accountId: string, emailIds: string[]) => Promise<void>;
   /** What is due now, the oldest first. */
-  due: (now: Date) => Promise<(Snooze & { userId: string })[]>;
+  due: (now: Date) => Promise<DueSnooze[]>;
   /** Whose sign-in session asks. */
   userOf: (sessionId: string) => Promise<string | null>;
   /**
@@ -29,6 +38,29 @@ const toSnooze = ({ accountId, emailId, until, by, noReply }: Row): Snooze => ({
   noReply,
 });
 
+/** Takes out the entries of these mails of an account, and returns them. */
+const takeOut = (
+  db: Pick<Db, "select" | "delete">,
+  accountId: string,
+  emailIds: string[],
+): Row[] => {
+  const { snoozes } = schema;
+  const wanted = new Set(emailIds.map(lastingId));
+  const inAccount = eq(snoozes.accountId, accountId);
+  const rows = db
+    .select()
+    .from(snoozes)
+    .where(inAccount)
+    .all()
+    .filter(({ emailId }) => wanted.has(lastingId(emailId)));
+  const ids = rows.map(({ emailId }) => emailId);
+  if (ids.length)
+    db.delete(snoozes)
+      .where(and(inAccount, inArray(snoozes.emailId, ids)))
+      .run();
+  return rows;
+};
+
 export const createSnoozeStore = (db: Db): SnoozeStore => ({
   list: async (accountId) =>
     (
@@ -38,30 +70,30 @@ export const createSnoozeStore = (db: Db): SnoozeStore => ({
         .where(eq(schema.snoozes.accountId, accountId))
         .orderBy(asc(schema.snoozes.until))
     ).map(toSnooze),
-  put: async (snoozes, userId) => {
-    if (!snoozes.length) return;
-    const createdAt = new Date();
-    for (const snooze of snoozes) {
-      const noReply = snooze.noReply ?? false;
-      const row = { ...snooze, until: new Date(snooze.until), userId, noReply, createdAt };
-      await db
-        .insert(schema.snoozes)
-        .values(row)
-        .onConflictDoUpdate({
-          target: [schema.snoozes.accountId, schema.snoozes.emailId],
+  // bun:sqlite führt eine Transaktion synchron aus, darum .run().
+  put: async (snoozes, userId) =>
+    db.transaction((tx) => {
+      for (const [accountId, mails] of groupBy(snoozes, (snooze) => snooze.accountId)) {
+        const before = takeOut(
+          tx,
+          accountId,
+          mails.map(({ emailId }) => emailId),
+        );
+        const storedAt = new Map(before.map((row) => [lastingId(row.emailId), row.createdAt]));
+        // Dieselbe Mail unter beiden Kennungen: Die letzte Zeit gilt.
+        const latest = new Map(mails.map((snooze) => [lastingId(snooze.emailId), snooze]));
+        const rows = [...latest].map(([id, snooze]) => ({
+          ...snooze,
+          until: new Date(snooze.until),
+          userId,
           // Put away from the inbox after it came back: a Wiedervorlage again, no longer a reminder.
-          set: { until: row.until, userId, by: row.by, noReply },
-        });
-    }
-  },
-  remove: async (accountId, emailIds) => {
-    if (!emailIds.length) return;
-    await db
-      .delete(schema.snoozes)
-      .where(
-        and(eq(schema.snoozes.accountId, accountId), inArray(schema.snoozes.emailId, emailIds)),
-      );
-  },
+          noReply: snooze.noReply ?? false,
+          createdAt: storedAt.get(id) ?? new Date(),
+        }));
+        tx.insert(schema.snoozes).values(rows).run();
+      }
+    }),
+  remove: async (accountId, emailIds) => void takeOut(db, accountId, emailIds),
   due: async (now) =>
     (
       await db
@@ -69,7 +101,7 @@ export const createSnoozeStore = (db: Db): SnoozeStore => ({
         .from(schema.snoozes)
         .where(lte(schema.snoozes.until, now))
         .orderBy(asc(schema.snoozes.until))
-    ).map((row) => ({ ...toSnooze(row), userId: row.userId })),
+    ).map((row) => ({ ...toSnooze(row), userId: row.userId, createdAt: row.createdAt })),
   userOf: async (sessionId) => {
     const [row] = await db
       .select({ userId: schema.session.userId })

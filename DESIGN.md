@@ -9,7 +9,8 @@ Regel kommt im selben Pull Request hierher wie die Änderung, die sie braucht.
 - **Betriebsmodus Operate & Read:** Arbeitswerkzeug für Mail, Kalender, Kontakte, Aufgaben, Chat, Telefonie und
   Dokumente. Ruhe, Scanbarkeit und kurze Wege zählen mehr als Dekoration.
 - **Ruhig und dicht:** klare Linien statt Schatten; Schatten nur an schwebenden Elementen (Dialoge, Popovers, Menüs).
-  Keine Verläufe.
+  Keine Verläufe als Schmuck oder von einer Farbe in eine andere. Eine Farbe darf in die Fläche auslaufen, wenn das
+  etwas sagt: am Rand einer mir zugewiesenen Mail (`--mine`, endet vor dem Text) und unter gekürzten Notizen.
 - **Eine Hauptaktion je Ansicht** (`primary`); sekundäre Aktionen sind `outline`, `ghost` oder `subtle`, Löschen ist
   `danger`.
 - **Maßstab shadcn/ui (new-york-v4):** Die Höhen der Bausteine (`md` 36 px, `sm` 32 px, Icon-Buttons 36/32 px)
@@ -141,6 +142,10 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Knopf des Menüs, nach einem Rechtsklick-Menü zum Bedienelement der Zeile (bei einem Kalender die Checkbox).
   Die Rolle ist `alertdialog`, damit Screenreader sie als Warnung ansagen. Eine Frage an Ort und
   Stelle, die den Knopf ersetzt, bis man antwortet, bleibt `ConfirmButton` (`src/features/company/fields.tsx`).
+- **Meldungen (`src/components/ui/toast.tsx`):** ohne Aktion 4 s, mit Aktion 10 s und nicht, solange Maus oder Fokus
+  darauf sind; mit eigener Frist (`duration`, „Senden rückgängig“) genau so lange. „Rückgängig“ immer über `undo`, nie als `action`: Dazu gehören `z` und Strg+Z und die Ansage für
+  Screenreader (`sr-only`, die Meldung sieht mit und ohne gleich aus). Andere Aktionen haben keine Taste. Höchstens
+  drei zugleich; eine neue verdrängt zuerst eine ohne Aktion.
 - **Tooltips & Kürzel:** `Button` zeigt `title` über die eigene `Tooltip`-Komponente statt Browser-Tooltip, optional mit
   Tastenkürzel (`shortcut`). Kürzel-Hilfe über `ShortcutsDialog`.
 - **Einstellungen:** Abschnitte in Karten (`src/components/settings-card.tsx`).

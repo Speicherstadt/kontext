@@ -29,6 +29,7 @@ export const settingsSections = [
   "company-external",
   "company-smime",
   "company-backup",
+  "company-audit",
   "company-health",
   "company-branding",
   "company-sso",

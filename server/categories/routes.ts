@@ -4,8 +4,7 @@
  * read-only accounts can be looked at, not changed.
  */
 import { Hono } from "hono";
-import { z } from "zod";
-import { categoriesSchema } from "./categories";
+import { applyCategoryChanges, CATEGORIES_FULL, categoryChangesSchema } from "./changes";
 import type { CategoryStore } from "./store";
 
 /** An account of the JMAP session; `name` is its address (info@…), when known. */
@@ -24,8 +23,6 @@ export type CategoryDeps = {
   accountsOf: (request: Request) => Promise<SessionAccount[] | null>;
 };
 
-const body = z.object({ categories: categoriesSchema });
-
 export const createCategoryRoutes = ({ store, accountsOf }: CategoryDeps) => {
   const app = new Hono();
 
@@ -35,15 +32,18 @@ export const createCategoryRoutes = ({ store, accountsOf }: CategoryDeps) => {
     return c.json(await store.list(accounts.map((account) => account.id)));
   });
 
-  app.put("/:accountId", async (c) => {
+  app.patch("/:accountId", async (c) => {
     const accounts = await accountsOf(c.req.raw);
     if (!accounts) return c.json({ error: "Nicht angemeldet" }, 401);
     const account = accounts.find((candidate) => candidate.id === c.req.param("accountId"));
     if (!account) return c.json({ error: "Unbekanntes Postfach" }, 404);
     if (account.isReadOnly) return c.json({ error: "Dieses Postfach ist nur zum Lesen." }, 403);
-    const parsed = body.safeParse(await c.req.json().catch(() => null));
+    const parsed = categoryChangesSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: "Angaben unvollständig." }, 400);
-    await store.save(account.id, parsed.data.categories);
+    const saved = await store.update(account.id, (current) =>
+      applyCategoryChanges(current, parsed.data),
+    );
+    if (!saved) return c.json({ error: CATEGORIES_FULL }, 400);
     return c.json({ ok: true });
   });
 

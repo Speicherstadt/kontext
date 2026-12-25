@@ -23,6 +23,9 @@ export const dialogOpen = (): boolean =>
 /** Ein offenes Menü nimmt Esc für sich, wie ein Dialog. */
 export const menuOpen = (): boolean => document.querySelector('[role="menu"]') !== null;
 
+/** Eine offene Auswahlliste (Select) springt beim Tippen zum passenden Eintrag. */
+export const listOpen = (): boolean => document.querySelector('[role="listbox"]') !== null;
+
 /** Sind Mails ausgewählt (selection-bar.tsx), gilt Esc zuerst der Auswahl. */
 export const selectionOpen = (): boolean => document.querySelector("[data-selection-bar]") !== null;
 
@@ -69,7 +72,6 @@ export type ShortcutAction =
   | "close"
   | "newEvent"
   | "today"
-  | "undoDelete"
   | "prevNext"
   | "views"
   | "newContact";
@@ -78,6 +80,8 @@ export type ShortcutAction =
 export const SHORTCUTS: { group: ShortcutGroup; keys: string[]; action: ShortcutAction }[] = [
   { group: "general", keys: ["?"], action: "help" },
   { group: "general", keys: ["1", "2", "3", "4", "5"], action: "apps" },
+  // Was eine Meldung gerade anbietet, außerhalb von Textfeldern (components/use-undo-keys.ts).
+  { group: "general", keys: ["z", "Strg+Z"], action: "undo" },
   { group: "mail", keys: ["c"], action: "compose" },
   // Inside the mail being written, unlike the single keys (composer.tsx).
   { group: "mail", keys: ["Strg+Enter"], action: "send" },
@@ -91,8 +95,6 @@ export const SHORTCUTS: { group: ShortcutGroup; keys: string[]; action: Shortcut
   { group: "mail", keys: ["#"], action: "delete" },
   { group: "mail", keys: ["s"], action: "flag" },
   { group: "mail", keys: ["!"], action: "spam" },
-  // The last of these four back; Ctrl+Z only outside text fields (components/undo.ts).
-  { group: "mail", keys: ["z", "Strg+Z"], action: "undo" },
   { group: "mail", keys: ["U"], action: "unread" },
   { group: "mail", keys: ["x"], action: "select" },
   { group: "mail", keys: ["p"], action: "print" },
@@ -104,7 +106,6 @@ export const SHORTCUTS: { group: ShortcutGroup; keys: string[]; action: Shortcut
   { group: "calendar", keys: ["←", "→"], action: "prevNext" },
   { group: "calendar", keys: ["d", "w", "m", "l"], action: "views" },
   { group: "calendar", keys: ["p"], action: "print" },
-  { group: "calendar", keys: ["z", "Strg+Z"], action: "undoDelete" },
   { group: "contacts", keys: ["c"], action: "newContact" },
   { group: "contacts", keys: ["/"], action: "search" },
   { group: "contacts", keys: ["Esc"], action: "clearSelection" },

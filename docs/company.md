@@ -12,8 +12,16 @@ Stalwart's admin interface and without IT skills.
 
 ## Employees and mailboxes { #mitarbeiter-und-postfacher }
 
-- **Add employees** with a starting password, reset password and sign-in with code,
-  **Block access** (mail keeps arriving), further addresses like buchhaltung@.
+- **Add employees** with a starting password, reset password, **Block access** (mail keeps
+  arriving), further addresses like buchhaltung@. You change your own password under
+  [*Settings → Password and security*](app.md#profil-passwort-und-anmeldung-mit-code); if you no longer know it,
+  another admin resets it for you.
+- **Second step:** the list shows for each person whether a code, a passkey, both or no second step is
+  set up, and above it for how many (blocked people do not count). People who sign in with the
+  [company account](#sso) show “Via company account” and are counted separately: whether it asks for a
+  second step is up to the provider. Set up does not mean required: with only a passkey, the password alone
+  still signs in, in Kontext and in mail programs.
+- **Lost phone:** [Reset second step](#zweite-stufe-zurucksetzen) on the person's entry.
 - **Stalwart Community or Enterprise:** Kontext runs with both. Under *Employees* you see
   which edition the server has; Kontext detects an Enterprise license by itself
   ([Installation](installation.md#stalwart-enterprise)). With a license, below that you see how many
@@ -131,6 +139,8 @@ Stalwart's admin interface and without IT skills.
   the units must be set up on the server
   ([Installation → Backups](installation.md#5-backups)); otherwise it says “Control isn’t set up on the
   server”.
+- **Activity log** under *Settings → Company → Activity log*: who changed what in Company admin, when, and
+  for whom ([below](#protokoll)).
 - **Server health** (only with Stalwart Enterprise) under *Settings → Company → Server health*:
   for the last 24 hours or 7 days, how many mails arrived, were filed as spam,
   were sent or were undeliverable, plus a small chart per hour or day,
@@ -157,6 +167,57 @@ Stalwart's admin interface and without IT skills.
   `sysArchivedItem…` and `sysDataRetention…`, which the
   [setup command](installation.md#einrichtungsbefehl) grants. With the Community edition
   neither exists.
+
+### Reset second step after a lost phone { #zweite-stufe-zurucksetzen }
+
+**Reset second step** on the person's entry removes the sign-in with code and all passkeys. It is there as soon
+as either is set up, but not for people who sign in with the company account. After that:
+
+| Access | After the reset |
+| --- | --- |
+| Kontext on all devices, including the lost one, and [Documents](documents.md) | signed out |
+| AI agents and app passwords from Kontext | stop working, have to be set up again |
+| Other programs signed in directly with the mail server via OAuth | signed out if a passkey was removed; otherwise they stay signed in |
+| App passwords from the mail server (Stalwart) | keep working |
+| Mail programs with the password | the password alone is enough, also where a code blocked it before |
+| Signing in to Kontext | with the password alone, until the person sets up a second step again |
+
+- **Reset the password too** if someone could know it, or it is saved on the lost device (mail program, browser).
+  App passwords from the mail server outlast that as well; they can only be revoked in Stalwart itself, not in
+  Kontext.
+- **Your own account:** you are signed out as well, in this browser too, and only your password gets you back in.
+  Reset it only if you know the password. If someone else could know it, change it afterward under
+  *Settings → Password and security*.
+- **Blocked people** stay blocked.
+- If the signing out fails after the code and passkeys are gone, the dialog says so and stays open: “Reset” again
+  makes up for it. The [activity log](#protokoll) marks that change as “Only partly done”.
+
+### Activity log { #protokoll }
+
+Every change in Company admin leaves one entry: who made it, when, what it was (“New password issued”,
+“Mailbox changed”) and for whom – so a company with several admins can answer who gave Anna access to
+rechnung@, and when. The list shows the newest first and can be filtered by person or account (as the one who
+acted and as the one affected) and by type. **Export as CSV** saves the current selection, all of it and not
+only what is on the page, ready for Excel. Only people who may use Company admin see it.
+
+- **What is stored:** time, name and address of the person who acted and of the accounts affected (they stay
+  readable after an account is deleted), the kind of change, and for settings what was set, for example “Switched
+  on” or the number of days.
+- **What is not:** passwords, codes, keys and tokens, the text of signatures, rules and replies, or anything about
+  who read which mail. A new password only shows as “New password issued”.
+- **What does not appear:** changes that were refused; what people change for themselves (their own password,
+  their own deleted items); and changes made outside Kontext, in Stalwart's own interface or by an identity
+  provider over SCIM.
+- An entry marked **Only partly done** means that a later step failed after the first had taken effect: after such
+  an offboarding the person is locked out, but the mailbox may not have been handed over yet.
+  After a new SCIM token it means that the old one probably still works.
+- **Retention:** one year at first; under the list you can choose 3 months to 10 years. Kontext deletes older
+  entries by itself, right away when you shorten the time. There is no “forever”, because entries name people.
+  Changing the retention is an entry too.
+- Nobody can change or delete a single entry, not even an admin. Whoever runs the server can reach the database;
+  the log is no proof against them.
+
+The log starts with the update that brought it; earlier changes are not in it.
 
 ### Deleted accounts { #geloschte-konten }
 
@@ -200,7 +261,9 @@ steps for Entra ID are in the [installation guide](installation.md#sso-entra-id)
   the password field disappears and **Continue with company account** leads to the provider and back.
 - **Accounts over SCIM:** The provider creates the accounts itself, changes names and addresses and
   blocks people who have left. The card shows the **SCIM endpoint** (`https://<Kontext>/scim/v2`) and
-  generates the **token** for it, which is shown only once; a new one replaces the old one. In the
+  generates the **token** for it, which is shown only once; a new one replaces the old one. If Stalwart does not
+  confirm that the old one is deleted, the card shows the new token with a warning that the old one probably still
+  works: create a new token once more, or delete the old ones in Stalwart, in the account `kontext-server@`. In the
   employee list these accounts carry the **SCIM** tag; name, addresses and block cannot be changed there,
   because the next sync would reset them. For accounts with a company account
   “Reset password” is missing. Deleting over SCIM works because the setup command gives the role
@@ -220,6 +283,10 @@ system; a migration can be repeated safely, duplicates are skipped.
 | **Microsoft 365** | an app in the company's Microsoft account (Graph) | Mails with folders and Outlook categories, contacts, events and series |
 | **Outlook (PST file)** | upload | Mails, contacts, events |
 | **Google export** | upload vCard and iCalendar | Contacts and calendars |
+
+A mailbox holds up to 30 categories. If the old one brings more, those already in the new mailbox stay, and
+the migration's entry lists the categories without room; all mails come along. Create one of them later under the
+same name, once there is room, and it shows on its mails.
 
 Whoever wants to keep their old address permanently connects it as a
 [further mailbox](mail.md#weitere-postfacher-gmail-gmx-webde-co).

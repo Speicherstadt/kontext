@@ -65,6 +65,9 @@ Tasks cannot be selected, so the menu always acts on the one task. Shift+right-c
 browser's own menu; on the phone a long press opens no menu of its own, and the task offers the same in its
 view.
 
+Ticking off a task in the [calendar](calendar-contacts.md#kalender) shows a message with **Undo**, also with `z` or
+Ctrl+Z ([more](app.md#ruckgangig)).
+
 ## Creating tasks { #aufgaben-anlegen }
 
 - **Quick entry:** a word at the end sets the due date: “Rückruf Hoffmann morgen” or “Call back Hoffmann

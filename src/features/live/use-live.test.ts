@@ -4,7 +4,9 @@ import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useCategoryMap, useSaveCategories } from "@/features/categories/queries";
 import { PHONE_KEY } from "@/features/phone/queries";
+import { type CategoryChanges, categoryChanges } from "@/lib/categories";
 import type { PhoneCall } from "@/lib/phone";
+import { applyCategoryChanges } from "../../../server/categories/changes";
 import { applyLiveEvent, useLive } from "./use-live";
 
 vi.mock("@/auth/auth", () => ({ useClient: () => ({}) }));
@@ -106,7 +108,8 @@ describe("applyLiveEvent: geteilte Daten", () => {
 describe("Kategorien, die gerade gespeichert werden", () => {
   it("lassen eine Änderung nicht aus, die beim Neuladen nach dem Speichern kommt", async () => {
     const queryClient = new QueryClient();
-    const list = (name: string) => [{ keyword: name, name, color: "blue" as const }];
+    const list = (name: string) => [{ keyword: "k", name, color: "blue" as const }];
+    const renamed = (name: string) => categoryChanges(list("alt"), list(name));
     const answers = [list("alt"), list("neu"), list("anders")];
     const late = Promise.withResolvers<void>();
     // let: zählt die Abfragen; die zweite ist die nach dem Speichern.
@@ -125,7 +128,7 @@ describe("Kategorien, die gerade gespeichert werden", () => {
     );
     const name = () => result.current.map.info?.[0]?.name;
     await vi.waitFor(() => expect(name()).toBe("alt"));
-    act(() => result.current.save.mutate(list("neu")));
+    act(() => result.current.save.mutate(renamed("neu")));
     await vi.waitFor(() => expect(asked).toBe(2));
     // Beantwortet, aber noch unterwegs, als jemand anders etwas ändert.
     await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
@@ -136,13 +139,15 @@ describe("Kategorien, die gerade gespeichert werden", () => {
 
   it("bleiben stehen, wenn dabei jemand anders etwas ändert, und stimmen danach", async () => {
     const queryClient = new QueryClient();
-    const list = (name: string) => [{ keyword: name, name, color: "blue" as const }];
+    const list = (name: string) => [{ keyword: "k", name, color: "blue" as const }];
+    const renamed = (name: string) => categoryChanges(list("alt"), list(name));
     const server = { info: list("alt"), anna: list("privat") };
     const answered = Promise.withResolvers<void>();
     vi.stubGlobal("fetch", async (_url: string, { method, body }: RequestInit) => {
       if (method === "GET") return Response.json(server);
       await answered.promise;
-      server.info = (JSON.parse(String(body)) as { categories: typeof server.info }).categories;
+      const changes = JSON.parse(String(body)) as CategoryChanges;
+      server.info = applyCategoryChanges(server.info, changes) as typeof server.info;
       return Response.json({ ok: true });
     });
     const wrapper = ({ children }: { children: ReactNode }) =>
@@ -153,7 +158,7 @@ describe("Kategorien, die gerade gespeichert werden", () => {
     );
     const names = () => [result.current.map.info?.[0]?.name, result.current.map.anna?.[0]?.name];
     await vi.waitFor(() => expect(names()).toEqual(["alt", "privat"]));
-    act(() => result.current.save.mutate(list("neu")));
+    act(() => result.current.save.mutate(renamed("neu")));
     await vi.waitFor(() => expect(names()).toEqual(["neu", "privat"]));
     server.anna = list("anders");
     applyLiveEvent(queryClient, "anna", { type: "categories", accountId: "anna" });

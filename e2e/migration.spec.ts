@@ -18,14 +18,16 @@ test.describe("Umzug", () => {
   test("Umzug aus Outlook: PST hochladen, zweimal ohne Doppelte", async ({ page }) => {
     test.setTimeout(120_000);
     const local = `umzug-${stamp()}`;
+    // A name of its own: a retry would otherwise find two people to choose from.
+    const name = `Uwe ${local}`;
     await login(page, "jonas");
-    await newEmployee(page, local, "Uwe Umzug");
+    await newEmployee(page, local, name);
     await page.goto("/settings?section=migration");
 
     const upload = async (file: string) => {
       await page.getByRole("button", { name: "Datei hochladen" }).click();
       const dialog = page.getByRole("dialog", { name: "Datei hochladen" });
-      await choose(dialog.getByLabel("Für"), "Uwe Umzug");
+      await choose(dialog.getByLabel("Für"), name);
       await dialog.getByLabel("Datei (.pst, .vcf oder .ics)").setInputFiles(file);
       await dialog.getByRole("button", { name: "Hochladen und übernehmen" }).click();
       await expect(dialog).toBeHidden({ timeout: 30_000 });
@@ -294,6 +296,14 @@ test.describe("Umzug", () => {
         expect.objectContaining({ keyword: "rechnung", name: "Rechnung" }),
       ]),
     );
+    // Mehr als 30 passen nicht: Die Vorgaben bleiben, der Bericht nennt den Rest, die Mail kommt an.
+    expect(Object.values(categories)[0]).toHaveLength(30);
+    expect(Object.values(categories)[0]).toEqual(
+      expect.arrayContaining([expect.objectContaining({ keyword: "erledigt" })]),
+    );
+    await expect(row).toContainText(/Kategorien.*30.*: Baustelle 26, Baustelle 27/);
+    const sent = mails.find((mail) => mail.subject === "Angebot verschickt Outlook");
+    expect(givenKeywords(sent!.keywords)).toHaveLength(28);
 
     await row.getByRole("button", { name: "Jetzt abgleichen" }).click();
     await expect(row).toContainText("Letzter Abgleich");

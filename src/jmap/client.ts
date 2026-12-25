@@ -342,3 +342,10 @@ export const assertSetOk = (result: Record<string, unknown>, what: string): void
     }
   }
 };
+
+/** Like `assertSetOk`, but what was to be destroyed may be gone already (deleted in another tab). */
+export const assertSetOrGone = (result: Record<string, unknown>, what: string): void => {
+  const kept = (result.notDestroyed ?? {}) as Record<string, { type: string }>;
+  const refused = Object.entries(kept).filter(([, error]) => error.type !== "notFound");
+  assertSetOk({ ...result, notDestroyed: Object.fromEntries(refused) }, what);
+};

@@ -3,6 +3,9 @@
  * server's own key. Only this file talks to them; the routes decide what is allowed.
  * Methods: crates/jmap-proto/src/request/method.rs; objects: crates/registry/src/schema/structs.rs.
  */
+import { chunk } from "../../src/lib/chunk";
+import { DEFAULT_CALLS_PER_REQUEST } from "../account-rights";
+import { foldInTurn } from "../in-turn";
 import type { Domain, Result, Roles, StalwartAccount } from "./accounts";
 import type { IndexQueueEntry } from "./search-index";
 
@@ -20,6 +23,8 @@ export const authorizationFor = (key: string): string =>
 type SetError = { type: string; description?: string; properties?: string[] };
 export type SetResult = {
   created?: Record<string, { id: string }>;
+  updated?: Record<string, unknown> | null;
+  destroyed?: string[] | null;
   notCreated?: Record<string, SetError>;
   notUpdated?: Record<string, SetError>;
   notDestroyed?: Record<string, SetError>;
@@ -55,10 +60,21 @@ export const firstError = (result: SetResult): string | undefined => {
   return error ? describeSetError(error) : undefined;
 };
 
+/** Ob Stalwart etwas davon geschrieben hat: Ein `/set` nimmt jedes Objekt für sich an (RFC 8620 §5.3). */
+const wroteSome = ({ created, updated, destroyed }: SetResult): boolean =>
+  [created, updated, destroyed].some((done) => done && Object.keys(done).length > 0);
+
 /** Die Antwort auf eine Änderung als Wert: der erste Grund von Stalwart, wenn es ablehnt. */
 export const resultOf = (result: SetResult): Result<null> => {
   const error = firstError(result);
-  return error ? { ok: false, error } : { ok: true, value: null };
+  if (!error) return { ok: true, value: null };
+  return wroteSome(result) ? { ok: false, error, partly: true } : { ok: false, error };
+};
+
+/** Ein Schritt nach einem schon geschriebenen: Scheitert er, ist die Änderung zum Teil da. */
+export const afterWrite = async (step: Promise<Result<null>>): Promise<Result<null>> => {
+  const result = await step.catch((error: Error) => ({ ok: false as const, error: error.message }));
+  return result.ok ? result : { ...result, partly: true };
 };
 
 /** One JMAP request with the server's key; a method-level error throws with Stalwart's words. */
@@ -80,6 +96,17 @@ export const createRequest = (stalwartUrl: string, key: string) => {
 };
 
 export type StalwartRequest = ReturnType<typeof createRequest>;
+
+/** Ein Aufruf je Konto, in so vielen Anfragen nacheinander, wie Stalwart dafür braucht. */
+export const requestInPieces = (
+  request: StalwartRequest,
+  calls: Invocation[],
+  using: string[],
+): Promise<Invocation[]> =>
+  foldInTurn(chunk(calls, DEFAULT_CALLS_PER_REQUEST), [] as Invocation[], async (done, piece) => [
+    ...done,
+    ...(await request(piece, using)),
+  ]);
 
 /** Uploads a blob into an account (RFC 8620 §6.1); its blobId. */
 export const createUpload = (stalwartUrl: string, key: string) => {
@@ -120,8 +147,9 @@ export const createManagement = (request: StalwartRequest) => {
   const call = async <T>(method: string, args: Record<string, unknown>): Promise<T> =>
     (await request([[method, args, "0"]]))[0]![1] as T;
 
-  const listAccounts = async (): Promise<StalwartAccount[]> =>
-    (await call<{ list: StalwartAccount[] }>("x:Account/get", { ids: null })).list;
+  /** Alle Konten oder nur die genannten. */
+  const listAccounts = async (ids: string[] | null = null): Promise<StalwartAccount[]> =>
+    (await call<{ list: StalwartAccount[] }>("x:Account/get", { ids })).list;
 
   const listDomains = async (): Promise<Domain[]> =>
     (await call<{ list: Domain[] }>("x:Domain/get", { ids: null, properties: ["name"] })).list;

@@ -22,6 +22,25 @@ export type SyncCounts = {
   failed: number;
   contacts?: number;
   events?: number;
+  /** Namen der Kategorien, die nicht mehr in das Postfach passten (categories.ts). */
+  categoriesLeftOut?: string[];
+};
+
+/** So viele Namen merkt sich der Bericht: Wie viele Marken es gibt, bestimmt das alte Postfach. */
+const MAX_LEFT_OUT = 100;
+
+/**
+ * Beide Listen, jeder Name einmal, ohne auf Groß- und Kleinschreibung zu achten; nach
+ * `MAX_LEFT_OUT` Namen steht „…“ für den Rest.
+ */
+const namesOnce = (names: string[], more: string[]): string[] => {
+  const once = new Map<string, string>();
+  for (const name of [...names, ...more]) {
+    const key = name.toLowerCase();
+    if (!once.has(key)) once.set(key, name);
+  }
+  const all = [...once.values()];
+  return all.length > MAX_LEFT_OUT ? [...all.slice(0, MAX_LEFT_OUT), "…"] : all;
 };
 
 /** Der Stand mit dem, was dazukam; Kontakte und Termine zählt nur der Umzug von Microsoft 365. */
@@ -31,6 +50,9 @@ export const addCounts = (counts: SyncCounts, more: Partial<SyncCounts>): SyncCo
   added: counts.added + (more.added ?? 0),
   failed: counts.failed + (more.failed ?? 0),
   ...(more.contacts === undefined ? {} : { contacts: (counts.contacts ?? 0) + more.contacts }),
+  ...(more.categoriesLeftOut
+    ? { categoriesLeftOut: namesOnce(counts.categoriesLeftOut ?? [], more.categoriesLeftOut) }
+    : {}),
   ...(more.events === undefined ? {} : { events: (counts.events ?? 0) + more.events }),
 });
 

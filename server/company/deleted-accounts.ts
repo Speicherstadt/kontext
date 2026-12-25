@@ -24,9 +24,9 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { type Domain, newPassword, type Result } from "./accounts";
-import { bad, bodyOf, type Env, type Loaded, withFollowUp } from "./context";
+import { bad, bodyOf, type Env, type Loaded, noted, withFollowUp } from "./context";
 import type { EditionCheck } from "./edition";
-import { type Invocation, resultOf, type SetResult } from "./management";
+import { afterWrite, type Invocation, resultOf, type SetResult } from "./management";
 
 type Request = (methodCalls: Invocation[]) => Promise<Invocation[]>;
 
@@ -135,7 +135,7 @@ export const createDeletedAccounts = (request: Request) => {
       update: { singleton: { archiveDeletedAccountsFor: retentionMsOf(days) } },
     });
     if (!changed.ok) return changed;
-    return set("x:Action/set", { create: { r: { "@type": "ReloadSettings" } } });
+    return afterWrite(set("x:Action/set", { create: { r: { "@type": "ReloadSettings" } } }));
   };
 
   return { read, recover, setRetention };
@@ -184,7 +184,7 @@ export const deletedAccountRoutes = ({
   app.put("/retention", async (c) => {
     const body = await bodyOf(c, retentionSchema);
     if (!body) return bad(`Bitte 0 bis ${MAX_RETENTION_DAYS} Tage angeben.`);
-    const result = await deleted.setRetention(body.days);
+    const result = noted(c, await deleted.setRetention(body.days));
     return result.ok ? c.json(await view(c.get("loaded"))) : bad(result.error);
   });
 
@@ -193,12 +193,16 @@ export const deletedAccountRoutes = ({
     const loaded = c.get("loaded");
     const { tasks } = await deleted.read();
     const task = tasks.find((candidate) => candidate.id === c.req.param("id"));
-    const known = task && toDeletedAccounts([task], loaded.company.domains).length > 0;
+    const known = task && toDeletedAccounts([task], loaded.company.domains)[0];
     if (!task?.accountId || !known) return c.json({ error: "Nicht gefunden" }, 404);
     const { accountId } = task;
     const isMailbox = task.accountType === "Group";
+    c.set("about", {
+      account: { id: accountId, name: "", email: known.email },
+      mailbox: isMailbox,
+    });
     const recovered = await withFollowUp(
-      () => deleted.recover(task.id),
+      async () => noted(c, await deleted.recover(task.id)),
       (answered) => {
         if (isMailbox) mailboxChanged?.(accountId, answered);
       },

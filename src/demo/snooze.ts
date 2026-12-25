@@ -10,6 +10,7 @@ import { remind } from "../../server/snooze/follow-up";
 import { memorySnoozeStore } from "../../server/snooze/memory-store";
 import { createSnoozeRoutes } from "../../server/snooze/routes";
 import { type Call, type Snooze, wake } from "../../server/snooze/snooze";
+import type { DueSnooze } from "../../server/snooze/store";
 import { handleRequest } from "./jmap";
 import { type Store, visibleAccounts } from "./store";
 import { sessionAccounts } from "./team";
@@ -53,13 +54,15 @@ const seeded = (store: Store, now: Date): Snooze[] =>
 /** Wiedervorlagen of the demo: /api/snoozes, and the way back when they are due. */
 export const createSnoozes = (store: Store, now: () => Date = () => new Date()) => {
   const { rows, store: snoozes } = memorySnoozeStore();
-  rows.push(...seeded(store, now()).map((snooze) => ({ ...snooze, userId: "demo" })));
+  rows.push(
+    ...seeded(store, now()).map((snooze) => ({ ...snooze, userId: "demo", createdAt: now() })),
+  );
 
-  const bringBack = (snooze: Snooze) =>
+  const bringBack = (snooze: DueSnooze) =>
     snooze.noReply ? remind(callOf(store), snooze) : wake(callOf(store), snooze);
 
   /** Brings one mail back, then forgets its time; a failure leaves it due for the next beat. */
-  const bringBackOne = async (snooze: Snooze) => {
+  const bringBackOne = async (snooze: DueSnooze) => {
     try {
       await bringBack(snooze);
       await snoozes.remove(snooze.accountId, [snooze.emailId]);

@@ -10,6 +10,8 @@ import type {
   Employee,
   SharedMailbox,
 } from "../../server/company/accounts";
+import type { AuditFilter, AuditPage } from "../../server/company/audit-actions";
+import type { AuditSetup } from "../../server/company/audit-routes";
 import type { BackupSettings, BackupView } from "../../server/company/backup-schema";
 import type { DeletedAccount, DeletedAccountsView } from "../../server/company/deleted-accounts";
 import type { GatewayView, NewKey } from "../../server/company/encryption-gateway";
@@ -73,7 +75,8 @@ export type MailboxChange = Partial<{
   sentCopy: SentCopy;
 }>;
 
-const send = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
+/** Eine Anfrage unter /api/company; der Fehler trägt den HTTP-Status, ohne Antwort keinen. */
+export const send = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
   const response = await fetch(`/api/company${path}`, {
     method,
     credentials: "same-origin",
@@ -81,18 +84,35 @@ const send = async <T>(method: string, path: string, body?: unknown): Promise<T>
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const result = (await response.json().catch(() => ({}))) as T & { error?: string };
-  if (!response.ok) throw new Error(result.error ?? String(response.status));
+  if (!response.ok)
+    throw Object.assign(new Error(result.error ?? String(response.status)), {
+      status: response.status,
+    });
   return result;
 };
 
-/** Whether the signed-in user may use the Firmenverwaltung (off on servers without the key). */
+/**
+ * null, wenn das Recht fehlt oder die Anmeldung endete. Als Wert statt als Fehler ersetzt es, was schon
+ * geladen war; bei jedem anderen Fehler bleibt der letzte Stand.
+ */
+export const unlessDenied = <T>(answer: Promise<T>): Promise<T | null> =>
+  answer.catch((error: Error & { status?: number }) => {
+    if (error.status === 401 || error.status === 403) return null;
+    throw error;
+  });
+
+/**
+ * Whether the signed-in user may use the Firmenverwaltung (off on servers without the key). Antwortet
+ * der Server gerade nicht, ist es ein Fehler: Dann gilt weiter, was schon bekannt ist.
+ */
 export const isCompanyAdmin = async (): Promise<boolean> => {
   const response = await fetch("/api/company/me", { credentials: "same-origin" });
+  if (response.status >= 500) throw new Error(String(response.status));
   if (!response.ok) return false;
   return Boolean(((await response.json()) as { admin?: boolean }).admin);
 };
 
-export const getCompany = () => send<Company>("GET", "");
+export const getCompany = () => unlessDenied(send<Company>("GET", ""));
 
 export const createEmployee = (employee: NewEmployee) =>
   send<{ id: string; password: string }>("POST", "/employees", employee);
@@ -222,6 +242,23 @@ export const getChatRetention = () => send<{ days: number }>("GET", "/chat-reten
 export const saveChatRetention = (days: number) =>
   send<{ days: number; removed: number }>("PUT", "/chat-retention", { days });
 
+const auditQuery = (filter: AuditFilter, limit: number, before: number | null) =>
+  new URLSearchParams({
+    limit: String(limit),
+    ...(filter.person ? { person: filter.person } : {}),
+    ...(filter.area ? { area: filter.area } : {}),
+    ...(before ? { before: String(before) } : {}),
+  });
+
+/** Eine Seite des Protokolls, die neuesten Einträge zuerst; `before` ist das `next` der Seite davor. */
+export const listAudit = (filter: AuditFilter, before: number | null, limit = 50) =>
+  send<AuditPage>("GET", `/audit?${auditQuery(filter, limit, before)}`);
+
+export const getAuditSetup = () => unlessDenied(send<AuditSetup>("GET", "/audit/setup"));
+
+export const saveAuditRetention = (days: number) =>
+  send<{ days: number; removed: number }>("PUT", "/audit/retention", { days });
+
 export const saveSignature = (template: SignatureTemplate & { apply: boolean }) =>
   send<{ updated: number }>("PUT", "/signature", template);
 
@@ -231,7 +268,8 @@ export const createMailbox = (mailbox: NewMailbox) =>
 export type { NewResource, Resource, ResourceBooking, ResourceKind, ResourceUpdate };
 
 /** Räume und Geräte (server/company/resources.ts). */
-export const getResources = () => send<{ resources: Resource[] }>("GET", "/resources");
+export const getResources = () =>
+  unlessDenied(send<{ resources: Resource[] }>("GET", "/resources"));
 
 export const createResource = (resource: NewResource) =>
   send<{ id: string }>("POST", "/resources", resource);
@@ -259,7 +297,7 @@ export const setAccountRules = (owner: RulesOwner, rules: Rule[]) =>
 export const applyAccountRule = (owner: RulesOwner, rule: Rule) =>
   send<{ changed: number }>("POST", `${rulesPath(owner)}/apply`, { rule });
 
-export const listMigrations = () => send<Migration[]>("GET", "/migrations");
+export const listMigrations = () => unlessDenied(send<Migration[]>("GET", "/migrations"));
 
 export const createMigration = (input: { accountId: string; fileName: string; size: number }) =>
   send<Migration>("POST", "/migrations", input);
@@ -278,7 +316,7 @@ export const sendPiece = async (id: string, offset: number, piece: Blob) => {
 export const retryMigration = (id: string) =>
   send<{ status: string }>("POST", `/migrations/${encodeURIComponent(id)}/retry`);
 
-export const listSyncs = () => send<MailSync[]>("GET", "/syncs");
+export const listSyncs = () => unlessDenied(send<MailSync[]>("GET", "/syncs"));
 
 export const createSync = (input: {
   accountId: string;

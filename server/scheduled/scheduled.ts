@@ -7,6 +7,7 @@
 import { z } from "zod";
 import { copyOrigin } from "../../src/lib/copy-mark";
 import type { UserJmap } from "../external/user-jmap";
+import { findMerged } from "../merged-mail";
 
 export type ScheduledMail = {
   accountId: string;
@@ -45,9 +46,15 @@ export type Release = "done" | "held" | "denied";
 type Call = UserJmap["call"];
 type MailRef = Pick<ScheduledMail, "accountId" | "emailId">;
 
+type Email = {
+  id: string;
+  mailboxIds: Record<string, boolean>;
+  keywords: Record<string, boolean>;
+};
+
 type Answer = {
   ids?: string[];
-  list?: { mailboxIds: Record<string, boolean>; keywords: Record<string, boolean> }[];
+  list?: Email[];
   notUpdated?: Record<string, { description?: string }>;
 };
 
@@ -56,6 +63,8 @@ type Answer = {
  * App merkt sich erst die Zeit und legt die Mail dann ab, dazwischen kann die Sendezeit vorbeigehen.
  */
 const FILING_MS = 5 * 60_000;
+
+const PROPERTIES = ["mailboxIds", "keywords"];
 
 /**
  * Was aus dem Versand dieser Mail wurde: `none`, wenn es keinen gibt (bei einer Kopie), null, wenn
@@ -101,20 +110,23 @@ export const release = async (call: Call, mail: ScheduledMail, now: Date): Promi
   const own = await fateOf(call, mail);
   if (!own) return "denied";
   const boxOf = (role: string) => ["Mailbox/query", { accountId, filter: { role } }, role] as const;
-  const properties = ["mailboxIds", "keywords"];
   const [scheduled, sent, drafts, trash, got] = await call<Answer>(
     [
       [...boxOf("scheduled")],
       [...boxOf("sent")],
       [...boxOf("drafts")],
       [...boxOf("trash")],
-      ["Email/get", { accountId, ids: [emailId], properties }, "e"],
+      ["Email/get", { accountId, ids: [emailId], properties: PROPERTIES }, "e"],
     ],
     USING,
   );
   if (!scheduled?.ids || !got?.list) return "denied";
   const scheduledId = scheduled.ids[0];
-  const email = got.list[0];
+  const merged =
+    scheduledId && !got.list.length
+      ? await findMerged<Email>(call, mail, { inMailbox: scheduledId }, PROPERTIES)
+      : undefined;
+  const email = got.list[0] ?? merged;
   // Zurückgeholt, gelöscht oder von Hand verschoben – oder noch nicht abgelegt.
   if (!scheduledId || !email?.mailboxIds[scheduledId])
     return now.getTime() - Date.parse(mail.sendAt) < FILING_MS ? "held" : "done";
@@ -130,7 +142,7 @@ export const release = async (call: Call, mail: ScheduledMail, now: Date): Promi
       : [drafts, "Entwürfe"];
   const target = box?.ids?.[0];
   if (!target) throw new Error(`Kein Ordner „${name}“`);
-  await setEmail(call, mail, {
+  await setEmail(call, merged ? { accountId, emailId: merged.id } : mail, {
     [`mailboxIds/${scheduledId}`]: null,
     [`mailboxIds/${target}`]: true,
     ...(isCanceled && !origin && { "keywords/$draft": true }),

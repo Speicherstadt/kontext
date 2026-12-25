@@ -27,7 +27,7 @@ const setup = (edition: "community" | "enterprise", saved: SsoClient | null = nu
     scimKey: vi.fn(async () => null),
     newScimKey: vi.fn(async () => ({
       ok: true as const,
-      value: { secret: "API_scim", canDelete: true },
+      value: { secret: "API_scim", canDelete: true, oldKept: null },
     })),
     removeScimKey: vi.fn(async () => ({ ok: true as const, value: null })),
   } satisfies StalwartSso;
@@ -164,6 +164,7 @@ describe("/api/company/sso", () => {
     expect(await (await send("POST", "/scim-token")).json()).toEqual({
       secret: "API_scim",
       canDelete: true,
+      oldKept: null,
     });
     expect((await send("DELETE", "/")).status).toBe(200);
     expect(stalwart.removeDirectory).toHaveBeenCalled();

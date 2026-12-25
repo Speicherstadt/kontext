@@ -4,7 +4,6 @@
  * löschen (einen Termin, eine Serie oder ab diesem Termin; mit „Rückgängig“, pending-delete.ts).
  */
 import { useToast } from "@/components/ui/toast";
-import { forgetUndo, UNDO_MS, useUndoNotice } from "@/components/undo";
 import {
   type CalendarEvent,
   eventTitle,
@@ -58,7 +57,6 @@ export const useEventActions = (
   const { respond, remove } = useEventMutations();
   const split = useSplitSeries();
   const toast = useToast();
-  const offerUndo = useUndoNotice();
   // Answering is for the user's own calendar; in a colleague's it would answer for them.
   const me = calendar?.isPersonal ? myParticipation(event, mine) : undefined;
   const { accountId } = event;
@@ -78,15 +76,15 @@ export const useEventActions = (
     covers: (other: CalendarEvent) => boolean,
     action: () => Promise<unknown>,
   ) => {
-    const cancel = scheduleDeletion({
+    const deletion = scheduleDeletion({
       hides: (other) => other.accountId === accountId && covers(other),
       run: () => run(action),
-      delay: UNDO_MS,
-      onStart: forgetUndo,
+      onStart: () => closeNotice(),
     });
-    offerUndo(
+    const closeNotice = toast.show(
       m.calendar_event_deleted({ title: eventTitle(event, m.notifications_untitled()) }),
-      cancel,
+      "info",
+      { undo: deletion.cancel, onGone: () => void deletion.commit() },
     );
     onDone?.();
   };

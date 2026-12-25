@@ -33,6 +33,10 @@ describe("shortcuts", () => {
     // The first of several: "z", not Ctrl+Z.
     expect(shortcutCaps("undo", pc)).toEqual(["Z"]);
   });
+  it("nennt „Rückgängig“ einmal, für die ganze App", () => {
+    const undo = SHORTCUTS.filter(({ keys }) => keys.includes("z"));
+    expect(undo).toEqual([{ group: "general", keys: ["z", "Strg+Z"], action: "undo" }]);
+  });
   it("knows Apple devices by their platform", () => {
     expect(isApple("MacIntel")).toBe(true);
     expect(isApple("iPhone")).toBe(true);

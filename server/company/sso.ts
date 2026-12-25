@@ -15,7 +15,15 @@
  *
  * Rights: sysDirectory*, sysDomainUpdate, scimAccess (stalwart-rights.ts, SSO_RIGHTS).
  */
-import { firstError, type Invocation, type SetResult } from "./management";
+import type { Result } from "./accounts";
+import {
+  afterWrite,
+  describeSetError,
+  firstError,
+  type Invocation,
+  resultOf,
+  type SetResult,
+} from "./management";
 
 type Request = (methodCalls: Invocation[]) => Promise<Invocation[]>;
 
@@ -133,7 +141,10 @@ export const directoryObject = (settings: DirectorySettings) => ({
   unscopedTokens: "full",
 });
 
-export type Outcome<T> = { ok: true; value: T } | { ok: false; error: string };
+export type Outcome<T> = Result<T>;
+
+/** Ein neues SCIM-Token; `oldKept` nennt den Grund, wenn das alte womöglich weiter gilt. */
+export type NewScimKey = { secret: string; canDelete: boolean; oldKept: string | null };
 
 const RELOAD: Invocation = ["x:Action/set", { create: { r: { "@type": "ReloadSettings" } } }, "z"];
 
@@ -143,6 +154,29 @@ const trueMap = (keys: readonly string[]) =>
 /** The first refusal in the answers, Stalwart's words. */
 const refusalOf = (responses: Invocation[]): string | undefined =>
   responses.map(([, args]) => firstError(args as SetResult)).find(Boolean);
+
+/** Was aus einer Änderung samt Neuladen wurde: Nur das Neuladen scheiterte heißt, geschrieben ist sie. */
+const outcomeOf = ([written, ...rest]: Invocation[]): Outcome<null> => {
+  const result = resultOf(written![1] as SetResult);
+  const error = refusalOf(rest);
+  if (!result.ok || !error) return result;
+  return { ok: false, error, partly: true };
+};
+
+/**
+ * Warum nach dem Löschen eines der Tokens womöglich weiter gilt, sonst null. Weg ist nur, was die Antwort
+ * als gelöscht nennt oder als `notFound`: Dann hat es jemand inzwischen gelöscht (`account_set` in
+ * crates/jmap/src/registry/mapping/account.rs von stalwartlabs/stalwart v1.3.2).
+ */
+const keptOf = (keyIds: string[], answer?: Invocation): string | null => {
+  const { destroyed, notDestroyed = {} } = (answer?.[1] ?? {}) as SetResult;
+  const kept = keyIds.filter(
+    (id) => !destroyed?.includes(id) && notDestroyed[id]?.type !== "notFound",
+  );
+  if (!kept.length) return null;
+  const refusal = kept.map((id) => notDestroyed[id]).find(Boolean);
+  return refusal ? describeSetError(refusal) : "Stalwart hat das Löschen nicht bestätigt.";
+};
 
 export const createStalwartSso = (request: Request) => {
   /** null when the key may not read directories (setup command not run again). */
@@ -179,8 +213,7 @@ export const createStalwartSso = (request: Request) => {
     const set: Invocation = current
       ? ["x:Directory/set", { update: { [current]: object } }, "0"]
       : ["x:Directory/set", { create: { d: { "@type": "Oidc", ...object } } }, "0"];
-    const error = refusalOf(await request([set, RELOAD]));
-    return error ? { ok: false, error } : { ok: true, value: null };
+    return outcomeOf(await request([set, RELOAD]));
   };
 
   /** Per domain: signed in by the directory or not, provisioned over SCIM or not. */
@@ -198,8 +231,7 @@ export const createStalwartSso = (request: Request) => {
         },
       ]),
     );
-    const error = refusalOf(await request([["x:Domain/set", { update }, "0"], RELOAD]));
-    return error ? { ok: false, error } : { ok: true, value: null };
+    return outcomeOf(await request([["x:Domain/set", { update }, "0"], RELOAD]));
   };
 
   /** Takes the directory away: its domains sign in with passwords at Stalwart again. */
@@ -211,10 +243,11 @@ export const createStalwartSso = (request: Request) => {
       assigned.map((domain) => ({ id: domain.id, sso: false, scim: domain.scim })),
     );
     if (!released.ok) return released;
-    const error = refusalOf(
-      await request([["x:Directory/set", { destroy: [view.directoryId] }, "0"], RELOAD]),
-    );
-    return error ? { ok: false, error } : { ok: true, value: null };
+    const removed = request([
+      ["x:Directory/set", { destroy: [view.directoryId] }, "0"],
+      RELOAD,
+    ]).then(outcomeOf);
+    return assigned.length ? afterWrite(removed) : removed;
   };
 
   const scimKeys = async (): Promise<{ id: string; createdAt: string | null }[]> => {
@@ -254,27 +287,36 @@ export const createStalwartSso = (request: Request) => {
       : { ok: false as const, error: firstError(result) };
   };
 
+  const destroyKeys = (keyIds: string[]) => request([["x:ApiKey/set", { destroy: keyIds }, "0"]]);
+
+  /** Löscht die alten Tokens; der Grund, wenn eines womöglich bleibt. Ohne Antwort ist es offen. */
+  const dropOldKeys = (keyIds: string[]): Promise<string | null> =>
+    destroyKeys(keyIds).then(
+      ([answer]) => keptOf(keyIds, answer),
+      (error: Error) => error.message || String(error),
+    );
+
   /**
    * A new SCIM token, shown once; the old one stops working. With deleting where the Kontext
    * server may delete accounts, else without (Stalwart grants no right the key lacks,
    * `validate_credential_permissions` in crates/jmap/src/registry/mapping/account.rs).
+   *
+   * Lässt sich das alte nicht löschen, kommt das neue trotzdem an, mit dem Grund (`oldKept`): Es
+   * zurückzunehmen hieße noch einmal löschen, was gerade scheiterte.
    */
-  const newScimKey = async (): Promise<Outcome<{ secret: string; canDelete: boolean }>> => {
+  const newScimKey = async (): Promise<Outcome<NewScimKey>> => {
     const old = await scimKeys();
     const full = await createKey([...SCIM_RIGHTS, SCIM_DELETE_RIGHT]);
     const created = full.ok ? full : await createKey(SCIM_RIGHTS);
     if (!created.ok) return { ok: false, error: created.error ?? "Kein Schlüssel angelegt." };
-    if (old.length) await request([["x:ApiKey/set", { destroy: old.map((key) => key.id) }, "0"]]);
-    return { ok: true, value: { secret: created.secret, canDelete: full.ok } };
+    const oldKept = old.length ? await dropOldKeys(old.map((key) => key.id)) : null;
+    return { ok: true, value: { secret: created.secret, canDelete: full.ok, oldKept } };
   };
 
   const removeScimKey = async (): Promise<Outcome<null>> => {
     const old = await scimKeys();
     if (!old.length) return { ok: true, value: null };
-    const error = refusalOf(
-      await request([["x:ApiKey/set", { destroy: old.map((key) => key.id) }, "0"]]),
-    );
-    return error ? { ok: false, error } : { ok: true, value: null };
+    return outcomeOf(await destroyKeys(old.map((key) => key.id)));
   };
 
   return { read, saveDirectory, setDomains, removeDirectory, scimKey, newScimKey, removeScimKey };

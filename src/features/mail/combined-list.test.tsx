@@ -2,6 +2,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { EmailSummary } from "@/jmap/types";
 import type { MailAccount } from "@/lib/mail-accounts";
+import { mailKey } from "@/lib/mail-id";
 import { type CombinedSource, combinedFolder } from "./combined-folders";
 import { CombinedList } from "./combined-list";
 import type { Row } from "./list-frame";
@@ -14,10 +15,8 @@ const decorators = vi.hoisted(() => ({
   arrange: undefined as ((rows: Row[]) => Row[]) | undefined,
 }));
 vi.mock("./queries", () => ({ useHeldMailsOf: held }));
-vi.mock("../snooze/queries", () => ({
-  RESURFACED: "x",
-  useSnoozesOf: () => new Map<string, string>(),
-}));
+const snoozes = vi.hoisted(() => vi.fn((_ids: string[]) => new Map<string, string>()));
+vi.mock("../snooze/queries", () => ({ RESURFACED: "x", useSnoozesOf: snoozes }));
 vi.mock("@/mail-core/own-addresses", () => ({ useOwnAddresses: () => ({ label: () => "" }) }));
 vi.mock("./fetch-now-button", () => ({ FetchNowButton: () => null }));
 vi.mock("./merged-list", () => ({
@@ -103,4 +102,30 @@ it("die anderen Sammelordner fragen keine gehaltenen Mails ab", () => {
     expect(held).toHaveBeenLastCalledWith([]);
     expect(decorate(row("info", "m1")).sendAt).toBeUndefined();
   }
+});
+
+// Dieselbe Mail vor und nach dem Zusammenlegen ihrer Unterhaltung (Stalwart 1.3.2, #726).
+it("nennt die Zeit auch nach dem Zusammenlegen der Unterhaltung, nur im richtigen Konto", () => {
+  held.mockReturnValue(new Map());
+  sendTimes.mockReturnValue(new Map([[mailKey("info", "caaaaaar"), "2030-01-01T09:00:00Z"]]));
+  const decorate = show("scheduled");
+  expect(decorate(row("info", "buaaaaar")).sendAt).toBe("2030-01-01T09:00:00Z");
+  expect(decorate(row("jonas", "buaaaaar")).sendAt).toBeUndefined();
+  sendTimes.mockReturnValue(new Map());
+});
+
+it("„Alle Gesendet“ erkennt die gehaltene Mail nach dem Zusammenlegen wieder", () => {
+  held.mockReturnValue(new Map([[mailKey("info", "caaaaaar"), "2030-01-01T09:00:00Z"]]));
+  const decorate = show("sent");
+  expect(decorate(row("info", "buaaaaar")).sendAt).toBe("2030-01-01T09:00:00Z");
+  expect(decorate(row("info", "buaaaaas")).sendAt).toBeUndefined();
+});
+
+it("„Alle Wiedervorlagen“ nennt die Zeit auch nach dem Zusammenlegen (#735)", () => {
+  held.mockReturnValue(new Map());
+  snoozes.mockReturnValue(new Map([[mailKey("info", "caaaaaar"), "2030-01-01T09:00:00Z"]]));
+  const decorate = show("snoozed");
+  expect(decorate(row("info", "buaaaaar")).snoozedUntil).toBe("2030-01-01T09:00:00Z");
+  expect(decorate(row("jonas", "buaaaaar")).snoozedUntil).toBeUndefined();
+  snoozes.mockReturnValue(new Map());
 });

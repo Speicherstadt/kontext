@@ -42,13 +42,16 @@ export type Roles = {
   companyRoleId: string;
 };
 
+/** Was eine Person außer dem Passwort eingerichtet hat; mehr erfährt der Browser darüber nicht. */
+export type SecondStep = "none" | "code" | "passkey" | "both";
+
 export type Employee = {
   id: string;
   email: string;
   fullName: string;
   active: boolean;
   admin: boolean;
-  twoFactor: boolean;
+  secondStep: SecondStep;
   mailboxIds: string[];
   aliases: string[];
   usedBytes: number;
@@ -66,7 +69,8 @@ export type SharedMailbox = {
   usedBytes: number;
 };
 
-export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
+/** `partly`: Ein Teil ist geschrieben, der Rest gescheitert. */
+export type Result<T> = { ok: true; value: T } | { ok: false; error: string; partly?: true };
 
 const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 const fail = <T>(error: string): Result<T> => ({ ok: false, error });
@@ -108,9 +112,31 @@ export const isSharedMailbox = (account: StalwartAccount): boolean =>
 const isActive = (account: StalwartAccount): boolean =>
   !account.permissions?.disabledPermissions?.authenticate;
 
-const hasTwoFactor = (account: StalwartAccount): boolean =>
-  Object.values(account.credentials ?? {}).some(
-    (credential) => credential["@type"] === "Password" && Boolean(credential.otpUrl),
+type CredentialEntry = [string, NonNullable<StalwartAccount["credentials"]>[string]];
+
+const hasCode = ([, credential]: CredentialEntry) =>
+  credential["@type"] === "Password" && Boolean(credential.otpUrl);
+const isPasskey = ([, credential]: CredentialEntry) => credential["@type"] === "Passkey";
+
+const secondStepOf = (account: StalwartAccount): SecondStep => {
+  const entries = Object.entries(account.credentials ?? {});
+  const [code, passkey] = [entries.some(hasCode), entries.some(isPasskey)];
+  if (code && passkey) return "both";
+  if (code) return "code";
+  return passkey ? "passkey" : "none";
+};
+
+/**
+ * Nimmt Code und Passkeys weg, alles andere (Passwort, App-Passwörter) bleibt. Leer, wenn nichts
+ * eingerichtet ist. Nur mit frisch geladenen Konten: Stalwart nummeriert die Einträge nach jeder
+ * Änderung neu.
+ */
+export const secondStepPatch = (account: StalwartAccount): Record<string, null> =>
+  Object.fromEntries(
+    Object.entries(account.credentials ?? {}).flatMap((entry): [string, null][] => {
+      if (hasCode(entry)) return [[`credentials/${entry[0]}/otpUrl`, null]];
+      return isPasskey(entry) ? [[`credentials/${entry[0]}`, null]] : [];
+    }),
   );
 
 export const toEmployee = (
@@ -123,7 +149,7 @@ export const toEmployee = (
   fullName: account.description?.trim() || account.name,
   active: isActive(account),
   admin: isCompanyAdmin(account, roles),
-  twoFactor: hasTwoFactor(account),
+  secondStep: secondStepOf(account),
   mailboxIds: keys(account.memberGroupIds),
   aliases: aliasAddresses(account, domains),
   usedBytes: account.usedDiskQuota ?? 0,

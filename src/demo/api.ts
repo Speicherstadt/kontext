@@ -7,7 +7,12 @@
 import { DEV_DOMAIN } from "../../dev/config";
 import packageJson from "../../package.json";
 import { deviceOf } from "../../server/access/devices";
-import { type Category, DEFAULT_CATEGORIES } from "../../server/categories/categories";
+import { DEFAULT_CATEGORIES } from "../../server/categories/categories";
+import {
+  applyCategoryChanges,
+  CATEGORIES_FULL,
+  type CategoryChanges,
+} from "../../server/categories/changes";
 import { handleExternal } from "./external";
 import { json } from "./respond";
 import { accountOf, type Store, visibleAccounts } from "./store";
@@ -35,17 +40,19 @@ const signIn = async (store: Store, request: Request) => {
   return json({ status: "ok" });
 };
 
+const categoriesIn = (store: Store, accountId: string) =>
+  store.categories.get(accountId) ?? DEFAULT_CATEGORIES;
+
 const categoriesOf = (store: Store) =>
   Object.fromEntries(
-    visibleAccounts(store).map((account) => [
-      account.id,
-      store.categories.get(account.id) ?? DEFAULT_CATEGORIES,
-    ]),
+    visibleAccounts(store).map((account) => [account.id, categoriesIn(store, account.id)]),
   );
 
 const saveCategories = async (store: Store, request: Request, accountId: string) => {
-  const { categories } = (await request.json()) as { categories: Category[] };
-  store.categories.set(decodeURIComponent(accountId), categories);
+  const changes = (await request.json()) as CategoryChanges;
+  const categories = applyCategoryChanges(categoriesIn(store, accountId), changes);
+  if (!categories) return json({ error: CATEGORIES_FULL }, 400);
+  store.categories.set(accountId, categories);
   return json({ ok: true });
 };
 
@@ -78,6 +85,9 @@ const FIXED: Record<string, (store: Store) => unknown> = {
   "GET /api/company/encryption-gateway": () => ({ known: false, enabled: false, keys: [] }),
   // Exchange braucht den echten Stalwart (server/company/exchange.ts).
   "GET /api/company/exchange": () => ({ known: false, enabled: false }),
+  // Die Demo ändert keine Firmenverwaltung, also ist ihr Protokoll leer (server/company/audit.ts).
+  "GET /api/company/audit": () => ({ entries: [], next: null }),
+  "GET /api/company/audit/setup": () => ({ days: 365, parties: [] }),
   "GET /api/company/resources": () => ({ resources: [] }),
   // The demo stands in for a Stalwart without a license (server/company/edition.ts).
   "GET /api/company/edition": () => ({ edition: "community" }),
@@ -146,8 +156,8 @@ export const handleApi = async (store: Store, request: Request, url: URL): Promi
   if (route === "GET /api/categories") return json(categoriesOf(store));
   const external = handleExternal(store, request, route);
   if (external) return external;
-  const category = route.match(/^PUT \/api\/categories\/(.+)$/);
-  if (category) return saveCategories(store, request, category[1]!);
+  const category = route.match(/^PATCH \/api\/categories\/(.+)$/);
+  if (category) return saveCategories(store, request, decodeURIComponent(category[1]!));
   console.info(`[demo] ${route}`);
   return json({ error: "Nicht in der Demo" }, 404);
 };

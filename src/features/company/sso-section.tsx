@@ -17,6 +17,7 @@ import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { m } from "@/paraglide/messages";
 import { ConfirmButton } from "./fields";
+import { LoadedGate } from "./gate";
 import { CopyValue, ScimCard } from "./scim-card";
 import {
   type ConnectionTest,
@@ -269,7 +270,7 @@ const DomainsCard = ({ view }: { view: SsoView }) => {
 export const SsoSection = () => {
   const edition = useStalwartEdition();
   const enterprise = edition === "enterprise";
-  const { data: view, error } = useQuery({
+  const query = useQuery({
     queryKey: SSO_KEY,
     queryFn: getSso,
     enabled: enterprise,
@@ -282,19 +283,24 @@ export const SsoSection = () => {
         {m.company_sso_enterprise_only()}
       </p>
     );
-  if (error) return <p className="m-0 text-[14px] text-muted">{m.company_forbidden()}</p>;
-  if (!view) return <p className="m-0 text-[14px] text-muted">{m.common_loading()}</p>;
   return (
-    <>
-      <p className="m-0 text-[13px] text-muted">{m.company_sso_intro()}</p>
-      {view.known ? null : (
-        <p role="alert" className="m-0 text-[13px] text-danger">
-          {m.company_sso_rights_missing()}
-        </p>
+    <LoadedGate query={query}>
+      {(view) => (
+        <>
+          <p className="m-0 text-[13px] text-muted">{m.company_sso_intro()}</p>
+          {view.known ? null : (
+            <p role="alert" className="m-0 text-[13px] text-danger">
+              {m.company_sso_rights_missing()}
+            </p>
+          )}
+          <ProviderCard key={view.directory?.issuerUrl ?? "new"} view={view} />
+          <DomainsCard
+            key={view.domains.map((d) => `${d.id}${d.sso}${d.scim}`).join()}
+            view={view}
+          />
+          <ScimCard view={view} />
+        </>
       )}
-      <ProviderCard key={view.directory?.issuerUrl ?? "new"} view={view} />
-      <DomainsCard key={view.domains.map((d) => `${d.id}${d.sso}${d.scim}`).join()} view={view} />
-      <ScimCard view={view} />
-    </>
+    </LoadedGate>
   );
 };

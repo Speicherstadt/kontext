@@ -2,7 +2,7 @@
  * The middle column's frame: title, search, filter and the virtualized rows. The data comes from
  * one folder (`MessageList`) or from a folder of all accounts (`CombinedList`).
  */
-import { useParams } from "@tanstack/react-router";
+import { Link, useParams } from "@tanstack/react-router";
 import { measureElement, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { Users } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
@@ -23,7 +23,7 @@ import { useBadgeAddresses } from "@/mail-core/own-addresses";
 import { useThreadView } from "@/mail-core/thread-view";
 import { m } from "@/paraglide/messages";
 import { useFileDrop } from "./eml-import";
-import { FilterChips } from "./filter-chips";
+import { ListHeading, UnreadText } from "./list-heading";
 import { isOpen, useListKeys, useListPicks } from "./list-picks";
 import type { DraggedMail } from "./mail-drag";
 import { MessageRow } from "./message-row";
@@ -103,23 +103,44 @@ type Props = {
   sortable?: boolean;
 };
 
+/** "Alle / Ungelesen" and the like: each chip sets part of the search. */
+export const FilterChips = ({
+  options,
+}: {
+  options: { label: string; on: boolean; set: Partial<MailSearch> }[];
+}) => (
+  // One line each ("Mir zugewiesen" broke in two); a narrow list scrolls the chips instead.
+  <nav
+    aria-label="Filter"
+    className="flex min-w-0 max-w-full gap-1 self-start overflow-x-auto rounded-[10px] bg-subtle p-1 [scrollbar-width:none]"
+  >
+    {options.map((option) => (
+      <Link
+        key={option.label}
+        to="."
+        search={(prev) => ({ ...prev, ...option.set })}
+        aria-current={option.on ? "page" : undefined}
+        className={cn(
+          "flex h-7 shrink-0 items-center whitespace-nowrap rounded-md px-3 text-[13px] no-underline",
+          option.on ? "bg-bg text-fg shadow-sm" : "text-muted",
+        )}
+      >
+        {option.label}
+      </Link>
+    ))}
+  </nav>
+);
+
 type Picks = ReturnType<typeof useListPicks>;
 
 /** Titel, Zahlen, Sortieren und „Auswählen“; `min-h-7`, damit die Leiste auch bei großer Schrift passt. */
 const ListTitle = ({ props, picks }: { props: Props; picks: Picks }) => {
   const { rows, title, subtitle, unread, sortable = true } = props;
   return (
-    <div className="flex min-h-7 items-baseline justify-between gap-2">
-      <h1 className="m-0 truncate text-[30px] leading-tight font-semibold md:text-[18px]">
-        {title}
-        {subtitle ? (
-          <span className="ml-2 text-[16px] font-normal text-muted md:text-[13px]">{subtitle}</span>
-        ) : null}
-      </h1>
-      <div className="flex shrink-0 items-center gap-2 self-center">
-        <span className="text-[12px] text-muted">
-          {unread > 0 ? m.mail_unread_count({ count: unread }) : ""}
-        </span>
+    <div className="flex min-h-7 items-baseline justify-between gap-1 md:gap-2">
+      <ListHeading title={title} subtitle={subtitle} unread={unread} />
+      <div className="flex shrink-0 items-center gap-1 self-center md:gap-2">
+        <UnreadText count={unread} />
         {props.titleAction}
         {sortable ? <SortMenu /> : null}
         {rows.length ? <SelectButton onStart={() => picks.setSelecting(true)} /> : null}

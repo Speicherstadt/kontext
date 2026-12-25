@@ -187,6 +187,7 @@ describe("createSpamAi", () => {
     expect(await stalwart.spamAi.save({ ...anthropic, apiKey: "sk-ant-key" })).toEqual({
       ok: false,
       error: "Invalid AI model URL",
+      partly: true,
     });
   });
 

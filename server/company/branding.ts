@@ -14,7 +14,7 @@ import { z } from "zod";
 import { checkLogo, LOGO_MAX_BYTES } from "../../src/lib/company-logo";
 import { limitBody } from "../body-limit";
 import type { Result } from "./accounts";
-import { bad, bodyOf, type CompanyDeps, type Env } from "./context";
+import { bad, bodyOf, type CompanyDeps, type Env, noted } from "./context";
 import { type Invocation, resultOf, type SetResult } from "./management";
 
 type Request = (methodCalls: Invocation[]) => Promise<Invocation[]>;
@@ -76,7 +76,7 @@ export const brandingRoutes = (branding: Branding, { edition }: Pick<CompanyDeps
     if (!body) return bad("Angaben unvollständig.");
     const logo = body.logo === null ? null : checkLogo(body.logo);
     if (logo && !logo.ok) return bad(LOGO_PROBLEM[logo.problem]);
-    const result = await branding.setLogo(logo ? logo.uri : null);
+    const result = noted(c, await branding.setLogo(logo ? logo.uri : null));
     return result.ok ? c.json(await branding.read()) : bad(result.error);
   });
   return app;

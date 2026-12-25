@@ -30,6 +30,7 @@ import {
   Phone,
   RefreshCw,
   Scale,
+  ScrollText,
   ShieldCheck,
   Signature,
   Stamp,
@@ -47,6 +48,7 @@ import { TabBar } from "@/components/shell/tab-bar-slot";
 import { useExternalAccounts } from "@/external-accounts/queries";
 import { AgentsSection } from "@/features/agents/agents-section";
 import { AssistantSection } from "@/features/company/assistant-section";
+import { AuditSection } from "@/features/company/audit-section";
 import { BackupSection } from "@/features/company/backup-section";
 import { BrandingSection } from "@/features/company/branding-section";
 import { ChatSection } from "@/features/company/chat-section";
@@ -143,6 +145,7 @@ const COMPANY: Entry[] = [
   { id: "company-external", label: m.company_external, icon: Globe },
   { id: "company-smime", label: m.company_smime, icon: BadgeCheck },
   { id: "company-backup", label: m.company_backup, icon: DatabaseBackup },
+  { id: "company-audit", label: m.company_audit, icon: ScrollText },
   { id: "company-health", label: m.company_health, icon: Activity },
   { id: "company-branding", label: m.company_branding, icon: Stamp },
   { id: "company-sso", label: m.company_sso, icon: LogIn },
@@ -207,6 +210,7 @@ const CONTENT: Record<Section, () => ReactNode> = {
       <RetentionCard />
     </>
   ),
+  "company-audit": () => <AuditSection />,
   "company-health": () => <ServerHealthSection />,
   "company-branding": () => <BrandingSection />,
   "company-sso": () => <SsoSection />,

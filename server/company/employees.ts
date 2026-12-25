@@ -1,5 +1,5 @@
 /**
- * The company's people: create, change, password and second factor, lock, delete,
+ * The company's people: create, change, password and second step, lock, delete,
  * out-of-office reply, mail rules.
  * Only users with the plain user role (see `isCompanyUser`); the caller cannot lock themselves out.
  */
@@ -15,6 +15,7 @@ import {
   type Result,
   rolesValue,
   type StalwartAccount,
+  secondStepPatch,
 } from "./accounts";
 import {
   addresses,
@@ -26,6 +27,7 @@ import {
   ids,
   type Loaded,
   mailboxOf,
+  noted,
   notFound,
   userOf,
   withFollowUp,
@@ -65,6 +67,9 @@ const offboarding = z.object({
   forwardTo: z.string().max(64).nullable(),
   reply: z.object({ subject: z.string().max(500), text: z.string().max(20_000) }).nullable(),
 });
+
+const STILL_SIGNED_IN =
+  "Code und Passkeys sind entfernt, aber das Abmelden ist gescheitert. Bitte noch einmal zurücksetzen.";
 
 const knownMailboxes = (loaded: Loaded, wanted: string[]) =>
   wanted.every((id) => mailboxOf(loaded, id));
@@ -162,10 +167,14 @@ export const employeeRoutes = ({
     if (!address.ok) return bad(address.error);
     if (!knownMailboxes(loaded, body.mailboxIds)) return bad("Unbekanntes Postfach.");
     const password = makePassword();
-    const created = await changing(body.mailboxIds, () =>
-      management.createAccount(accountOf(loaded, body, address.value, password)),
+    const created = noted(
+      c,
+      await changing(body.mailboxIds, () =>
+        management.createAccount(accountOf(loaded, body, address.value, password)),
+      ),
     );
     if (!created.ok) return bad(created.error);
+    c.set("about", { account: { id: created.value, name: body.fullName, email: body.email } });
     // New people start with the company signature; a refusal there does not undo the account.
     const signature = await settings.signature();
     if (signature) await applySignature(mailstore, created.value, signature);
@@ -182,7 +191,7 @@ export const employeeRoutes = ({
   /** Every colleague sees every calendar's busy times, also where someone took it back. */
   app.post("/availability", async (c) => {
     const { employees } = c.get("loaded").company;
-    const result = await calendars.showEveryone(employees.map((employee) => employee.id));
+    const result = noted(c, await calendars.showEveryone(employees.map((employee) => employee.id)));
     if (!result.ok) return bad(result.error);
     return c.json({ calendars: result.value });
   });
@@ -204,7 +213,10 @@ export const employeeRoutes = ({
       // Locked people are no one's colleagues in a mailbox (documents/company-mailboxes.ts).
       ...(change.active !== undefined ? mailboxesOf(loaded, id) : []),
     ];
-    const write = () => changing(touched, () => management.updateAccounts({ [id]: patch.value }));
+    const write = () =>
+      changing(touched, async () =>
+        noted(c, await management.updateAccounts({ [id]: patch.value })),
+      );
     const locking = change.active === false;
     const result = await (locking ? endingSessions(user.emailAddress ?? "", write) : write());
     if (!result.ok) return bad(result.error);
@@ -216,26 +228,51 @@ export const employeeRoutes = ({
     return c.json({ ok: true });
   });
 
+  /** Nie für das eigene Konto: Die Abmeldung käme, bevor das neue Passwort zu sehen ist. */
   app.post("/:id/password", async (c) => {
-    const user = userOf(c.get("loaded"), c.req.param("id"));
+    const loaded = c.get("loaded");
+    const user = userOf(loaded, c.req.param("id"));
     const key = user && passwordKey(user);
     if (!user || !key) return notFound();
+    if (user.id === loaded.selfId) {
+      return bad("Das eigene Passwort ändern Sie unter Einstellungen → Passwort und Sicherheit.");
+    }
     const password = makePassword();
-    const result = await endingSessions(user.emailAddress ?? "", () =>
-      management.updateAccounts({ [user.id]: { [`credentials/${key}/secret`]: password } }),
+    const result = await endingSessions(user.emailAddress ?? "", async () =>
+      noted(
+        c,
+        await management.updateAccounts({
+          [user.id]: { [`credentials/${key}/secret`]: password },
+        }),
+      ),
     );
     if (!result.ok) return bad(result.error);
     return c.json({ password });
   });
 
-  /** For a lost phone: the person signs in with the password only and sets up the code again. */
+  /**
+   * Nach einem verlorenen Handy: Code und Passkeys weg, in Kontext überall abgemeldet; danach reicht
+   * das Passwort. Ist nichts (mehr) eingerichtet, meldet es nur ab: So holt ein zweiter Versuch das
+   * Abmelden nach, wenn es beim ersten scheiterte. Das Konto wird direkt davor noch einmal gelesen: Hat
+   * die Person inzwischen selbst etwas entfernt, träfe die alte Nummer sonst etwa ein App-Passwort.
+   */
   app.delete("/:id/two-factor", async (c) => {
     const user = userOf(c.get("loaded"), c.req.param("id"));
-    const key = user && passwordKey(user);
-    if (!user || !key) return notFound();
-    const result = await management.updateAccounts({
-      [user.id]: { [`credentials/${key}/otpUrl`]: null },
+    if (!user) return notFound();
+    const remove = async (): Promise<Result<null>> => {
+      const now = (await management.listAccounts([user.id])).find(({ id }) => id === user.id);
+      const patch = now ? secondStepPatch(now) : {};
+      return Object.keys(patch).length
+        ? management.updateAccounts({ [user.id]: patch })
+        : { ok: true, value: null };
+    };
+    const result = await endingSessions(user.emailAddress ?? "", async () =>
+      noted(c, await remove()),
+    ).catch((error: Error) => {
+      if (!c.get("applied")) throw error;
+      return null;
     });
+    if (!result) return c.json({ error: STILL_SIGNED_IN }, 500);
     if (!result.ok) return bad(result.error);
     return c.json({ ok: true });
   });
@@ -252,7 +289,7 @@ export const employeeRoutes = ({
     if (!user) return notFound();
     const body = await bodyOf(c, vacation);
     if (!body) return bad("Angaben unvollständig.");
-    const result = await mailstore.setVacation(user.id, body);
+    const result = noted(c, await mailstore.setVacation(user.id, body));
     return result.ok ? c.json({ ok: true }) : bad(result.error);
   });
 
@@ -275,10 +312,13 @@ export const employeeRoutes = ({
     }
 
     const locked = await endingSessions(user.emailAddress ?? "", () =>
-      changing(mailboxesOf(loaded, user.id), () =>
-        management.updateAccounts({
-          [user.id]: { permissions: permissionsValue(false, user.permissions) },
-        }),
+      changing(mailboxesOf(loaded, user.id), async () =>
+        noted(
+          c,
+          await management.updateAccounts({
+            [user.id]: { permissions: permissionsValue(false, user.permissions) },
+          }),
+        ),
       ),
     );
     if (!locked.ok) return bad(locked.error);
@@ -316,7 +356,9 @@ export const employeeRoutes = ({
     if (!user) return notFound();
     if (user.id === loaded.selfId) return bad("Das eigene Konto lässt sich nicht löschen.");
     const result = await endingSessions(user.emailAddress ?? "", () =>
-      changing(mailboxesOf(loaded, user.id), () => management.destroyAccount(user.id)),
+      changing(mailboxesOf(loaded, user.id), async () =>
+        noted(c, await management.destroyAccount(user.id)),
+      ),
     );
     if (!result.ok) return bad(result.error);
     return c.json({ ok: true });
