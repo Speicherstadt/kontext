@@ -70,7 +70,7 @@ describe("App-Passwörter für Mailprogramme", () => {
     show();
     await createOne();
     expect(screen.getByText(/anna@firma\.test/).textContent).toContain("Mailserver");
-    expect(document.activeElement?.textContent).toBe(m.app_passwords_once());
+    await waitFor(() => expect(document.activeElement?.textContent).toBe(m.app_passwords_once()));
   });
 
   it("sagt, warum keins entstand", async () => {
