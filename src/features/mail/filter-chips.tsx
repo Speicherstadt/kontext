@@ -2,6 +2,7 @@
 import { Link } from "@tanstack/react-router";
 import type { MailSearch } from "@/features/mail/search-params";
 import { cn } from "@/lib/cn";
+import { m } from "@/paraglide/messages";
 
 export const FilterChips = ({
   options,
@@ -10,7 +11,7 @@ export const FilterChips = ({
 }) => (
   // One line each ("Mir zugewiesen" broke in two); a narrow list scrolls the chips instead.
   <nav
-    aria-label="Filter"
+    aria-label={m.mail_filter()}
     className="flex min-w-0 max-w-full gap-1 self-start overflow-x-auto rounded-[10px] bg-subtle p-1 [scrollbar-width:none]"
   >
     {options.map((option) => (
