@@ -146,7 +146,7 @@ const writeDraft = async (input: DraftInput, onTaken: () => void): Promise<void>
 const useAutosave = (
   input: DraftInput,
   autosave: (onTaken: () => void) => Promise<void>,
-  isEmpty: () => boolean,
+  nothingToKeep: () => boolean,
 ) => {
   const { state } = input;
   const changeKey = JSON.stringify([
@@ -184,7 +184,7 @@ const useAutosave = (
     // A save under way may still be refused.
     await state.saving.current?.catch(() => undefined);
     // Also before the form is filled: what is written while the senders load would be lost.
-    if (changeKey !== lastSaved.current && !isEmpty()) await save();
+    if (changeKey !== lastSaved.current && !nothingToKeep()) await save();
   };
   // The ref keeps the registered save on this render's state.
   const flushRef = useRef(saveNow);
@@ -209,7 +209,10 @@ export const useComposerDraft = (input: DraftInput) => {
   latest.current = input;
   const autosave = (onTaken: () => void) =>
     inTurn(state.saving, () => writeDraft(latest.current, onTaken));
-  const { save, saveNow, markSaved } = useAutosave(input, autosave, isEmpty);
+  const { written, mayDiscard } = useDiscardQuestion(state, input.mode, input.identity, isEmpty);
+  // Eine Antwort, nur geöffnet, oder eine neue Mail mit nichts als der Signatur wird kein Entwurf.
+  const nothingToKeep = () => isEmpty() || (input.mode !== "draft" && !written());
+  const { save, saveNow, markSaved } = useAutosave(input, autosave, nothingToKeep);
 
   /** Whether what changed is saved as a draft now; else the reason shows. */
   const saved = async () => {
@@ -228,7 +231,6 @@ export const useComposerDraft = (input: DraftInput) => {
     if (await saved()) await leave();
   };
 
-  const mayDiscard = useDiscardQuestion(state, input.mode, input.identity, isEmpty);
   /** Throws the mail away, including its draft; asks first if something would be lost. */
   const discard = async () => {
     if (!(await mayDiscard())) return;
