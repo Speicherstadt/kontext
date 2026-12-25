@@ -164,19 +164,19 @@ const outcomeOf = ([written, ...rest]: Invocation[]): Outcome<null> => {
 };
 
 /**
- * Warum nach dem Löschen eines der Tokens womöglich weiter gilt, sonst null. Ohne Antwort ist es offen,
- * dann zählt es als gültig. `notFound` heißt, jemand hat es inzwischen gelöscht (`account_set` in
+ * Warum nach dem Löschen eines der Tokens womöglich weiter gilt, sonst null. Weg ist nur, was die Antwort
+ * als gelöscht nennt oder als `notFound`: Dann hat es jemand inzwischen gelöscht (`account_set` in
  * crates/jmap/src/registry/mapping/account.rs von stalwartlabs/stalwart v1.3.2).
  */
-const keptAfter = (destroying: Promise<Invocation[]>): Promise<string | null> =>
-  destroying.then(
-    ([answer]) => {
-      const errors = Object.values((answer![1] as SetResult).notDestroyed ?? {});
-      const refusal = errors.find((error) => error.type !== "notFound");
-      return refusal ? describeSetError(refusal) : null;
-    },
-    (error: Error) => error.message || String(error),
+const keptOf = (keyIds: string[], answer?: Invocation): string | null => {
+  const { destroyed, notDestroyed = {} } = (answer?.[1] ?? {}) as SetResult;
+  const kept = keyIds.filter(
+    (id) => !destroyed?.includes(id) && notDestroyed[id]?.type !== "notFound",
   );
+  if (!kept.length) return null;
+  const refusal = kept.map((id) => notDestroyed[id]).find(Boolean);
+  return refusal ? describeSetError(refusal) : "Stalwart hat das Löschen nicht bestätigt.";
+};
 
 export const createStalwartSso = (request: Request) => {
   /** null when the key may not read directories (setup command not run again). */
@@ -289,6 +289,13 @@ export const createStalwartSso = (request: Request) => {
 
   const destroyKeys = (keyIds: string[]) => request([["x:ApiKey/set", { destroy: keyIds }, "0"]]);
 
+  /** Löscht die alten Tokens; der Grund, wenn eines womöglich bleibt. Ohne Antwort ist es offen. */
+  const dropOldKeys = (keyIds: string[]): Promise<string | null> =>
+    destroyKeys(keyIds).then(
+      ([answer]) => keptOf(keyIds, answer),
+      (error: Error) => error.message || String(error),
+    );
+
   /**
    * A new SCIM token, shown once; the old one stops working. With deleting where the Kontext
    * server may delete accounts, else without (Stalwart grants no right the key lacks,
@@ -302,7 +309,7 @@ export const createStalwartSso = (request: Request) => {
     const full = await createKey([...SCIM_RIGHTS, SCIM_DELETE_RIGHT]);
     const created = full.ok ? full : await createKey(SCIM_RIGHTS);
     if (!created.ok) return { ok: false, error: created.error ?? "Kein Schlüssel angelegt." };
-    const oldKept = old.length ? await keptAfter(destroyKeys(old.map((key) => key.id))) : null;
+    const oldKept = old.length ? await dropOldKeys(old.map((key) => key.id)) : null;
     return { ok: true, value: { secret: created.secret, canDelete: full.ok, oldKept } };
   };
 
