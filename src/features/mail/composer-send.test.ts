@@ -56,7 +56,7 @@ const confidential = (send: () => Promise<unknown>) => {
     }),
     legalFooter: "",
     identity: { id: "i1", email: "jonas@w.test" },
-    identities: [],
+    signatures: [],
     drafts: { id: "drafts" },
     sent: { id: "sent" },
     accountId: "a",

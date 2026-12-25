@@ -6,9 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Identity } from "@/jmap/types";
 import type { ComposeMode } from "@/lib/compose";
 import { sendableHtml } from "@/lib/inline-images";
+import { EMPTY_BOOK, type SignatureBook } from "@/lib/signature-book";
 import { markedSignature } from "@/lib/signature-html";
 import { richText } from "@/mail-core/rich-text";
 import { SignatureBlock } from "@/mail-core/signature/block";
+import { type CompanySignatures, NO_COMPANY, signaturesOf } from "@/mail-core/signature/choice";
 import { SignatureText } from "@/mail-core/signature/text";
 import { outgoingMail } from "./composer-files";
 import { type FillInput, useComposerFill } from "./composer-fill";
@@ -73,12 +75,15 @@ const mailWith = (body: string, from: string, cids: string[] = []) => ({
   bodyValues: { "1": { value: body } },
 });
 
+type Saved = { book?: SignatureBook; company?: CompanySignatures };
+
 /** Das Formular mit echtem Editor, gefüllt; `from` ist der Absender eines Entwurfs. */
 const writing = (
   mode: ComposeMode,
   first: Identity,
   original?: ReturnType<typeof mailWith>,
   body?: string,
+  { book = EMPTY_BOOK, company = NO_COMPANY }: Saved = {},
 ) => {
   const editor = new Editor({ extensions: [...richText(), SignatureBlock, SignatureText] });
   editors.push(editor);
@@ -87,6 +92,7 @@ const writing = (
     (original?.attachments ?? []).map(({ cid }) => [cid, `blob:http://localhost/${cid}`]),
   );
   const originalImages = { done: true, urls };
+  const signatures = signaturesOf(senders, ({ email }) => email, book, company, true);
   const { result } = renderHook(() => {
     const state = useComposerState(mode, original ? "m1" : undefined, "acc");
     const held = useHeldFiles({} as never, "acc");
@@ -107,6 +113,7 @@ const writing = (
       eml: {},
       asEml: false,
       identities: senders,
+      signatures,
       sendersReady: true,
       sendAccountId: "acc",
       account: { isPersonal: true, name: first.email },
@@ -121,17 +128,31 @@ const writing = (
       pics,
       onClosedForward: () => {},
     } as unknown as FillInput);
-    const follow = useSignatureSwitch({ state, editor: editor as never, pics, held });
-    return { state, pics, follow };
+    const signature = useSignatureSwitch({
+      state,
+      editor: editor as never,
+      pics,
+      held,
+      signatures,
+    });
+    return { state, pics, signature };
   });
-  const switchTo = (next: Identity) => act(() => result.current.follow(next));
-  return { editor, result, switchTo };
+  const switchTo = (next: Identity) => act(() => result.current.signature.follow(next));
+  /** Im Menü „Signatur“ gewählt, mit dem Absender `sender`. */
+  const choose = (id: string, sender = first) =>
+    act(() =>
+      result.current.signature.choose(
+        signatures.of(sender).options.find((option) => option.id === id) ?? null,
+      ),
+    );
+  const chosen = (sender = first) => result.current.signature.current(sender);
+  return { editor, result, switchTo, choose, chosen };
 };
 type Form = ReturnType<typeof writing>;
 
 /** Als Entwurf gespeichert und wieder geöffnet, mit den Bildern unter ihrer Content-ID. */
-const reopened = ({ editor, result }: Form, sender: Identity) => {
-  const saved = outgoingMail(
+const reopened = ({ editor, result }: Form, sender: Identity, saved?: Saved) => {
+  const mail = outgoingMail(
     {
       state: result.current.state,
       editor: editor as never,
@@ -144,8 +165,8 @@ const reopened = ({ editor, result }: Form, sender: Identity) => {
     },
     { draft: true },
   );
-  const cids = saved.images.map(({ cid }) => cid);
-  return writing("draft", sender, mailWith(saved.html, sender.email, cids));
+  const cids = mail.images.map(({ cid }) => cid);
+  return writing("draft", sender, mailWith(mail.html, sender.email, cids), undefined, saved);
 };
 
 /** Die Stelle hinter `text` im Editor. */
@@ -429,5 +450,159 @@ describe("im wieder geöffneten Entwurf", () => {
     await switchTo(jonas);
     expect(editor.getText()).toContain("Team Info");
     expect(editor.getText()).not.toContain("Jonas Weber");
+  });
+});
+
+describe("im Menü gewählt", () => {
+  const short = {
+    id: "s1",
+    name: "Kurz",
+    html: `<p>JW <img src="${PNG}" alt="Klein"></p>`,
+    text: "JW",
+  };
+  const table = {
+    id: "s2",
+    name: "Tabelle",
+    html: markedSignature("<b>Aktion</b>"),
+    text: "Aktion",
+  };
+  const book: SignatureBook = { signatures: [short, table], defaults: {} };
+  const company: CompanySignatures = {
+    ...NO_COMPANY,
+    templates: [{ id: "main", name: "Firma", html: "<p>Firma, [E-Mail]</p>", text: "[E-Mail]" }],
+  };
+  const saved = { book, company };
+  const question = mailWith("<p>Frage</p>", "max@extern.test");
+
+  it.each(["new", "reply", "forward"] as const)(
+    "%s: tauscht nur die Signatur, Text und Zitat bleiben",
+    async (mode) => {
+      const original = mode === "new" ? undefined : question;
+      const { editor, result, choose, chosen } = writing(mode, info, original, "Hallo", saved);
+      const before = lines(editor);
+      for (const id of ["s2", "s1"]) {
+        await choose(id);
+        expect(chosen()).toBe(id);
+      }
+      expect(lines(editor)).toEqual(
+        before.map((line) => (line.startsWith("Team Info") ? "JW " : line)),
+      );
+      const { cids } = sendableHtml(editor.getHTML());
+      expect(result.current.pics.images.map(({ cid }) => cid)).toEqual(cids);
+      await choose("address:info");
+      expect(lines(editor)).toEqual(before);
+      expect(confirm).not.toHaveBeenCalled();
+    },
+  );
+
+  it("zählt als geschrieben und lässt sich zurücknehmen", async () => {
+    const { editor, choose } = writing("new", info, undefined, "Hallo", saved);
+    const updated = vi.fn();
+    editor.on("update", updated);
+    await choose("s1");
+    expect(updated).toHaveBeenCalled();
+    editor.commands.undo();
+    expect(editor.getText()).toContain("Team Info");
+  });
+
+  it("bleibt beim Absenderwechsel, auch im wieder geöffneten Entwurf", async () => {
+    const form = writing("reply", info, question, "Hallo", saved);
+    await form.choose("s1");
+    await form.switchTo(jonas);
+    expect(form.editor.getText()).toContain("JW");
+    const again = reopened(reopened(form, jonas, saved), jonas, saved);
+    expect(again.chosen(jonas)).toBe("s1");
+    await again.switchTo(info);
+    expect(again.editor.getText()).toContain("JW");
+    expect(again.editor.getText()).not.toMatch(/Team Info|4711/);
+    await again.choose("s2");
+    expect(again.editor.getText()).not.toContain("JW");
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("die HTML-Signatur behält die Wahl im Entwurf", async () => {
+    const form = writing("new", info, undefined, "Hallo", saved);
+    await form.choose("s2");
+    const again = reopened(form, info, saved);
+    expect(again.chosen()).toBe("s2");
+    await again.switchTo(jonas);
+    expect(again.editor.getText()).not.toContain("4711");
+  });
+
+  it("die Vorlage der Firma nennt danach den neuen Absender", async () => {
+    const { editor, switchTo, choose, chosen } = writing("new", info, undefined, "Hallo", saved);
+    await choose("main");
+    await switchTo(jonas);
+    expect(editor.getText()).toContain("Firma, jonas@weber.test");
+    expect(chosen(jonas)).toBe("main");
+    write(editor, "Firma", " GmbH");
+    await switchTo(info);
+    expect(editor.getText()).toContain("Firma GmbH, jonas@weber.test");
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("„Keine“ bleibt beim Absenderwechsel keine", async () => {
+    const { editor, switchTo, choose, chosen } = writing("new", info, undefined, "Hallo", saved);
+    await choose("none");
+    expect(editor.getText().trim()).toBe("Hallo");
+    await switchTo(jonas);
+    expect(editor.getText().trim()).toBe("Hallo");
+    expect(chosen(jonas)).toBe("none");
+    await choose("s1", jonas);
+    expect(editor.getText()).toContain("JW");
+  });
+
+  it("fragt nach einer Änderung von Hand", async () => {
+    const { editor, choose } = writing("new", info, undefined, "Hallo", saved);
+    write(editor, "Team Info", " und Jonas");
+    await choose("s1");
+    expect(confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ text: expect.stringContaining("Kurz") }),
+    );
+    expect(editor.getText()).toContain("und Jonas");
+    confirm.mockResolvedValue(true);
+    await choose("none");
+    expect(editor.getText().trim()).toBe("Hallo");
+  });
+
+  it("ersetzt in einem Entwurf ohne Kennzeichen die vorhandene, statt eine zweite zu setzen", async () => {
+    const old = mailWith(
+      "<p>Hallo Team Info</p><p>Team Info</p><p>Weber Haustechnik</p><p>PS</p>",
+      info.email,
+    );
+    const { editor, choose } = writing("draft", info, old, undefined, saved);
+    await choose("s1");
+    expect(lines(editor)).toEqual(["Hallo Team Info", "JW ", "PS"]);
+  });
+});
+
+describe("Standard für Antworten", () => {
+  const short = { id: "s1", name: "Kurz", html: "<p>JW</p>", text: "JW" };
+  const book: SignatureBook = {
+    signatures: [short],
+    defaults: { [info.email]: { reply: "s1" }, [jonas.email]: { reply: "none" } },
+  };
+  const question = mailWith("<p>Frage</p>", "max@extern.test");
+
+  it.each(["reply", "replyAll", "forward"] as const)("gilt für %s", async (mode) => {
+    const { editor, switchTo } = writing(mode, info, question, "Hallo", { book });
+    expect(editor.getText()).toContain("JW");
+    expect(editor.getText()).not.toContain("Team Info");
+    await switchTo(jonas);
+    expect(editor.getText()).not.toMatch(/JW|4711/);
+  });
+
+  it("gilt nicht für neue Mails", () => {
+    const { editor } = writing("new", info, undefined, "Hallo", { book });
+    expect(editor.getText()).toContain("Team Info");
+  });
+
+  it("gilt nicht als geändert, wenn sich der Standard nach dem Entwurf ändert", async () => {
+    const form = writing("reply", info, question, "Hallo", { book });
+    const { editor, switchTo } = reopened(form, info, { book: { ...book, defaults: {} } });
+    await switchTo(plain);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(editor.getText()).toContain("Nur");
+    expect(editor.getText()).not.toContain("JW");
   });
 });

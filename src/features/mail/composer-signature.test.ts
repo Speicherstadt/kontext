@@ -4,10 +4,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Identity } from "@/jmap/types";
 import type { ComposeMode } from "@/lib/compose";
 import { sendableHtml } from "@/lib/inline-images";
+import { EMPTY_BOOK } from "@/lib/signature-book";
 import { markedSignature } from "@/lib/signature-html";
 import { rememberOpened } from "@/mail-core/opened-mails";
 import { richText } from "@/mail-core/rich-text";
 import { SignatureBlock } from "@/mail-core/signature/block";
+import { NO_COMPANY, signaturesOf } from "@/mail-core/signature/choice";
 import { type FillInput, useComposerFill } from "./composer-fill";
 import { useHeldFiles } from "./use-held-files";
 
@@ -65,6 +67,7 @@ const filled = (mode: ComposeMode, htmlSignature: string, original?: string) => 
       eml: {},
       asEml: false,
       identities: [identity],
+      signatures: signaturesOf([identity], ({ email }) => email, EMPTY_BOOK, NO_COMPANY, true),
       sendersReady: true,
       sendAccountId: "acc",
       account: { isPersonal: true, name: "anna@weber.test" },

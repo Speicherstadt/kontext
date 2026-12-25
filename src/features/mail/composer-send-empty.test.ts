@@ -4,6 +4,7 @@ import { FORWARD_MARKER } from "@/lib/compose";
 import { type MissingPart, missingPart } from "@/lib/empty-mail";
 import { quoteHtml } from "@/lib/html";
 import { markedSignature } from "@/lib/signature-html";
+import { signatureOf } from "@/mail-core/signature/choice";
 import { type SendInput, sendWith } from "./composer-send";
 
 const jonas = { id: "a", email: "jonas@w.test", htmlSignature: "<p>Jonas Weber</p>" } as Identity;
@@ -29,7 +30,7 @@ const setup = (html: string, identity: Identity, answer: boolean) => {
     toast: { show: vi.fn() },
     html: () => html,
     identity,
-    identities: [jonas, info],
+    signatures: [jonas, info].map(signatureOf),
     external: { outside: () => ["max@w.test"], ask: vi.fn() },
     askEmpty: async (mail: Parameters<typeof missingPart>[0]) => {
       missing.push(missingPart(mail));
@@ -53,7 +54,7 @@ it("beginnen zwei Signaturen gleich, zählt die ganze im Text", async () => {
     long,
     false,
   );
-  input.identities = [jonas, long];
+  input.signatures = [jonas, long].map(signatureOf);
   await send();
   expect(missing).toEqual(["text"]);
 });
@@ -89,7 +90,7 @@ const forwarded = `<p></p><p>${FORWARD_MARKER}<br>Von: X</p>${team.htmlSignature
 
 it("die Signatur eines anderen Absenders im Zitat ändert nichts: die leere Antwort ist leer", async () => {
   const { missing, input, send } = setup(`<p></p>${careful.htmlSignature}${quote}`, careful, false);
-  input.identities = [careful, team];
+  input.signatures = [careful, team].map(signatureOf);
   await send();
   expect(missing).toEqual(["text"]);
 });
@@ -102,7 +103,7 @@ it.each([
   async (_, below) => {
     const html = `<p>Bis morgen.</p>${careful.htmlSignature}${below}`;
     const { setForgotten, input, send } = setup(html, careful, true);
-    input.identities = [careful, team];
+    input.signatures = [careful, team].map(signatureOf);
     await send();
     expect(setForgotten).not.toHaveBeenCalled();
   },
@@ -125,7 +126,7 @@ describe("nach einem Absenderwechsel", () => {
       careful,
       true,
     );
-    input.identities = [info, careful];
+    input.signatures = [info, careful].map(signatureOf);
     await send();
     expect(missing).toEqual([null]);
     expect(setForgotten).not.toHaveBeenCalled();
@@ -134,7 +135,7 @@ describe("nach einem Absenderwechsel", () => {
   it("auch nicht die geänderte eines Absenders, den es nicht mehr gibt", async () => {
     const changed = marked.replace("Jonas Weber", "Jonas Weber, mobil 4711");
     const { setForgotten, input, send } = setup(`<p>Bis morgen.</p>${changed}`, info, true);
-    input.identities = [info];
+    input.signatures = [info].map(signatureOf);
     input.state.signature.current = careful.htmlSignature;
     await send();
     expect(setForgotten).not.toHaveBeenCalled();
@@ -143,7 +144,7 @@ describe("nach einem Absenderwechsel", () => {
   it("wohl aber, was jemand in die Signatur geschrieben hat", async () => {
     const typed = marked.replace("</div>", "<p>Rechnung anbei</p></div>");
     const { setForgotten, input, send } = setup(typed, careful, true);
-    input.identities = [careful];
+    input.signatures = [careful].map(signatureOf);
     await send();
     expect(setForgotten).toHaveBeenCalledWith({ word: "anbei", later: undefined });
   });
@@ -178,7 +179,7 @@ describe("nach einem Absenderwechsel", () => {
     const sent = async (pictures: string) => {
       const html = `<p></p><div data-signature-text=""><p>Jonas${pictures}</p></div>`;
       const { missing, input, send } = setup(html, logo, false);
-      input.identities = [logo];
+      input.signatures = [logo].map(signatureOf);
       await send();
       return missing;
     };
