@@ -248,16 +248,19 @@ export const employeeRoutes = ({
   /**
    * Nach einem verlorenen Handy: Code und Passkeys weg, in Kontext überall abgemeldet; danach reicht
    * das Passwort. Ist nichts (mehr) eingerichtet, meldet es nur ab: So holt ein zweiter Versuch das
-   * Abmelden nach, wenn es beim ersten scheiterte.
+   * Abmelden nach, wenn es beim ersten scheiterte. Das Konto wird direkt davor noch einmal gelesen: Hat
+   * die Person inzwischen selbst etwas entfernt, träfe die alte Nummer sonst etwa ein App-Passwort.
    */
   app.delete("/:id/two-factor", async (c) => {
     const user = userOf(c.get("loaded"), c.req.param("id"));
     if (!user) return notFound();
-    const patch = secondStepPatch(user);
-    const remove = async (): Promise<Result<null>> =>
-      Object.keys(patch).length
+    const remove = async (): Promise<Result<null>> => {
+      const now = (await management.listAccounts([user.id])).find(({ id }) => id === user.id);
+      const patch = now ? secondStepPatch(now) : {};
+      return Object.keys(patch).length
         ? management.updateAccounts({ [user.id]: patch })
         : { ok: true, value: null };
+    };
     const result = await endingSessions(user.emailAddress ?? "", async () =>
       noted(c, await remove()),
     ).catch((error: Error) => {
