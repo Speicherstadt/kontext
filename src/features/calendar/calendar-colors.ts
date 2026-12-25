@@ -6,6 +6,9 @@
 import type { ColorChoice } from "@/components/name-dialog";
 import { m } from "@/paraglide/messages";
 
+/** The last one a calendar without a colour gets; the birthdays take it too. */
+export const CALENDAR_PINK = "#db2777";
+
 export const CALENDAR_COLORS: ColorChoice[] = [
   { color: "#2563eb", name: m.category_color_blue },
   { color: "#16a34a", name: m.category_color_green },
@@ -13,7 +16,7 @@ export const CALENDAR_COLORS: ColorChoice[] = [
   { color: "#7c3aed", name: m.category_color_violet },
   { color: "#dc2626", name: m.category_color_red },
   { color: "#0d9488", name: m.category_color_teal },
-  { color: "#db2777", name: m.calendar_color_pink },
+  { color: CALENDAR_PINK, name: m.calendar_color_pink },
 ];
 
 /**

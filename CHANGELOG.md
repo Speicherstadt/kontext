@@ -8,9 +8,10 @@ Versions without an entry are left out.
 
 ## Unreleased
 
-- Colors: categories, calendars, task columns and file types now use the same nine colors, so “Teal” is
-  the same teal everywhere. Calendars you gave a color keep it; one without a color of its own may show
-  a slightly different one.
+- Colors: categories, calendars, task columns and file types now share one palette, so “Teal” is the same
+  teal everywhere. Some task columns and file types change color, for example “Waiting” from orange to
+  yellow. Calendars you gave a color keep it; one without a color of its own may show a slightly
+  different one.
 - Mail: with the “External” hint on, the list marks mails from outside with a small globe instead of the word, so
   more of the text is visible; the explanation shows on hover, and screen readers hear it. The word stays when
   reading, and “First contact” and the red warnings keep their text in the list (#451, #562).
