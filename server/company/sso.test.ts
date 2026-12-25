@@ -209,11 +209,11 @@ describe("createStalwartSso", () => {
     expect(calls.at(-1)).toEqual(["x:ApiKey/set", { destroy: ["7"] }, "0"]);
   });
 
-  /** Ein Tausch, bei dem Stalwart auf das Löschen des alten Tokens mit `onDestroy` antwortet. */
-  const renewWith = (onDestroy: () => Record<string, unknown>) =>
+  /** Ein Tausch, bei dem Stalwart auf das Löschen der alten Tokens mit `onDestroy` antwortet. */
+  const renewWith = (onDestroy: () => Record<string, unknown>, old = ["7"]) =>
     fakeStalwart(([method, args]) => {
       if (method === "x:ApiKey/get")
-        return { list: [{ id: "7", description: SCIM_KEY_DESCRIPTION }] };
+        return { list: old.map((id) => ({ id, description: SCIM_KEY_DESCRIPTION })) };
       return args.create ? { created: { k: { id: "8", secret: "API_neu" } } } : onDestroy();
     }).sso.newScimKey();
 
@@ -245,6 +245,36 @@ describe("createStalwartSso", () => {
     expect(await renewWith(() => ({ notDestroyed: { "7": { type: "notFound" } } }))).toEqual({
       ok: true,
       value: { secret: "API_neu", canDelete: true, oldKept: null },
+    });
+  });
+
+  it.each<[string, Record<string, unknown>]>([
+    ["die Antwort nennt keines der Tokens", {}],
+    ["nur eines ist bestätigt gelöscht", { destroyed: ["7"] }],
+    ["eines war schon weg, das andere fehlt", { notDestroyed: { "7": { type: "notFound" } } }],
+  ])("warnt, solange nicht jedes alte SCIM-Token bestätigt weg ist: %s", async (_, answer) => {
+    expect(await renewWith(() => answer, ["7", "9"])).toEqual({
+      ok: true,
+      value: { secret: "API_neu", canDelete: true, oldKept: expect.stringMatching(/./) },
+    });
+  });
+
+  it("warnt nicht, wenn von mehreren alten eines gelöscht und eines schon weg ist", async () => {
+    const answer = { destroyed: ["7"], notDestroyed: { "9": { type: "notFound" } } };
+    expect(await renewWith(() => answer, ["7", "9"])).toMatchObject({ value: { oldKept: null } });
+  });
+
+  it("gibt das neue SCIM-Token auch heraus, wenn die Antwort auf das Löschen leer ist", async () => {
+    const sso = createStalwartSso(async ([call]) => {
+      const [method, args, id] = call!;
+      if (args.destroy) return [];
+      return method === "x:ApiKey/get"
+        ? [[method, { list: [{ id: "7", description: SCIM_KEY_DESCRIPTION }] }, id]]
+        : [[method, { created: { k: { id: "8", secret: "API_neu" } } }, id]];
+    });
+    expect(await sso.newScimKey()).toEqual({
+      ok: true,
+      value: { secret: "API_neu", canDelete: true, oldKept: expect.stringMatching(/./) },
     });
   });
 });
