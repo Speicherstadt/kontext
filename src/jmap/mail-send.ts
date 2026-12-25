@@ -3,7 +3,7 @@
 import { envelopeIdOf, type Hold, submissionEnvelope } from "@/lib/envelope";
 import { bodyStructureOf } from "@/lib/mail-structure";
 import { replyReferences } from "@/lib/references";
-import { assertSetOk, CAPABILITIES, type JmapClient } from "./client";
+import { assertSetOk, assertSetOrGone, CAPABILITIES, type JmapClient } from "./client";
 import { assertAccepted } from "./refused";
 import type { BodyPart, EmailAddress, EmailSummary, Identity } from "./types";
 
@@ -132,7 +132,8 @@ export const sendEmail = async (
     ],
     [CAPABILITIES.core, CAPABILITIES.mail, CAPABILITIES.submission],
   );
-  assertSetOk(responses[0]![1], "Entwurf");
+  // The draft gone already is no failure: the mail is out, and trying again would send it twice.
+  assertSetOrGone(responses[0]![1], "Entwurf");
   assertSetOk(responses[1]![1], "Versand");
   const created = (result: unknown, key: string) =>
     (result as { created?: Record<string, { id: string; undoStatus?: string }> }).created?.[key];
@@ -166,7 +167,8 @@ export const saveDraft = async (
     create: { draft: emailCreate(mail, { [draftsId]: true }, true) },
     ...(mail.draftId ? { destroy: [mail.draftId] } : {}),
   });
-  assertSetOk(result, "Entwurf");
+  // Else the draft just written would count as not saved, and the next save would leave it behind.
+  assertSetOrGone(result, "Entwurf");
   return result.created!.draft!.id;
 };
 

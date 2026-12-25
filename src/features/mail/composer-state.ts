@@ -37,6 +37,24 @@ const useAddressFields = () => {
   };
 };
 
+/**
+ * "Vertraulich senden": the files then stay in the browser until they are encrypted, and no draft
+ * is kept on the server.
+ */
+const useEncrypt = () => {
+  const [encrypt, set] = useState(false);
+  // The same without waiting for a render: a save that waited its turn must see it.
+  const confidential = useRef(false);
+  /** How often it was switched on; each time the saved draft goes (composer-files.ts). */
+  const [draftsDropped, setDraftsDropped] = useState(0);
+  const setEncrypt = (on: boolean) => {
+    confidential.current = on;
+    set(on);
+    if (on) setDraftsDropped((n) => n + 1);
+  };
+  return { encrypt, setEncrypt, confidential, draftsDropped };
+};
+
 /** `accountId`: where the mail opened as a draft (mode "draft") lies. */
 export const useComposerState = (
   mode: ComposeMode,
@@ -46,8 +64,7 @@ export const useComposerState = (
   const fields = useAddressFields();
   const [attachments, setAttachments] = useState<OutgoingAttachment[]>([]);
   const [uploading, setUploading] = useState(0);
-  // "Vertraulich senden": the files then stay in the browser until they are encrypted.
-  const [encrypt, setEncrypt] = useState(false);
+  const encrypting = useEncrypt();
   // Signed, not encrypted (an encrypted mail is signed anyway).
   const [sign, setSign] = useState(false);
   const [receipt, setReceipt] = useState(false);
@@ -73,6 +90,7 @@ export const useComposerState = (
   /** Bumped on every change; the autosave runs a moment after the last one. */
   const [changes, setChanges] = useState(0);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
+  /** The save or removal of the draft started last; it runs after those before it (draft-queue.ts). */
   const saving = useRef<Promise<void> | null>(null);
   const initialized = useRef(false);
   /** The signature Kontext last put into the text (composer-signature.ts); "" for none. */
@@ -85,8 +103,7 @@ export const useComposerState = (
     setAttachments,
     uploading,
     setUploading,
-    encrypt,
-    setEncrypt,
+    ...encrypting,
     sign,
     setSign,
     receipt,

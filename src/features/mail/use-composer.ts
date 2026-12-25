@@ -28,6 +28,7 @@ import {
   type OutgoingInput,
   outgoingMail,
   useComposerFiles,
+  useOutgoing,
   useSharedFiles,
 } from "./composer-files";
 import { useComposerFill } from "./composer-fill";
@@ -210,7 +211,7 @@ const useSending = (
     drafts,
     sent,
     html: () => editor?.getHTML() ?? "",
-    outgoing: () => outgoingMail(outgoing),
+    outgoing: useOutgoing(outgoing),
     released: files.released,
     legalFooter,
     pgp,
