@@ -215,3 +215,59 @@ describe("Anderswo eingerichtet", () => {
     expect(world.marks()).toEqual({ m: null });
   });
 });
+
+/** Mailprogramme, die sich direkt bei Stalwart anmelden (expiry.ts). */
+describe("Ablauf des Hauptpassworts", () => {
+  const expiring = (patch: Partial<RecheckDeps> = {}) => {
+    const expiry = {
+      adjust: vi.fn(
+        async (_accounts: StalwartAccount[], _on: boolean, _still?: () => Promise<boolean>) =>
+          undefined,
+      ),
+      releaseAll: vi.fn(async () => undefined),
+    };
+    const world = setup({ expiry, ...patch });
+    world.listAccounts.mockResolvedValue([account("anna", PASSWORD)]);
+    return { ...world, expiry };
+  };
+
+  it.each([
+    ["ab dem Stichtag an", PAST, false, true],
+    ["vorher aus", FUTURE, false, false],
+    ["mit fremdem Verzeichnis aus", PAST, true, false],
+  ])("ist %s", async (_name, from, external, on) => {
+    const world = expiring({ externalDirectory: async () => external });
+    await saveDuty(world.db, { from });
+    await world.recheck();
+    expect(world.expiry.adjust).toHaveBeenCalledOnce();
+    const [accounts, inForce] = world.expiry.adjust.mock.calls[0]!;
+    expect(accounts).toHaveLength(1);
+    expect(inForce).toBe(on);
+    expect(world.expiry.releaseAll).not.toHaveBeenCalled();
+  });
+
+  it("fragt zwischendurch, ob die Pflicht noch gilt", async () => {
+    const world = expiring();
+    await saveDuty(world.db, { from: PAST });
+    await world.recheck();
+    const still = world.expiry.adjust.mock.calls[0]?.[2];
+    expect(await still?.()).toBe(true);
+    await saveDuty(world.db, null);
+    expect(await still?.()).toBe(false);
+  });
+
+  it("geht ohne Pflicht zurück", async () => {
+    const world = expiring();
+    await world.recheck();
+    expect(world.expiry.releaseAll).toHaveBeenCalledOnce();
+    expect(world.expiry.adjust).not.toHaveBeenCalled();
+  });
+
+  it("gilt auch, wenn das Vergleichen der Vermerke scheitert", async () => {
+    const world = expiring();
+    await saveDuty(world.db, { from: PAST });
+    world.sqlite.exec("DROP TABLE stalwart_grant");
+    await expect(world.recheck()).rejects.toThrow();
+    expect(world.expiry.adjust).toHaveBeenCalledOnce();
+  });
+});

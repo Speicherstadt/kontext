@@ -1,6 +1,6 @@
 // @vitest-environment node
 /** Der Notausgang der Kommandozeile. */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createMemoryAudit } from "../company/audit-memory";
 import { DUTY_KEY, readDuty, saveDuty } from "../second-step-gate/policy";
 import { testDatabase } from "../test-database";
@@ -8,10 +8,13 @@ import { turnOffDuty } from "./off";
 
 const PAST = "2020-01-01T00:00:00.000Z";
 
-const setup = () => {
+const setup = (expired: string[] = []) => {
   const { sqlite, db } = testDatabase();
   const { log, entries } = createMemoryAudit();
-  return { sqlite, db, entries, run: (show = false) => turnOffDuty({ db, audit: log, show }) };
+  const expiry = { expired: vi.fn(async () => expired), releaseAll: vi.fn(async () => undefined) };
+  const run = (show = false, reach: typeof expiry | null = expiry) =>
+    turnOffDuty({ db, audit: log, show, expiry: reach });
+  return { sqlite, db, entries, expiry, run };
 };
 
 describe("Notausgang", () => {
@@ -45,6 +48,41 @@ describe("Notausgang", () => {
       .prepare("INSERT INTO company_setting (key, value, updated_at) VALUES (?, ?, 0)")
       .run(DUTY_KEY, '"kaputt"');
     await run();
+    expect(await readDuty(db)).toBeNull();
+  });
+
+  it("gibt die abgelaufenen Passwörter frei und nennt die Personen", async () => {
+    const { db, expiry, run } = setup(["anna@firma.test"]);
+    await saveDuty(db, { from: PAST });
+    expect(await run()).toContain("anna@firma.test");
+    expect(expiry.releaseAll).toHaveBeenCalledOnce();
+  });
+
+  it("gibt sie auch frei, wenn die Pflicht schon aus ist", async () => {
+    const { expiry, run } = setup(["anna@firma.test"]);
+    expect(await run()).toContain("anna@firma.test");
+    expect(expiry.releaseAll).toHaveBeenCalledOnce();
+  });
+
+  it("zeigt mit --show, wen es trifft, und ändert nichts", async () => {
+    const { db, expiry, run } = setup(["anna@firma.test"]);
+    await saveDuty(db, { from: PAST });
+    expect(await run(true)).toContain("anna@firma.test");
+    expect(expiry.releaseAll).not.toHaveBeenCalled();
+  });
+
+  it("schaltet die Pflicht auch ohne Stalwart aus und sagt, was noch fehlt", async () => {
+    const { db, expiry, run } = setup();
+    await saveDuty(db, { from: PAST });
+    expiry.releaseAll.mockRejectedValue(new Error("Unable to connect"));
+    await expect(run()).rejects.toThrow(/Pflicht zur zweiten Stufe ist aus.*Unable to connect/s);
+    expect(await readDuty(db)).toBeNull();
+  });
+
+  it("sagt ohne Schlüssel für Stalwart, dass Passwörter abgelaufen bleiben können", async () => {
+    const { db, run } = setup();
+    await saveDuty(db, { from: PAST });
+    await expect(run(false, null)).rejects.toThrow("STALWART_ADMIN_KEY");
     expect(await readDuty(db)).toBeNull();
   });
 });
