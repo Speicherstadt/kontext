@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { totp } from "@/lib/totp";
 import { addSession, testDatabase } from "../test-database";
 import { createSecondStepGate } from "./gate";
-import { saveDuty } from "./policy";
+import { DUTY_KEY, saveDuty } from "./policy";
 import { createSecondStepRoutes, type SecondStepRouteDeps } from "./routes";
 
 const SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
@@ -83,8 +83,9 @@ describe("der eigene Stand", () => {
       from: null,
       locked: false,
       secondStep: null,
-      agents: 0,
-      appPasswords: 0,
+      email: "anna@firma.test",
+      agents: [],
+      appPasswords: [],
     });
     addSession(sqlite, { id: "agent", user: "anna" });
     addSession(sqlite, { id: "agent2", user: "anna", mark: "code" });
@@ -100,9 +101,20 @@ describe("der eigene Stand", () => {
       from: FROM,
       locked: true,
       secondStep: null,
-      agents: 1,
-      appPasswords: 1,
+      email: "anna@firma.test",
+      agents: ["k1"],
+      appPasswords: ["p1"],
     });
+  });
+
+  it("sagt, wenn sich der Stichtag nicht lesen lässt", async () => {
+    const { sqlite, app } = setup();
+    sqlite
+      .prepare("INSERT INTO company_setting (key, value, updated_at) VALUES (?, ?, 0)")
+      .run(DUTY_KEY, '"kaputt"');
+    const response = await app.request("/");
+    expect(response.status).toBe(503);
+    expect((await response.json()).error).toContain("nicht feststellen");
   });
 
   it("gibt es nur angemeldet", async () => {
