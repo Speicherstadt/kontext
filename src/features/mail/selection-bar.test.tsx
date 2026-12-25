@@ -26,6 +26,7 @@ it("zeigt den Suchbegriff neben der Zahl, ohne ihn jedes Mal vorlesen zu lassen"
       allPicked
       onPickAll={() => undefined}
       onClear={() => undefined}
+      onLeave={() => undefined}
       inJunk={false}
       isDraft={false}
       query="rechnung"

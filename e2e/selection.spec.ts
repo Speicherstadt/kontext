@@ -247,6 +247,17 @@ test.describe("Mehrere Mails auswählen", () => {
     await expect(page).not.toHaveURL(/email=/);
   });
 
+  test("nach „Auswahl aufheben“ steht der Fokus wieder in der Liste (#751)", async ({ page }) => {
+    const subject = unique("Fokus nach der Auswahl");
+    await addMail("jonas", "jonas", subject);
+    await login(page);
+    await box(page, subject).check();
+    await page.getByRole("button", { name: "Auswahl aufheben" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("1 ausgewählt")).toBeHidden();
+    await expect(page.getByRole("link").filter({ hasText: subject })).toBeFocused();
+  });
+
   test("x nimmt die offene Mail in die Auswahl", async ({ page }) => {
     const subject = unique("Auswahl per Taste");
     await addMail("jonas", "jonas", subject);
