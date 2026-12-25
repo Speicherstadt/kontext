@@ -7,7 +7,7 @@ import { createSignatureDetailRoutes } from "./signature-details-routes";
 type Template = { html: string; text: string };
 
 /** `html`: was schon in Annas Identität steht. */
-type Start = { more: StoredSignature[]; html: string; book: SignatureBook };
+type Start = { more: StoredSignature[]; html: string; book: SignatureBook | null };
 
 const setup = (
   template: Template | null,
@@ -20,12 +20,15 @@ const setup = (
     listIdentities: async () => [
       { id: "i1", name: "Anna Weber", email: "anna@weber.test", htmlSignature: html },
     ],
-    signatureBook: async () => stored.book,
+    signatureBook: async () => {
+      if (!stored.book) throw new Error("kontext-signatures.json ist nicht lesbar.");
+      return stored.book;
+    },
     changeSignatureBook: async (
       _account: string,
       change: (book: SignatureBook) => SignatureBook,
     ) => {
-      stored.book = change(stored.book);
+      stored.book = change(stored.book!);
     },
     updateIdentities: async (_account: string, patches: Record<string, unknown>) => {
       written.push(patches);
@@ -110,9 +113,18 @@ describe("/api/signature-details", () => {
     const { call, written, stored } = setup(main, { html: "<p>Von Hand</p>" });
     await call("PUT", details);
     expect(written).toHaveLength(1);
-    expect(stored.book.signatures).toMatchObject([
+    expect(stored.book!.signatures).toMatchObject([
       { name: "anna@weber.test", html: "<p>Von Hand</p>" },
     ]);
+  });
+
+  it("saves the details although the file with the own signatures is damaged", async () => {
+    const { call, saved, written } = setup(main, { html: "<p>Von Hand</p>", book: null });
+    const response = await call("PUT", details);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ applied: false });
+    expect(saved.get("anna")?.position).toBe("Büro");
+    expect(written).toEqual([]);
   });
 
   it("gives everyone signed in the templates with their own details", async () => {

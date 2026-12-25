@@ -7,7 +7,7 @@ import { NO_DETAILS } from "./signature";
 import { signatureRoutes } from "./signature-routes";
 import { createSignatureTemplateStore } from "./signature-store";
 
-type Person = { identities: Identity[]; book: SignatureBook; full?: boolean };
+type Person = { identities: Identity[]; book: SignatureBook; full?: boolean; down?: boolean };
 
 const identity = (email: string, htmlSignature = ""): Identity => ({
   id: email,
@@ -22,7 +22,10 @@ const setup = (people: Record<string, Person>, kept = new Map<string, string>())
     async (key, value) => void kept.set(key, value),
   );
   const mailstore = {
-    listIdentities: async (id: string) => people[id]!.identities,
+    listIdentities: async (id: string) => {
+      if (people[id]!.down) throw new Error("Stalwart antwortet nicht");
+      return people[id]!.identities;
+    },
     updateIdentities: async (id: string, patches: Record<string, Partial<Identity>>) => {
       for (const one of people[id]!.identities) Object.assign(one, patches[one.id]);
       return { ok: true };
@@ -142,6 +145,16 @@ describe("Vorlagen der Firmen-Signatur", () => {
       body: { error: "Bei 1 Personen nicht übernommen." },
     });
     expect(anna.identities[0]!.htmlSignature).toBe("<p>Von Hand</p>");
+    expect(jonas.identities[0]!.htmlSignature).toBe("<p>Anna Weber, neu</p>");
+  });
+
+  it("übernimmt sie bei den anderen, wenn Stalwart für eine Person nicht antwortet", async () => {
+    const anna = { ...person("<p>Von Hand</p>"), down: true };
+    const jonas = person();
+    const { put } = setup({ anna, jonas });
+    expect(await put({ ...NEW, apply: true })).toMatchObject({
+      body: { error: "Bei 1 Personen nicht übernommen." },
+    });
     expect(jonas.identities[0]!.htmlSignature).toBe("<p>Anna Weber, neu</p>");
   });
 });
