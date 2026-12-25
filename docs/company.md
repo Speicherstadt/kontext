@@ -270,7 +270,7 @@ steps for Entra ID are in the [installation guide](installation.md#sso-entra-id)
   `Kontext-Server` the right `sysAccountDestroy`; on an older server only after it
   has run again, until then the provider only blocks.
 - **Remove provider** releases the domains; whoever only had the company account then needs a
-  password (*Reset password*).
+  password (*Reset password*). If that includes you, another admin has to reset yours.
 
 ## Migration to Kontext { #umzug-nach-kontext }
 
