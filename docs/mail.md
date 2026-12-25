@@ -41,7 +41,9 @@ IMAP and SMTP.
 - **Assigning mails:** In info@, “Assign” gives a mail to a person (“Assign to me”, a
   colleague from the mailbox, nobody) and ticks it off as “Done”. Everyone in the mailbox sees it on the mail and
   in the list (“Anna”, “Done · Anna”); the filters “Assigned to me” and “Open” show what
-  is still waiting for you or for the team. [More](architecture.md#mails-zuweisen)
+  is still waiting for you or for the team. Archiving a mail assigned to you ticks it off as “Done”;
+  “Undo” takes back both. If you make a task from it and archive it along the way, it stays open,
+  since the work is not done yet. [More](architecture.md#mails-zuweisen)
 - **All inboxes** in one list: your own mailbox and the shared ones together. Next to it, the
   same over all mailboxes: **All assigned to me** (your open mails from info@, rechnung@ and the
   like, with their number), **All flagged** (with their number), **All snoozed** (what comes

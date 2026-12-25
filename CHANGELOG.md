@@ -13,6 +13,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   fills the mailbox up to 30 categories, keeps those already there, and the migration lists the ones without room;
   all mails come along. A list that is already too long shows completely again, and you can shorten it in the
   dialog (#729).
+- Mail: archiving a mail from a shared mailbox that is assigned to you also ticks it off as “Done”, so
+  it leaves “All assigned to me”; “Undo” takes back both. What is assigned to colleagues stays open, and
+  so does a mail you archive while making a task from it.
 - Shared mailboxes: categories and snippets that someone adds, changes or deletes in info@, and a new time for a
   snoozed mail, now show for the others without a reload. So do new profile photos (#660).
 - Settings: a snippet that a colleague deletes while you edit it keeps its form, and a failed save now says so
