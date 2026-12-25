@@ -200,7 +200,7 @@ test.describe("Mails zuweisen", () => {
     const subject = unique("Heizlast Dachgeschoss");
     const first = `${crypto.randomUUID()}@kunde.test`;
     for (const [index, fromName] of [
-      "Petra Keller",
+      "Paula Kremer",
       "Maximilian Lang",
       "Friederike Roth",
     ].entries())
