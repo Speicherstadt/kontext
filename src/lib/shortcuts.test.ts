@@ -52,6 +52,9 @@ describe("shortcuts", () => {
     expect(shortcutCaps("send", pc)).toEqual(["Strg", "Enter"]);
     expect(shortcutCaps("send", { apple: false, ctrl: "Ctrl" })).toEqual(["Ctrl", "Enter"]);
     expect(shortcutCaps("send", { apple: true, ctrl: "Strg" })).toEqual(["⌘", "Enter"]);
+    // In einer Kombination ist der Großbuchstabe nur die Taste: Strg+K geht ohne Umschalt.
+    expect(shortcutCaps("searchAll", pc)).toEqual(["Strg", "K"]);
+    expect(shortcutCaps("searchAll", { apple: true, ctrl: "Strg" })).toEqual(["⌘", "K"]);
     // The first of several: "z", not Ctrl+Z.
     expect(shortcutCaps("undo", pc)).toEqual(["Z"]);
   });
