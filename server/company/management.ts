@@ -189,6 +189,18 @@ export const createManagement = (request: StalwartRequest) => {
     return Boolean(list[0]?.directoryId);
   };
 
+  /**
+   * Die Domains, deren Passwörter ein Verzeichnis prüft (Firmenkonto, LDAP, SQL). Wirft, wenn es nicht
+   * zu erfahren ist: Diese Konten darf second-step-duty/expiry.ts nicht anfassen.
+   */
+  const directoryDomains = async (): Promise<Set<string>> => {
+    const { list } = await call<{ list: { id: string; directoryId?: string | null }[] }>(
+      "x:Domain/get",
+      { ids: null, properties: ["directoryId"] },
+    );
+    return new Set(list.flatMap(({ id, directoryId }) => (directoryId ? [id] : [])));
+  };
+
   /** Creates one account; the new id or Stalwart's reason. */
   const createAccount = async (account: Record<string, unknown>): Promise<Result<string>> => {
     const result = await call<SetResult>("x:Account/set", { create: { a: account } });
@@ -225,6 +237,7 @@ export const createManagement = (request: StalwartRequest) => {
     listDomains,
     loadRoles,
     externalDirectory,
+    directoryDomains,
     createAccount,
     updateAccounts,
     destroyAccount,
