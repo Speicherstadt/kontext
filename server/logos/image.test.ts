@@ -22,3 +22,17 @@ it("nimmt nichts, was nur so tut, und nichts Übergroßes", () => {
   // Ein Eintrag, dessen Bild außerhalb der Datei läge.
   expect(logoOf(ico(bitmap(32)).subarray(0, 30))).toBeNull();
 });
+
+it("liest die Maße nur aus einem echten Kopf: IHDR muss der erste Chunk sein (PNG §5.6)", () => {
+  // Apples „CgBI“ vor dem IHDR: Was hier wie 16 px aussieht, ist dessen Inhalt; das Bild hat 30.000 px.
+  const crafted = new Uint8Array(120);
+  const view = new DataView(crafted.buffer);
+  crafted.set(png(1).subarray(0, 8));
+  view.setUint32(8, 4);
+  crafted.set(new TextEncoder().encode("CgBI"), 12);
+  view.setUint32(16, 16);
+  view.setUint32(20, 16);
+  crafted.set(png(30_000).subarray(8, 33), 24);
+  expect(logoOf(crafted)).toBeNull();
+  expect(logoOf(ico(crafted))).toBeNull();
+});
