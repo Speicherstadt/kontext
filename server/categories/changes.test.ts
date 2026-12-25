@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { cpuTime } from "@/lib/cpu-time";
 import type { Category } from "./categories";
 import { applyCategoryChanges, categoryChangesSchema } from "./changes";
 
@@ -62,6 +63,25 @@ describe("applyCategoryChanges", () => {
     expect(applyCategoryChanges(many(29), changes)).toHaveLength(30);
     expect(applyCategoryChanges(many(30), changes)).toBeNull();
     expect(applyCategoryChanges(many(30), { ...changes, removed: ["k0"] })).toHaveLength(30);
+  });
+
+  it("hält den Server nicht auf, wenn tausend neue um dasselbe Schlüsselwort streiten", () => {
+    // Namen ohne einfache Buchstaben heißen alle „kategorie-…“, und jede trifft auf die davor.
+    const signs = (i: number) =>
+      [...String(i)].map((digit) => "!?+*#/=(),"[Number(digit)]).join("");
+    const adding = (name: (i: number) => string) => ({
+      set: Array.from({ length: 1000 }, (_, i) => ({
+        keyword: ["erledigt", "kategorie"][i] ?? `kategorie-${i}`,
+        name: name(i),
+        color: "red" as const,
+      })),
+      removed: [],
+    });
+    const [fighting, apart] = [adding(signs), adding((i) => `Name ${i}`)].map((changes) => {
+      expect(categoryChangesSchema.safeParse(changes).success).toBe(true);
+      return cpuTime(() => applyCategoryChanges([erledigt], changes));
+    }) as [number, number];
+    expect(fighting / apart).toBeLessThan(40);
   });
 });
 
