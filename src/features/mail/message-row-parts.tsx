@@ -107,14 +107,15 @@ export const TopLine = ({
       ) : null}
       <Highlighted text={who || "—"} terms={row.highlight} />
       {group && group.count > 1 ? (
-        <>
-          <span aria-hidden="true" className="ml-1.5 font-mono text-[12px] font-normal text-muted">
-            {group.count}
-          </span>
-          <span className="sr-only">, {m.mail_thread_count({ count: group.count })}</span>
-        </>
+        <span className="sr-only">, {m.mail_thread_count({ count: group.count })}</span>
       ) : null}
     </span>
+    {/* Neben den Namen, nicht darin: Kürzen Abzeichen und Flagge sie, bleibt die Zahl stehen. */}
+    {group && group.count > 1 ? (
+      <span aria-hidden="true" className="-ml-0.5 shrink-0 font-mono text-[12px] text-muted">
+        {group.count}
+      </span>
+    ) : null}
     {assignment}
     {isFlagged(row.email) ? (
       <Flag
