@@ -3234,6 +3234,7 @@
   "start_reset": "Reset",
   "start_close": "Done",
   "audit_access_second_step_setup": "Second step set up",
+  "audit_access_app_password": "App password for mail programs created",
   "audit_security_second_step": "Second step requirement changed",
   "audit_field_date": "Deadline",
   "audit_field_second_step": "With",

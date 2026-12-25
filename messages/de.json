@@ -3234,6 +3234,7 @@
   "start_reset": "Zurücksetzen",
   "start_close": "Fertig",
   "audit_access_second_step_setup": "Zweite Stufe eingerichtet",
+  "audit_access_app_password": "App-Passwort für Mailprogramme angelegt",
   "audit_security_second_step": "Pflicht zur zweiten Stufe geändert",
   "audit_field_date": "Stichtag",
   "audit_field_second_step": "Mit",

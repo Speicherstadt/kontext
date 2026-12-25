@@ -29,7 +29,15 @@ export type StalwartAccount = {
   permissions?: PermissionsRef;
   credentials?: Record<
     string,
-    { "@type": string; otpUrl?: string | null; expiresAt?: string | null }
+    {
+      "@type": string;
+      otpUrl?: string | null;
+      expiresAt?: string | null;
+      /** Nur bei App-Passwörtern, API-Schlüsseln und Passkeys. */
+      description?: string;
+      createdAt?: string;
+      credentialId?: string;
+    }
   >;
   memberGroupIds?: Record<string, true>;
   aliases?: Record<string, AliasRef>;

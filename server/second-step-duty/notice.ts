@@ -3,12 +3,14 @@
  * gestohlenes Passwort hat, könnte vor der Person eine eigene zweite Stufe einrichten; verhindern lässt
  * sich das ohne einen zweiten Weg zur Person nicht, aber bemerken. Ab dem Stichtag geht die Mail auch an
  * die Firmenverwaltung: Bis dahin öffnet das Passwort allein ohnehin alles, danach wäre es der Schlüssel,
- * und die Mail an die Person könnte löschen, wer in ihrem Postfach ist.
+ * und die Mail an die Person könnte löschen, wer in ihrem Postfach ist. Ebenso für ein neues App-Passwort
+ * (app-password-watch.ts).
  */
 import type { Employee } from "../company/accounts";
 import type { AuditLog } from "../company/audit-log";
 import type { MailToImport } from "../migration/mail-import";
 import { encodeWord } from "../phone/phone-mail";
+import type { NewAppPassword } from "./app-password-watch";
 
 export type Method = "code" | "passkey";
 
@@ -65,8 +67,41 @@ const toAdmin = (person: Employee, method: Method, url: string) => [
   url,
 ];
 
-/** `locked`: Die Person kam ohne zweite Stufe nicht mehr hinein. */
-export const createSetupNotice = (deps: NoticeDeps) => {
+const KIND: Record<NewAppPassword["kind"], string> = {
+  AppPassword: "ein App-Passwort",
+  ApiKey: "ein API-Schlüssel",
+};
+
+/** Was die Person dagegen tut; einen API-Schlüssel zeigt Kontext nicht. */
+const REVOKE: Record<NewAppPassword["kind"], string> = {
+  AppPassword:
+    "Ändern Sie es in Kontext unter Einstellungen → Passwort und Sicherheit und widerrufen Sie dort unter „Mailprogramme und Handys“ auch das App-Passwort. Geben Sie bitte auch Ihrer Firmenverwaltung Bescheid.",
+  ApiKey:
+    "Ändern Sie es in Kontext unter Einstellungen → Passwort und Sicherheit und melden Sie sich gleich bei Ihrer Firmenverwaltung: Den Schlüssel kann nur löschen, wer den Mailserver betreibt.",
+};
+
+const appPasswordToPerson = (person: Employee, { kind, name }: NewAppPassword, url: string) => [
+  `Für Ihr Konto ${person.email} wurde ${KIND[kind]} angelegt: „${name}“. Damit kommt ein Mailprogramm oder Handy ohne Ihr Passwort an Ihre Mails.`,
+  "",
+  "Waren Sie das, ist nichts zu tun.",
+  "",
+  `Waren Sie es nicht, kennt jemand Ihr Passwort. ${REVOKE[kind]}`,
+  "",
+  url,
+];
+
+const appPasswordToAdmin = (person: Employee, { kind, name }: NewAppPassword, url: string) => [
+  `Für ${person.fullName} (${person.email}) wurde ${KIND[kind]} angelegt: „${name}“. Die Person hat noch keine zweite Stufe; in Kontext geht das dann nicht mehr, es entstand direkt am Mailserver.`,
+  "",
+  "Fragen Sie nach, ob es die Person selbst war. Wenn nicht, kennt jemand das Passwort:",
+  "",
+  "1. Unter Einstellungen → Mitarbeiter ein neues Passwort vergeben.",
+  `2. ${KIND[kind] === KIND.ApiKey ? "Den Schlüssel" : "Das App-Passwort"} löschen lassen, es gilt sonst weiter: am Mailserver durch den Betreiber${kind === "AppPassword" ? ", oder durch die Person unter Einstellungen → Zugänge, sobald sie eine zweite Stufe hat" : ""}.`,
+  "",
+  url,
+];
+
+export const createNotices = (deps: NoticeDeps) => {
   const { audit, employees, importer, publicUrl, now = () => new Date() } = deps;
 
   const deliver = async (to: Employee, subject: string, lines: string[]) => {
@@ -84,36 +119,88 @@ export const createSetupNotice = (deps: NoticeDeps) => {
     if (failed.length) throw new Error(`${to.email}: ${failed.join(", ")}`);
   };
 
-  return async (email: string, method: Method, locked: boolean): Promise<void> => {
-    const people = await employees();
-    const person = people.find((one) => one.email.toLowerCase() === email.toLowerCase());
-    const party = { id: person?.id ?? "", name: person?.fullName ?? "", email };
-    await audit.add({
-      actor: party,
-      action: "access.secondStepSetup",
-      targets: [party],
-      details: [{ field: "secondStep", value: method }],
-    });
-    // Ein Konto außerhalb der Firmenverwaltung (etwa das des Betreibers) steht nur im Protokoll.
-    if (!person) return;
-    const admins = locked
+  type Text = { subject: string; lines: string[] };
+  /** An die Person und, mit `toAdmins`, an jede andere aktive Firmenverwaltung. */
+  const tell = async (people: Employee[], person: Employee, own: Text, toAdmins: Text | null) => {
+    const admins = toAdmins
       ? people.filter(({ id, admin, active }) => admin && active && id !== person.id)
       : [];
     const sent = await Promise.allSettled([
-      deliver(
-        person,
-        "Zweite Stufe für Ihr Konto eingerichtet",
-        toPerson(person, method, publicUrl),
-      ),
-      ...admins.map((admin) =>
-        deliver(
-          admin,
-          `${person.fullName} hat eine zweite Stufe eingerichtet`,
-          toAdmin(person, method, publicUrl),
-        ),
-      ),
+      deliver(person, own.subject, own.lines),
+      ...admins.map((admin) => deliver(admin, toAdmins!.subject, toAdmins!.lines)),
     ]);
     const problems = sent.flatMap((one) => (one.status === "rejected" ? [String(one.reason)] : []));
     if (problems.length) throw new Error(problems.join("; "));
+  };
+
+  const find = async (email: string) => {
+    const people = await employees();
+    return {
+      people,
+      person: people.find((one) => one.email.toLowerCase() === email.toLowerCase()),
+    };
+  };
+
+  return {
+    /** `locked`: Die Person kam ohne zweite Stufe nicht mehr hinein. */
+    setup: async (email: string, method: Method, locked: boolean): Promise<void> => {
+      const { people, person } = await find(email);
+      const party = { id: person?.id ?? "", name: person?.fullName ?? "", email };
+      await audit.add({
+        actor: party,
+        action: "access.secondStepSetup",
+        targets: [party],
+        details: [{ field: "secondStep", value: method }],
+      });
+      // Ein Konto außerhalb der Firmenverwaltung (etwa das des Betreibers) steht nur im Protokoll.
+      if (!person) return;
+      await tell(
+        people,
+        person,
+        {
+          subject: "Zweite Stufe für Ihr Konto eingerichtet",
+          lines: toPerson(person, method, publicUrl),
+        },
+        locked
+          ? {
+              subject: `${person.fullName} hat eine zweite Stufe eingerichtet`,
+              lines: toAdmin(person, method, publicUrl),
+            }
+          : null,
+      );
+    },
+    /** `suspicious`: Es entstand an Kontext vorbei, nach dem Stichtag und ohne zweite Stufe. */
+    appPassword: async (
+      email: string,
+      { kind, name }: NewAppPassword,
+      suspicious: boolean,
+    ): Promise<void> => {
+      const { people, person } = await find(email);
+      // Mit Schlüsseln arbeiten auch die Konten des Betreibers und Kontexts eigenes.
+      if (!person) return;
+      // Den Namen bestimmt, wer es anlegt.
+      const added = { kind, name: name.replace(/\s+/g, " ").trim().slice(0, 100) };
+      const party = { id: person.id, name: person.fullName, email };
+      await audit.add({
+        actor: party,
+        action: "access.appPassword",
+        targets: [party],
+        details: [{ field: "name", value: added.name }],
+      });
+      await tell(
+        people,
+        person,
+        {
+          subject: "Neues App-Passwort für Ihr Konto",
+          lines: appPasswordToPerson(person, added, publicUrl),
+        },
+        suspicious
+          ? {
+              subject: `Neues App-Passwort für ${person.fullName} ohne zweite Stufe`,
+              lines: appPasswordToAdmin(person, added, publicUrl),
+            }
+          : null,
+      );
+    },
   };
 };

@@ -4,12 +4,10 @@
  * unbemerkt eine eigene ein und behielte den Zugang darüber hinaus. Verglichen wird mit dem Stand vom
  * vorigen Durchgang (recheck.ts); der erste, seit es die Pflicht gibt, merkt ihn sich nur.
  */
-import { eq } from "drizzle-orm";
-import { z } from "zod";
 import { type StalwartAccount, secondStepOf } from "../company/accounts";
 import type { Db } from "../db";
-import { companySetting } from "../db/schema";
 import type { Method } from "./notice";
+import { createSeen } from "./seen";
 
 /** Was das Konto hat, wie es die Vermerke nennen. */
 export const METHODS_SET: Record<ReturnType<typeof secondStepOf>, Method[]> = {
@@ -23,37 +21,20 @@ export const METHODS_SET: Record<ReturnType<typeof secondStepOf>, Method[]> = {
 export type Report = (email: string, method: Method, locked: boolean) => Promise<void>;
 
 export const SEEN_KEY = "secondStepSeen";
-/** Je Kennung des Kontos, was es hatte; ohne zweite Stufe fehlt es. */
-const seenSchema = z.record(z.string(), z.array(z.enum(["code", "passkey"])));
-type Seen = z.infer<typeof seenSchema>;
 
 const keyOf = (email: string, method: Method) => `${email.toLowerCase()} ${method}`;
 
 export const createSetupWatch = (db: Db, report: Report) => {
   /** Was die Seite zum Einrichten seit dem vorigen Durchgang selbst gemeldet hat. */
   const known = new Set<string>();
-
-  const read = async (): Promise<Seen | null> => {
-    const [row] = await db
-      .select({ value: companySetting.value })
-      .from(companySetting)
-      .where(eq(companySetting.key, SEEN_KEY));
-    return row ? seenSchema.parse(JSON.parse(row.value)) : null;
-  };
-  const save = async (seen: Seen) => {
-    const row = { key: SEEN_KEY, value: JSON.stringify(seen), updatedAt: new Date() };
-    await db
-      .insert(companySetting)
-      .values(row)
-      .onConflictDoUpdate({ target: companySetting.key, set: row });
-  };
+  const seen = createSeen(db, SEEN_KEY);
 
   return {
     reported: (email: string, method: Method) => void known.add(keyOf(email, method)),
     /** Ohne Pflicht wird nichts verglichen; die nächste beginnt neu. */
     forget: async () => {
       known.clear();
-      await db.delete(companySetting).where(eq(companySetting.key, SEEN_KEY));
+      await seen.forget();
     },
     /** Vor der Frage nach den Konten aufzurufen: Was erst danach gemeldet wird, fehlt vielleicht darin. */
     start: () => {
@@ -64,9 +45,9 @@ export const createSetupWatch = (db: Db, report: Report) => {
           const methods = METHODS_SET[secondStepOf(account)];
           return methods.length ? [{ id: account.id, email: account.emailAddress, methods }] : [];
         });
-        const before = await read();
+        const before = await seen.read();
         // Zuerst merken: Scheitert eine Mail, soll nicht jeder Durchgang alle wiederholen.
-        await save(Object.fromEntries(has.map(({ id, methods }) => [id, methods])));
+        await seen.save(Object.fromEntries(has.map(({ id, methods }) => [id, methods])));
         if (!before) return;
         for (const { id, email, methods } of has) {
           const had = before[id] ?? [];

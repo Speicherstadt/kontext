@@ -110,6 +110,7 @@ export const createExpiry = ({ management, now = Date.now }: ExpiryDeps) => {
   };
 
   return {
+    withoutSecondStep,
     /**
      * Gleicht alle ab. `inForce`: Der Stichtag ist da, und Stalwart prüft die Passwörter; sonst gibt es
      * keinen Ablauf. `still` fragt vor jedem Stück, ob das noch stimmt.

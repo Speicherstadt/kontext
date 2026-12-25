@@ -11,7 +11,7 @@ import type { createImporter } from "../migration/importer";
 import type { ExpiredSetup } from "../second-step-duty/expired-setup";
 import { createExpiry } from "../second-step-duty/expiry";
 import { createSecondStepMiddleware } from "../second-step-duty/middleware";
-import { createSetupNotice } from "../second-step-duty/notice";
+import { createNotices } from "../second-step-duty/notice";
 import { createSecondStepRecheck } from "../second-step-duty/recheck";
 import { createSecondStepRoutes } from "../second-step-duty/routes";
 import { readDuty } from "../second-step-gate/policy";
@@ -27,7 +27,7 @@ export const mountSecondStepGate = (app: Hono, { auth, gate }: SignIn) =>
     }),
   );
 
-type SetupNotice = ReturnType<typeof createSetupNotice>;
+type SetupNotice = ReturnType<typeof createNotices>["setup"];
 type CompanySetup = { notice: SetupNotice; expired: ExpiredSetup };
 
 /** Ohne Schlüssel bliebe ein abgelaufenes Passwort abgelaufen, auch nach dem Einrichten. */
@@ -87,7 +87,7 @@ export const createCompanySecondStep = ({
   const externalDirectory = async () =>
     (await management.externalDirectory()) ||
     Boolean((await sso.read())?.domains.some(({ otherDirectory }) => otherDirectory));
-  const notice = createSetupNotice({
+  const notices = createNotices({
     audit,
     importer,
     publicUrl: env.BETTER_AUTH_URL,
@@ -106,7 +106,8 @@ export const createCompanySecondStep = ({
     listAccounts: (): Promise<StalwartAccount[]> => management.listAccounts(),
     externalDirectory,
     endDocuments: documents && ((person) => signOutOfDocuments(documents, person)),
-    report: notice,
+    report: notices.setup,
+    reportAppPassword: notices.appPassword,
     expiry,
   });
   const recheck = () =>
@@ -126,7 +127,7 @@ export const createCompanySecondStep = ({
     setup: {
       notice: (email, method, locked) => {
         run.reported(email, method);
-        return notice(email, method, locked);
+        return notices.setup(email, method, locked);
       },
       expired: { expiry, request },
     },
