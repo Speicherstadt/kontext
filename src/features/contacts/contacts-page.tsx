@@ -286,7 +286,7 @@ const usePicking = (order: string[], scope: string) => {
     bar: {
       onPickAll: () => setPicks({ keys: new Set(order) }),
       onClear: clear,
-      // Der Fokus geht in die Liste: zuletzt gewählte Person, offene, sonst die oberste.
+      // Der Fokus geht in die Liste: zuletzt gewählte Person, offene, oberste.
       onLeave: () =>
         focusFirst(list.current, [
           `[data-person=${JSON.stringify(picks.anchor ?? "")}] a`,

@@ -43,7 +43,7 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   how recipients without a key get the mail, it is on “More actions”. After removing a recipient or
   attendee with its “×”, it is in the same field.
   While mails or contacts are selected, the bar with the actions replaces the title: “Select” moves the focus to “Select all”, and
-  clearing the selection from the bar moves it back to the row selected last.
+  clearing the selection from the bar moves it back to the list: to the row selected last, otherwise to the open or the first one in view.
   Whatever can be dragged also works without a mouse: mails via “Move to …” (as a file via “Save as .eml”), folders via “Move”, “Move up” and “Move down”, mailboxes via the latter two, tasks via
   their column in the task or “Status” in their right-click menu, appointments via date and time in the appointment, files via “Attach”, the width of the mail list with ← and → on its edge.
   Ctrl+K (Cmd+K) opens the [search over everything](app.md#alles-durchsuchen): the focus stays in the field, ↑ and ↓
