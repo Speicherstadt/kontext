@@ -10,6 +10,7 @@ import {
   type Roles,
   rolesValue,
   type StalwartAccount,
+  secondStepPatch,
   toCompany,
 } from "./accounts";
 
@@ -82,9 +83,9 @@ describe("toCompany", () => {
       roles,
       domains,
     );
-    expect(company.employees.map((e) => [e.fullName, e.admin, e.active, e.twoFactor])).toEqual([
-      ["Anna Weber", false, false, false],
-      ["Jonas Weber", true, true, true],
+    expect(company.employees.map((e) => [e.fullName, e.admin, e.active, e.secondStep])).toEqual([
+      ["Anna Weber", false, false, "none"],
+      ["Jonas Weber", true, true, "code"],
     ]);
     expect(company.employees[1]!.aliases).toEqual(["chef@firma.de"]);
     expect(company.mailboxes).toEqual([
@@ -98,6 +99,37 @@ describe("toCompany", () => {
         usedBytes: 0,
       },
     ]);
+  });
+});
+
+describe("Zweite Stufe", () => {
+  const PASSWORD = { "@type": "Password" };
+  const WITH_CODE = { "@type": "Password", otpUrl: "****" };
+  const PASSKEY = { "@type": "Passkey", description: "iPhone von Anna", publicKey: "BCK7" };
+  const APP_PASSWORD = { "@type": "AppPassword" };
+
+  it.each<[string, StalwartAccount["credentials"], string, Record<string, null>]>([
+    ["nur ein Passwort", { "0": PASSWORD }, "none", {}],
+    ["Code", { "0": WITH_CODE }, "code", { "credentials/0/otpUrl": null }],
+    ["Passkey", { "0": PASSWORD, "1": PASSKEY }, "passkey", { "credentials/1": null }],
+    [
+      "Code und zwei Passkeys, das App-Passwort dazwischen bleibt",
+      { "0": WITH_CODE, "1": PASSKEY, "2": APP_PASSWORD, "3": PASSKEY },
+      "both",
+      { "credentials/0/otpUrl": null, "credentials/1": null, "credentials/3": null },
+    ],
+    ["kein Passwort, nur Passkey", { "4": PASSKEY }, "passkey", { "credentials/4": null }],
+    ["gar kein Eintrag", undefined, "none", {}],
+  ])("%s", (_, credentials, step, patch) => {
+    const anna = user({ credentials });
+    expect(toCompany([anna], roles, domains).employees[0]?.secondStep).toBe(step);
+    expect(secondStepPatch(anna)).toEqual(patch);
+  });
+
+  it("nennt dem Browser nur, was eingerichtet ist, nicht die Passkeys selbst", () => {
+    const anna = user({ credentials: { "0": WITH_CODE, "1": PASSKEY } });
+    const sent = JSON.stringify(toCompany([anna], roles, domains));
+    expect(sent).not.toMatch(/iPhone|BCK7|\*\*\*\*|credentials/);
   });
 });
 

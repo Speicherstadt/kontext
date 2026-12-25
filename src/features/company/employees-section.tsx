@@ -20,7 +20,9 @@ import { Badge } from "./fields";
 import { CompanyGate } from "./gate";
 import { OffboardingDialog } from "./offboarding-dialog";
 import { SearchIndexNotice } from "./search-index-notice";
-import { managedBy, useSso } from "./sso-api";
+import { SecondStepBadge, SecondStepSummary } from "./second-step-badge";
+import { SecondStepDialog } from "./second-step-dialog";
+import { managedBy, useSsoDomains } from "./sso-api";
 import { VacationDialog } from "./vacation-dialog";
 
 export const EmployeesSection = () => (
@@ -33,7 +35,7 @@ const Employees = ({ company }: { company: Company }) => {
   const employee = company.employees.find((e) => e.id === open);
   const other = company.employees.find((e) => e.id === next?.id);
   // With Stalwart Enterprise: who the identity provider manages over SCIM.
-  const ssoDomains = useSso()?.domains ?? [];
+  const ssoDomains = useSsoDomains();
 
   return (
     <>
@@ -44,6 +46,7 @@ const Employees = ({ company }: { company: Company }) => {
           <UserPlus size={16} /> {m.company_employee_new()}
         </Button>
       </div>
+      <SecondStepSummary employees={company.employees} domains={ssoDomains} />
       <ul className="m-0 flex list-none flex-col divide-y divide-border rounded-xl border border-border p-0">
         {company.employees.map((person) => (
           <li key={person.id}>
@@ -58,8 +61,8 @@ const Employees = ({ company }: { company: Company }) => {
                   {person.fullName}
                   {person.id === company.selfId ? <Badge>{m.company_badge_you()}</Badge> : null}
                   {person.admin ? <Badge>{m.company_badge_admin()}</Badge> : null}
-                  {person.twoFactor ? <Badge>{m.company_badge_code()}</Badge> : null}
-                  {managedBy(person.email, ssoDomains).scim ? (
+                  <SecondStepBadge employee={person} domains={ssoDomains} />
+                  {managedBy(person.email, ssoDomains ?? []).scim ? (
                     <Badge>{m.company_badge_scim()}</Badge>
                   ) : null}
                   {person.active ? null : <Badge tone="danger">{m.company_badge_inactive()}</Badge>}
@@ -108,6 +111,13 @@ const Employees = ({ company }: { company: Company }) => {
       ) : null}
       {other && next?.dialog === "delete" ? (
         <DeleteEmployeeDialog employee={other} onClose={() => setNext(null)} />
+      ) : null}
+      {other && next?.dialog === "second-step" ? (
+        <SecondStepDialog
+          employee={other}
+          self={other.id === company.selfId}
+          onClose={() => setNext(null)}
+        />
       ) : null}
       <DeletedAccountsSection />
       <EditionCard />

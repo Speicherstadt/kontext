@@ -666,9 +666,9 @@ Stalwart's JMAP settings and reload the settings (or restart Stalwart).
 ### If someone loses their phone with the authenticator app { #wenn-jemand-sein-handy-mit-der-authenticator-app-verliert }
 
 Employees turn on sign-in with a code themselves under *Settings → Password and security*.
-If the phone is lost, the boss resets it for the employee under *Settings → Company → Employees*;
-after that, the employee signs in with just the password again and sets up the
-code anew.
+If the phone is lost, the boss resets the second step for the employee under *Settings → Company → Employees*
+([what that ends](company.md#zweite-stufe-zurucksetzen)); after that, the employee signs in with just the password
+again and sets up the code or a passkey anew.
 
 ### AI agents { #ki-agenten }
 

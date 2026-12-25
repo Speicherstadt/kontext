@@ -67,7 +67,8 @@ export const CheckList = ({
   onChange: (selected: string[]) => void;
   empty?: string;
 }) => (
-  <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
+  // min-w-0: Ein fieldset ist sonst mindestens so breit wie sein Inhalt und ragt am Handy hinaus.
+  <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
     <legend className="mb-1.5 p-0 text-[13px] text-muted">{legend}</legend>
     {options.length === 0 && empty ? <p className="m-0 text-[13px] text-muted">{empty}</p> : null}
     {options.map((option) => (
@@ -82,10 +83,12 @@ export const CheckList = ({
             )
           }
         />
-        <span className="min-w-0 flex-1 truncate">{option.label}</span>
-        {option.detail ? (
-          <span className="truncate text-[12px] text-muted">{option.detail}</span>
-        ) : null}
+        <span className="flex min-w-0 flex-1 flex-col md:flex-row md:items-center md:gap-2.5">
+          <span className="truncate md:flex-1">{option.label}</span>
+          {option.detail ? (
+            <span className="truncate text-[12px] text-muted">{option.detail}</span>
+          ) : null}
+        </span>
       </label>
     ))}
   </fieldset>
@@ -116,7 +119,10 @@ export const AccessList = ({
     );
   };
   return (
-    <fieldset aria-describedby={hint.describedBy} className="m-0 flex flex-col gap-1 border-0 p-0">
+    <fieldset
+      aria-describedby={hint.describedBy}
+      className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0"
+    >
       <legend className="mb-1 p-0 text-[13px] text-muted">{m.company_access_legend()}</legend>
       {hint.hint}
       {people.map((person) => (

@@ -175,6 +175,44 @@ test.describe("Firmenverwaltung", () => {
     await expect(lisa).toHaveURL(/\/mail\//);
   });
 
+  for (const where of ["", " am Handy @phone"])
+    test(`führt beim eigenen Passwort zu „Passwort und Sicherheit“${where}`, async ({ page }) => {
+      await login(page, "jonas");
+      await page.goto("/settings?section=employees");
+      await page
+        .getByRole("listitem")
+        .filter({ hasText: address("jonas") })
+        .getByRole("button")
+        .click();
+      const dialog = page.getByRole("dialog", { name: "Mitarbeiter bearbeiten" });
+      await expect(dialog.getByText("setzt es ein anderer Admin zurück")).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Passwort zurücksetzen" })).toHaveCount(0);
+      // Auch an der Oberfläche vorbei: abgelehnt, und die Anmeldung gilt weiter.
+      const { selfId } = await (await page.request.get("/api/company")).json();
+      const refused = await page.request.post(`/api/company/employees/${selfId}/password`);
+      expect(refused.status()).toBe(400);
+      await dialog.getByRole("link", { name: "Passwort ändern" }).click();
+      await expect(page.getByRole("heading", { name: "Passwort und Sicherheit" })).toBeVisible();
+      await expect(page.getByLabel("Aktuelles Passwort").first()).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    });
+
+  test("zeigt am Handy die Postfächer einer Person ganz im Dialog @phone", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await login(page, "jonas");
+    await page.goto("/settings?section=employees");
+    await page.getByRole("button", { name: new RegExp(address("anna")) }).click();
+    const dialog = page.getByRole("dialog", { name: "Mitarbeiter bearbeiten" });
+    const name = await dialog.getByLabel("Name", { exact: true }).boundingBox();
+    for (const text of [address("rechnung"), "Allgemeine Anfragen", "Rechnungseingang"]) {
+      const shown = dialog.getByText(text, { exact: true });
+      const box = await shown.boundingBox();
+      expect(box!.x + box!.width).toBeLessThanOrEqual(name!.x + name!.width);
+      // Ganz zu lesen, nicht abgeschnitten.
+      expect(await shown.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    }
+  });
+
   test("gibt ein gemeinsames Postfach nur zum Lesen frei", async ({ page, browser }) => {
     await login(page, "jonas");
     await page.goto("/settings?section=mailboxes");
