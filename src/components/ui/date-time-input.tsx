@@ -32,18 +32,19 @@ export const DateTimeInput = ({
     if (joined !== value) onChange(joined);
   };
   return (
-    <fieldset {...group} className={cn("m-0 flex min-w-0 gap-2 border-0 p-0", className)}>
+    <fieldset {...group} className={cn("m-0 flex min-w-0 flex-wrap gap-2 border-0 p-0", className)}>
       <DateInput
         aria-label={m.field_date()}
         value={parts.date}
         min={min}
         onChange={(date) => change({ ...parts, date })}
+        className="w-auto flex-1"
       />
       <TimeInput
         aria-label={m.field_time()}
         value={parts.time}
         onChange={(time) => change({ ...parts, time })}
-        className="w-32 shrink-0"
+        className="w-32"
       />
     </fieldset>
   );
