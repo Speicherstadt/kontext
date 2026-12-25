@@ -3165,6 +3165,7 @@
   "search_all_running": "Searching …",
   "search_all_no_answer": "No answer from: {areas}. There may be more results there.",
   "second_step_title": "Set up a second step",
+  "second_step_title_sign_in": "Sign in with a second step",
   "second_step_intro_locked": "Your company requires a second step when signing in. Set one up now, then you can continue.",
   "second_step_intro_from": "From {date}, your company requires a second step when signing in. You can set it up now.",
   "second_step_intro": "With a second step, your account stays protected even if someone knows your password.",

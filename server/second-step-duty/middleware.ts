@@ -87,14 +87,15 @@ const untilClosed = (
         const { value, done } = await reader.read();
         if (done || (await closed())) end(controller);
         else controller.enqueue(value);
-      } catch (error) {
-        clearInterval(timer);
-        controller.error(error);
+      } catch {
+        // Die Quelle ist abgebrochen, meist weil die Gegenseite ging; EventSource verbindet sich neu.
+        end(controller);
       }
     },
     cancel: (reason) => {
       clearInterval(timer);
-      return reader.cancel(reason);
+      // Die Gegenseite ist weg: Dass die Quelle dabei abbricht, ist kein Fehler.
+      return reader.cancel(reason).catch(() => undefined);
     },
   });
 };

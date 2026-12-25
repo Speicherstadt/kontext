@@ -3165,6 +3165,7 @@
   "search_all_running": "Suche läuft …",
   "search_all_no_answer": "Keine Antwort von: {areas}. Dort kann es weitere Treffer geben.",
   "second_step_title": "Zweite Stufe einrichten",
+  "second_step_title_sign_in": "Mit zweiter Stufe anmelden",
   "second_step_intro_locked": "Ihre Firma verlangt bei der Anmeldung eine zweite Stufe. Richten Sie jetzt eine ein, dann geht es weiter.",
   "second_step_intro_from": "Ab dem {date} verlangt Ihre Firma bei der Anmeldung eine zweite Stufe. Sie können sie jetzt schon einrichten.",
   "second_step_intro": "Mit einer zweiten Stufe ist Ihr Konto auch dann geschützt, wenn jemand Ihr Passwort kennt.",

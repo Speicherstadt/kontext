@@ -111,7 +111,15 @@ const Setup = ({ status, onDone }: { status: SecondStepStatus; onDone: () => voi
   );
 };
 
-const Frame = ({ email, children }: { email: string | undefined; children: ReactNode }) => {
+const Frame = ({
+  title,
+  email,
+  children,
+}: {
+  title: string;
+  email: string | undefined;
+  children: ReactNode;
+}) => {
   const { logout } = useAuth();
   return (
     <main className="flex min-h-full items-center justify-center bg-side px-4 py-10">
@@ -125,10 +133,10 @@ const Frame = ({ email, children }: { email: string | undefined; children: React
           </span>
           <span className="text-[18px] font-semibold">{m.app_name()}</span>
         </div>
-        <h1 className="m-0 text-[22px] font-semibold">{m.second_step_title()}</h1>
+        <h1 className="m-0 text-[22px] font-semibold">{title}</h1>
         {children}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
-          <span className="min-w-0 truncate text-[13px] text-muted">{email}</span>
+        <div className="flex items-center justify-between gap-2 border-t border-border pt-4">
+          <span className="min-w-0 flex-1 truncate text-[13px] text-muted">{email}</span>
           <Button variant="ghost" onClick={() => void logout()}>
             {m.logout()}
           </Button>
@@ -141,8 +149,14 @@ const Frame = ({ email, children }: { email: string | undefined; children: React
 /** `onDone`: Die Sitzung hat eine zweite Stufe; weiter in die App. */
 export const SecondStepPage = ({ onDone }: { onDone: () => void }) => {
   const status = useSecondStepStatus();
+  // Fragt nicht selbst; `Setup` holt den Stand, sobald er gebraucht wird.
+  const { data: methods } = useMethods(false);
+  const exists = Boolean(status.data?.secondStep || methods?.code || methods?.passkey);
   return (
-    <Frame email={status.data?.email}>
+    <Frame
+      title={exists ? m.second_step_title_sign_in() : m.second_step_title()}
+      email={status.data?.email}
+    >
       {status.isPending ? (
         <p className="m-0 text-[14px] text-muted">{m.common_loading()}</p>
       ) : status.isError ? (
