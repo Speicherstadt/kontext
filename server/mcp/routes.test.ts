@@ -43,6 +43,7 @@ const deps = (patch: Partial<McpDeps> = {}): McpDeps => ({
   version: "0.1.0",
   userOf: async () => ({ id: "u1", email: "jonas@weber-haustechnik.test" }),
   login: async () => ({ status: "ok", tokens }),
+  secondStepFor: async () => "passkey",
   tasksFor: () => async () => ({ status: 200, body: { tasks: [] } }),
   mayTryPassword: () => true,
   ...patch,
@@ -230,7 +231,7 @@ describe("/api/mcp-keys", () => {
       password: "geheim",
       code: undefined,
     });
-    expect(save).toHaveBeenCalledWith("s2", tokens);
+    expect(save).toHaveBeenCalledWith("s2", tokens, { secondStep: "passkey" });
     expect(own.createKey).toHaveBeenCalledWith("u1", "s2", "Claude", ["read", "write"]);
     await app.request(post({ name: "Nur lesen", password: "geheim" }));
     expect(own.createKey).toHaveBeenLastCalledWith("u1", "s2", "Nur lesen", ["read"]);
