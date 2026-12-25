@@ -40,7 +40,8 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   in (Shift+Tab out). The formatting bar is a single tab stop: Shift+Tab from the text leads there, ←
   and → go from button to button. After sending, discarding or closing a mail, the focus goes on in the
   mail that is still open, otherwise in the mail list; if sending fails, on “Send”. After choosing
-  how recipients without a key get the mail, it is on “More actions”.
+  how recipients without a key get the mail, it is on “More actions”. After removing a recipient or
+  attendee with its “×”, it is in the same field.
   Whatever can be dragged also works without a mouse: mails via “Move to …” (as a file via “Save as .eml”), folders via “Move”, “Move up” and “Move down”, mailboxes via the latter two, tasks via
   their column in the task or “Status” in their right-click menu, appointments via date and time in the appointment, files via “Attach”, the width of the mail list with ← and → on its edge.
   Ctrl+K (Cmd+K) opens the [search over everything](app.md#alles-durchsuchen): the focus stays in the field, ↑ and ↓
