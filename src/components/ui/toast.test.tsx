@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Select } from "./select";
 import { ToastProvider, useToast } from "./toast";
 
 afterEach(cleanup);
@@ -100,6 +101,20 @@ describe("Dauer einer Meldung", () => {
     expect(notice("Mail gesendet")).toBeTruthy();
     await wait(1);
     expect(notice("Mail gesendet")).toBeUndefined();
+  });
+
+  it("bleibt die eingestellte auch unter Maus und Fokus: danach ist die Mail unterwegs", async () => {
+    const show = openPage();
+    const undo = vi.fn();
+    show("Mail gesendet", "info", { undo, duration: 5000 });
+    fireEvent.pointerEnter(notice("Mail gesendet")!);
+    act(() => undoButton("Mail gesendet").focus());
+    await wait(4999);
+    expect(notice("Mail gesendet")).toBeTruthy();
+    await wait(1);
+    expect(notice("Mail gesendet")).toBeUndefined();
+    await press({ key: "z" });
+    expect(undo).not.toHaveBeenCalled();
   });
 
   it("steht still, solange die Maus darüber ist, und läuft danach weiter", async () => {
@@ -267,6 +282,22 @@ describe("Rückgängig mit der Tastatur", () => {
     show("Verschoben", "info", { undo });
     await press({ key: "z", ctrlKey: true }, screen.getByRole("radio"));
     expect(undo).toHaveBeenCalledTimes(2);
+  });
+
+  it("lässt `z` einer Auswahl mit Fokus, die damit zum Eintrag springt; Strg+Z nimmt zurück", async () => {
+    const [undo, change] = [vi.fn(), vi.fn()];
+    const options = ["Anna", "Zoe"].map((name) => ({ value: name, label: name }));
+    openPage(<Select value="Anna" onValueChange={change} options={options} />)(
+      "Archiviert",
+      "info",
+      { undo },
+    );
+    const select = screen.getByRole("combobox");
+    await press({ key: "z" }, select);
+    expect(change).toHaveBeenCalledWith("Zoe");
+    expect(undo).not.toHaveBeenCalled();
+    await press({ key: "z", ctrlKey: true }, select);
+    expect(undo).toHaveBeenCalledOnce();
   });
 
   it.each(["dialog", "alertdialog", "menu", "listbox"])(
