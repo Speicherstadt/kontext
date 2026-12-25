@@ -149,6 +149,31 @@ describe("which way to unsubscribe", () => {
       expect(isPrivateAddress(address), address).toBe(true);
     }
   });
+
+  it("knows the ways around: 6to4, a network's own NAT64, SIIT, Teredo, site-local and special ranges", () => {
+    for (const address of [
+      "2002:7f00:1::", // 6to4 of 127.0.0.1
+      "2002:c0a8:101::1",
+      "64:ff9b:1::a00:5", // NAT64 with the prefix for one's own network
+      "::ffff:0:127.0.0.1", // SIIT
+      "2001:0:1:2:3:4:80ff:fffe", // Teredo
+      "fec0::1",
+      "192.0.0.192", // metadata of Oracle Cloud
+      "198.18.0.1",
+      "198.19.255.255",
+    ]) {
+      expect(isPrivateAddress(address), address).toBe(true);
+    }
+    // DNS64 in such a network answers for every server on the internet with its prefix.
+    for (const address of [
+      "64:ff9b:1::5db8:d822",
+      "2002:5db8:d822::1",
+      "2001:470::1",
+      "198.20.0.1",
+    ]) {
+      expect(isPrivateAddress(address), address).toBe(false);
+    }
+  });
 });
 
 const info: SessionInfo = {

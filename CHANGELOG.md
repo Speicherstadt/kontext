@@ -12,6 +12,8 @@ Versions without an entry are left out.
   yesterday to two weeks ahead and contacts stay readable; a line at the top says from when they are. Changes need the
   network, and once it is back everything refreshes by itself. Encrypted mails, attachments and chat are not kept.
   Every sign-out, also after inactivity, deletes the copy from the device; in a browser tab nothing is kept (#421).
+- Security: a website behind a subscribed calendar can no longer stop the Kontext server with an invalid answer.
+  Kontext also recognizes more internal network addresses and does not fetch anything from them. Please update.
 - Mail and contacts on the phone: everything above the list (title, search, filters) now scrolls away with it, so
   more of the list fits on the screen; at the very top it is back. While you are selecting, the bar with the actions
   stays at the top. Opening a mail right after scrolling and going back no longer shows an empty list (#604).
@@ -89,6 +91,12 @@ Versions without an entry are left out.
   (`restic prune --max-repack-size 0`). In return the backup can take more storage; the size shown and
   the warning from 8 GB on now count everything stored. The first Sundays after the update can still
   take longer, until the lock on files left over from before has run out.
+- Company admin: **require a second step** (code or passkey) for everyone from a deadline, under *Employees*. The dialog
+  says first who has none yet, which AI agents and app passwords stop working, and that mail programs signing in
+  directly at the mail server are not covered. Until then, those affected see a notice; from the deadline, Kontext
+  opens only the page to set it up. Every code or passkey added meanwhile is in the activity log and goes to the
+  person as a mail. Signing in with the company account counts. If nobody gets in anymore,
+  `server/second-step-off.ts` turns it off on the server (#422).
 - Company admin: the employee list shows for each person whether a code, a passkey, both or no second step is set
   up, or that they sign in via the company account, and above it for how many (#422).
 - Company admin: **Reset second step** replaces “Reset code sign-in”. After a lost phone it removes the code and all
@@ -238,6 +246,9 @@ Versions without an entry are left out.
 - Mail: folders and mailboxes in the sidebar can be reordered, with “Move up” and “Move down” in their
   menu or by dragging; a folder can also be dragged into another one or to another level. The order of the folders in a shared mailbox applies to everyone, the order of the
   mailboxes to you on all your devices.
+- Sign-in: Kontext now notes with which second step (code, passkey, company account) a session was signed in, in
+  preparation for a required second step (#422). Nothing changes yet; whoever signs in with a second step from this
+  version on should not have to sign in again for it later.
 
 ## 0.1.51 – 2026-12-19
 

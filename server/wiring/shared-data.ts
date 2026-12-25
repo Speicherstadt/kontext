@@ -6,15 +6,16 @@ import type { Env } from "../env";
 import type { Hub } from "../live/hub";
 import { announceSharedData } from "../live/shared-data";
 import { createPhotoStore } from "../photos/store";
+import type { SecondStepGate } from "../second-step-gate/gate";
 import { createSnippetStore } from "../snippets/store";
 import { createSnoozeStore } from "../snooze/store";
 
-export const createSharedData = (env: Env, db: Db, hub: Hub) => {
+export const createSharedData = (env: Env, db: Db, hub: Hub, gate: SecondStepGate) => {
   const announce = announceSharedData(hub);
   return {
     categories: announce.categories(createCategoryStore(db)),
     snippets: announce.snippets(createSnippetStore(db)),
-    snoozes: announce.snoozes(createSnoozeStore(db)),
+    snoozes: announce.snoozes(createSnoozeStore(db, gate.open)),
     photos: announce.photos(createPhotoStore(join(dirname(env.DATABASE_PATH), "photos"))),
   };
 };

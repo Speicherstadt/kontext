@@ -22,6 +22,7 @@ import { OffboardingDialog } from "./offboarding-dialog";
 import { SearchIndexNotice } from "./search-index-notice";
 import { SecondStepBadge, SecondStepSummary } from "./second-step-badge";
 import { SecondStepDialog } from "./second-step-dialog";
+import { SecondStepDuty } from "./second-step-duty";
 import { managedBy, useSsoDomains } from "./sso-api";
 import { VacationDialog } from "./vacation-dialog";
 
@@ -47,6 +48,7 @@ const Employees = ({ company }: { company: Company }) => {
         </Button>
       </div>
       <SecondStepSummary employees={company.employees} domains={ssoDomains} />
+      <SecondStepDuty employees={company.employees} domains={ssoDomains} />
       <ul className="m-0 flex list-none flex-col divide-y divide-border rounded-xl border border-border p-0">
         {company.employees.map((person) => (
           <li key={person.id}>

@@ -14,6 +14,7 @@ import { KeepFresh } from "@/features/offline/keep-fresh";
 import { useKeptUnlocked } from "@/features/pgp/kept-unlocked";
 import { useUnlockAfterSignIn } from "@/features/pgp/passkey-unlock";
 import { PhoneHost } from "@/features/phone/phone-host";
+import { SecondStepNotice } from "@/features/second-step/notice";
 import { SecureCodesDialog } from "@/features/secure/codes-dialog";
 import { totalUnread } from "@/lib/chat";
 import { useInboxes } from "@/mail-core/accounts";
@@ -50,7 +51,10 @@ function AppLayout() {
   const unreadMail = useInboxes().reduce((sum, inbox) => sum + inbox.mailbox.unreadEmails, 0);
   useAppBadge(unreadMail + totalUnread(useChannels().channels));
   return (
-    <AppShell bell={<NotificationBell className={railButton(false)} />}>
+    <AppShell
+      bell={<NotificationBell className={railButton(false)} />}
+      notice={<SecondStepNotice />}
+    >
       <Outlet />
       <DocumentsHost />
       <CallHost />

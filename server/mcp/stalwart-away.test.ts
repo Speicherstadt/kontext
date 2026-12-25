@@ -52,6 +52,7 @@ describe("/mcp while Stalwart is briefly unavailable", () => {
       version: "0",
       userOf: async () => null,
       login: async () => ({ status: "failed" }),
+      secondStepFor: async () => null,
       tasksFor: () => async () => ({ status: 200, body: {} }),
       mayTryPassword: () => true,
       oauthCaller: async (_request, token) =>

@@ -27,6 +27,7 @@ import { readOpenDeadlines } from "./open-deadlines";
 import { phishingReportRoutes, readPhishingReport } from "./phishing-report";
 import { resourceRoutes } from "./resources";
 import { searchIndexStatus } from "./search-index";
+import { secondStepCompanyRoutes } from "./second-step";
 import { checkDomain, httpsCheck } from "./security";
 import { readSentCopies } from "./sent-copies";
 import { serverHealthRoutes } from "./server-health-routes";
@@ -227,6 +228,7 @@ export const createCompanyRoutes = (deps: CompanyDeps) => {
       }),
     );
   }
+  if (deps.secondStep) app.route("/second-step", secondStepCompanyRoutes(deps.secondStep));
   if (deps.sso) app.route("/sso", ssoRoutes(deps.sso, deps.edition));
   app.route("/migrations", migrationRoutes(deps.migrations));
   app.route("/syncs", syncRoutes(deps.syncs));

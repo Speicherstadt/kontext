@@ -34,12 +34,12 @@ import { GlobalSearch } from "@/features/search/global-search";
 import { restartTour } from "@/features/tour/seen";
 import { Tour } from "@/features/tour/tour";
 import { cn } from "@/lib/cn";
-import { CONTENT, focusContent } from "@/lib/focus-content";
 import { type AppBadges, badgeSum } from "@/lib/notifications";
 import { appTarget, MORE_TARGET } from "@/lib/tour";
 import { m } from "@/paraglide/messages";
 import { AccountAvatar, StorageSummary, storageText, useOwnQuota } from "./account-avatar";
 import { MenuVersion } from "./menu-version";
+import { SkipToContent } from "./skip-to-content";
 
 /** "Einführung" in the menus: the tour again, from the inbox where it points at most. */
 const TourItem = ({ user }: { user: string }) => {
@@ -233,33 +233,24 @@ const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
 };
 
 /**
- * "Zum Inhalt springen": the first stop for Tab, seen only while it has the focus, past the rail
- * and the sidebar to the page's own content: where a page marks it (`data-skip-target`, the mail
- * and contact lists before their <main>), else its <main>; not one hidden on a phone's other
- * screen.
+ * `bell`: the notifications (features/notifications), placed in the rail by the route; `notice`: what
+ * the whole company should know, across the top.
  */
-const SkipToContent = () => (
-  <button
-    type="button"
-    onClick={() => focusContent(CONTENT)}
-    className="sr-only rounded-lg border border-border bg-bg px-3 py-2 text-[14px] font-medium text-fg shadow-sm focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100]"
-  >
-    {m.nav_skip_to_content()}
-  </button>
-);
+type ShellProps = { children: ReactNode; bell?: ReactNode; notice?: ReactNode };
 
-/** `bell`: the notifications (features/notifications), placed in the rail by the route. */
-export const AppShell = ({ children, bell }: { children: ReactNode; bell?: ReactNode }) => {
+export const AppShell = ({ children, bell, notice }: ShellProps) => {
   const { enabled, allowed } = usePhone();
   const facts = { documents: Boolean(useDocumentsUrl()), phone: enabled && allowed };
   return (
     <NavFactsProvider facts={facts}>
-      <ShellFrame bell={bell}>{children}</ShellFrame>
+      <ShellFrame bell={bell} notice={notice}>
+        {children}
+      </ShellFrame>
     </NavFactsProvider>
   );
 };
 
-const ShellFrame = ({ children, bell }: { children: ReactNode; bell?: ReactNode }) => {
+const ShellFrame = ({ children, bell, notice }: ShellProps) => {
   useVisibleHeight();
   const navigate = useNavigate();
   const [help, setHelp] = useState(false);
@@ -278,6 +269,7 @@ const ShellFrame = ({ children, bell }: { children: ReactNode; bell?: ReactNode 
     <div className="flex h-[var(--app-height,100dvh)] flex-col overflow-hidden bg-bg text-fg safe-top md:pt-0">
       <SkipToContent />
       <OfflineBar />
+      {notice}
       <div className="flex min-h-0 flex-1">
         <Rail onHelp={() => setHelp(true)} bell={bell} />
         <div className="flex min-w-0 flex-1">

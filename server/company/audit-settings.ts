@@ -89,6 +89,10 @@ const SECURITY: Record<string, Describe> = {
   "PUT /idle-logout": setting("security.idleLogout", ({ body }) => [
     body.minutes ? detail("minutes", body.minutes) : detail("enabled", false),
   ]),
+  "PUT /second-step": setting("security.secondStep", ({ body }) => [
+    detail("enabled", Boolean(body.from)),
+    detail("date", body.from),
+  ]),
   "PUT /sso": setting("security.sso", ({ body }) => [
     detail("provider", hostOf(body.issuerUrl)),
     renewed(body.clientSecret),

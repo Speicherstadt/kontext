@@ -11,6 +11,7 @@ import { listIdentities } from "@/jmap/mail";
 import { accountRights, createFoldersOf, type JmapSessionAccount } from "../account-rights";
 import type { Grants } from "../auth";
 import type { SessionAccount } from "../categories/routes";
+import type { SecondStepFor } from "../second-step";
 import type { LoginResult } from "../stalwart";
 import { tokenOrUnavailable, unavailable } from "../stalwart-away";
 import {
@@ -35,12 +36,16 @@ export type McpDeps = {
   /** The signed-in person (cookie session), or null. */
   userOf: (request: Request) => Promise<{ id: string; email: string } | null>;
   login: (credentials: { email: string; password: string; code?: string }) => Promise<LoginResult>;
+  /** The second step to note for the new access (server/second-step.ts). */
+  secondStepFor: SecondStepFor;
   /** Whether this person may try a password once more now (server/mcp/attempts.ts). */
   mayTryPassword: (userId: string) => boolean;
   /** The task routes as someone with these accounts and this name (for notices). */
   tasksFor: (accounts: () => Promise<SessionAccount[]>, name: () => Promise<string>) => TaskApi;
   /** The caller behind a bearer token that is no access key (OAuth), or null. */
   oauthCaller?: (request: Request, token: string | null) => Promise<McpCaller | Response | null>;
+  /** Ob eine Verbindung ohne zweite Stufe gesperrt ist (server/second-step-gate). */
+  locked?: (sessionId: string) => Promise<boolean>;
   /** Takes an OAuth client's consent and tokens away (a revoked or expired connection). */
   revokeClient?: (userId: string, clientId: string) => Promise<void>;
   /** How many changes one connection may make per hour. */
@@ -69,7 +74,7 @@ const unauthorized = (message: string) =>
   );
 
 /** A JMAP client that talks to Stalwart directly with this token. */
-const clientWith = (stalwartUrl: string, token: string, base: typeof fetch) =>
+export const clientWith = (stalwartUrl: string, token: string, base: typeof fetch) =>
   createJmapClient({
     origin: stalwartUrl,
     fetch: ((input: string, init: RequestInit = {}) => {
@@ -150,9 +155,28 @@ export const createMcpEndpoint = (deps: McpDeps) => {
   const orChallenge = (found: McpCaller | Response | null) =>
     found instanceof Response ? found : expired();
 
+  /**
+   * Ohne zweite Stufe gesperrt: Die Verbindung bleibt in der Liste ihrer Person. Ein OAuth-Agent verliert
+   * nur die Zustimmung, damit sein nächster Versuch die Person fragt, die sich dann neu ausweist.
+   */
+  const refuseLocked = async (request: Request, caller: McpCaller): Promise<Response> => {
+    if (caller.clientId && deps.oauthCaller) {
+      await deps.revokeClient?.(caller.userId, caller.clientId);
+      return orChallenge(await deps.oauthCaller(new Request(request.url), null));
+    }
+    return Response.json(
+      {
+        error:
+          "Gesperrt: Ihre Firma verlangt eine zweite Stufe bei der Anmeldung. Bitte den Agenten in Kontext entfernen und neu verbinden.",
+      },
+      { status: 403 },
+    );
+  };
+
   return async (request: Request): Promise<Response> => {
     const caller = await callerOf(request);
     if (caller instanceof Response) return caller;
+    if (await deps.locked?.(caller.sessionId)) return refuseLocked(request, caller);
     const token = await tokenOrUnavailable(grants, caller.sessionId);
     // Stalwart briefly away: the connection and its consent stay.
     if (token === "unavailable") return unavailable();
@@ -188,7 +212,7 @@ export const createMcpEndpoint = (deps: McpDeps) => {
 };
 
 export const createMcpKeyRoutes = (deps: McpDeps) => {
-  const { connections, grants, userOf, login, mayTryPassword } = deps;
+  const { connections, grants, userOf, login, secondStepFor, mayTryPassword } = deps;
   const app = new Hono();
 
   app.get("/", async (c) => {
@@ -206,15 +230,17 @@ export const createMcpKeyRoutes = (deps: McpDeps) => {
     if (!mayTryPassword(user.id)) {
       return c.json({ error: "Zu viele Versuche – bitte in einer Minute noch einmal." }, 429);
     }
-    const result = await login({ email: user.email, password, code });
+    const credentials = { email: user.email, password, code };
+    const result = await login(credentials);
     if (result.status === "mfa") return c.json({ status: "mfa" as const });
     if (result.status === "failed") return c.json({ error: "Passwort oder Code falsch." }, 401);
     if (result.status === "unavailable") {
       return c.json({ error: "Der Mailserver antwortet gerade nicht." }, 503);
     }
+    const secondStep = await secondStepFor(c.req.raw, credentials, result.tokens.accessToken);
     const sessionId = await connections.openSession(user.id, name);
     try {
-      await grants.save(sessionId, result.tokens);
+      await grants.save(sessionId, result.tokens, { secondStep });
     } catch (error) {
       await connections.dropSession(sessionId);
       throw error;
