@@ -11,8 +11,8 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Result } from "./accounts";
-import { bad, bodyOf, type Env } from "./context";
-import { type Invocation, resultOf, type SetResult } from "./management";
+import { bad, bodyOf, type Ctx, type Env, noted } from "./context";
+import { afterWrite, type Invocation, resultOf, type SetResult } from "./management";
 
 type Request = (methodCalls: Invocation[]) => Promise<Invocation[]>;
 
@@ -101,7 +101,7 @@ export const createEncryptionGateway = (request: Request) => {
       update: { singleton: { gatewayEnable: enabled } },
     });
     if (!changed.ok) return changed;
-    return set("x:Action/set", { create: { r: { "@type": "ReloadSettings" } } });
+    return afterWrite(set("x:Action/set", { create: { r: { "@type": "ReloadSettings" } } }));
   };
 
   const addKey = (body: NewKey) =>
@@ -116,19 +116,26 @@ export type EncryptionGateway = ReturnType<typeof createEncryptionGateway>;
 
 export const encryptionGatewayRoutes = (gateway: EncryptionGateway) => {
   const app = new Hono<Env>();
-  const answer = async (result: Result<null>) =>
-    result.ok ? Response.json(await gateway.read()) : bad(result.error);
+  const answer = async (c: Ctx, done: Promise<Result<null>>) => {
+    const result = noted(c, await done);
+    return result.ok ? Response.json(await gateway.read()) : bad(result.error);
+  };
   app.get("/", async (c) => c.json(await gateway.read()));
   app.put("/", async (c) => {
     const body = await bodyOf(c, z.object({ enabled: z.boolean() }));
     if (!body) return bad("Angaben unvollständig.");
-    return answer(await gateway.setEnabled(body.enabled));
+    return answer(c, gateway.setEnabled(body.enabled));
   });
   app.post("/keys", async (c) => {
     const body = await bodyOf(c, addSchema);
     if (!body) return bad("Keine gültige E-Mail-Adresse oder kein Schlüssel.");
-    return answer(await gateway.addKey(body));
+    return answer(c, gateway.addKey(body));
   });
-  app.delete("/keys/:id", async (c) => answer(await gateway.removeKey(c.req.param("id"))));
+  app.delete("/keys/:id", async (c) => {
+    const id = c.req.param("id");
+    const key = (await gateway.read()).keys.find((candidate) => candidate.id === id);
+    c.set("about", { name: key?.email });
+    return answer(c, gateway.removeKey(id));
+  });
   return app;
 };

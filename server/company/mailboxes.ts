@@ -4,6 +4,7 @@
  */
 import { Hono } from "hono";
 import { z } from "zod";
+import { sentCopyOf } from "../../src/lib/sent-copy";
 import { aliasesValue, membershipPatches, parseAddress, type Result } from "./accounts";
 import {
   addresses,
@@ -14,6 +15,7 @@ import {
   ids,
   type Loaded,
   mailboxOf,
+  noted,
   notFound,
   userOf,
   usersOf,
@@ -64,7 +66,11 @@ export const mailboxRoutes = ({
     // A new group has no folders in the loaded state yet.
     const folders =
       loaded.folders[groupId] ?? (await mailstore.listFolders([groupId]))[groupId] ?? [];
-    return mailstore.updateFolders(groupId, sharePatches(folders, readers, READ_ONLY));
+    const shared = await mailstore.updateFolders(
+      groupId,
+      sharePatches(folders, readers, READ_ONLY),
+    );
+    return shared.ok || !access.memberIds ? shared : { ...shared, partly: true };
   };
 
   /**
@@ -88,14 +94,18 @@ export const mailboxRoutes = ({
     if (!knownPeople(loaded, [...body.memberIds, ...body.readerIds])) {
       return bad("Unbekannte Person.");
     }
-    const created = await management.createAccount({
-      "@type": "Group",
-      ...address.value,
-      description: body.description || null,
-      locale: "de-DE",
-      timeZone: "Europe/Berlin",
-    });
+    const created = noted(
+      c,
+      await management.createAccount({
+        "@type": "Group",
+        ...address.value,
+        description: body.description || null,
+        locale: "de-DE",
+        timeZone: "Europe/Berlin",
+      }),
+    );
     if (!created.ok) return bad(created.error);
+    c.set("about", { account: { id: created.value, name: body.description, email: body.email } });
     const access = await setAccess(loaded, created.value, body);
     if (!access.ok) return bad(access.error);
     if (body.sentCopy) await settings.saveSentCopy(created.value, body.sentCopy);
@@ -118,14 +128,17 @@ export const mailboxRoutes = ({
       ...(aliases ? { aliases: aliases.value } : {}),
     };
     if (Object.keys(patch).length) {
-      const result = await management.updateAccounts({ [id]: patch });
+      const result = noted(c, await management.updateAccounts({ [id]: patch }));
       if (!result.ok) return bad(result.error);
     }
     if (change.memberIds || change.readerIds) {
-      const access = await setAccess(loaded, id, change);
+      const access = noted(c, await setAccess(loaded, id, change));
       if (!access.ok) return bad(access.error);
     }
-    if (change.sentCopy) await settings.saveSentCopy(id, change.sentCopy);
+    if (change.sentCopy && change.sentCopy !== sentCopyOf(await settings.sentCopies(), id)) {
+      await settings.saveSentCopy(id, change.sentCopy);
+      c.set("about", { sentCopy: change.sentCopy });
+    }
     return c.json({ ok: true });
   });
 

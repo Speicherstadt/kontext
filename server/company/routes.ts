@@ -7,9 +7,11 @@ import { Hono } from "hono";
 import { retentionSchema } from "../chat/chat";
 import { archiveRoutes } from "./archive-routes";
 import { assistantRoutes } from "./assistant";
+import { createAudit } from "./audit";
+import { auditRoutes } from "./audit-routes";
 import { backupRoutes } from "./backup-routes";
 import { brandingRoutes } from "./branding";
-import { bad, bodyOf, type CompanyDeps, createLoader, type Env } from "./context";
+import { applied, bad, bodyOf, type CompanyDeps, createLoader, type Env } from "./context";
 import { deletedAccountRoutes } from "./deleted-accounts";
 import { readEdition } from "./edition";
 import { employeeRoutes } from "./employees";
@@ -109,6 +111,10 @@ export const createCompanyRoutes = (deps: CompanyDeps) => {
   const load = createLoader(deps);
   const app = new Hono<Env>();
 
+  // Vor allem anderen: So sieht das Protokoll jede Route darunter, auch die der Telefonie
+  // (wiring/calls.ts), und schreibt nur, was gelungen ist.
+  app.use("*", createAudit(deps.audit));
+
   /** Whether to show the Firmenverwaltung at all; asked by every signed-in user. */
   app.get("/me", async (c) =>
     c.json({ admin: Boolean(await load(c.req.raw, { folders: false })) }),
@@ -135,6 +141,7 @@ export const createCompanyRoutes = (deps: CompanyDeps) => {
     const { company, selfId } = c.get("loaded");
     return c.json({ ...company, selfId });
   });
+  app.route("/audit", auditRoutes(deps.audit));
   app.route("/employees", employeeRoutes(deps));
   app.route("/mailboxes", mailboxRoutes(deps));
   app.route("/signature", signatureRoutes(deps));
@@ -151,6 +158,7 @@ export const createCompanyRoutes = (deps: CompanyDeps) => {
     const body = await bodyOf(c, retentionSchema);
     if (!body || !deps.chatRetention) return bad("Angaben unvollständig.");
     await deps.chatRetention.setDays(body.days);
+    applied(c);
     return c.json({ days: body.days, removed: (await deps.pruneChat?.()) ?? 0 });
   });
   /** How much the search index still has to take in, e.g. after the move to Stalwart 1.0. */

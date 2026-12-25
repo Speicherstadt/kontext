@@ -10,7 +10,7 @@ import {
   parseAuthority,
   refusal,
 } from "../smime/authorities";
-import type { Env } from "./context";
+import { applied, type Env } from "./context";
 
 type Store = Pick<AuthorityStore, "list" | "add" | "remove">;
 
@@ -36,10 +36,16 @@ export const authorityRoutes = (store: Store, now: () => Date = () => new Date()
     const { company, selfId } = c.get("loaded");
     const self = company.employees.find((employee) => employee.id === selfId);
     const authority = await store.add(cert, self?.email ?? selfId, now());
+    applied(c);
+    c.set("about", { name: authority.subject });
     return c.json({ authority, authorities: await store.list() }, 201);
   });
   app.delete("/:fingerprint", async (c) => {
-    await store.remove(c.req.param("fingerprint"));
+    const fingerprint = c.req.param("fingerprint");
+    const known = (await store.list()).find((entry) => entry.fingerprint === fingerprint);
+    c.set("about", { name: known?.subject });
+    await store.remove(fingerprint);
+    applied(c);
     return c.json({ authorities: await store.list() });
   });
   return app;

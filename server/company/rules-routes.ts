@@ -7,7 +7,7 @@
 import type { Hono } from "hono";
 import { z } from "zod";
 import { ruleSchema } from "../rules/script";
-import { bad, bodyOf, type CompanyDeps, type Env, type Loaded, notFound } from "./context";
+import { bad, bodyOf, type CompanyDeps, type Env, type Loaded, noted, notFound } from "./context";
 
 const rulesBody = z.object({ rules: z.array(ruleSchema).max(100) });
 const applyBody = z.object({ rule: ruleSchema });
@@ -31,7 +31,7 @@ export const addRulesRoutes = (
     if (!known(c.get("loaded"), id)) return notFound();
     const body = await bodyOf(c, rulesBody);
     if (!body) return bad("Angaben unvollständig.");
-    const result = await mailstore.setRules(id, body.rules);
+    const result = noted(c, await mailstore.setRules(id, body.rules));
     return result.ok ? c.json({ ok: true }) : bad(result.error);
   });
 

@@ -15,7 +15,8 @@
  *
  * Rights: sysDirectory*, sysDomainUpdate, scimAccess (stalwart-rights.ts, SSO_RIGHTS).
  */
-import { firstError, type Invocation, type SetResult } from "./management";
+import type { Result } from "./accounts";
+import { firstError, type Invocation, resultOf, type SetResult } from "./management";
 
 type Request = (methodCalls: Invocation[]) => Promise<Invocation[]>;
 
@@ -133,7 +134,7 @@ export const directoryObject = (settings: DirectorySettings) => ({
   unscopedTokens: "full",
 });
 
-export type Outcome<T> = { ok: true; value: T } | { ok: false; error: string };
+export type Outcome<T> = Result<T>;
 
 const RELOAD: Invocation = ["x:Action/set", { create: { r: { "@type": "ReloadSettings" } } }, "z"];
 
@@ -143,6 +144,14 @@ const trueMap = (keys: readonly string[]) =>
 /** The first refusal in the answers, Stalwart's words. */
 const refusalOf = (responses: Invocation[]): string | undefined =>
   responses.map(([, args]) => firstError(args as SetResult)).find(Boolean);
+
+/** Was aus einer Änderung samt Neuladen wurde: Nur das Neuladen scheiterte heißt, geschrieben ist sie. */
+const outcomeOf = ([written, ...rest]: Invocation[]): Outcome<null> => {
+  const result = resultOf(written![1] as SetResult);
+  const error = refusalOf(rest);
+  if (!result.ok || !error) return result;
+  return { ok: false, error, partly: true };
+};
 
 export const createStalwartSso = (request: Request) => {
   /** null when the key may not read directories (setup command not run again). */
@@ -179,8 +188,7 @@ export const createStalwartSso = (request: Request) => {
     const set: Invocation = current
       ? ["x:Directory/set", { update: { [current]: object } }, "0"]
       : ["x:Directory/set", { create: { d: { "@type": "Oidc", ...object } } }, "0"];
-    const error = refusalOf(await request([set, RELOAD]));
-    return error ? { ok: false, error } : { ok: true, value: null };
+    return outcomeOf(await request([set, RELOAD]));
   };
 
   /** Per domain: signed in by the directory or not, provisioned over SCIM or not. */
@@ -198,8 +206,7 @@ export const createStalwartSso = (request: Request) => {
         },
       ]),
     );
-    const error = refusalOf(await request([["x:Domain/set", { update }, "0"], RELOAD]));
-    return error ? { ok: false, error } : { ok: true, value: null };
+    return outcomeOf(await request([["x:Domain/set", { update }, "0"], RELOAD]));
   };
 
   /** Takes the directory away: its domains sign in with passwords at Stalwart again. */
@@ -211,10 +218,10 @@ export const createStalwartSso = (request: Request) => {
       assigned.map((domain) => ({ id: domain.id, sso: false, scim: domain.scim })),
     );
     if (!released.ok) return released;
-    const error = refusalOf(
+    const removed = outcomeOf(
       await request([["x:Directory/set", { destroy: [view.directoryId] }, "0"], RELOAD]),
     );
-    return error ? { ok: false, error } : { ok: true, value: null };
+    return removed.ok || !assigned.length ? removed : { ...removed, partly: true };
   };
 
   const scimKeys = async (): Promise<{ id: string; createdAt: string | null }[]> => {
@@ -271,10 +278,7 @@ export const createStalwartSso = (request: Request) => {
   const removeScimKey = async (): Promise<Outcome<null>> => {
     const old = await scimKeys();
     if (!old.length) return { ok: true, value: null };
-    const error = refusalOf(
-      await request([["x:ApiKey/set", { destroy: old.map((key) => key.id) }, "0"]]),
-    );
-    return error ? { ok: false, error } : { ok: true, value: null };
+    return outcomeOf(await request([["x:ApiKey/set", { destroy: old.map((key) => key.id) }, "0"]]));
   };
 
   return { read, saveDirectory, setDomains, removeDirectory, scimKey, newScimKey, removeScimKey };
