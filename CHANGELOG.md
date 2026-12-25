@@ -40,6 +40,8 @@ Versions without an entry are left out.
   invitation mails and the public pages. Before, it mixed “du” and “Sie”.
 - Mail and contacts: with the keyboard, “Select” now moves the focus to the selection bar, and clearing the selection
   from there moves it back to the list, instead of to the top of the page (#751).
+- Calendar: when you change an appointment, a colleague who has not answered the invitation yet no longer shows as
+  “outside working hours” because of that same appointment.
 - Search everything: Ctrl+K (Cmd+K on the Mac) or the magnifying glass opens one search field for mails, contacts,
   events, tasks and settings, and for jumping to an area of the app; on the phone it is above the mail list and under
   “More”. Results are grouped, with a way on to all results in the area. Settings are also found by the
@@ -57,9 +59,9 @@ Versions without an entry are left out.
   says that it is still in “Drafts”.
 - AI agents: when the mailbox is full, an agent now learns that nothing was saved and why, instead of “Internal error”.
 - Company admin: creating a SCIM token twice at the same moment no longer leaves two valid tokens.
-- Accessibility: with contrast themes on Windows, switches show whether they are on, and the dots for something new
-  are visible. In the activity log, the first new entry after “Show more” has the usual focus ring, and “Change
-  password” in your own employee entry is now a full-size button.
+- Accessibility: with contrast themes on Windows, switches show whether they are on and whether they can be used,
+  and the dots for something new are visible. In the activity log, the first new entry after “Show more” has the
+  usual focus ring, and “Change password” in your own employee entry is now a full-size button.
 - Chat: the time of a voice message stops when the recording ends.
 - Snooze: a snoozed mail no longer stays in “Snoozed” for good when you are signed out at the chosen time and only a
   deputy is signed in who does not see that folder, or who may only read. Kontext then tries the next signed-in

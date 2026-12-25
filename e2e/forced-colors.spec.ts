@@ -7,7 +7,30 @@ import { address, jmapAs, login, personalAccountId, unique } from "./helpers";
  * aus Fläche besteht, muss dann in Systemfarben dastehen. docs/accessibility.md.
  */
 const background = (element: Locator) =>
-  element.evaluate((node) => getComputedStyle(node).backgroundColor);
+  element.evaluate(async (node) => {
+    // Mitten im Übergang hätte ein Schalter noch die Farbe von vorher.
+    await Promise.allSettled(node.getAnimations().map(({ finished }) => finished));
+    return getComputedStyle(node).backgroundColor;
+  });
+
+/** Ob ein Element diese Farbe wirklich zeigt: Chromium meldet sie auch, wenn es noch die alte malt. */
+const paints = async (element: Locator, color: string) => {
+  const shot = (await element.screenshot()).toString("base64");
+  return element.evaluate(
+    async (_, { shot, color }) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${shot}`;
+      await image.decode();
+      const canvas = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
+      canvas.drawImage(image, 0, 0);
+      const { data } = canvas.getImageData(0, 0, image.width, image.height);
+      return Array.from({ length: data.length / 4 }, (_, at) => at * 4).some(
+        (at) => `rgb(${data.slice(at, at + 3).join(", ")})` === color,
+      );
+    },
+    { shot, color },
+  );
+};
 
 const sharedAccountId = async (mailbox: string) => {
   const { accounts } = await jmapAs("jonas").getSession();
@@ -43,6 +66,39 @@ for (const colorScheme of ["light", "dark"] as const)
       const off = await looks(false);
       expect(on.bar).not.toBe(on.ground);
       expect(on.bar).not.toBe(off.bar);
+    });
+
+    test("hat ein deaktivierter Schalter die Systemfarbe dafür, an wie aus", async ({ page }) => {
+      await page.goto("/settings?section=appearance");
+      const control = page.getByRole("switch").first();
+      const track = control.locator(":scope > span[aria-hidden]");
+      // Echte Schalter sind meist nur deaktiviert, während sie speichern: zu kurz zum Messen.
+      const disable = (disabled: boolean) =>
+        control.evaluate((node: HTMLButtonElement, value) => {
+          node.disabled = value;
+        }, disabled);
+      const gray = await page.evaluate(() => {
+        const probe = document.body.appendChild(document.createElement("i"));
+        probe.style.color = "GrayText";
+        const { color } = getComputedStyle(probe);
+        probe.remove();
+        return color;
+      });
+      const grayed = async () => {
+        await disable(true);
+        await expect(control).toHaveCSS("opacity", "1");
+        await expect(track).toHaveCSS("outline-color", gray);
+        const on = (await control.getAttribute("aria-checked")) === "true";
+        await expect(on ? track : track.locator("span")).toHaveCSS("background-color", gray);
+        expect(await background(track.locator("span"))).not.toBe(await background(track));
+        await expect.poll(() => paints(control.locator(":scope > span").first(), gray)).toBe(true);
+        await disable(false);
+        return on;
+      };
+      const before = await grayed();
+      await control.click();
+      await expect(control).toHaveAttribute("aria-checked", String(!before));
+      await grayed();
     });
 
     test("ist der Punkt an der Glocke und an neuen Einträgen zu sehen", async ({
