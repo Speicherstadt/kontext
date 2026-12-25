@@ -1,10 +1,9 @@
 /**
  * "Rückgängig" after archiving, deleting into the trash, marking as spam and moving: the notice
- * that follows carries it, and `z` takes back the last one (components/undo.ts). Deleting for good
+ * that follows carries it, and so do `z` and Ctrl+Z while it stands (ui/toast.tsx). Deleting for good
  * (in Trash or Spam) and moving into another mailbox have no way back.
  */
 import { useToast } from "@/components/ui/toast";
-import { useUndoNotice } from "@/components/undo";
 import type { MailMove } from "@/lib/undo-move";
 import { useMailActions } from "@/mail-core/actions";
 import { m } from "@/paraglide/messages";
@@ -15,16 +14,17 @@ import { m } from "@/paraglide/messages";
  * gestoppten Versand, und „Rückgängig“ sagt, dass die Mail nun ein Entwurf ist.
  */
 export const useOfferUndo = () => {
-  const offer = useUndoNotice();
   const toast = useToast();
   const { undoMove } = useMailActions();
   return (text: string, moves: (MailMove | undefined)[]) => {
     const done = moves.filter((move): move is MailMove => Boolean(move));
     if (!done.length) return;
     const unsent = done.some((move) => move.unsent);
-    offer(unsent ? m.mail_scheduled_trashed() : text, async () => {
-      await Promise.all(done.map(undoMove));
-      if (unsent) toast.show(m.mail_unsent());
+    toast.show(unsent ? m.mail_scheduled_trashed() : text, "info", {
+      undo: async () => {
+        await Promise.all(done.map(undoMove));
+        if (unsent) toast.show(m.mail_unsent());
+      },
     });
   };
 };

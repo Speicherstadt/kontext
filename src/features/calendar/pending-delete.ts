@@ -11,8 +11,6 @@ type Deletion = {
   hides: (event: CalendarEvent) => boolean;
   /** Löscht sofort; ein zweiter Aufruf wartet nur auf den ersten. */
   commit: () => Promise<void>;
-  /** Hält den Timer an, ohne zu löschen. */
-  stop: () => void;
 };
 
 const pendingStore = createStore<readonly Deletion[]>([]);
@@ -51,37 +49,34 @@ const commitInOrder = (deletion: Deletion, run: () => Promise<unknown>): Promise
 };
 
 /**
- * Blendet aus, was `hides` trifft, und ruft `run` nach `delay` auf. `run` meldet seine Fehler
- * selbst; danach ist wieder zu sehen, was der Server noch hat. `cancel` wirkt nur bis dahin.
+ * Blendet aus, was `hides` trifft, bis `commit` (die Meldung ist weg) `run` aufruft oder `cancel` es
+ * zurücknimmt; danach tun beide nichts mehr. `run` meldet seine Fehler selbst; danach ist wieder zu
+ * sehen, was der Server noch hat. `onStart`: Ab jetzt ist es nicht mehr zurückzunehmen.
  */
 export const scheduleDeletion = ({
   hides,
   run,
-  delay,
   onStart,
 }: {
   hides: Deletion["hides"];
   run: () => Promise<unknown>;
-  delay: number;
-  onStart: (cancel: () => void) => void;
+  onStart: () => void;
 }) => {
-  const cancel = () => {
-    if (committing.has(deletion)) return;
-    clearTimeout(timer);
-    forget(deletion);
-  };
   const deletion: Deletion = {
     hides,
-    stop: () => clearTimeout(timer),
-    commit: () => {
-      clearTimeout(timer);
-      onStart(cancel);
-      return commitInOrder(deletion, run);
+    commit: async () => {
+      if (!pendingStore.get().includes(deletion)) return;
+      onStart();
+      await commitInOrder(deletion, run);
     },
   };
-  const timer = setTimeout(() => void deletion.commit(), delay);
   update([...pendingStore.get(), deletion]);
-  return cancel;
+  return {
+    commit: deletion.commit,
+    cancel: () => {
+      if (!committing.has(deletion)) forget(deletion);
+    },
+  };
 };
 
 /** Löscht alles Wartende sofort, z. B. vor dem Abmelden. */
@@ -93,10 +88,7 @@ export const flushDeletions = async (): Promise<void> => {
  * Gibt alles Wartende auf, wenn die Anmeldung schon zu Ende ist: Löschen ginge nicht mehr, und die
  * Nachfrage beim Verlassen hielte das Neuladen auf.
  */
-export const dropDeletions = (): void => {
-  for (const deletion of pendingStore.get()) deletion.stop();
-  update([]);
-};
+export const dropDeletions = (): void => update([]);
 
 /** `events` ohne die, deren Löschen wartet. */
 export const useShownEvents = <T extends CalendarEvent>(events: T[]): T[] => {

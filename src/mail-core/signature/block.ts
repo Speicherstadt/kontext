@@ -19,9 +19,20 @@ type Options = {
   onRemoved?: (restore: () => void) => void;
 };
 
-/** Setzt den Block wieder dorthin, wo er stand; mitten in einem Absatz dahinter. */
-const restoreAt = (editor: Editor, position: number, content: JSONContent) => {
-  if (editor.isDestroyed) return;
+const countBlocks = ({ state }: Editor): number => {
+  const found: string[] = [];
+  state.doc.descendants((node) => {
+    if (node.type.name === "signatureBlock") found.push(node.type.name);
+  });
+  return found.length;
+};
+
+/**
+ * Setzt den Block wieder dorthin, wo er stand; mitten in einem Absatz dahinter. Sind es schon wieder
+ * mehr als `left`, hat Strg+Z im Text ihn zurückgeholt.
+ */
+const restoreAt = (editor: Editor, position: number, content: JSONContent, left: number) => {
+  if (editor.isDestroyed || countBlocks(editor) > left) return;
   const { doc } = editor.state;
   const at = doc.resolve(Math.min(position, doc.content.size));
   editor
@@ -79,7 +90,8 @@ export const SignatureBlock = Node.create<Options>({
           .focus()
           .deleteRange({ from, to: from + node.nodeSize })
           .run();
-        onRemoved?.(() => restoreAt(editor, from, node.toJSON()));
+        const left = countBlocks(editor);
+        onRemoved?.(() => restoreAt(editor, from, node.toJSON(), left));
       });
       dom.append(frame, remove);
       return {

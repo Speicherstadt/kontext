@@ -61,7 +61,6 @@ vi.mock("./use-thread-info", () => ({
   useThreadInfo: () => ({ answers: new Map(), groups: new Map() }),
 }));
 vi.mock("@/components/shell/tab-bar-slot", () => ({ TabBar: () => null }));
-vi.mock("@/components/undo", () => ({ useUndoShortcut: () => undefined }));
 vi.mock("@/features/notifications/device-offer", () => ({ DeviceOffer: () => null }));
 vi.mock("@/features/photos/queries", () => ({ usePhotoOf: () => () => undefined }));
 vi.mock("@/mail-core/first-contact", () => ({ useListFirstContacts: () => new Set() }));

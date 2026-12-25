@@ -108,6 +108,20 @@ incoming calls, **even when Kontext is fully closed**.
   (see [On the phone](#am-handy)).
 - **Keyboard shortcuts** are at the bottom of the same page; on the PC `?` shows them everywhere.
 
+## Undo { #ruckgangig }
+
+Some steps can be taken back: moving, archiving, deleting or snoozing a mail, sending, ticking off a task
+in the calendar, deleting an appointment, removing the signature while writing. The message at the bottom then
+offers “Undo”. On the PC, `z` or Ctrl+Z (on the Mac Cmd+Z) does the same, in every area of the app, even
+if you have moved on to another one:
+
+- It takes back what the message offers. With several messages, the newest comes first and the next press takes
+  the one before. When the message is gone, there is nothing left to take back.
+- In a text field, the keys belong to the field. While a dialog, a menu or a list of choices is open, they rest.
+- The message stays for 10 seconds, and as long as the mouse is on it or the focus is in it. After sending, it
+  stays as long as you set under “Undo send”.
+- Other buttons, such as “Unsend” after “Schedule send”, have no key.
+
 ## Use as email app { #als-mailprogramm-verwenden }
 
 A click on an email address on a web page (`mailto:`) then opens a new mail in

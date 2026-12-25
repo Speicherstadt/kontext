@@ -205,23 +205,21 @@ const toastSent = (
 ) => {
   const { toast, sendAccountId, undoSeconds, takeBack, drafts } = input;
   const { kept, refused, externalId, hold } = sent;
-  const back = {
-    label: later ? m.mail_unsend() : m.mail_undo(),
-    run: () => (kept && drafts ? takeBack(sendAccountId, kept, drafts.id) : Promise.resolve()),
-  };
+  const back = () =>
+    kept && drafts ? takeBack(sendAccountId, kept, drafts.id) : Promise.resolve();
   if (!kept) {
     if (refused.length) toast.show(m.external_refused({ addresses: refused.join(", ") }), "error");
     else toast.show(externalId ? m.mail_sent_toast() : m.secure_sent_toast());
   } else if (later) {
     toast.show(m.mail_scheduled_toast({ when: sendTimeLabel(later) }), "info", {
-      action: back,
-      duration: 8000,
+      action: { label: m.mail_unsend(), run: () => void back() },
     });
   } else {
     toast.show(
       m.mail_sent_toast(),
       "info",
-      hold ? { action: back, duration: undoSeconds * 1000 } : undefined,
+      // So lange, wie der Server sie hält: danach wäre „Rückgängig“ zu spät.
+      hold ? { undo: back, duration: undoSeconds * 1000 } : undefined,
     );
   }
 };
