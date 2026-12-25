@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { CalendarEvent } from "@/lib/jscalendar";
 import type { ContactCard } from "@/lib/jscontact";
-import type { EmailDetail, EmailSummary } from "@/model/jmap";
+import type { BodyPart, EmailDetail, EmailSummary } from "@/model/jmap";
 import type { Task } from "../model/tasks";
 import {
   bodyText,
@@ -13,6 +13,7 @@ import {
   eventSummary,
   htmlToText,
   localTime,
+  mailDetail,
   mailSummary,
   newestFirst,
   taskConcerns,
@@ -248,5 +249,31 @@ describe("what an agent reads", () => {
         assignee: assigneeId,
       });
     }
+  });
+});
+
+describe("a mail in full", () => {
+  it("names its attachments with the partId create_draft takes, and their size", () => {
+    const pdf: BodyPart = {
+      partId: "3",
+      blobId: "geheim",
+      type: "application/pdf",
+      name: "Rechnung.pdf",
+      size: 220_000,
+      cid: null,
+      disposition: "attachment",
+    };
+    const email = {
+      ...summary,
+      cc: null,
+      replyTo: null,
+      textBody: [],
+      htmlBody: [],
+      bodyValues: {},
+      attachments: [pdf],
+    } as unknown as EmailDetail;
+    expect(mailDetail(email, "a1", {}, [], 1000).attachments).toEqual([
+      { partId: "3", name: "Rechnung.pdf", type: "application/pdf", size: 220_000 },
+    ]);
   });
 });

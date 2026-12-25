@@ -17,7 +17,8 @@ connected it – with exactly their permissions, shared mailboxes and “read on
   mailboxes, appointments before and after, open tasks; search mails with the language of the
   search field (`von:`, `in:info@`, `ist:ungelesen` …), read conversations, list appointments and
   tasks.
-- **Create and change**, if you allow it: drafts (also as a reply with a quote), appointments
+- **Create and change**, if you allow it: drafts (also as a reply with a quote, and with
+  attachments: new files or those of an existing mail, 6 MB together), appointments
   with an invitation to colleagues, contacts, tasks.
 - **Never outside on its own:** There is no deleting and no mail to anyone outside the
   company. A reply waits in “Drafts” until someone sends it in Kontext. To an appointment

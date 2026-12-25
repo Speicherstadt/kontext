@@ -3425,7 +3425,7 @@ of the person who connected it (`server/mcp/`).
   | `search_contacts`   | contacts by name, company, address or number                                      |
   | `customer_overview` | contact, recent emails (all mailboxes), events before and after, tasks            |
   | `search_mail`       | search with the search field's language (`von:`, `nach:`, `in:info@`, `ist:ungelesen` …) |
-  | `get_mail`          | one email as text, with folders and attachment names                              |
+  | `get_mail`          | one email as text, with folders and attachments (`partId`, name, type, size)      |
   | `get_thread`        | the emails of a conversation                                                      |
   | `list_events`       | events between two days, series as individual events                              |
   | `list_colleagues`   | the people in the company you can assign tasks to                                 |
@@ -3440,7 +3440,7 @@ of the person who connected it (`server/mcp/`).
 
   | Tool             | Does                                                                                |
   | ---------------- | ----------------------------------------------------------------------------------- |
-  | `create_draft`   | email as a draft in “Drafts” (own or shared mailbox); as a reply with recipients, “Re:”, quote and thread headers as in the app (`startCompose`) |
+  | `create_draft`   | email as a draft in “Drafts” (own or shared mailbox); as a reply with recipients, “Re:”, quote and thread headers as in the app (`startCompose`); with attachments (below) |
   | `create_event`   | event in a calendar; invites colleagues (address or id from `list_colleagues`), no one from outside |
   | `create_contact` | contact in an address book                                                          |
   | `update_contact` | change fields of a contact; whatever is not named stays ([contact form](#kontaktformular)) |
@@ -3456,6 +3456,16 @@ of the person who connected it (`server/mcp/`).
   not signed for this. Emails are outside text and can slip an agent
   instructions (prompt injection); the description of `get_mail` and the
   server's instructions tell it to take email text only as information.
+- **Attachments of a draft** (`server/mcp/attachments.ts`): A new file comes as Base64
+  (`contentBase64`, with `name` and `type`), an existing one from an email the agent may read
+  (`fromEmailId` and `partId`, with `fromAccountId` from another mailbox). A draft takes
+  at most 20 files, 6 MB together: Stalwart takes 10 MB per request and Base64 is a third larger.
+  `/mcp` reads up to 12 MB per request, so that somewhat too large files still get the tool's
+  message instead of a 413. New files count towards [Stalwart's upload quota](#umzug) of the
+  draft's account; once it is used up, no draft is created and the message says so. Everything is checked and uploaded (`Blob/upload`) before the draft is
+  written, so a refused file leaves no draft. Names lose paths, line breaks and control
+  characters, and a file from an email keeps its own name: whoever sends the draft sees only name and
+  size. The log names the files, never their content.
 - **Log and limit:** Every change is recorded with its message in `mcp_log` and in the
   settings with the connection (“Recent changes”). The server rejects more than 100 changes per hour.
 - **Connecting, two ways:** Both give the agent **its own session with its own
