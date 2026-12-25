@@ -29,6 +29,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@/components/ui/menu";
+import { useBarFocus } from "@/components/use-bar-focus";
 import { rootFontSize, useWidth } from "@/components/use-width";
 import { fitting } from "@/lib/fitting";
 import type { Picked } from "@/lib/selection";
@@ -293,6 +294,8 @@ type Props = {
   allPicked: boolean;
   onPickAll: () => void;
   onClear: () => void;
+  /** Die Leiste geht mit dem Fokus darin (use-bar-focus.ts). */
+  onLeave: () => void;
   /** The open folder, where mails are taken out of; none in combined lists. */
   folderId?: string;
   inJunk: boolean;
@@ -305,8 +308,10 @@ type Props = {
 export const SelectionBar = (props: Props) => {
   const { picked, folderId, inJunk, isDraft, onClear } = props;
   const a = useSelectionActions({ picked, folderId, inJunk, onClear });
+  const bar = useBarFocus(picked.length === 0, props.onLeave);
   return (
     <div
+      ref={bar}
       data-selection-bar=""
       className="flex min-w-0 flex-col justify-center gap-1 pointer-coarse:gap-3"
     >

@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from "@/components/ui/menu";
+import { useBarFocus } from "@/components/use-bar-focus";
 import { type BookRef, type Contact, contactKey } from "@/contacts-core/queries";
 import { fullName } from "@/lib/jscontact";
 import { m } from "@/paraglide/messages";
@@ -42,6 +43,8 @@ type Props = {
   allPicked: boolean;
   onPickAll: () => void;
   onClear: () => void;
+  /** Die Leiste geht mit dem Fokus darin (use-bar-focus.ts). */
+  onLeave: () => void;
   /** All cards of the shown books, to find the groups. */
   cards: Contact[];
   books: BookRef[];
@@ -54,11 +57,13 @@ export const ContactSelectionBar = ({
   allPicked,
   onPickAll,
   onClear,
+  onLeave,
   cards,
   books,
   onDeleted,
 }: Props) => {
   const none = picked.length === 0;
+  const bar = useBarFocus(none, onLeave);
   const actions = useContactActions({
     cards: picked,
     all: cards,
@@ -70,7 +75,7 @@ export const ContactSelectionBar = ({
   });
 
   return (
-    <div className="flex items-center gap-1">
+    <div ref={bar} className="flex items-center gap-1">
       <label className="tap-area flex size-8 items-center justify-center rounded-lg hover:bg-hover">
         <Checkbox
           ref={(box) => {
