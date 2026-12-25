@@ -9,7 +9,7 @@
 
 import { toolError } from "@speicherstadt/mcp";
 import { listCalendars } from "@/jmap/calendar";
-import { isJmapError, type JmapClient } from "@/jmap/client";
+import type { JmapClient } from "@/jmap/client";
 import { createContact, listAddressBooks, updateContact } from "@/jmap/contacts";
 import { saveEvent } from "@/jmap/invitations";
 import { getEmail, listIdentities, listMailboxes, saveDraft } from "@/jmap/mail";
@@ -27,6 +27,7 @@ import type { Task, TaskLink } from "../model/tasks";
 import { appointmentForm } from "./appointment";
 import { type AttachmentInput, draftAttachments } from "./attachments";
 import { bodyText, htmlToText } from "./format";
+import { into } from "./full-mailbox";
 import type { AccountInfo, Reader } from "./reader";
 
 /** The task routes (server/tasks/routes.ts), called as the agent's owner. */
@@ -124,18 +125,6 @@ export const colleagueAddresses = (
   return [...emails];
 };
 
-/** Schreibt in ein Konto; ist dessen Speicher voll (`overQuota`, RFC 8620 §5.3), erfährt es der Agent. */
-const written = async <T>(account: AccountInfo, write: Promise<T>): Promise<T> => {
-  try {
-    return await write;
-  } catch (error) {
-    if (!isJmapError(error) || error.type !== "overQuota") throw error;
-    throw toolError(
-      `Nichts gespeichert: Der Speicher von ${account.name} ist voll. Erst muss dort jemand Platz schaffen, etwa Mails mit großen Anhängen löschen und den Papierkorb leeren.`,
-    );
-  }
-};
-
 const taskError = (body: Record<string, unknown>) =>
   toolError(String(body.error ?? "Aufgabe nicht gespeichert"));
 
@@ -183,25 +172,22 @@ export const createWriter = ({ client, reader, taskApi }: WriterDeps) => {
     // The reply's quote stays below the agent's text, as in the app; the text part follows it.
     const typed = textToHtml(input.text);
     const html = reply ? `${typed}${reply.html.replace(/^<p><\/p>/, "")}` : typed;
-    const draftId = await written(
-      account,
-      saveDraft(
-        client,
-        {
-          accountId: account.id,
-          identity,
-          to,
-          cc,
-          bcc: [],
-          subject: input.subject ?? reply?.subject ?? "",
-          html,
-          text: htmlToText(html),
-          attachments,
-          inReplyTo: reply?.inReplyTo ?? null,
-          references: reply?.references ?? null,
-        },
-        drafts.id,
-      ),
+    const draftId = await into(account, saveDraft)(
+      client,
+      {
+        accountId: account.id,
+        identity,
+        to,
+        cc,
+        bcc: [],
+        subject: input.subject ?? reply?.subject ?? "",
+        html,
+        text: htmlToText(html),
+        attachments,
+        inReplyTo: reply?.inReplyTo ?? null,
+        references: reply?.references ?? null,
+      },
+      drafts.id,
     );
     const files = attachments.map(({ name }) => `„${name}“`).join(", ");
     return {
@@ -236,14 +222,11 @@ export const createWriter = ({ client, reader, taskApi }: WriterDeps) => {
     const event = formToEvent(form, { email: account.name });
     // As the app saves it: Kontext mails the invitations from the organizer; colleagues answer
     // in their calendar, so no answer links (/api/invitations/links) are signed.
-    const id = await written(
-      account,
-      saveEvent(
-        client,
-        account.id,
-        { kind: "create", calendarId: calendar.id, event },
-        async () => ({}),
-      ),
+    const id = await into(account, saveEvent)(
+      client,
+      account.id,
+      { kind: "create", calendarId: calendar.id, event },
+      async () => ({}),
     );
     const when = form.allDay ? form.date : `${form.date} ${form.startTime}–${form.endTime}`;
     const invitedText = invited.length ? `; eingeladen: ${invited.join(", ")}` : "";
@@ -287,7 +270,7 @@ export const createWriter = ({ client, reader, taskApi }: WriterDeps) => {
     if (!form.given.trim() && !form.surname.trim() && !form.company.trim()) {
       throw toolError("Der Kontakt braucht einen Namen oder eine Firma.");
     }
-    const id = await written(account, createContact(client, account.id, book.id, formToCard(form)));
+    const id = await into(account, createContact)(client, account.id, book.id, formToCard(form));
     return {
       message: `Kontakt ${[form.given, form.surname].join(" ").trim() || form.company} in ${book.name} angelegt.`,
       accountId: account.id,
@@ -306,14 +289,11 @@ export const createWriter = ({ client, reader, taskApi }: WriterDeps) => {
     });
     const card = list[0];
     if (!card) throw toolError(`Kontakt nicht gefunden: ${contactId}`);
-    await written(
-      account,
-      updateContact(
-        client,
-        account.id,
-        contactId,
-        formToCard(contactForm(fields, toForm(card)), card),
-      ),
+    await into(account, updateContact)(
+      client,
+      account.id,
+      contactId,
+      formToCard(contactForm(fields, toForm(card)), card),
     );
     return {
       message: `Kontakt ${fullName(card) || contactId} geändert: ${Object.keys(fields).join(", ")}.`,
