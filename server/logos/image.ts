@@ -23,9 +23,17 @@ const fits = (width: number, height: number): boolean =>
 const isPng = (bytes: Uint8Array): boolean =>
   PNG_SIGNATURE.every((byte, index) => bytes[index] === byte);
 
-/** Breite und Höhe stehen im ersten Chunk, IHDR (PNG §11.2.1). */
+/** Länge 13 und „IHDR“: So beginnt jedes PNG nach der Signatur (PNG §5.6, §11.2.1). */
+const IHDR = [0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52];
+
+/**
+ * Breite und Höhe stehen im ersten Chunk, IHDR. Ein anderer davor (Apples „CgBI“) täuschte hier
+ * kleine Maße vor.
+ */
 const pngFits = (bytes: Uint8Array): boolean =>
-  bytes.length >= 33 && fits(viewOf(bytes).getUint32(16), viewOf(bytes).getUint32(20));
+  bytes.length >= 33 &&
+  IHDR.every((byte, index) => bytes[8 + index] === byte) &&
+  fits(viewOf(bytes).getUint32(16), viewOf(bytes).getUint32(20));
 
 /** Ein Bild in einem ICO: ein PNG oder ein BMP ohne Dateikopf, dessen Höhe die Maske mitzählt. */
 const iconFits = (bytes: Uint8Array): boolean => {
