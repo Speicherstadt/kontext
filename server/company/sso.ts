@@ -15,6 +15,7 @@
  *
  * Rights: sysDirectory*, sysDomainUpdate, scimAccess (stalwart-rights.ts, SSO_RIGHTS).
  */
+import { oneByOne } from "../in-turn";
 import type { Result } from "./accounts";
 import {
   afterWrite,
@@ -296,6 +297,9 @@ export const createStalwartSso = (request: Request) => {
       (error: Error) => error.message || String(error),
     );
 
+  // Zwei Wechsel zugleich läsen dieselben alten Tokens, und keiner löschte das neue des anderen.
+  const inLine = oneByOne();
+
   /**
    * A new SCIM token, shown once; the old one stops working. With deleting where the Kontext
    * server may delete accounts, else without (Stalwart grants no right the key lacks,
@@ -304,20 +308,22 @@ export const createStalwartSso = (request: Request) => {
    * Lässt sich das alte nicht löschen, kommt das neue trotzdem an, mit dem Grund (`oldKept`): Es
    * zurückzunehmen hieße noch einmal löschen, was gerade scheiterte.
    */
-  const newScimKey = async (): Promise<Outcome<NewScimKey>> => {
-    const old = await scimKeys();
-    const full = await createKey([...SCIM_RIGHTS, SCIM_DELETE_RIGHT]);
-    const created = full.ok ? full : await createKey(SCIM_RIGHTS);
-    if (!created.ok) return { ok: false, error: created.error ?? "Kein Schlüssel angelegt." };
-    const oldKept = old.length ? await dropOldKeys(old.map((key) => key.id)) : null;
-    return { ok: true, value: { secret: created.secret, canDelete: full.ok, oldKept } };
-  };
+  const newScimKey = (): Promise<Outcome<NewScimKey>> =>
+    inLine(async () => {
+      const old = await scimKeys();
+      const full = await createKey([...SCIM_RIGHTS, SCIM_DELETE_RIGHT]);
+      const created = full.ok ? full : await createKey(SCIM_RIGHTS);
+      if (!created.ok) return { ok: false, error: created.error ?? "Kein Schlüssel angelegt." };
+      const oldKept = old.length ? await dropOldKeys(old.map((key) => key.id)) : null;
+      return { ok: true, value: { secret: created.secret, canDelete: full.ok, oldKept } };
+    });
 
-  const removeScimKey = async (): Promise<Outcome<null>> => {
-    const old = await scimKeys();
-    if (!old.length) return { ok: true, value: null };
-    return outcomeOf(await destroyKeys(old.map((key) => key.id)));
-  };
+  const removeScimKey = (): Promise<Outcome<null>> =>
+    inLine(async () => {
+      const old = await scimKeys();
+      if (!old.length) return { ok: true, value: null };
+      return outcomeOf(await destroyKeys(old.map((key) => key.id)));
+    });
 
   return { read, saveDirectory, setDomains, removeDirectory, scimKey, newScimKey, removeScimKey };
 };

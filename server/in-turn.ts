@@ -40,3 +40,17 @@ export const pagesInTurn = async <C, P>(
     from = next;
   }
 };
+
+/**
+ * Eine Reihe für Arbeiten, die sich nicht überschneiden dürfen: Jede beginnt nach der vorigen, auch
+ * wenn die scheiterte; ihr Ergebnis oder Fehler geht nur an ihren Aufrufer.
+ */
+export const oneByOne = () => {
+  // let: Die zuletzt angestoßene Arbeit, hinter der sich die nächste anstellt.
+  let last: Promise<unknown> = Promise.resolve();
+  return <T>(work: () => Promise<T>): Promise<T> => {
+    const run = last.then(work);
+    last = run.catch(() => undefined);
+    return run;
+  };
+};
