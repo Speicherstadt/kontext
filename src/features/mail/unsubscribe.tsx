@@ -181,7 +181,7 @@ const UnsubscribeDialog = ({
         </>
       }
     >
-      <label className="flex items-center gap-2.5 text-[14px]">
+      <label className="flex pointer-coarse:min-h-11 items-center gap-2.5 text-[14px]">
         <Checkbox checked={remove} onChange={(event) => setRemove(event.target.checked)} />
         {m.mail_unsubscribe_delete()}
       </label>

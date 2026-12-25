@@ -30,7 +30,7 @@ const KINDS = [
   { kind: "list", icon: List, label: () => m.chat_format_list() },
 ] as const;
 
-const buttonClass = "max-md:size-11";
+const buttonClass = "pointer-coarse:size-11";
 const keepFocus = (event: { preventDefault: () => void }) => event.preventDefault();
 
 const LinkDialog = ({

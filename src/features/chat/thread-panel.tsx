@@ -100,7 +100,7 @@ export const ThreadPanel = ({
           type="button"
           onClick={onClose}
           aria-label={m.chat_close()}
-          className="hidden size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg lg:flex"
+          className="tap-area hidden size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg lg:flex"
         >
           <X size={16} />
         </button>
@@ -173,7 +173,7 @@ export const ThreadPanel = ({
           />
         )}
         {channel.confidential && !unlocked ? null : (
-          <label className="mt-2 flex w-fit items-center gap-2 px-1 text-[13px] text-muted">
+          <label className="mt-2 flex pointer-coarse:min-h-11 w-fit items-center gap-2 px-1 text-[13px] text-muted">
             <Checkbox
               checked={alsoInChannel}
               onChange={(event) => setAlsoInChannel(event.target.checked)}

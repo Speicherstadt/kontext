@@ -76,7 +76,7 @@ export const ContactList = ({
                   to="/contacts"
                   search={{ id: "new-group", edit: true, book }}
                   aria-label={m.contacts_group_new()}
-                  className="flex size-6 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
+                  className="tap-area flex size-6 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
                 >
                   <Plus size={16} />
                 </Link>

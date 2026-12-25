@@ -100,7 +100,7 @@ const GrantForm = ({ colleagues }: { colleagues: Principal[] }) => {
       <fieldset className="m-0 flex flex-wrap gap-x-5 gap-y-2 border-0 p-0">
         <legend className="mb-1.5 p-0 text-[13px] font-medium">{m.deputy_what()}</legend>
         {DEPUTY_KINDS.map((kind) => (
-          <label key={kind} className="flex items-center gap-2 text-[14px]">
+          <label key={kind} className="flex pointer-coarse:min-h-11 items-center gap-2 text-[14px]">
             <Checkbox
               checked={kinds.includes(kind)}
               onChange={(e) => toggle(kind, e.target.checked)}

@@ -282,7 +282,7 @@ export const TaskDialog = ({
                 aria-pressed={dueDate === day}
                 onClick={() => setDueDate(dueDate === day ? "" : day)}
                 className={cn(
-                  "h-8 rounded-full border px-3 text-[13px]",
+                  "tap-area h-8 rounded-full border px-3 text-[13px]",
                   dueDate === day
                     ? "border-primary bg-primary text-onprimary"
                     : "border-border hover:bg-hover",
@@ -316,7 +316,7 @@ export const TaskDialog = ({
           onPriority={setPriority}
         />
         {onArchive ? (
-          <label className="flex items-center gap-2.5 text-[14px]">
+          <label className="flex pointer-coarse:min-h-11 items-center gap-2.5 text-[14px]">
             <Checkbox checked={archive} onChange={(e) => setArchive(e.target.checked)} />
             {many ? m.tasks_archive_mails() : m.tasks_archive_mail()}
           </label>

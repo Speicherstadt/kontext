@@ -262,13 +262,13 @@ const ShellFrame = ({ children, bell }: { children: ReactNode; bell?: ReactNode 
   useVisibleHeight();
   const navigate = useNavigate();
   const [help, setHelp] = useState(false);
-  // "?" shows all shortcuts, 1–6 switch between the apps.
+  // "?" shows all shortcuts, 0 opens the start page, 1–6 switch between the apps.
   const items = useNavItems();
   useShortcuts(
     {
       "?": () => setHelp(true),
       ...Object.fromEntries(
-        items.map(({ to }, index) => [String(index + 1), () => void navigate({ to })]),
+        items.map(({ to }, index) => [String(index), () => void navigate({ to })]),
       ),
     },
     { onCheckbox: true },

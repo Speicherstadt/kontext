@@ -101,7 +101,7 @@ export const EditPictureButton = ({ editor }: { editor: Editor }) => {
           disabled={!selected}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => setOpen(true)}
-          className="flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg disabled:opacity-40"
+          className="tap-area flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg disabled:opacity-40"
         >
           <ImageUpscale size={16} />
         </button>

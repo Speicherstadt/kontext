@@ -62,7 +62,7 @@ export const ReactionPicker = ({
                 type="button"
                 aria-label={m.chat_react_with({ emoji })}
                 onClick={() => pick(emoji)}
-                className="flex size-9 items-center justify-center rounded-full text-[22px] transition-[transform,background-color] hover:bg-hover active:scale-[0.97]"
+                className="tap-area flex size-9 items-center justify-center rounded-full text-[22px] transition-[transform,background-color] hover:bg-hover active:scale-[0.97]"
               >
                 {emoji}
               </button>
@@ -72,7 +72,7 @@ export const ReactionPicker = ({
                 type="button"
                 aria-label={m.emoji_more()}
                 onClick={() => setAll(true)}
-                className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-fg"
+                className="tap-area flex size-9 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-fg"
               >
                 <Plus size={20} />
               </button>
@@ -113,7 +113,7 @@ export const ReactionBar = ({
                 })}
                 onClick={() => onReact(reaction.emoji)}
                 className={cn(
-                  "flex h-8 items-center gap-1 rounded-full border px-2.5 text-[13px] transition-colors md:h-7 md:px-2",
+                  "tap-area flex h-8 items-center gap-1 rounded-full border px-2.5 text-[13px] transition-colors md:h-7 md:px-2",
                   mine
                     ? "border-accent/60 bg-accent/10 font-medium text-accent-ink"
                     : "border-border bg-bg text-muted hover:border-muted hover:text-fg",

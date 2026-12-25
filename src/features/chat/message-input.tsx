@@ -190,7 +190,7 @@ export const MessageInput = ({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => pick(person)}
               className={cn(
-                "flex h-10 items-center gap-2.5 rounded-lg px-2 text-left text-[14px] md:h-9",
+                "flex h-9 pointer-coarse:h-11 items-center gap-2.5 rounded-lg px-2 text-left text-[14px]",
                 index === active ? "bg-subtle" : "hover:bg-hover",
               )}
             >

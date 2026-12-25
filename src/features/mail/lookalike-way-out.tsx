@@ -18,9 +18,6 @@ import { useReportFalseAlarm } from "./report-phishing";
 
 type Warning = { domain: string; resembles: string };
 
-/** 44 px on the phone, where a finger hits it (WCAG 2.5.5). */
-const PHONE_TARGET = "max-md:h-11";
-
 const TrustDomain = ({ domain, resembles }: { domain: string; resembles: string }) => {
   const [open, setOpen] = useState(false);
   const toast = useToast();
@@ -36,9 +33,7 @@ const TrustDomain = ({ domain, resembles }: { domain: string; resembles: string 
   });
   return (
     <>
-      <Button className={PHONE_TARGET} onClick={() => setOpen(true)}>
-        {m.mail_trust_domain()}
-      </Button>
+      <Button onClick={() => setOpen(true)}>{m.mail_trust_domain()}</Button>
       <Dialog open={open} onOpenChange={setOpen} title={m.mail_trust_title()}>
         <p className="m-0 font-mono text-[18px] font-semibold break-all">{domain}</p>
         <p className="m-0 text-[13px] text-muted">{m.mail_trust_text({ resembles })}</p>
@@ -70,11 +65,7 @@ const ReportFalseAlarm = ({
   });
   if (!report) return null;
   return (
-    <Button
-      className={PHONE_TARGET}
-      disabled={send.isPending || send.isSuccess}
-      onClick={() => send.mutate()}
-    >
+    <Button disabled={send.isPending || send.isSuccess} onClick={() => send.mutate()}>
       {send.isSuccess ? m.mail_false_alarm_done() : m.mail_false_alarm()}
     </Button>
   );

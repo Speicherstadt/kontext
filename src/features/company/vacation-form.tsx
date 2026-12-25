@@ -95,7 +95,7 @@ export const VacationForm = ({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <label className="flex items-center gap-2.5 text-[16px] font-medium">
+      <label className="flex pointer-coarse:min-h-11 items-center gap-2.5 text-[16px] font-medium">
         <Checkbox
           checked={form.isEnabled}
           onChange={(e) => setForm((current) => ({ ...current, isEnabled: e.target.checked }))}

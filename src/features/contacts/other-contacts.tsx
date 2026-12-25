@@ -97,7 +97,7 @@ export const OtherContacts = () => {
       <Link
         to="/contacts"
         search={{}}
-        className="flex items-center gap-1 text-[14px] text-muted no-underline md:hidden"
+        className="tap-area flex items-center gap-1 text-[14px] text-muted no-underline md:hidden"
       >
         <ChevronLeft size={20} /> {m.contacts_title()}
       </Link>
@@ -105,7 +105,7 @@ export const OtherContacts = () => {
         <h2 className="m-0 text-[22px] font-semibold">{m.contacts_other()}</h2>
         <p className="m-0 text-[14px] text-muted">{m.contacts_other_info()}</p>
       </header>
-      <label className="flex h-9 items-center gap-2 rounded-lg border border-border bg-bg px-3 text-muted focus-ring-within">
+      <label className="flex h-9 pointer-coarse:h-11 items-center gap-2 rounded-lg border border-border bg-bg px-3 text-muted focus-ring-within">
         <Search size={16} />
         <input
           type="search"

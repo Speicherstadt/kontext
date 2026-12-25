@@ -99,7 +99,7 @@ export const Cleanup = () => {
       <Link
         to="/contacts"
         search={{}}
-        className="flex items-center gap-1 text-[14px] text-muted no-underline md:hidden"
+        className="tap-area flex items-center gap-1 text-[14px] text-muted no-underline md:hidden"
       >
         <ChevronLeft size={20} /> {m.contacts_title()}
       </Link>

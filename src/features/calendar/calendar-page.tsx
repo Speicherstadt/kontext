@@ -178,7 +178,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
         value={words}
         onChange={setWords}
         className={cn(
-          "order-last h-9 w-full md:order-none md:flex md:h-8 md:w-52",
+          "order-last w-full md:order-none md:flex md:h-8 md:w-52",
           searchOpen || words ? "flex" : "hidden",
         )}
       />
@@ -241,7 +241,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
             search={(prev) => ({ ...prev, view: value })}
             aria-current={view === value ? "page" : undefined}
             className={cn(
-              "flex h-7 flex-1 items-center justify-center rounded-md px-3 text-[13px] no-underline md:h-6 md:flex-none",
+              "tap-area flex h-7 flex-1 items-center justify-center rounded-md px-3 text-[13px] no-underline md:h-6 md:flex-none",
               view === value ? "bg-bg text-fg shadow-sm" : "text-muted",
             )}
           >

@@ -59,12 +59,13 @@ export const useListPicks = (
     setSelecting(false);
   }, [resetKey]);
   const pickAll = () => setPicks({ keys: new Set(order) });
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   /** Der Fokus geht aus der Leiste in die Liste: zuletzt gewählte Mail, offene, oberste. */
   const leave = () => {
     const keys = [picks.anchor?.key, open].filter((key) => key !== undefined);
     const rowOf = (key: string) => `[data-index="${order.indexOf(key)}"] a`;
-    focusFirst(scrollRef.current, [...keys.map(rowOf), "[data-index] a"]);
+    focusFirst(listRef.current, [...keys.map(rowOf), "[data-index] a"], frameRef.current);
   };
   return {
     selected,
@@ -77,7 +78,8 @@ export const useListPicks = (
     pickAll,
     selecting,
     setSelecting,
-    scrollRef,
+    listRef,
+    frameRef,
     leave,
   };
 };

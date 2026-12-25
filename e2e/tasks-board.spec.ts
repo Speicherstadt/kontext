@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { berlinDay } from "./berlin";
-import { address, choose, login, unique } from "./helpers";
+import { address, choose, login, openTasksOnPhone, unique } from "./helpers";
 import { deliverMail } from "./protocols";
 
 type ApiTask = {
@@ -105,7 +105,7 @@ test.describe("Aufgaben: eigene Spalten und Wiederholung", () => {
     const board = unique("Wartung Schule");
     const title = unique("Filter tauschen");
     await login(page, "max");
-    await page.getByRole("link", { name: "Aufgaben" }).click();
+    await openTasksOnPhone(page);
     await page.getByRole("button", { name: "Neues Board" }).click();
     const dialog = page.getByRole("dialog", { name: "Neues Board" });
     await dialog.getByLabel("Name").fill(board);
@@ -199,7 +199,7 @@ const sortByPriority = async (page: Page, who: "jonas" | "max", phone: boolean) 
   const board = unique("Prioritäten");
   const [none, low, high, medium] = ["Ablage", "Kataloge", "Rohrbruch", "Angebot"].map(unique);
   await login(page, who);
-  if (phone) await page.getByRole("link", { name: "Aufgaben" }).click();
+  if (phone) await openTasksOnPhone(page);
   else await page.goto("/tasks");
   await page.getByRole("button", { name: "Neues Board" }).click();
   const dialog = page.getByRole("dialog", { name: "Neues Board" });
@@ -283,7 +283,7 @@ const quickAddInBoard = async (page: Page, who: "jonas" | "max", phone: boolean)
   const board = unique("Schnelleingabe");
   const title = unique("Rohrbruch Keller");
   await login(page, who);
-  if (phone) await page.getByRole("link", { name: "Aufgaben" }).click();
+  if (phone) await openTasksOnPhone(page);
   else await page.goto("/tasks");
   await page.getByRole("button", { name: "Neues Board" }).click();
   const dialog = page.getByRole("dialog", { name: "Neues Board" });

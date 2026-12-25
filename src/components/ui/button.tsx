@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 import type { ShortcutAction } from "@/lib/shortcuts";
 
 export const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0",
+  "tap-area inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -18,9 +18,9 @@ export const buttonVariants = cva(
       },
       size: {
         sm: "h-8 px-3 text-[13px]",
-        md: "h-9 px-3.5 text-[14px]",
+        md: "h-9 pointer-coarse:h-11 px-3.5 text-[14px]",
         lg: "h-11 px-4 text-[16px]",
-        icon: "size-9",
+        icon: "size-9 pointer-coarse:size-11",
         iconSm: "size-8",
         iconLg: "size-11",
       },

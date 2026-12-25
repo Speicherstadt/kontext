@@ -21,7 +21,7 @@ export const Action = ({
   children?: ReactNode;
 }) => (
   <div className="flex flex-col gap-2">
-    <label className="flex items-center gap-2.5 text-[14px]">
+    <label className="flex pointer-coarse:min-h-11 items-center gap-2.5 text-[14px]">
       <Checkbox
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}

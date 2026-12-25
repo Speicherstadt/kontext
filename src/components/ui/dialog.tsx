@@ -117,7 +117,7 @@ export const Dialog = ({
             </div>
             <DialogPrimitive.Close
               aria-label={m.common_close()}
-              className="flex size-8 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-fg"
+              className="tap-area flex size-8 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-fg"
             >
               <X size={16} />
             </DialogPrimitive.Close>

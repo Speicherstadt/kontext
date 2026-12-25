@@ -8,6 +8,9 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Mail and contacts on the phone: everything above the list (title, search, filters) now scrolls away with it, so
+  more of the list fits on the screen; at the very top it is back. While you are selecting, the bar with the actions
+  stays at the top. Opening a mail right after scrolling and going back no longer shows an empty list (#604).
 - Mail: in the list, open mails assigned to you now stand out: your name behind the sender is a
   filled teal badge. The assignment always stands behind the sender, where a full row of
   badges no longer cuts it off; what colleagues have is now grey, like what is done, which says “Done”.
@@ -27,6 +30,15 @@ Versions without an entry are left out.
 - Shared mailboxes: Kontext shows who else has a mail open right now and who is replying, above the mail and as a small
   sign in the list, and asks once before you reply as well. Only people with access to the mailbox see it, nothing
   is stored, and your own mailbox and one released to a deputy are left out (#408).
+- Phone and tablet: buttons, fields, selects, menus and list rows are now at least 44 pixels high for the finger, and
+  small buttons such as sorting, “…” or the close button also react to a tap just beside them. The bin of a
+  checklist item in a task is now visible without a mouse. With a mouse nothing changes (#471).
+- Start: Kontext now opens with a start page that shows on one page what is waiting for you: today's appointments and
+  open invitations, new mails from all inboxes, tasks (overdue ones first), mails assigned to you, missed calls and
+  unread chats. Each entry opens the mail, appointment, task, call or conversation directly, tasks can be ticked right
+  there. You choose which tiles you see and in which order, per device. “Start” is in the bar on the left and on `0`;
+  under Settings → Appearance Kontext can open with Mail as before. On the phone “Start” is now first in the tab bar
+  and Tasks is under “More”, unless you have put the bar together yourself (#330).
 - Mail: with the “External” hint on, the list marks mails from outside with a small globe instead of the word, so
   more of the text is visible; the explanation shows on hover, and screen readers hear it. The word stays when
   reading, and “First contact” and the red warnings keep their text in the list (#451, #562).

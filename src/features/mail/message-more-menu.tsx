@@ -143,7 +143,7 @@ export const MoreMenu = ({
         size="icon"
         aria-label={m.mail_more()}
         title={m.mail_more()}
-        className="shrink-0"
+        className="shrink-0 pointer-coarse:w-9"
       >
         <MoreHorizontal size={16} />
       </Button>

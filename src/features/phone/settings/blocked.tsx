@@ -20,7 +20,7 @@ export const BlockedForm = ({ blocked }: { blocked: Admin["blocked"] }) => {
   const save = useAdminChange(() => send("PUT", "/blocked", { numbers, anonymous }));
   return (
     <SettingsCard title={m.phone_blocklist()} description={m.phone_blocklist_hint()}>
-      <label className="flex items-center gap-2 text-[14px]">
+      <label className="flex pointer-coarse:min-h-11 items-center gap-2 text-[14px]">
         <Checkbox checked={anonymous} onChange={(event) => setAnonymous(event.target.checked)} />
         {m.phone_blocklist_anonymous()}
       </label>

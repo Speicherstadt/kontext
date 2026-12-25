@@ -46,11 +46,13 @@ describe("TabBar: what waits in each app", () => {
     render(<TabBar />);
     within(tabBar()).getByRole("link", { name: "Chat, 3 ungelesen" });
     within(tabBar()).getByRole("link", { name: "Kalender, 2 neu" });
-    within(tabBar()).getByRole("link", { name: "Aufgaben, 1 neu" });
+    // Die Aufgaben stehen neben „Start“ unter „Mehr“.
+    within(tabBar()).getByRole("button", { name: "Mehr, 1 neu" });
   });
 
   it("names an app without news plainly", () => {
     render(<TabBar />);
+    within(tabBar()).getByRole("link", { name: "Start" });
     within(tabBar()).getByRole("link", { name: "Mail" });
   });
 
