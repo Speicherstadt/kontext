@@ -107,7 +107,9 @@ type ClientOptions = {
   credentials?: Credentials;
   /** Called when the server answers 401, e.g. because the session ended. */
   onUnauthorized?: () => void;
-  fetch?: typeof fetch;
+  fetch?: (input: string, init?: RequestInit) => Promise<Response>;
+  /** Eine schon bekannte Sitzung, etwa vom Gerät (src/offline); sonst fragt er den Server. */
+  session?: Session;
   wait?: (ms: number) => Promise<unknown>;
 };
 
@@ -219,13 +221,14 @@ export const createJmapClient = ({
   credentials,
   onUnauthorized,
   fetch: baseFetch = fetch,
+  session: known,
   wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 }: ClientOptions) => {
   const authHeaders: Record<string, string> = credentials
     ? { authorization: basicAuth(credentials) }
     : {};
   // let: Zustand des Clients über alle Aufrufe; die Sitzung wird einmal geholt und dann gemerkt.
-  let session: Session | undefined;
+  let session = known;
 
   /** Fragt erneut, solange der Server beschäftigt ist, je nach der nächsten Pause in `delays`. */
   const fetchUntilFree = async (

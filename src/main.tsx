@@ -1,11 +1,12 @@
 // First: the language choice must be known before any module formats a date.
 import "@/lib/locale";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createHashHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode, useCallback } from "react";
 import { createRoot } from "react-dom/client";
 import { forgetAccountData } from "@/auth/account-data";
 import { AuthProvider, askSession, catchUpSignOut, createAppClient } from "@/auth/auth";
+import { deviceCopy } from "@/auth/device-copy";
 import { markSignedOut, onTabsNews, openSignOut, takeSignedOut, tellTabs } from "@/auth/signed-out";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { ToastProvider } from "@/components/ui/toast";
@@ -13,11 +14,14 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { dropDeletions, flushDeletions } from "@/features/calendar/pending-delete";
 import { signOutFrame } from "@/features/documents/frame-store";
 import { forgetKept, lockKept } from "@/features/pgp/kept-unlocked";
-import type { JmapClient } from "@/jmap/client";
+import type { JmapClient, Session } from "@/jmap/client";
 import { flushDrafts } from "@/lib/draft-flush";
+import { offlineRefusal, readingOffline } from "@/lib/reading-offline";
 import { parseSearch, stringifySearch } from "@/lib/search-params";
 import { withinLimit } from "@/lib/within-limit";
+import { askSessionAtStart, createDevice, startFromDevice } from "@/offline/device";
 import { getLocale } from "@/paraglide/runtime";
+import { isInstalled } from "@/pwa/install";
 import { PageError } from "@/shell/page-error";
 import { opensApp, opensStart, StartScreen } from "@/shell/start-screen";
 import { routeTree } from "./routeTree.gen";
@@ -39,8 +43,28 @@ if (opensApp(routePath())) root.render(<StartScreen tiles={opensStart(routePath(
 // not as a shared constant: Vite replaces it, so other builds leave the demo out entirely.
 if (import.meta.env.MODE === "demo") await import("@/demo/install");
 
+/** Nur die installierte App behält etwas für die Zeit ohne Netz (src/offline), kein Browser-Tab. */
+const keepsCopy = import.meta.env.MODE !== "demo" && isInstalled();
+
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } },
+  defaultOptions: {
+    queries: {
+      // Ohne Netz bleibt stehen, was vom Gerät kommt, statt daran zu scheitern, es neu zu laden.
+      staleTime: () => (readingOffline.get() ? Number.POSITIVE_INFINITY : 30_000),
+      refetchOnMount: () => !readingOffline.get(),
+      retry: (failures) => !readingOffline.get() && failures < 1,
+      refetchOnWindowFocus: false,
+      // Sonst wartet eine Abfrage ohne Netz still, und die Ansicht lädt endlos.
+      ...(keepsCopy ? { networkMode: "always" as const } : {}),
+    },
+    ...(keepsCopy ? { mutations: { networkMode: "always" as const } } : {}),
+  },
+  // Vor jedem anderen Schritt der Änderung: So zeigt auch keine Ansicht sie schon als geschehen.
+  mutationCache: new MutationCache({
+    onMutate: () => {
+      if (readingOffline.get()) throw offlineRefusal();
+    },
+  }),
 });
 
 /**
@@ -69,9 +93,10 @@ const leaveSignedOut = () => {
  * „bis zur Abmeldung“ entsperrt gelassener Schlüssel geht mit (kept-unlocked.ts).
  */
 const onUnauthorized = () => {
+  const forgotten = withinLimit(deviceCopy.forget, FORGET_LIMIT_MS);
   if (routePath().startsWith("/login")) return;
   tellTabs("session-ended");
-  void withinLimit(forgetKept, FORGET_LIMIT_MS).then(leaveApp);
+  void Promise.all([forgotten, withinLimit(forgetKept, FORGET_LIMIT_MS)]).then(leaveApp);
 };
 
 /** Erst Schreibzeug in seinem Frame, solange es noch da ist; dann der behaltene Schlüssel. */
@@ -88,13 +113,27 @@ const beforeSignOut = async () => {
   await lockKept();
   await Promise.all([deletions, drafts]);
 };
-const makeClient = () => createAppClient(onUnauthorized);
+const device = keepsCopy
+  ? createDevice(queryClient, { onSignedOut: onUnauthorized, onOtherSession: leaveApp })
+  : null;
+const makeClient = (session?: Session) =>
+  createAppClient(onUnauthorized, { session, ...(device ? { fetch: device.fetch } : {}) });
 
 // Nach dem Abmelden gilt die Anmeldung als beendet, auch wenn der Server nicht zu erreichen war;
 // der nächste Start holt es zuerst nach und zeigt die Anmeldung, bis es gelingt.
-const session = takeSignedOut() || !(await catchUpSignOut()) ? null : await askSession();
+const session =
+  takeSignedOut() || !(await catchUpSignOut())
+    ? null
+    : await (device ? askSessionAtStart() : askSession());
+// Fehlt nur die Antwort, liest die installierte App vom Gerät.
+const kept =
+  device && session === "unknown" && openSignOut() === null
+    ? await startFromDevice(queryClient)
+    : null;
 // Inzwischen kann ein anderer Tab abgemeldet haben; seine Nachricht kam hier noch nicht an.
-const signedIn = session === "signed-in" && openSignOut() === null;
+const signedIn = (session === "signed-in" || kept !== null) && openSignOut() === null;
+// Eine Kopie, die niemandem mehr gehört, geht spätestens jetzt, auch bei einem Start im Browser-Tab.
+void deviceCopy.tidy();
 // Die Sitzung war schon beim Start weg (abgelaufen, anderswo abgemeldet, Cookies gelöscht): Auch
 // dann endet „bis zur Abmeldung“, sonst öffnete die nächste Anmeldung den Schlüssel ohne Passphrase.
 if (!signedIn) void forgetKept();
@@ -103,9 +142,10 @@ if (!signedIn) void forgetKept();
 if (session === "signed-out") tellTabs("session-ended");
 
 const routerContext: { client: JmapClient | null; queryClient: QueryClient } = {
-  client: signedIn ? makeClient() : null,
+  client: signedIn ? makeClient(kept ?? undefined) : null,
   queryClient,
 };
+if (routerContext.client) void device?.begin(routerContext.client);
 
 /**
  * Öffentliche Seiten (Anmeldung, Einladung, Besprechung) zeigen nichts vom Konto und bleiben, die
@@ -201,12 +241,13 @@ const App = () => {
     }
     routerContext.client = client;
     queryClient.clear();
+    if (client) void device?.begin(client);
     void router.invalidate();
   }, []);
   return (
     <AuthProvider
       initialClient={routerContext.client}
-      makeClient={makeClient}
+      makeClient={() => makeClient()}
       onChange={onAuthChange}
       beforeSignOut={beforeSignOut}
     >

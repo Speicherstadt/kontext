@@ -62,7 +62,7 @@ export const createDeviceCopy = (store: OfflineStore, now: () => number = Date.n
      */
     claim: async (): Promise<string | null> => {
       const session = currentSession.get();
-      if (session === ended.get()) ended.set(null);
+      if (session === ended.get() && openSignOut() === null) ended.set(null);
       await orForget(() =>
         store.update((index) => {
           if (validSession() === null) return "clear";

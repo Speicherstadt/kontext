@@ -7,9 +7,13 @@ import { m } from "@/paraglide/messages";
 
 export const IDLE_LOGOUT_KEY = ["company", "idle-logout"];
 
-/** 0 (off) where the server has none, or no Firmenverwaltung at all. */
+/**
+ * 0 (off) where the server has none, or no Firmenverwaltung at all. While it only fails for the
+ * moment, the time known before stays, also the one kept for reading offline (src/offline).
+ */
 export const getIdleLogout = async (): Promise<number> => {
   const response = await fetch("/api/company/idle-logout", { credentials: "same-origin" });
+  if (response.status >= 500) throw new Error(String(response.status));
   if (!response.ok) return 0;
   return ((await response.json()) as { minutes: number }).minutes;
 };

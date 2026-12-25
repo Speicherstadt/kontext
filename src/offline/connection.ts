@@ -15,16 +15,41 @@ export const RETRY_MS = 15_000;
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
-/** Die Anfragen der App an JMAP; `onFailed` hört, wenn eine den Server nicht erreicht. */
+/** Nach dieser Zeit ohne Antwort fragt sie nach, ob der Server überhaupt da ist. */
+export const SLOW_MS = 10_000;
+
+/** Ändert etwas (RFC 8620, 5.3 ff.) oder lädt etwas hoch. Ob es ankam, weiß nur der Server. */
+const isWrite = ({ body }: RequestInit = {}): boolean =>
+  Boolean(body) && (typeof body !== "string" || /"[A-Za-z]+\/(set|copy|import)"/.test(body));
+
+/** Die Antwort, oder die Absage, sobald die App ohne Netz liest. */
+const unlessOffline = <T>(answer: Promise<T>): Promise<T> => {
+  const { promise, resolve, reject } = Promise.withResolvers<T>();
+  const stop = readingOffline.subscribe(() => {
+    if (readingOffline.get()) reject(offlineRefusal());
+  });
+  answer.then(resolve, reject);
+  return promise.finally(stop);
+};
+
+/**
+ * Die Anfragen der App an JMAP; `onFailed` hört, wenn eine den Server nicht oder lange nicht
+ * erreicht. Was noch wartet, wenn die App auf das Gerät umstellt, endet; sonst lüde es ewig. Eine
+ * Änderung nicht: Sie kann angekommen sein, und eine Absage lüde dazu ein, doppelt zu senden.
+ */
 export const guardedFetch =
   (base: Fetch, onFailed: () => void): Fetch =>
   async (input, init) => {
     if (readingOffline.get()) throw offlineRefusal();
+    const slow = setTimeout(onFailed, SLOW_MS);
     try {
-      return await base(input, init);
+      const answer = base(input, init);
+      return await (isWrite(init) ? answer : unlessOffline(answer));
     } catch (error) {
       if (!(error instanceof DOMException && error.name === "AbortError")) onFailed();
       throw error;
+    } finally {
+      clearTimeout(slow);
     }
   };
 
@@ -75,11 +100,13 @@ export const watchConnection = ({
     if (session() !== own) return onOtherSession();
     if (readingOffline.get()) await backOnline();
   };
-  // let: lebt über alle Auslöser; die laufende Nachfrage, damit nicht mehrere zugleich laufen.
-  let checking: Promise<void> | undefined;
+  // let: lebt über alle Auslöser; ob schon eine Nachfrage läuft.
+  let checking = false;
   const check = () => {
-    checking ??= run().finally(() => {
-      checking = undefined;
+    if (checking) return;
+    checking = true;
+    void run().finally(() => {
+      checking = false;
     });
   };
   const checkWhileReading = () => {
