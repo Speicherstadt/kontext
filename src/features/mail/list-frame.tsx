@@ -23,6 +23,7 @@ import { useBadgeAddresses } from "@/mail-core/own-addresses";
 import { useThreadView } from "@/mail-core/thread-view";
 import { m } from "@/paraglide/messages";
 import { useFileDrop } from "./eml-import";
+import { ListHeading, UnreadText } from "./list-heading";
 import { isOpen, useListKeys, useListPicks } from "./list-picks";
 import type { DraggedMail } from "./mail-drag";
 import { MessageRow } from "./message-row";
@@ -34,7 +35,6 @@ import { SelectButton } from "./select-button";
 import { SelectionBar } from "./selection-bar";
 import { SortMenu } from "./sort-menu";
 import { useSwipeAction } from "./swipe-action";
-import { UnreadCount } from "./unread-count";
 import { useThreadInfo } from "./use-thread-info";
 
 /**
@@ -135,15 +135,10 @@ type Picks = ReturnType<typeof useListPicks>;
 const ListTitle = ({ props, picks }: { props: Props; picks: Picks }) => {
   const { rows, title, subtitle, unread, sortable = true } = props;
   return (
-    <div className="flex min-h-7 items-baseline justify-between gap-2">
-      <h1 className="m-0 truncate text-[30px] leading-tight font-semibold md:text-[18px]">
-        {title}
-        {subtitle ? (
-          <span className="ml-2 text-[16px] font-normal text-muted md:text-[13px]">{subtitle}</span>
-        ) : null}
-      </h1>
+    <div className="flex min-h-7 items-baseline justify-between gap-1 md:gap-2">
+      <ListHeading title={title} subtitle={subtitle} unread={unread} />
       <div className="flex shrink-0 items-center gap-1 self-center md:gap-2">
-        <UnreadCount count={unread} />
+        <UnreadText count={unread} />
         {props.titleAction}
         {sortable ? <SortMenu /> : null}
         {rows.length ? <SelectButton onStart={() => picks.setSelecting(true)} /> : null}

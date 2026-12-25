@@ -84,6 +84,12 @@ test.describe("Mail", () => {
       await expect(list.getByText(heating.subject)).toBeVisible();
       const counter = page.getByText(/^\d+ ungelesen$/);
       const before = Number(((await counter.textContent()) ?? "").split(" ")[0]);
+      // Am Desktop steht der ganze Text da (sr-only wäre 1 px breit), das Abzeichen nur am Handy (#598).
+      expect((await counter.boundingBox())?.width).toBeGreaterThan(40);
+      const head = page.locator("header").filter({ has: counter });
+      await expect(
+        head.getByText(before > 99 ? "99+" : String(before), { exact: true }),
+      ).toBeHidden();
       await list.getByText(heating.subject).click();
       await expect(page.getByRole("heading", { name: heating.subject })).toBeVisible();
       await expect(

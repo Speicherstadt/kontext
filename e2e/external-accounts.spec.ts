@@ -178,7 +178,7 @@ const fetchFromList = async (page: Page, user: string, check?: () => Promise<voi
 
 /**
  * Mit allen Knöpfen im Kopf steht „Posteingang“ bei 390 px ungekürzt da; die Ungelesenen bleiben als
- * Zahl zu sehen, vorgelesen wird „3 ungelesen“ (#598).
+ * Zahl am Titel zu sehen, vorgelesen wird „3 ungelesen“ (#598).
  */
 const titleFits = async (page: Page) => {
   const head = page.locator("header").filter({ has: page.getByRole("heading", { level: 1 }) });
@@ -190,6 +190,12 @@ const titleFits = async (page: Page) => {
   const count = Number.parseInt((await spoken.textContent()) ?? "", 10);
   const badge = head.getByText(count > 99 ? "99+" : String(count), { exact: true });
   await expect(badge).toBeVisible();
+  // Am Titel, nicht am Abrufen: „4 ⟳“ läse sich wie „4 abzurufen“.
+  const [end, start] = await Promise.all([
+    title.evaluate((h1) => h1.getBoundingClientRect().right),
+    badge.evaluate((element) => element.getBoundingClientRect().left),
+  ]);
+  expect(start - end).toBeLessThanOrEqual(8);
   // Auch neben der breitesten Zahl.
   await badge.evaluate((element) => {
     element.textContent = "99+";
