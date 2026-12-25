@@ -45,6 +45,37 @@ for (const colorScheme of ["light", "dark"] as const)
       expect(on.bar).not.toBe(off.bar);
     });
 
+    test("hat ein deaktivierter Schalter die Systemfarbe dafür, an wie aus", async ({ page }) => {
+      await page.goto("/settings?section=appearance");
+      const control = page.getByRole("switch").first();
+      const track = control.locator(":scope > span[aria-hidden]");
+      // Echte Schalter sind meist nur deaktiviert, während sie speichern: zu kurz zum Messen.
+      const disable = (disabled: boolean) =>
+        control.evaluate((node: HTMLButtonElement, value) => {
+          node.disabled = value;
+        }, disabled);
+      const gray = await page.evaluate(() => {
+        const probe = document.body.appendChild(document.createElement("i"));
+        probe.style.color = "GrayText";
+        const { color } = getComputedStyle(probe);
+        probe.remove();
+        return color;
+      });
+      const grayed = async () => {
+        await disable(true);
+        await expect(control).toHaveCSS("opacity", "1");
+        await expect(track).toHaveCSS("outline-color", gray);
+        const on = (await control.getAttribute("aria-checked")) === "true";
+        await expect(on ? track : track.locator("span")).toHaveCSS("background-color", gray);
+        await disable(false);
+        return on;
+      };
+      const before = await grayed();
+      await control.click();
+      await expect(control).toHaveAttribute("aria-checked", String(!before));
+      await grayed();
+    });
+
     test("ist der Punkt an der Glocke und an neuen Einträgen zu sehen", async ({
       page,
       browser,
