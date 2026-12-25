@@ -17,6 +17,7 @@ import { ForgottenAttachment } from "./forgotten-attachment";
 import { LegalFooterPreview } from "./legal-footer-preview";
 import { ReadersNote } from "./readers";
 import { senderOptions } from "./sender-options";
+import { SignatureMenu } from "./signature-menu";
 import { useAnswering } from "./use-answering";
 import { type ComposerProps, type Composing, useComposer } from "./use-composer";
 
@@ -129,6 +130,13 @@ const ComposerText = ({ c }: { c: Composing }) => {
                 accountId={c.sender.sendAccountId}
                 recipient={state.to[0]}
                 sender={c.sender.myName}
+              />
+              <SignatureMenu
+                identity={c.identity}
+                signatures={c.signatures}
+                current={c.signature.current}
+                onChoose={(option) => void c.signature.choose(option)}
+                onClosed={() => editor.commands.focus()}
               />
             </>
           }

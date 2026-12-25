@@ -4,14 +4,17 @@
  * entfernt ihn als Ganzes, mit dem Knopf oder ausgewählt mit der Löschtaste.
  */
 import { type Editor, type JSONContent, mergeAttributes, Node } from "@tiptap/core";
-import { cleanSignature, markedSignature } from "@/lib/signature-html";
+import { cleanSignature, HTML_MARK, markedSignature } from "@/lib/signature-html";
 import { showSignature } from "@/mail-core/signature/frame";
+import { signatureChoice } from "@/mail-core/signature/text";
 import { m } from "@/paraglide/messages";
 
-const rendered = (html: string): HTMLElement => {
+const rendered = (html: string, choice: string): HTMLElement => {
   // Im eigenen Dokument gebaut, das keine Bilder lädt.
   const parsed = new DOMParser().parseFromString(markedSignature(html), "text/html");
-  return parsed.body.firstElementChild as HTMLElement;
+  const element = parsed.body.firstElementChild as HTMLElement;
+  element.setAttribute(HTML_MARK, choice);
+  return element;
 };
 
 type Options = {
@@ -51,7 +54,10 @@ export const SignatureBlock = Node.create<Options>({
 
   addOptions: () => ({ onRemoved: undefined }),
 
-  addAttributes: () => ({ html: { default: "", rendered: false } }),
+  addAttributes: () => ({
+    html: { default: "", rendered: false },
+    choice: signatureChoice(HTML_MARK),
+  }),
 
   parseHTML: () => [
     {
@@ -60,7 +66,9 @@ export const SignatureBlock = Node.create<Options>({
     },
   ],
 
-  renderHTML: ({ node }) => ({ dom: rendered(node.attrs.html as string) }),
+  renderHTML: ({ node }) => ({
+    dom: rendered(node.attrs.html as string, node.attrs.choice as string),
+  }),
 
   addNodeView() {
     const { onRemoved } = this.options;

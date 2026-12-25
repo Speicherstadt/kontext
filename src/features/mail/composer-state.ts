@@ -95,6 +95,8 @@ export const useComposerState = (
   const initialized = useRef(false);
   /** The signature Kontext last put into the text (composer-signature.ts); "" for none. */
   const signature = useRef("");
+  /** Antwort oder Weiterleitung: Für sie kann eine andere Signatur gelten. */
+  const answers = useRef(mode !== "new");
   // Set once the form is left (composer-draft.ts).
   const left = useRef(false);
   return {
@@ -126,6 +128,7 @@ export const useComposerState = (
     saving,
     initialized,
     signature,
+    answers,
     left,
   };
 };

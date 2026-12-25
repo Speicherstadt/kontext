@@ -15,12 +15,12 @@ import { withoutSignature } from "@/lib/mail-signature";
 import { holdUntil, sendTimeLabel } from "@/lib/schedule";
 import type { CopyTo } from "@/lib/send-route";
 import type { useExternalQuestion } from "@/mail-core/external-question";
+import { signatureOf } from "@/mail-core/signature/choice";
 import { m } from "@/paraglide/messages";
 import type { useLegalFooter } from "../company/legal-footer";
 import { fileScheduled } from "../scheduled/queries";
 import { remindWithoutReply } from "../snooze/queries";
 import type { OutgoingMail } from "./composer-files";
-import { signatureOf } from "./composer-signature";
 import type { ComposerState } from "./composer-state";
 import { settleDraft } from "./draft-place";
 import type { useEmptyQuestion } from "./empty-question";
@@ -44,8 +44,8 @@ export type SendInput = {
   groupViaOwn?: boolean;
   sourceEmailId?: string;
   identity: Identity | undefined;
-  /** All senders to pick from: a signature changed by hand may be from another one. */
-  identities: Identity[];
+  /** Every signature a mail may have (mail-core/signature/choice.ts); one changed by hand too. */
+  signatures: string[];
   drafts: Mailbox | undefined;
   sent: Mailbox | undefined;
   /** Where a copy of the sent mail goes too (lib/send-route.ts). */
@@ -230,11 +230,10 @@ const plainWords = (html: string) => words(htmlToText(html));
  * The signature without a mark (a draft from before) that stands in the own text, not in the quote,
  * whichever sender it came from; the longest one, as one may be the beginning of another.
  */
-const signatureIn = (html: string, identities: Identity[]) => {
+const signatureIn = (html: string, signatures: string[]) => {
   const text = ownText(html);
-  return identities
-    .map(signatureOf)
-    .sort((a, b) => plainWords(b).length - plainWords(a).length)
+  return signatures
+    .toSorted((a, b) => plainWords(b).length - plainWords(a).length)
     .find((signature) => {
       const signed = plainWords(signature);
       return signed !== "" && text.includes(signed);
@@ -242,12 +241,12 @@ const signatureIn = (html: string, identities: Identity[]) => {
 };
 
 /** The text without its marked signature; without a mark, with the signature to leave out of it. */
-const unsigned = ({ html, state, identities, identity }: SendInput) => {
+const unsigned = ({ html, state, signatures, identity }: SendInput) => {
   const written = html();
-  const known = [state.signature.current, ...identities.map(signatureOf)];
+  const known = [state.signature.current, ...signatures];
   const marked = withoutSignature(written, known);
   if (marked !== null) return { html: marked, signature: "" };
-  return { html: written, signature: signatureIn(written, identities) ?? signatureOf(identity) };
+  return { html: written, signature: signatureIn(written, signatures) ?? signatureOf(identity) };
 };
 
 /**

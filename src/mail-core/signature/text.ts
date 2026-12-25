@@ -17,6 +17,16 @@ export const isBlank = (node: ProseMirrorNode): boolean => {
   return shown.length === 0;
 };
 
+/**
+ * Wer im Menü „Signatur“ eine wählt, dessen Wahl steht als Wert am Kennzeichen, damit auch ein
+ * Entwurf sie behält; leer folgt die Signatur dem Absender.
+ */
+export const signatureChoice = (mark: string) => ({
+  default: "",
+  rendered: false,
+  parseHTML: (element: HTMLElement) => element.getAttribute(mark) ?? "",
+});
+
 export const SignatureText = Node.create({
   name: "signatureText",
   group: "block",
@@ -27,9 +37,11 @@ export const SignatureText = Node.create({
   // Vor dem Absatz, der sonst jedes <div> nimmt.
   priority: 1000,
 
+  addAttributes: () => ({ choice: signatureChoice(TEXT_MARK) }),
+
   parseHTML: () => [{ tag: `div[${TEXT_MARK}]` }],
 
-  renderHTML: () => ["div", { [TEXT_MARK]: "" }, 0],
+  renderHTML: ({ node }) => ["div", { [TEXT_MARK]: node.attrs.choice }, 0],
 
   /** Leer geschrieben geht mit der nächsten Löschtaste auch ihr Block. */
   addKeyboardShortcuts() {

@@ -16,6 +16,8 @@ import { useExternalQuestion } from "@/mail-core/external-question";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { useReplyAddresses } from "@/mail-core/reply-addresses";
 import { useUndoSeconds } from "@/mail-core/send-settings";
+import type { Signatures } from "@/mail-core/signature/choice";
+import { useSignatures } from "@/mail-core/signature/use-signatures";
 import { useSendAccount } from "@/mail-core/use-send-account";
 import { useSendRoute } from "@/mail-core/use-send-route";
 import { m } from "@/paraglide/messages";
@@ -83,7 +85,7 @@ const pickIdentityWith =
   (
     state: ComposerState,
     identities: Identity[],
-    switchSignature: ReturnType<typeof useSignatureSwitch>,
+    switchSignature: ReturnType<typeof useSignatureSwitch>["follow"],
   ) =>
   (id: string) => {
     const byId = (wanted: string) => identities.find((identity) => identity.id === wanted);
@@ -132,6 +134,7 @@ const useFillFrom = (
   sender: Sender,
   original: ReturnType<typeof useOriginal>,
   form: Form,
+  signatures: Signatures,
   username: string | undefined,
 ) => {
   const { identities } = sender;
@@ -146,6 +149,7 @@ const useFillFrom = (
     sourceEmailId: props.sourceEmailId,
     prefill: props.prefill,
     identities,
+    signatures,
     sendersReady: sender.sendersReady,
     sendAccountId: sender.sendAccountId,
     account: sender.account,
@@ -163,7 +167,7 @@ type SendBase = {
   form: Form;
   route: SendRoute;
   identity: Identity | undefined;
-  identities: Identity[];
+  signatures: Signatures;
   drafts: Mailbox | undefined;
   sent: Mailbox | undefined;
   outgoing: OutgoingInput;
@@ -185,7 +189,7 @@ const useGroupViaOwn = (route: SendRoute, ownId: string | undefined) => {
 /** Sending: with the Pflichtangaben, encrypted or signed, "Rückgängig", the question about outside. */
 const useSending = (
   props: ComposerProps,
-  { form, route, identity, identities, drafts, sent, outgoing, draft, ownId }: SendBase,
+  { form, route, identity, signatures, drafts, sent, outgoing, draft, ownId }: SendBase,
 ) => {
   const { state, editor, files, held } = form;
   const pgp = useEncryptedSend(
@@ -207,7 +211,7 @@ const useSending = (
     groupViaOwn,
     copyTo: route.copyTo,
     identity,
-    identities,
+    signatures: signatures.known,
     drafts,
     sent,
     html: () => editor?.getHTML() ?? "",
@@ -231,12 +235,14 @@ export const useComposer = (props: ComposerProps) => {
   const { sendAccountId, identities } = sender;
   const original = useOriginal(props);
   const form = useForm(props, sendAccountId);
-  useFillFrom(props, sender, original, form, session?.username);
+  const signatures = useSignatures(identities, session?.username ?? "");
+  useFillFrom(props, sender, original, form, signatures, session?.username);
   const { state, editor, pics, files } = form;
   // The sender picked; it may go out through a shared mailbox (lib/send-route.ts).
   const identity = identities.find((i) => i.id === state.identityId);
   const { route, viaGroup } = useSendRoute(sender, identity);
-  const switchSignature = useSignatureSwitch(form);
+  const signature = useSignatureSwitch({ ...form, signatures });
+  const switchSignature = signature.follow;
   form.signatureRestored.current = () => {
     if (identity) void switchSignature(identity);
   };
@@ -273,7 +279,7 @@ export const useComposer = (props: ComposerProps) => {
     form,
     route,
     identity,
-    identities,
+    signatures,
     drafts,
     sent,
     outgoing,
@@ -293,6 +299,8 @@ export const useComposer = (props: ComposerProps) => {
     sent,
     draft,
     pickIdentity,
+    signatures,
+    signature,
     source,
     asEml,
     suggestions,
