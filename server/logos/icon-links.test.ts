@@ -19,11 +19,19 @@ it("nimmt das kleinste Icon, das groß genug ist, dann die kleineren", () => {
   ]);
 });
 
-it("lässt SVG, data: und http weg", () => {
+it("zieht das Touch-Icon vor: Es ist deckend, ein großes Favicon oft durchsichtig", () => {
+  expect(
+    links(
+      `<link rel="icon" sizes="96x96" href="/96.png"><link rel="apple-touch-icon" href="/touch.png">`,
+    ),
+  ).toEqual(["https://www.firma.de/touch.png", "https://www.firma.de/96.png"]);
+});
+
+it("lässt SVG, data:, http und Links ohne Ziel weg", () => {
   expect(
     links(`<link rel="icon" href="/logo.svg"><link rel="icon" type="image/svg+xml" href="/logo">
       <link rel="icon" href="data:image/png;base64,AAAA"><link rel="icon" href="http://firma.de/a.png">
-      <link rel="icon" href="https://cdn.example/a.png">`),
+      <link rel="icon"><link rel="icon" href="https://cdn.example/a.png">`),
   ).toEqual(["https://cdn.example/a.png"]);
 });
 

@@ -17,7 +17,6 @@ import { isInlineInvitation } from "@/lib/mail-invitation";
 import { mailboxRights } from "@/lib/mailboxes";
 import { addressBadge } from "@/lib/own-addresses";
 import { pgpKind } from "@/lib/pgp-mail";
-import { mailSenderKey } from "@/lib/photo";
 import { signedOverEncrypted, smimeKind } from "@/lib/smime";
 import { tasksOfMail } from "@/lib/tasks";
 import { useEmailActions } from "@/mail-core/actions";
@@ -29,7 +28,6 @@ import { useCategories } from "../categories/queries";
 import { DiscussedNotice } from "../chat/discussed-notice";
 import { AutocryptCollector } from "../pgp/autocrypt";
 import { EncryptedMail, SignedNote } from "../pgp/pgp-mail";
-import { usePictureOf } from "../photos/queries";
 import { SmimeMail, SmimeSignedNote } from "../smime/smime-mail";
 import { RESURFACED } from "../snooze/queries";
 import { SnoozeNotice } from "../snooze/snooze-notice";
@@ -49,6 +47,7 @@ import { type useEmail, useMailAccounts } from "./queries";
 import { ReadersNote } from "./readers";
 import { ReceiptRequest, ReceiptsReceived } from "./receipts";
 import { ScheduledNotice } from "./scheduled-notice";
+import { useSenderPicture } from "./sender-picture";
 import { SpamAiNote } from "./spam-ai-note";
 import { TransportNote } from "./transport-note";
 import { UnsubscribeButton } from "./unsubscribe";
@@ -106,15 +105,11 @@ export const SenderLine = ({
   marks,
   actions,
 }: View & DetailsToggle & { marks?: ReactNode; actions?: ReactNode }) => {
-  const pictureOf = usePictureOf();
+  const picture = useSenderPicture(email, email.from?.[0]);
   const firstContact = useFirstContact(accountId, email);
   return (
     <div className="flex items-center gap-3">
-      <Avatar
-        name={displayName(email.from?.[0])}
-        {...pictureOf(mailSenderKey(email.from?.[0], email.authenticationResults))}
-        size={38}
-      />
+      <Avatar name={displayName(email.from?.[0])} {...picture} size={38} />
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
           <span className="truncate font-medium">{displayName(email.from?.[0])}</span>

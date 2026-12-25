@@ -86,6 +86,13 @@ for (const [tag, user] of [
         await expect(rowOf(page, other)).toBeVisible();
         await expect(rowOf(page, other).locator("img")).toHaveCount(0);
       }
+      // Kontrastdesigns nehmen Flächen ihre Farbe; ein dunkles Logo braucht seine weiße.
+      await page.emulateMedia({ colorScheme: "dark", forcedColors: "active" });
+      await expect(rowOf(page, confirmed).locator(`span:has(> ${logo})`)).toHaveCSS(
+        "background-color",
+        "rgb(255, 255, 255)",
+      );
+      await page.emulateMedia({ colorScheme: null, forcedColors: null });
       await rowOf(page, confirmed).getByRole("link").click();
       await expect(page.locator("main").locator(logo).last()).toBeVisible();
     } finally {

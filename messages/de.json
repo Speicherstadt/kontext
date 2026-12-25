@@ -2785,7 +2785,7 @@
   "mail_false_alarm_done": "Fehlalarm gemeldet",
   "mail_check_trusted": "{domain} ist als vertrauenswürdig eingetragen.",
   "company_logos": "Logos der Absender",
-  "company_logos_hint": "Neben Mails von bekannten Firmen zeigt Kontext deren Logo statt der Initialen: wenn die Domain bei einem Kontakt, als Partner-Domain oder als vertrauenswürdige Domain eingetragen und der Absender bestätigt ist. Der Server holt das Logo von der Website der Domain und speichert es; wer wann welche Mail liest, erfährt die Firma nicht. Ein Foto im Kontakt geht vor.",
+  "company_logos_hint": "Statt der Initialen, wenn der Absender bestätigt ist und seine Domain bei einem Kontakt, als Partner oder als vertrauenswürdig eingetragen ist. Der Server holt und speichert die Logos; die Firma erfährt nicht, wer wann welche Mail liest. Ausschalten löscht sie.",
   "company_logos_enabled": "Logos der Absender zeigen",
   "company_trusted": "Vertrauenswürdige Domains",
   "company_trusted_placeholder": "schmitt-bau.de",

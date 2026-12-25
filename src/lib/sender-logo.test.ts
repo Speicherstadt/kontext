@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mailSenderKey } from "./photo";
-import { logoDomain, logoDomains, logoFinder } from "./sender-logo";
+import { logoDomain, logoDomains, logoFinder, MAX_LOGO_DOMAINS } from "./sender-logo";
 
 describe("logoDomain", () => {
   it("ist die registrierte Domain, in ASCII", () => {
@@ -11,8 +11,26 @@ describe("logoDomain", () => {
   });
 
   it("ist nichts bei Mailanbietern, Endungen und Adressen", () => {
-    for (const none of ["gmail.com", "gmx.de", "co.uk", "github.io", "localhost", "10.0.0.12", ""])
+    for (const none of [
+      "gmail.com",
+      "gmx.li",
+      "yahoo.co.uk",
+      "tuta.com",
+      "a1.net",
+      "co.uk",
+      "github.io",
+      "localhost",
+      "10.0.0.12",
+      "",
+    ])
       expect(logoDomain(none), none).toBeUndefined();
+  });
+
+  it("kürzt hinten: Was zuerst genannt ist, bleibt", () => {
+    const many = Array.from({ length: MAX_LOGO_DOMAINS }, (_, index) => `a${index}.de`);
+    const domains = logoDomains(["zeta-partner.de", ...many]);
+    expect(domains).toHaveLength(MAX_LOGO_DOMAINS);
+    expect(domains).toContain("zeta-partner.de");
   });
 
   it("nennt jede Domain einmal, in fester Reihenfolge", () => {

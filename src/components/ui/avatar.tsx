@@ -30,8 +30,8 @@ export const Avatar = ({
       style={{ width: size, height: size, fontSize: Math.max(10, Math.round(size / 3)) }}
       className={cn(
         "inline-flex shrink-0 items-center justify-center overflow-hidden border border-border font-medium",
-        // Logos are made for white, also in the dark theme.
-        isLogo ? "rounded-md bg-white" : "rounded-full bg-subtle",
+        // Logos are made for white, also in the dark theme and with forced colours.
+        isLogo ? "rounded-md bg-white forced-color-adjust-none" : "rounded-full bg-subtle",
         className,
       )}
     >

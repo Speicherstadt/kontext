@@ -23,11 +23,11 @@ import { displayName, listDate } from "@/lib/format";
 import { dateKey, eventTimes, toLocal } from "@/lib/jscalendar";
 import { company, fullName, primaryPhone } from "@/lib/jscontact";
 import { LOCALE } from "@/lib/locale";
-import { mailSenderKey, type Picture } from "@/lib/photo";
+import type { Picture } from "@/lib/photo";
 import { m } from "@/paraglide/messages";
 import { useEventsWith } from "../calendar/queries";
-import { usePictureOf } from "../photos/queries";
 import { useMailAccounts } from "./queries";
+import { useSenderPicture } from "./sender-picture";
 
 const dayFormat = new Intl.DateTimeFormat(LOCALE, {
   timeZone: "Europe/Berlin",
@@ -192,7 +192,7 @@ export const SenderPanel = ({ accountId, email }: { accountId: string; email: Em
   );
   const { data: contacts, books } = useContacts();
   const { create } = useContactMutations();
-  const pictureOf = usePictureOf();
+  const picture = useSenderPicture(email, person);
   const card = person ? findContact(contacts, person.email) : undefined;
   const events = useEventsWith(person?.email);
   const mails = useQuery({
@@ -225,7 +225,7 @@ export const SenderPanel = ({ accountId, email }: { accountId: string; email: Em
         name={name}
         person={person}
         card={card}
-        picture={pictureOf(mailSenderKey(person, email.authenticationResults))}
+        picture={picture}
         onSave={ownBook ? () => void save() : undefined}
         saving={create.isPending}
       />

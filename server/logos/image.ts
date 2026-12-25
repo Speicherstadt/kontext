@@ -35,7 +35,10 @@ const iconFits = (bytes: Uint8Array): boolean => {
   return fits(view.getInt32(4, true), view.getInt32(8, true) / 2);
 };
 
-/** ICO: ein Kopf aus 6 Bytes (0, 1, Anzahl), dann je Bild 16 Bytes mit Länge und Stelle am Ende. */
+/**
+ * ICO: ein Kopf aus 6 Bytes (0, 1, Anzahl), dann je Bild 16 Bytes mit Länge und Stelle am Ende
+ * (ICONDIR und ICONDIRENTRY, https://learn.microsoft.com/previous-versions/ms997538(v=msdn.10)).
+ */
 const isIco = (bytes: Uint8Array): boolean => {
   if (bytes.length < 22) return false;
   const view = viewOf(bytes);

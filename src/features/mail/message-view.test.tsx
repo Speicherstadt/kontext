@@ -49,7 +49,7 @@ vi.mock("../smime/smime-mail", () => ({
   ),
   SmimeSignedNote: stub.none,
 }));
-vi.mock("../photos/queries", () => ({ usePictureOf: () => () => ({}) }));
+vi.mock("./sender-picture", () => ({ useSenderPicture: () => ({}) }));
 vi.mock("../snooze/queries", () => ({ RESURFACED: "$resurfaced" }));
 vi.mock("../snooze/snooze-notice", () => ({ SnoozeNotice: stub.none }));
 vi.mock("../tasks/queries", () => ({

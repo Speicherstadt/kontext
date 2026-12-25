@@ -11,47 +11,71 @@ import { lookalikeOf, registered, withinAny } from "./lookalike";
 import { lookup } from "./lookup";
 import { type SenderCheck, trustedFor } from "./sender-check";
 
-/** Anbieter, bei denen jeder ein Postfach bekommt: Ihr Logo sagt nichts über die Person. */
-const MAIL_PROVIDERS = new Set([
+/**
+ * Anbieter, bei denen jeder ein Postfach bekommt: Ihr Logo sagt nichts über die Person. Die ersten
+ * gibt es unter vielen Endungen („gmx.li“, „yahoo.co.uk“), darum zählt nur ihr Name. Vollständig
+ * kann die Liste nicht sein; es sind die verbreiteten.
+ */
+const PROVIDER_NAMES = new Set(
+  (
+    "aol fastmail gmail gmx googlemail hotmail icloud laposte live mail mailbox msn " +
+    "outlook posteo proton protonmail rocketmail tuta tutamail tutanota yahoo yandex ymail zoho"
+  ).split(" "),
+);
+const PROVIDER_DOMAINS = new Set([
+  "163.com",
   "1und1.de",
-  "aol.com",
-  "aol.de",
+  "a1.net",
+  "alice-dsl.net",
+  "alice.de",
+  "aon.at",
   "arcor.de",
+  "att.net",
   "bluewin.ch",
+  "btinternet.com",
+  "chello.at",
+  "comcast.net",
+  "directbox.com",
+  "disroot.org",
   "email.de",
-  "fastmail.com",
+  "ewe.net",
+  "ewetel.net",
+  "firemail.de",
+  "free.fr",
   "freenet.de",
-  "gmail.com",
-  "gmx.at",
-  "gmx.ch",
-  "gmx.com",
-  "gmx.de",
-  "gmx.net",
-  "googlemail.com",
-  "hotmail.com",
-  "hotmail.de",
-  "icloud.com",
-  "live.com",
-  "live.de",
+  "hey.com",
+  "hispeed.ch",
+  "hushmail.com",
+  "inode.at",
+  "kabelbw.de",
+  "kabelmail.de",
+  "keemail.me",
+  "libero.it",
+  "liwest.at",
   "mac.com",
-  "mail.de",
-  "mailbox.org",
+  "magenta.at",
+  "magenta.de",
   "me.com",
-  "msn.com",
+  "mnet-online.de",
+  "netcologne.de",
+  "o2mail.de",
+  "o2online.de",
   "online.de",
-  "outlook.com",
-  "outlook.de",
+  "orange.fr",
+  "osnanet.de",
   "pm.me",
-  "posteo.de",
-  "proton.me",
-  "protonmail.com",
+  "qq.com",
+  "riseup.net",
+  "sfr.fr",
+  "sunrise.ch",
+  "systemli.org",
   "t-online.de",
-  "tutanota.com",
+  "unitybox.de",
+  "versanet.de",
   "vodafone.de",
+  "vodafonemail.de",
+  "wanadoo.fr",
   "web.de",
-  "yahoo.com",
-  "yahoo.de",
-  "ymail.com",
 ]);
 
 /** So viele Domains fragt eine App höchstens an; der Server nimmt nicht mehr. */
@@ -65,15 +89,19 @@ export const MAX_LOGO_DOMAINS = 2000;
 export const logoDomain = (domain: string): string | undefined => {
   const name = asciiDomain(normalDomain(domain));
   if (!isDomain(name) || /\.\d+$/.test(name)) return undefined;
-  const own = registered(name)?.domain;
-  return own && !MAIL_PROVIDERS.has(own) ? own : undefined;
+  const own = registered(name);
+  if (!own || PROVIDER_NAMES.has(own.name) || PROVIDER_DOMAINS.has(own.domain)) return undefined;
+  return own.domain;
 };
 
-/** Die Domains, deren Logos die App braucht, jede einmal und immer in derselben Reihenfolge. */
-export const logoDomains = (domains: Iterable<string>): string[] =>
-  [...new Set([...domains].flatMap((domain) => logoDomain(domain) ?? []))]
-    .sort()
-    .slice(0, MAX_LOGO_DOMAINS);
+/**
+ * Die Domains, deren Logos die App braucht, jede einmal und immer in derselben Reihenfolge. Sind es
+ * zu viele, bleiben die zuerst genannten.
+ */
+export const logoDomains = (domains: Iterable<string>): string[] => {
+  const own = [...new Set(domains)].flatMap((domain) => logoDomain(domain) ?? []);
+  return [...new Set(own)].slice(0, MAX_LOGO_DOMAINS).sort();
+};
 
 export const logoUrl = (domain: string, version: number): string =>
   `/api/logos/${encodeURIComponent(domain)}?v=${version}`;

@@ -555,6 +555,12 @@ from the server to komoot (not the browser's address). With `PLACES_URL=` (empty
 komoot's public service is meant for moderate use; Kontext queries only after
 a pause in typing and from three letters on.
 
+### Sender logos { #absender-logos }
+
+With Company admin, the Kontext server fetches the [logos of known companies](architecture.md#logos) from their
+websites (https, port 443) – this is on without any setting. It does so on its own schedule, not when someone reads a
+mail. You turn it off under *Settings → External recipients*.
+
 ### Turning on Company admin { #firmenverwaltung-einschalten }
 
 Under *Settings → Company*, the boss (or the office manager) creates employees and shared
@@ -573,7 +579,8 @@ the Kontext server needs an API key from Stalwart that may only manage accounts
       because the reply is entered with the key
       ([Invitations](architecture.md#einladungen));
     - in [Documents](#dokumente), the **folders per shared mailbox**: Kontext reads the
-      members with the key.
+      members with the key;
+    - the [**logos of senders**](mail.md), because the switch for them is in Company admin.
 
     That is why it is part of the setup (step 4 under [Setting up Stalwart](#3-stalwart-einrichten)).
 

@@ -109,13 +109,15 @@ const USER_AGENT = `Kontext/${packageVersion} (+https://github.com/Speicherstadt
 
 /**
  * Place suggestions for an appointment's "Ort" (Photon, through the server), profile photos and
- * the logos of senders' domains.
+ * the logos of senders' domains. Without the Firmenverwaltung nobody could switch those off: then
+ * there are none.
  */
 const mountPlacesAndPictures = (
   app: Hono,
   env: Env,
   { photos, logos, logosChanged }: ReturnType<typeof createSharedData>,
   session: ReturnType<typeof createSessionInfo>,
+  hasCompany: boolean,
 ) => {
   app.route(
     "/api/places",
@@ -126,16 +128,14 @@ const mountPlacesAndPictures = (
     }),
   );
   app.route("/api/photos", createPhotoRoutes({ store: photos, accountsOf: session.accountsOf }));
+  const store = { ...logos, enabled: async () => hasCompany && (await logos.enabled()) };
   const runner = createLogoRunner({
-    store: logos,
+    store,
     fetchLogo: createFetchLogo(USER_AGENT),
     changed: logosChanged,
   });
   runner.start().unref();
-  app.route(
-    "/api/logos",
-    createLogoRoutes({ store: logos, runner, accountsOf: session.accountsOf }),
-  );
+  app.route("/api/logos", createLogoRoutes({ store, runner, accountsOf: session.accountsOf }));
 };
 
 export const createApp = async (env: Env) => {
@@ -207,7 +207,7 @@ export const createApp = async (env: Env) => {
   mountDocuments(app, env, signIn, company?.mailboxFolders ?? null);
   const mcp = await mountAgents(app, { env, signIn, taskNotices });
   mountMailHelpers(app, { env, db, grants, snippets, snoozes, pusher, session });
-  mountPlacesAndPictures(app, env, shared, session);
+  mountPlacesAndPictures(app, env, shared, session, company !== null);
   mountEncryption(app, { env, db, pusher, session, smimeAuthorities });
   await mountInvitations(app, { env, grants, session });
   mountDav(app, { env, db, grants, tasks, snoozes, changed: tasksChanged, signIn: mcp });
