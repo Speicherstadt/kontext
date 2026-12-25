@@ -59,8 +59,8 @@ export const useSso = () => {
 export const useSsoDomains = (): SsoView["domains"] | undefined => {
   const edition = useStalwartEdition();
   const sso = useSso();
-  if (edition === undefined) return undefined;
-  return edition === "enterprise" ? sso?.domains : [];
+  if (edition === "community") return [];
+  return edition === "enterprise" ? sso?.domains : undefined;
 };
 
 /** What the provider takes over for an employee, by the domain of the address. */
