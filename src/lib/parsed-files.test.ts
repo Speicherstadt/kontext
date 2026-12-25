@@ -54,6 +54,38 @@ describe("the files of a mail as it was decrypted", () => {
     expect(file).toMatchObject({ name: "liste.csv", type: "text/csv", charset: "windows-1252" });
   });
 
+  it("keep it beside text parts without a name, and beside a text shown in the mail", async () => {
+    const part = (type: string, disposition: string, body: string) =>
+      [`Content-Type: ${type}`, ...(disposition ? [disposition] : []), "", body].join("\r\n");
+    const attached = 'Content-Disposition: attachment; filename="liste.csv"';
+    const around = [
+      // Enigmail wiederholt so den Betreff; Outlook hängt so eine Einladung an.
+      part(
+        'text/rfc822-headers; protected-headers="v1"',
+        "Content-Disposition: inline",
+        "Subject: x",
+      ),
+      part("text/calendar; charset=utf-8; method=REQUEST", "", "BEGIN:VCALENDAR\r\nEND:VCALENDAR"),
+      // Apple Mail zeigt eine .txt im Text der Mail.
+      part("text/plain; charset=utf-8; name=notiz.txt", "Content-Disposition: inline", "Notiz"),
+    ];
+    for (const other of around) {
+      const files = await filesIn(
+        [
+          'Content-Type: multipart/mixed; boundary="b"',
+          "",
+          "--b",
+          other,
+          "--b",
+          part("text/csv; charset=windows-1252", attached, "Mueller"),
+          "--b--",
+          "",
+        ].join("\r\n"),
+      );
+      expect(files.at(-1)).toMatchObject({ name: "liste.csv", charset: "windows-1252" });
+    }
+  });
+
   it("name UTF-8 for an appointment, which the parser rewrites as such", async () => {
     const ics = new TextEncoder().encode("BEGIN:VCALENDAR\nEND:VCALENDAR\n");
     const type = "text/calendar; charset=windows-1252";
