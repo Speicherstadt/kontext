@@ -182,6 +182,15 @@ Resurfaced mails are not pinned to the top in these two filters, since they belo
 someone. Only those whose folder gives them `maySetMetadata` may write the assignment; “Read only”
 does not give it, which is why the menu is missing there.
 
+Archiving ticks off the open mails assigned to whoever archives them (`finishedByArchiving` in
+`src/lib/assignment.ts`), in the same `Email/set` as the move, so both happen or neither. Mails
+assigned to colleagues stay open; deleting a mail or marking it as spam leaves its assignment as it
+is. Moving a mail into the Archive folder by “Move to …” or by dragging counts as archiving.
+Archiving it while making a task from it does not tick it off (`keepAssigned`): the work is still to
+be done. Stalwart wants `maySetMetadata` in every folder involved and otherwise refuses the move as
+well (`crates/jmap/src/email/set.rs`), so without it Kontext only archives the mail. “Undo” opens
+the assignment again, unless someone changed it since.
+
 The menu offers only the members of the mailbox, plus whoever currently has the mail. JMAP does not name
 the members of a group (the principal has none, `crates/jmap-proto/src/object/principal.rs`),
 so the Kontext server reads them with its Stalwart key: `GET /api/company/mailbox-members`
@@ -476,7 +485,7 @@ the notice afterwards (and `z`, Ctrl+Z outside text fields) does the same in rev
 are removed and removed ones set – so after spam, `$notjunk` as with “Not spam”.
 Other folders of a mail stay untouched, and a mail that has since been moved elsewhere
 or permanently deleted stays where it is (`stillMoved`, after an `Email/get` of its
-`mailboxIds`). Permanent deletion (in trash and spam) and moving to another
+`mailboxIds` and its assignment, which “Undo” [opens again](#mails-zuweisen)). Permanent deletion (in trash and spam) and moving to another
 mailbox (a copy with new ids) cannot be undone.
 
 “Report as phishing” creates a mail to the address from the company admin (`company_setting`

@@ -82,6 +82,7 @@
   "mail_moved": "Nach „{folder}“ verschoben",
   "mail_moved_to_mailbox": "Nach „{folder}“ in {mailbox} verschoben",
   "mail_archived": "Archiviert",
+  "mail_archived_done": "Archiviert und erledigt",
   "mail_trashed": "In den Papierkorb verschoben",
   "mail_import_eml": "E-Mails importieren (.eml, .mbox)",
   "mail_import_running": "Mails werden importiert …",

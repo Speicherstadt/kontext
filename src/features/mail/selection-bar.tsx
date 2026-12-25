@@ -315,7 +315,7 @@ export const SelectionBar = (props: Props) => {
         <TaskDialog
           starts={a.tasks}
           onClose={() => a.setTasks(null)}
-          onArchive={a.archiveAndClear}
+          onArchive={a.archiveForTask}
         />
       ) : null}
     </div>

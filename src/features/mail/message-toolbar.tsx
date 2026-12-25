@@ -300,7 +300,7 @@ export const Toolbar = ({ accountId, mailbox, email }: Props) => {
         email={email}
         d={d}
         mailboxLabel={account ? own.label(account) : ""}
-        onArchive={mail.archive}
+        onArchive={mail.archiveForTask}
       />
     </div>
   );

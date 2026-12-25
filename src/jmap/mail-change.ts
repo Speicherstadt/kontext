@@ -1,6 +1,11 @@
 /** Changing mails and folders on top of the JMAP client (RFC 8621): keywords, moves, copies, deletes. */
 
-import { type Assignment, assignmentPatch } from "@/lib/assignment";
+import {
+  ASSIGNMENT_NAMESPACE,
+  type Assignment,
+  type Assignments,
+  assignmentPatch,
+} from "@/lib/assignment";
 import { assertSetOk, type JmapClient } from "./client";
 import type { EmailSummary } from "./types";
 
@@ -9,10 +14,16 @@ const updateEmails = async (
   accountId: string,
   ids: string[],
   patch: Record<string, unknown>,
+  assignments: Assignments = {},
 ): Promise<void> => {
   const result = await client.call("Email/set", {
     accountId,
-    update: Object.fromEntries(ids.map((id) => [id, patch])),
+    update: Object.fromEntries(
+      ids.map((id) => {
+        const assignment = assignments[id];
+        return [id, assignment ? { ...patch, ...assignmentPatch(assignment) } : patch];
+      }),
+    ),
   });
   assertSetOk(result, "Email/set");
 };
@@ -44,7 +55,10 @@ export const movePatch = (
   ...Object.fromEntries(Object.entries(keywords).map(([key, on]) => [`keywords/${key}`, on])),
 });
 
-/** Moves mails to another folder, with `keywords` in the same call. */
+/**
+ * Moves mails to another folder, with `keywords` and `assignments` in the same call, so all of it
+ * happens or nothing.
+ */
 export const moveEmails = (
   client: JmapClient,
   accountId: string,
@@ -52,21 +66,32 @@ export const moveEmails = (
   fromMailboxId: string,
   toMailboxId: string,
   keywords: Record<string, true | null> = {},
-) => updateEmails(client, accountId, ids, movePatch(fromMailboxId, toMailboxId, keywords));
+  assignments: Assignments = {},
+) =>
+  updateEmails(
+    client,
+    accountId,
+    ids,
+    movePatch(fromMailboxId, toMailboxId, keywords),
+    assignments,
+  );
+
+type Whereabouts = Pick<EmailSummary, "id" | "mailboxIds" | "metadata">;
 
 /**
- * Which folders the mails lie in now; a mail deleted since is missing from the answer (a standard
- * /get, RFC 8620 §5.1: unknown ids go into `notFound`).
+ * Which folders the mails lie in now, and who has them; a mail deleted since is missing from the
+ * answer (a standard /get, RFC 8620 §5.1: unknown ids go into `notFound`).
  */
-export const getMailboxIds = async (
+export const getWhereabouts = async (
   client: JmapClient,
   accountId: string,
   ids: string[],
-): Promise<Pick<EmailSummary, "id" | "mailboxIds">[]> => {
-  const { list } = await client.call<{ list: Pick<EmailSummary, "id" | "mailboxIds">[] }>(
-    "Email/get",
-    { accountId, ids, properties: ["mailboxIds"] },
-  );
+): Promise<Whereabouts[]> => {
+  const { list } = await client.call<{ list: Whereabouts[] }>("Email/get", {
+    accountId,
+    ids,
+    properties: ["mailboxIds", `metadata/${ASSIGNMENT_NAMESPACE}`],
+  });
   return list;
 };
 
