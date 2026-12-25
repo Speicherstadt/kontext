@@ -4,7 +4,7 @@
  *   bun dev/stalwart.ts                 # dev instance, data in .dev/stalwart, HTTP on 18080
  *   bun dev/stalwart.ts --fresh         # wipe the dev data first
  *   bun dev/stalwart.ts --seed          # and fill it with the test data
- *   bun dev/stalwart.ts --instance e2e --http 28080 --smtp 20025 --imap 20143 --app 5174 --fresh --seed
+ *   bun dev/stalwart.ts --instance e2e --http 28080 --smtp 20025 --imap 20143 --submission 20587 --app 5174 --fresh --seed
  *   bun dev/stalwart.ts --seed --log .dev/stalwart.log   # server log into a file
  *   bun dev/stalwart.ts --seed --reuse --log .dev/stalwart.log   # bun run dev
  *
@@ -38,6 +38,8 @@ const { values: args } = parseArgs({
     http: { type: "string", default: "18080" },
     smtp: { type: "string", default: "10025" },
     imap: { type: "string", default: "10143" },
+    /** Ein Port zum Senden mit Anmeldung (ohne TLS), wie 587; ohne Angabe keiner. */
+    submission: { type: "string" },
     fresh: { type: "boolean", default: false },
     seed: { type: "boolean", default: false },
     log: { type: "string" },
@@ -160,6 +162,9 @@ const createListeners = async (port: number): Promise<void> => {
           http: listener("http", "http", args.http),
           smtp: listener("smtp", "smtp", args.smtp),
           imap: listener("imap", "imap", args.imap),
+          ...(args.submission
+            ? { submission: listener("submission", "smtp", args.submission) }
+            : {}),
         },
       },
       "0",
@@ -172,6 +177,28 @@ const createListeners = async (port: number): Promise<void> => {
     // Stalwart allows 4 requests at a time per person (crates/registry/src/schema/structs_impl.rs),
     // shared by all their tabs and devices; the app asks more on start (see docs/installation.md).
     ["x:Jmap/set", { update: { singleton: { maxConcurrentRequests: 16 } } }, "3"],
+    // Stalwart nimmt Passwörter beim Senden nur über TLS an; dieser eine Port darf es ohne.
+    ...(args.submission
+      ? [
+          [
+            "x:MtaStageAuth/set",
+            {
+              update: {
+                singleton: {
+                  saslMechanisms: {
+                    match: {
+                      // biome-ignore lint/suspicious/noThenProperty: Stalwart's ExpressionMatch has "if" and "then".
+                      0: { if: `local_port == ${args.submission}`, then: "[plain, login]" },
+                    },
+                    else: "false",
+                  },
+                },
+              },
+            },
+            "4",
+          ] satisfies Invocation,
+        ]
+      : []),
   ]);
 };
 
