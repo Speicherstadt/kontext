@@ -21,7 +21,7 @@ export const DoorForm = ({ door }: { door: Admin["door"] }) => {
   const people = (company?.employees ?? []).filter((employee) => employee.active);
   return (
     <SettingsCard title={m.phone_door_settings()} description={m.phone_door_hint()}>
-      <label className="flex items-center gap-2 text-[14px]">
+      <label className="flex pointer-coarse:min-h-11 items-center gap-2 text-[14px]">
         <Checkbox
           checked={draft.enabled}
           onChange={(event) => setDraft({ ...draft, enabled: event.target.checked })}
@@ -47,7 +47,10 @@ export const DoorForm = ({ door }: { door: Admin["door"] }) => {
       <fieldset className="m-0 flex flex-wrap gap-x-4 gap-y-1 border-0 p-0">
         <legend className="mb-1 text-[13px] font-medium">{m.phone_door_members()}</legend>
         {people.map((employee) => (
-          <label key={employee.id} className="flex items-center gap-2 text-[14px]">
+          <label
+            key={employee.id}
+            className="flex pointer-coarse:min-h-11 items-center gap-2 text-[14px]"
+          >
             <Checkbox
               checked={draft.members.includes(employee.id)}
               onChange={(event) =>

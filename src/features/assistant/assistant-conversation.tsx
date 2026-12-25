@@ -74,7 +74,7 @@ const Bubble = ({ entry }: { entry: Entry }) => {
           {entry.done.map((line, index) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: the same change can be made twice.
             <li key={index} className="flex items-start gap-1.5 text-[13px] text-muted">
-              <Check size={14} className="mt-0.5 shrink-0 text-ok" aria-hidden="true" />
+              <Check size={14} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
               {line}
             </li>
           ))}

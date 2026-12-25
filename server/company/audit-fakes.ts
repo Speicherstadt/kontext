@@ -244,6 +244,7 @@ export const companyWithAudit = (
       saveTrusted: nothing,
       trust: nothing,
     },
+    senderLogos: { enabled: async () => true, setEnabled: nothing },
     smimeAuthorities: {
       list: async () => [OLD_AUTHORITY],
       add: async () => ({ ...OLD_AUTHORITY, fingerprint: "CC", subject: "Landesverwaltung Test" }),

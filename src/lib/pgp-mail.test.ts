@@ -59,6 +59,11 @@ describe("PGP in mails", () => {
         html: "<p>Vertraulich: Werte im Anhang.</p>",
         attachments: [
           { name: "Werte.pdf", type: "application/pdf", bytes: new Uint8Array([7, 8]) },
+          {
+            name: "Werte.csv",
+            type: "text/csv; charset=windows-1252",
+            bytes: new Uint8Array([0xfc]),
+          },
         ],
       },
       recipientKeys: [petra.publicKey],
@@ -74,6 +79,7 @@ describe("PGP in mails", () => {
     expect(read.text).toContain("Vertraulich: Werte im Anhang.");
     expect(read.html).toContain("<p>Vertraulich");
     expect(read.attachments[0]).toMatchObject({ name: "Werte.pdf", type: "application/pdf" });
+    expect(read.attachments[1]).toMatchObject({ type: "text/csv", charset: "windows-1252" });
     expect(read.signature.state).toBe("valid");
     // The copy in Sent: Jonas reads it too; without Jonas' key known, the signature is unknown.
     const own = await readEncrypted(raw, jonas.privateKey, []);

@@ -251,18 +251,18 @@ test.describe("Zweite Stufe als Pflicht", () => {
   test("offene Verbindungen enden, und die offene App geht zur Einrichtung", async ({
     page,
     browser,
-    baseURL,
   }) => {
     const { own } = await signedInPerson(page, browser, "Olga Offen");
-    const cookies = await own.context().cookies();
-    const stream = await fetch(`${baseURL}/api/live`, {
-      headers: { cookie: cookies.map(({ name, value }) => `${name}=${value}`).join("; ") },
-      signal: AbortSignal.timeout(25_000),
-    });
-    expect(stream.status).toBe(200);
+    // Aus einem Tab ohne die App: Nur er hält diese Verbindung, und er bleibt stehen.
+    const quiet = await own.context().newPage();
+    await quiet.goto("/manifest.webmanifest");
+    const stream = await quiet.evaluateHandle(() =>
+      fetch("/api/live", { signal: AbortSignal.timeout(25_000) }),
+    );
+    expect(await stream.evaluate(({ status }) => status)).toBe(200);
     setDeadline(PAST);
     // Liest bis zum Ende; bliebe die Verbindung offen, bräche das Zeitlimit ab.
-    await stream.text();
+    await stream.evaluate((response) => response.text());
     await expect(heading(own)).toBeVisible();
   });
 

@@ -12,8 +12,8 @@ import { PRIORITY_LABELS, TASK_PRIORITIES, type TaskPriority } from "@/lib/tasks
 import { m } from "@/paraglide/messages";
 
 const MARKS = {
-  high: { Icon: ChevronsUp, tone: "text-red-600 dark:text-red-400" },
-  medium: { Icon: ChevronUp, tone: "text-amber-600 dark:text-amber-400" },
+  high: { Icon: ChevronsUp, tone: "text-danger" },
+  medium: { Icon: ChevronUp, tone: "text-warn" },
   low: { Icon: ChevronDown, tone: "text-muted" },
 } as const;
 

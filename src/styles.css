@@ -26,7 +26,7 @@
   /* Amber 800: "Extern" (text-warn on bg-warn/10, 15) keeps 4.5:1 even on a hovered or active row;
      amber 700 gave 4.4:1 on white and 4.0:1 on hover. */
   --warn: #92400e;
-  --ok: #15803d;
+  --success: #15803d;
   --note: #fefce8;
   --noteborder: #fde68a;
   /* Zeile einer markierten Mail (message-row.tsx), kräftiger offen, ausgewählt oder unter der Maus.
@@ -34,6 +34,28 @@
   --flag: #fff4e5;
   --flag-strong: #ffe8cc;
   --flag-ink: #c2410c;
+  /* Die Farbpalette zum Unterscheiden, nicht zum Bewerten: Kategorien, Kalender, Spalten der Aufgaben,
+     Dateiarten. Je Farbe der Punkt, in beiden Themen gleich, weil der Server ihn für Kalender
+     speichert (calendar-colors.ts), und `-ink` als Text auf seiner Tönung (`bg-hue-red/12`) mit
+     4,5:1 (flag-row-contrast.test.ts). Neue Stellen nehmen eine von diesen. */
+  --hue-red: #dc2626;
+  --hue-red-ink: #b91c1c;
+  --hue-orange: #ee6c02;
+  --hue-orange-ink: #a83f07;
+  --hue-yellow: #eab308;
+  --hue-yellow-ink: #854d0e;
+  --hue-green: #16a34a;
+  --hue-green-ink: #087032;
+  --hue-teal: #0891b2;
+  --hue-teal-ink: #076884;
+  --hue-blue: #2563eb;
+  --hue-blue-ink: #1d4ed8;
+  --hue-violet: #9333ea;
+  --hue-violet-ink: #7e22ce;
+  --hue-pink: #db2777;
+  --hue-pink-ink: #b80a5c;
+  --hue-gray: #71717a;
+  --hue-gray-ink: #3f3f46;
   /* Mir zugewiesen (assignment.tsx): Türkis, weil Blau in der Liste schon ungelesen und ausgewählt
      heißt. Steht hinter weißem Text. */
   --mine-fill: #0f766e;
@@ -63,12 +85,21 @@
   --accent-ink: #4f8ff7;
   --danger: #f87171;
   --warn: #f59e0b;
-  --ok: #22c55e;
+  --success: #22c55e;
   --note: #1c1a10;
   --noteborder: #3f3a1d;
   --flag: #1f170c;
   --flag-strong: #2a1f10;
   --flag-ink: #f59e0b;
+  --hue-red-ink: #f87171;
+  --hue-orange-ink: #fb923c;
+  --hue-yellow-ink: #facc15;
+  --hue-green-ink: #4ade80;
+  --hue-teal-ink: #22d3ee;
+  --hue-blue-ink: #60a5fa;
+  --hue-violet-ink: #c084fc;
+  --hue-pink-ink: #f472b6;
+  --hue-gray-ink: #d4d4d8;
   --bubble: #1f1f23;
   /* Dark enough that a mention (accent-ink on accent/10) keeps 4.5:1 in it. */
   --bubble-own: #111e36;
@@ -92,12 +123,30 @@
   --color-accent-ink: var(--accent-ink);
   --color-danger: var(--danger);
   --color-warn: var(--warn);
-  --color-ok: var(--ok);
+  --color-success: var(--success);
   --color-note: var(--note);
   --color-noteborder: var(--noteborder);
   --color-flag: var(--flag);
   --color-flag-strong: var(--flag-strong);
   --color-flag-ink: var(--flag-ink);
+  --color-hue-red: var(--hue-red);
+  --color-hue-red-ink: var(--hue-red-ink);
+  --color-hue-orange: var(--hue-orange);
+  --color-hue-orange-ink: var(--hue-orange-ink);
+  --color-hue-yellow: var(--hue-yellow);
+  --color-hue-yellow-ink: var(--hue-yellow-ink);
+  --color-hue-green: var(--hue-green);
+  --color-hue-green-ink: var(--hue-green-ink);
+  --color-hue-teal: var(--hue-teal);
+  --color-hue-teal-ink: var(--hue-teal-ink);
+  --color-hue-blue: var(--hue-blue);
+  --color-hue-blue-ink: var(--hue-blue-ink);
+  --color-hue-violet: var(--hue-violet);
+  --color-hue-violet-ink: var(--hue-violet-ink);
+  --color-hue-pink: var(--hue-pink);
+  --color-hue-pink-ink: var(--hue-pink-ink);
+  --color-hue-gray: var(--hue-gray);
+  --color-hue-gray-ink: var(--hue-gray-ink);
   --color-mine-fill: var(--mine-fill);
   --color-bubble: var(--bubble);
   --color-bubble-own: var(--bubble-own);
@@ -208,6 +257,26 @@
     }
   }
   /* biome-ignore-end lint/complexity/noImportantStyles: see above */
+}
+
+/* Tippziele (DESIGN.md): Bei Touch reagiert ein kleiner Knopf auf mindestens 44 × 44 px, gezeichnet
+   bleibt er so klein. Die Fläche ist ein leeres ::after, das je Seite um die Hälfte des Rests
+   hinausragt; was größer ist, behält seine Größe. In `components`, damit Klassen am Knopf
+   (`absolute`, `pointer-coarse:after:left-0`) gewinnen. Sie liegt hinter dem Inhalt: Die Checkbox in
+   einem Label nimmt den Tipp selbst. */
+@layer components {
+  @media (pointer: coarse) {
+    .tap-area {
+      position: relative;
+      isolation: isolate;
+    }
+    .tap-area::after {
+      content: "";
+      position: absolute;
+      inset: min(0px, calc(50% - 22px));
+      z-index: -1;
+    }
+  }
 }
 
 /* The compose editor (Tiptap): paragraphs and lists like in a mail. */

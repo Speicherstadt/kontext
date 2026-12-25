@@ -15,6 +15,7 @@ import { ASSISTANT_ID, useAssistantEnabled } from "@/features/assistant/assistan
 import { usePhone } from "@/features/phone/queries";
 import { type ChannelSummary, shortTime, sortChannels, sortDirect } from "@/lib/chat";
 import { cn } from "@/lib/cn";
+import { readingOffline } from "@/lib/reading-offline";
 import { m } from "@/paraglide/messages";
 import { ChannelItems } from "./channel-menu";
 import { Badge, ChannelIcon, lastLine, PersonIcon, Sealed } from "./channel-parts";
@@ -56,7 +57,7 @@ const useRows = (channels: ChannelSummary[], online: string[]) => {
 
 const sideItem = (active: boolean, unread: boolean) =>
   cn(
-    "flex h-8 items-center gap-2 rounded-lg px-2.5 text-[14px] no-underline hover:bg-hover",
+    "flex h-8 pointer-coarse:h-11 items-center gap-2 rounded-lg px-2.5 text-[14px] no-underline hover:bg-hover",
     active ? "bg-subtle text-fg" : unread ? "text-fg" : "text-muted",
     (active || unread) && "font-semibold",
   );
@@ -93,6 +94,9 @@ const AssistantRow = () =>
     </Link>
   ) : null;
 
+/** Ohne Netz weiß niemand, ob es keine gibt. */
+const NoDirect = () => (readingOffline.use() ? m.offline_not_here() : m.chat_direct_none());
+
 /** Beside the conversation, from `md`. */
 export const ChannelSidebar = ({ channels, online, activeId, onNew }: Props) => {
   const { me, named, direct } = useRows(channels, online);
@@ -120,7 +124,7 @@ export const ChannelSidebar = ({ channels, online, activeId, onNew }: Props) => 
         <Button variant="primary" className="h-9" onClick={onNew}>
           <Plus size={16} /> {m.chat_new()}
         </Button>
-        <SearchField label={m.chat_search()} value={words} onChange={setWords} className="h-9" />
+        <SearchField label={m.chat_search()} value={words} onChange={setWords} />
       </div>
       {words ? (
         <ChatSearchResults words={words} />
@@ -159,7 +163,9 @@ export const ChannelSidebar = ({ channels, online, activeId, onNew }: Props) => 
               {m.chat_direct()}
             </span>
             {direct.length === 0 ? (
-              <span className="px-2.5 text-[13px] text-muted">{m.chat_direct_none()}</span>
+              <span className="px-2.5 text-[13px] text-muted">
+                <NoDirect />
+              </span>
             ) : null}
             {direct.map(({ channel, title, person }) =>
               withMenu(
@@ -255,7 +261,7 @@ export const ChannelScreen = ({ channels, online, onNew }: Props) => {
           label={m.chat_search()}
           value={words}
           onChange={setWords}
-          className="h-10 rounded-xl"
+          className="rounded-xl"
         />
       </header>
       {words ? (
@@ -278,7 +284,9 @@ export const ChannelScreen = ({ channels, online, onNew }: Props) => {
           </span>
           <nav aria-label={m.chat_direct()} className="flex flex-col">
             {direct.length === 0 ? (
-              <span className="px-2.5 py-2 text-[14px] text-muted">{m.chat_direct_none()}</span>
+              <span className="px-2.5 py-2 text-[14px] text-muted">
+                <NoDirect />
+              </span>
             ) : null}
             {direct.map((row) => (
               <PhoneRow key={row.channel.id} row={row} />

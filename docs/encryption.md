@@ -397,6 +397,9 @@ What Kontext deliberately doesn't protect, or can't do (yet):
   a reload it says “Encrypted” there again until you open it again. Likewise, the
   S/MIME certificate stays unlocked only until then, and so does the key; [“Keep
   unlocked”](#entsperrt-lassen) can keep it across a reload, but not past signing out.
+- **The copy for reading without a network** ([installed app](architecture.md#app-pwa)): it holds normal mails,
+  appointments and contacts on the device, protected by the device's lock and disk encryption, not by a key
+  of Kontext's own: such a key would have to lie beside it. Encrypted mails and what was decrypted never get into it.
 - **Attachments of encrypted mails:** While “Send confidentially” is on, attachments and
   images in the text stay in the browser until they are encrypted with the mail; only the
   finished encrypted mail goes to Stalwart (`src/lib/held-files.ts`, `use-held-files.ts`). This also applies to
@@ -416,7 +419,8 @@ What Kontext deliberately doesn't protect, or can't do (yet):
   - **Size:** Attachments and images together up to 25 MB. The encrypted mail is about 1.8 times as
     large (Base64 twice) and goes to Stalwart as one upload; the browser holds it in memory.
 - **Drafts:** While “Send confidentially” is on, Kontext saves no draft on the
-  server; a window you close is gone. “Save as draft” is then hidden, also under
+  server; if you leave the mail, for example for the calendar, Kontext asks first, and what you
+  wrote is gone then. Signing out, also after inactivity, does not ask. “Save as draft” is then hidden, also under
   “More actions”. Turning it on deletes the previous draft, even while Kontext is just saving one;
   if the server does not delete it, the switch goes off again and Kontext says so. If the
   connection drops while Kontext is saving, it may not learn that the server kept a draft; that one

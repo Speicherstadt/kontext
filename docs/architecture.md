@@ -1160,8 +1160,32 @@ the manifest is in `vite.config.ts`, the service worker in `src/sw/service-worke
   still has the old one in the service worker –, the server's version is shown below, and the app checks immediately
   for the new one, so that “Reload” appears right away (`src/features/settings/version-row.tsx`).
 - **What is cached:** only the app itself (HTML, scripts, styles, fonts, icons). Mail,
-  calendar and sign-in (`/jmap`, `/api`) never go through a cache. Without a network the app starts
-  and says “No connection”; new data arrives as soon as the device is back online.
+  calendar and sign-in (`/jmap`, `/api`) never go through the service worker's cache. What the installed
+  app keeps for reading is in IndexedDB, see the next point; a browser tab keeps nothing.
+- **Reading without a network** (installed app only, `isInstalled` in `src/pwa/install.ts`; #421):
+    - *What:* selected answers from the query cache, by an allowlist of query keys
+      (`src/lib/offline-copy.ts`). A new query is not kept unless it is added there. It holds the
+      session, folders, address books and calendars, the first page (50 rows) of the inboxes, opened mails
+      with their conversation, events from yesterday to two weeks ahead (`calendar/device-events.ts`) and
+      contacts without photos. An encrypted mail is never kept, only its row in the list as the server sends it.
+      Limits: 100 opened mails, 7 days, 500,000 characters per mail, 25 million in total.
+    - *Whose:* the copy belongs to one session id (`src/auth/device-copy.ts`) and is started only after the
+      server confirmed that session. Every write checks this in the same IndexedDB transaction
+      (`src/lib/offline-store.ts`), so a second window cannot write back what sign-out deleted. A 401, sign-out,
+      the inactivity limit, another account and any read or write error delete it. If deleting no longer
+      finishes, the copy is already unreadable and the next start, also in a browser tab, deletes it. A
+      missing network or a 5xx deletes nothing. Accounts, folders, calendars and address books
+      no longer shared take their content with them as soon as the server's new list arrives.
+    - *Required second step:* the copy ends with the lock. The answer `second-step-required` (403 or 503) deletes it before
+      the app goes to `/second-step`. The deadline is part of the copy, so a session without a second step
+      also cannot be read past it without a network. A deadline set after the last contact is not known there.
+    - *Starting:* if the server does not answer within five seconds, the app opens from the copy
+      (`src/offline/device.ts`); without a copy it keeps waiting for the server. The inactivity limit is part of the copy; if it has passed, the app signs
+      out instead, and the server learns of it on the next start with a network.
+    - *While reading:* requests and mutations are refused at once (`src/offline/connection.ts`, `mutationCache`
+      in `src/main.tsx`), so no view shows a change that did not happen. The app asks for the session every
+      15 seconds and on the browser's `online` event; then it reloads the session first and
+      invalidates every query. `navigator.storage.persist()` asks the browser not to clear the copy.
 - **Small over mobile data.** The first load needs about 150 kB of script (Brotli); each page loads
   its part only when it is needed. Large libraries only come with their task:
   OpenPGP.js and node-forge with an encrypted or signed mail, tiptap with
@@ -1798,15 +1822,15 @@ shared ([Deputy](#vertretung)).
 
 ### Shared data { #geteilte-daten }
 
-Categories, snippets and snooze times of a mailbox and the profile photos are in Kontext's own storage,
+Categories, snippets and snooze times of a mailbox, the profile photos and the company logos are in Kontext's own storage,
 so Stalwart reports nothing when they change. The server does (`server/live/shared-data.ts`):
 
 - It wraps the stores, not the routes, so changes the server makes itself are reported too, such as
   categories brought along by a migration or a snoozed mail that is back.
-- The event names the kind and the mailbox (`{"type":"categories","accountId":"…"}`), for photos only the
+- The event names the kind and the mailbox (`{"type":"categories","accountId":"…"}`), for photos and logos only the
   kind, never the content. The app then fetches exactly this data through the usual routes with their
   permissions, also in the person's other tabs.
-- Only those who can open the mailbox hear it; photos go to everyone signed in. Because a connection lives
+- Only those who can open the mailbox hear it; photos and logos go to everyone signed in. Because a connection lives
   for minutes, `publishChecked` (`hub.ts`) asks for the access again before each of these events, at most
   half a minute old as for every request. Whoever has lost the mailbox gets nothing. If the access cannot be
   determined (signed out, Stalwart unreachable), the server ends the connection instead; the app reconnects
@@ -2465,6 +2489,8 @@ by `src/design-rules.test.ts`; the guideline is the skill
   and 500; 600 only for titles, the logo and unread items.
 - **Labels** in normal case, no all caps and no wide or tight letter spacing, nothing in italics.
   Capitals only for codes in monospace and file extensions.
+- **Colors** only from the tokens in `src/styles.css`, never from Tailwind's palette (`red-600`).
+  Categories, calendars, task columns and file types share the nine `--hue-…` colors.
 - **Icons** (lucide) 12, 14, 16, 20 px, 24 and 32 for empty states and large tiles, 10 only inside
   a dot or box. The stroke width is set once in `styles.css`: 1.25 px on screen, the same at every
   size (`vector-effect: non-scaling-stroke`), and no icon sets its own. Icons take the color of
@@ -2500,7 +2526,7 @@ seen in `login()` (`e2e/helpers.ts`), except with `{ tour: true }`.
 Keyboard shortcuts are single keys as in Gmail (and Ctrl+K, [Searching everything](#suche-ueber-alles)) and are listed in `src/lib/shortcuts.ts`; the help
 (`?` or the keyboard icon at the bottom of the bar) and the settings show the same list. While an
 input field or a dialog has focus, no key does anything. A checkbox counts as an input field, except
-for the keys of the calendar, of the contacts (not while editing) and of the app bar (`onCheckbox` in
+for the keys of the calendar, of the contacts (not while editing), of the app bar and for `/`, `j` and `k` in the mail list (`onCheckbox` in
 `src/components/use-shortcuts.ts`): closing the context menu of a calendar or a task leaves the focus
 on its checkbox. The same goes for Esc in mail and contacts: it first clears the selection; the open mail
 closes only with the next press (`last`), not while the key is held.
@@ -2646,9 +2672,51 @@ the mail may count as theirs (`fromSender`, see
 shows the same picture on every row (`src/lib/row-face.ts`): for this it loads
 `header:Authentication-Results:asText:all` with every mail (`SUMMARY_PROPERTIES`) and checks like the
 reading view. In “Sent” and “Drafts” it is the first recipient; for a conversation shown as one row, its
-last sender. `usePhotoOf()` runs once for the whole list, not per row, because it loads the address books.
-None of this asks an outside server: no company logos, favicons or BIMI, which would reveal when you look at
-which mail.
+last sender. `usePictureOf()` runs once for the whole list, not per row, because it loads the address books.
+None of this asks an outside server.
+
+### Company logos { #logos }
+
+Without a photo, a sender gets the logo of their company (`src/lib/sender-logo.ts`, `server/logos/`), once Company admin
+has turned it on. **Off is the default**, also for installations that update: the switch is `senderLogos` in
+`company_setting`, and only `on` counts; never set, unknown or unreadable means off. While it is off, the server
+contacts no website, notes no domain and serves no logo, not even a stored one. Turning it on works at once: the open
+apps hear it over the [live connection](#geteilte-daten) and ask. Turning it off aborts the running round with its open
+connections (`stop` in `runner.ts`) and empties the table. Without Company admin (`STALWART_ADMIN_KEY`) nobody could
+turn it off again, so there are no logos.
+
+**Fetching is independent of reading.** Only the server contacts the company's website, on its own schedule and for all
+known domains. Opening, listing or searching mail never triggers a request to the outside; the browser loads logos only
+from Kontext. So a logo cannot reveal who looks at which mail when.
+
+- **For whom:** SPF, DKIM and DMARC only prove that a mail comes from a domain, not whose domain it is; a lookalike
+  domain passes them too and can serve a copy of the real icon. So a logo needs all of this: the check confirms the
+  sender (`confirmedCheck`; a mail nobody checked, such as a migrated one, is not enough), the registered domain belongs
+  to a contact in a shared address book or the sender lies under a partner or trusted domain, and neither “Lookalike
+  domain” nor “Name mismatch” applies. The opened mail also knows the reply address and drops the logo next to any
+  warning (`useSenderPicture`); the list does not load it. The common mail providers, where anyone gets a mailbox, have
+  none. “Sent” and “Drafts” show no logos.
+- **Asking:** when it loads, the app sends `POST /api/logos` with all domains it knows from the shared address books and
+  the company's lists, never the domain of the mail being read. The answer names the logos the server has, with a
+  version; the app loads them from `/api/logos/<domain>?v=<version>`. What is missing, the server fetches afterwards,
+  and the [live connection](#geteilte-daten) tells the open apps. A domain without a logo gets the same answer as an
+  unknown one.
+- **What colleagues can find out:** the logos are the same for everyone, so whoever is signed in can ask for a domain
+  and see whether the server already has its logo. That would tell that someone in the company knows it. So the app
+  leaves out the domains of an address book its owner shares with nobody (`isShared` in
+  `src/features/photos/queries.ts`): what shows is only that the domain is in some shared address book or in the
+  company's lists, not in which one.
+- **Fetching** (`fetch-logo.ts`, `runner.ts`): from the domain's own website, without a service in between: the icon the
+  start page names (`icon-links.ts`), else `/apple-touch-icon.png` and `/favicon.ico`. Only registered domains and only
+  addresses on the internet (`server/internet-get.ts`, as for [calendars](#kalender-abonnieren)), only port 443, 20
+  seconds per domain, including DNS and all redirects. The first time is when a domain becomes known, such as with a new
+  contact; the server looks again after 30 days, after 7 where there was no logo. If the website is away, the old logo
+  stays.
+- **What counts as a logo** (`image.ts`): PNG and ICO by their first bytes, at most 100 KB and 512 px per side according
+  to the file's header. No SVG, which can carry scripts and links, and so no BIMI, whose logos are SVG. The answer
+  carries `nosniff` and a `sandbox` policy.
+- **Storage:** table `domain_logo`, one row per domain for the whole company, at most 3,000; a domain no app has asked
+  for in 90 days goes.
 
 ## Contact form { #kontaktformular }
 
@@ -2863,8 +2931,7 @@ showing up under “Shared with me”.
   their working hours in Stalwart's singleton `x:CalendarSettings.workingHours` (days, several time blocks
   per day as a `List` object, times as `HH:MM`, time zone). Stalwart reports times outside them in
   `Principal/getAvailability` as `busyStatus: "unavailable"`, and an invitation the person has declined or not answered
-  yet the same way. Kontext shows them hatched as “Outside working
-  hours”, suggests no events there and derives the visible hour range of day and week views from them. If the
+  yet the same way, without saying which it is. Kontext shows both hatched as “Unavailable”, suggests no events there and derives the visible hour range of day and week views from them. If the
   default role lacks the permissions `sysCalendarSettingsGet` / `sysCalendarSettingsUpdate` (servers before
   1.2), the card shows a hint about `STALWART_UPDATE_ROLE_PERMISSIONS=true`.
 - **Rooms and equipment** (`server/company/resources.ts`, `src/features/calendar/resource-field.tsx`):
@@ -2998,8 +3065,8 @@ Stalwart has no subscribed calendars (JMAP Calendars has none), so the Kontext s
 account, with `includeInAvailability: "none"`. The subscription itself (address, calendar, state) is stored
 in the table `calendar_subscription`.
 
-- **Fetching** (`fetch-calendar.ts`): `webcal://` counts as `https://`; only https on the internet
-  (`internet-host.ts`); the connection goes to exactly the checked address (`pinned-get.ts`, no
+- **Fetching** (`fetch-calendar.ts`, `server/internet-get.ts`): `webcal://` counts as `https://`; only https on the
+  internet (`internet-host.ts`); the connection goes to exactly the checked address (`pinned-get.ts`, no
   DNS rebinding), redirects are followed by hand and each one is checked, at most 5 MB and 15 seconds,
   and the response must start with `BEGIN:VCALENDAR`. This way the server cannot be pointed at Stalwart,
   the cloud's metadata or other machines on the network. When creating, the server fetches the file first:
@@ -3346,12 +3413,12 @@ so a new sign-in stays, also one that came back from the company's identity prov
 browser refuses `localStorage`, a later start asks the server as usual.
 
 “Sign out” and signing out after inactivity also clear at once what the browser kept of the account
-(`src/auth/account-data.ts`): recent searches, ignored contact suggestions, what the bell has shown,
+(`src/auth/account-data.ts`): the copy for reading without a network, recent searches, ignored contact suggestions, what the bell has shown,
 folded mailboxes and folders, and files shared with Kontext but not sent yet. They also end this
 browser's push subscription and close the notifications shown; the next sign-in subscribes again. Sending an
 open sign-out again clears all this once more, as another tab may have kept something in between; a file just
 shared that this page opens after the sign-in stays. A session
-that ended elsewhere or expired leaves all this. Settings such as theme, language, sorting and hidden Birthdays and Tasks due stay, and so
+that ended elsewhere or expired leaves all this, except the copy for reading without a network, which goes too. Settings such as theme, language, sorting and hidden Birthdays and Tasks due stay, and so
 does who has seen the [tour](app.md#einfuhrung-beim-ersten-start). The browser's cache of attachments, files
 and photos goes with the server's answer
 ([`Clear-Site-Data: "cache"`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Clear-Site-Data):

@@ -4,7 +4,8 @@
  */
 import type { EmailAddress } from "@/model/jmap";
 import { lookup } from "./lookup";
-import { fromSender } from "./sender-check";
+import { confirmedCheck, fromSender } from "./sender-check";
+import type { ConfirmedSender } from "./sender-logo";
 
 /** Side of a profile or contact photo: sharp at the largest avatar (72 px) on a 3× screen. */
 export const PHOTO_PX = 256;
@@ -50,6 +51,12 @@ export const addressKey = (address: string | null | undefined): string =>
 /** Whom a photo is wanted for: a colleague's account id, an address, or both. */
 export type PhotoKey = { id?: string | null; email?: string | null };
 
+/** Whom a mail's picture is wanted for; `sender` when its company's logo may stand in (sender-logo.ts). */
+export type PictureKey = PhotoKey & { sender?: ConfirmedSender };
+
+/** What an avatar shows: a person's photo or else a company's logo; neither leaves the initials. */
+export type Picture = { photo?: string; logo?: string };
+
 export const colleaguePhotoUrl = (accountId: string, version: number): string =>
   `/api/photos/${encodeURIComponent(accountId)}?v=${version}`;
 
@@ -83,10 +90,14 @@ export const photoFinder = ({
 
 /**
  * Whose photo a mail shows: its sender's, only when the mail may be taken as theirs. A forged
- * "chef@firma.de" from outside gets no face, which would make it look all the more real.
+ * "chef@firma.de" from outside gets no face, which would make it look all the more real. A logo
+ * needs more: the check has to confirm the sender.
  */
 export const mailSenderKey = (
   from: EmailAddress | undefined,
   authenticationResults: string[] | null | undefined,
-): PhotoKey =>
-  from?.email && fromSender(from.email, authenticationResults) ? { email: from.email } : {};
+): PictureKey => {
+  if (!from?.email || !fromSender(from.email, authenticationResults)) return {};
+  const check = confirmedCheck(from.email, authenticationResults);
+  return { email: from.email, ...(check && { sender: { from, check } }) };
+};

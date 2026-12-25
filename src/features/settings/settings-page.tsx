@@ -2,9 +2,11 @@
  * Settings of the own account: name, signatures, out-of-office reply, deputy, mail rules,
  * password and 2FA, who has access, AI agents, look, about Kontext.
  */
+
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import { lazy, type ReactNode, Suspense } from "react";
+import { NeedsNetwork } from "@/components/needs-network";
 import { AgentsSection } from "@/features/agents/agents-section";
 import { AssistantSection } from "@/features/company/assistant-section";
 import { AuditSection } from "@/features/company/audit-section";
@@ -22,6 +24,7 @@ import { MigrationSection } from "@/features/company/migration-section";
 import { PhishingReportSection } from "@/features/company/phishing-report-section";
 import { ResourcesSection } from "@/features/company/resources-section";
 import { SecuritySection as CompanySecuritySection } from "@/features/company/security-section";
+import { SenderLogosSection } from "@/features/company/sender-logos-section";
 import { ServerHealthSection } from "@/features/company/server-health-section";
 import { SmimeAuthoritiesSection } from "@/features/company/smime-authorities-section";
 import { SpamAiSection } from "@/features/company/spam-ai-section";
@@ -116,7 +119,12 @@ const CONTENT: Record<Section, () => ReactNode> = {
     </>
   ),
   "company-idle": () => <IdleLogoutSection />,
-  "company-external": () => <ExternalHintSection />,
+  "company-external": () => (
+    <>
+      <ExternalHintSection />
+      <SenderLogosSection />
+    </>
+  ),
   "company-smime": () => <SmimeAuthoritiesSection />,
   "company-backup": () => (
     <>
@@ -130,6 +138,20 @@ const CONTENT: Record<Section, () => ReactNode> = {
   "company-sso": () => <SsoSection />,
   phone: () => <PhoneSettingsSection />,
   migration: () => <MigrationSection />,
+};
+
+/** Was nur auf diesem Gerät gilt und darum auch ohne Netz stimmt. */
+const ON_DEVICE: readonly Section[] = ["appearance", "about"];
+
+/** Ohne Netz stünde hier sonst, es gebe keine Zugänge, keinen Schlüssel oder keine zweite Stufe. */
+const Content = ({ section }: { section: Section }) => {
+  const content = CONTENT[section]();
+  if (ON_DEVICE.includes(section)) return content;
+  return (
+    <NeedsNetwork fallback={<p className="m-0 text-[14px] text-muted">{m.offline_not_here()}</p>}>
+      {content}
+    </NeedsNetwork>
+  );
 };
 
 /** Der Name eines Bereichs, wie ihn die Übersicht nennt. */
@@ -154,13 +176,13 @@ export const SettingsPage = ({ section }: { section: Section | undefined }) => {
           <Link
             to="/settings"
             search={{}}
-            className="flex items-center gap-1 text-[14px] text-muted no-underline md:hidden"
+            className="tap-area flex items-center gap-1 text-[14px] text-muted no-underline md:hidden"
           >
             <ChevronLeft size={20} /> {m.nav_settings()}
           </Link>
           <h2 className="m-0 text-[22px] font-semibold">{titleOf(current)}</h2>
           <Suspense fallback={<p className="m-0 text-[14px] text-muted">{m.common_loading()}</p>}>
-            {CONTENT[current]()}
+            <Content key={current} section={current} />
           </Suspense>
         </div>
       </main>

@@ -1,7 +1,7 @@
 /** Die internen Notizen einer Mail schreiben, ändern und löschen (lib/mail-notes.ts). */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useClient } from "@/auth/auth";
-import { setNote } from "@/jmap/mail-notes";
+import { noteNow, setNote } from "@/jmap/mail-notes";
 import type { EmailDetail, EmailSummary } from "@/jmap/types";
 import { type MailNote, withNote } from "@/lib/mail-notes";
 import { patchCachedEmails } from "./accounts";
@@ -28,4 +28,11 @@ export const useSetNote = () => {
     onSettled: (_data, _error, { accountId }) =>
       queryClient.invalidateQueries({ queryKey: [accountId] }),
   });
+};
+
+/** Fragt den Server, wie die Notiz dort gerade steht: Ein anderer Tab kann sie geändert haben. */
+export const useNoteNow = () => {
+  const client = useClient();
+  return (accountId: string, emailId: string, noteId: string) =>
+    noteNow(client, accountId, emailId, noteId);
 };

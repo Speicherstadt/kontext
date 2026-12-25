@@ -50,7 +50,7 @@ const Tile = ({
       aria-label={micMuted ? `${name}, ${m.call_muted()}` : name}
       className={cn(
         "flex min-h-0 items-center justify-center overflow-hidden rounded-xl bg-subtle ring-2 transition-shadow",
-        speaking && !screen ? "ring-ok" : "ring-transparent",
+        speaking && !screen ? "ring-success" : "ring-transparent",
         className,
       )}
     >

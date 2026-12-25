@@ -188,7 +188,7 @@ const ModelFields = ({
         </Label>
       )}
       {!ollama && assistant ? (
-        <label className="flex min-h-9 items-center gap-2.5 text-[14px]">
+        <label className="flex pointer-coarse:min-h-11 min-h-9 items-center gap-2.5 text-[14px]">
           <Checkbox
             checked={form.useAssistantKey}
             onChange={(event) => change({ useAssistantKey: event.target.checked })}

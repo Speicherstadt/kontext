@@ -150,7 +150,7 @@ export const EventDetails = ({ event, series, onEdit, onDuplicate, onDone }: Pro
                 href={inMaps}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[13px] text-accent hover:underline"
+                className="tap-area text-[13px] text-accent hover:underline"
               >
                 {m.calendar_open_in_maps()}
               </a>

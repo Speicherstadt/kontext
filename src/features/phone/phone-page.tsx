@@ -9,6 +9,7 @@ import { PhoneIncoming, PhoneMissed, PhoneOutgoing } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useChatNames } from "@/chat-core/use-chat-names";
 import { VoiceMessage } from "@/chat-core/voice-message";
+import { EmptyText } from "@/components/needs-network";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -136,7 +137,7 @@ const Row = ({
               to="/contacts"
               search={{ id: caller.contact.id, account: caller.contact.accountId }}
               className={cn(
-                "truncate font-medium no-underline",
+                "truncate font-medium no-underline pointer-coarse:-my-3 pointer-coarse:py-3",
                 missed ? "text-danger" : "text-fg",
               )}
             >
@@ -181,7 +182,7 @@ const Row = ({
             href={`/api/phone/calls/${encodeURIComponent(call.id)}/fax`}
             target="_blank"
             rel="noreferrer"
-            className="self-start text-[13px] text-accent no-underline hover:underline"
+            className="tap-area self-start text-[13px] text-accent no-underline hover:underline"
           >
             {m.phone_fax_open()}
           </a>
@@ -190,14 +191,14 @@ const Row = ({
           <Link
             to="/tasks"
             search={{ task: call.callbackTaskId }}
-            className="self-start text-[13px] text-accent no-underline hover:underline"
+            className="tap-area self-start text-[13px] text-accent no-underline hover:underline"
           >
             {m.phone_callback_task()}
           </Link>
         ) : null}
         {call.state === "ended" ? <PhoneNote call={call} /> : null}
       </div>
-      <div className="flex flex-col items-end gap-1">
+      <div className="flex flex-col items-end gap-1 pointer-coarse:gap-3">
         {canDial && call.remote ? (
           <Button size="sm" variant="ghost" onClick={() => onDial(call.remote)}>
             {missed ? m.phone_call_back() : m.phone_dial()}
@@ -233,7 +234,9 @@ export const PhonePage = ({ search }: { search: PhoneSearch }) => {
             {m.phone_title()}
           </h1>
           {!enabled || !allowed ? (
-            <p className="m-0 text-[14px] text-muted">{m.phone_not_allowed()}</p>
+            <p className="m-0 text-[14px] text-muted">
+              <EmptyText text={m.phone_not_allowed()} />
+            </p>
           ) : (
             <>
               <PhoneStatus />

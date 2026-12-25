@@ -52,7 +52,8 @@ export const AgendaView = ({ from, today, events, tasks = [], isInvitation }: Pr
     return <p className="px-5 py-6 text-[14px] text-muted">{m.calendar_agenda_empty()}</p>;
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
+    // Am Handy unten Platz für „+“ (calendar-page.tsx), wie in den anderen Ansichten.
+    <div className="min-h-0 flex-1 overflow-y-auto max-md:pb-24">
       <ol aria-label={m.calendar_agenda()} className="m-0 list-none p-0">
         {days.map(({ day, list, due }) => (
           <li key={day} className="border-b border-border px-4 py-3 md:px-5">
@@ -73,7 +74,7 @@ export const AgendaView = ({ from, today, events, tasks = [], isInvitation }: Pr
               {due.map((entry) => (
                 <li
                   key={entry.task.id}
-                  className="flex items-center gap-3 rounded-lg px-2 py-1 hover:bg-hover"
+                  className="flex items-center gap-3 rounded-lg px-2 py-1 hover:bg-hover pointer-coarse:py-0"
                 >
                   <span className="w-[92px] shrink-0 font-mono text-[12px] text-muted">
                     {(!entry.overdue && entry.task.dueTime) || m.calendar_task()}
@@ -95,7 +96,7 @@ const AgendaItem = ({ event, invitation }: { event: CalendarEvent; invitation: b
   return (
     <EventLink
       event={event}
-      className="flex items-start gap-3 rounded-lg px-2 py-1.5 text-fg no-underline hover:bg-hover"
+      className="flex items-start gap-3 rounded-lg px-2 py-1.5 pointer-coarse:min-h-11 pointer-coarse:py-2.5 text-fg no-underline hover:bg-hover"
     >
       <span className="w-[92px] shrink-0 font-mono text-[12px] text-muted">
         {allDay

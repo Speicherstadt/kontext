@@ -33,13 +33,13 @@ import { TaskContextMenu } from "./task-menu";
 import { dueTone } from "./task-row";
 
 const DOTS: Record<string, string> = {
-  open: "bg-zinc-400",
-  doing: "bg-blue-500",
-  waiting: "bg-amber-500",
-  done: "bg-emerald-500",
+  open: "bg-hue-gray",
+  doing: "bg-hue-blue",
+  waiting: "bg-hue-yellow",
+  done: "bg-hue-green",
 };
 /** Columns a team added take these in turn. */
-const OWN_DOTS = ["bg-violet-500", "bg-sky-500", "bg-rose-500", "bg-teal-500", "bg-orange-500"];
+const OWN_DOTS = ["bg-hue-violet", "bg-hue-orange", "bg-hue-pink", "bg-hue-teal", "bg-hue-red"];
 
 type Drop = { status: TaskStatus; index: number };
 
@@ -295,7 +295,7 @@ export const TaskBoard = ({
                   value={entry}
                   onChange={(e) => setEntry(e.target.value)}
                   onBlur={() => !entry.trim() && setAdding(null)}
-                  className="h-9 w-full rounded-lg border border-border bg-bg px-3 text-[14px] focus:border-muted"
+                  className="h-9 pointer-coarse:h-11 w-full rounded-lg border border-border bg-bg px-3 text-[14px] focus:border-muted"
                 />
               </form>
             ) : (
@@ -305,7 +305,7 @@ export const TaskBoard = ({
                 onClick={() => setAdding(status)}
                 // As tall as the field it opens and with its text in the same place: the column
                 // does not grow or shift when one clicks it.
-                className="flex h-9 w-full items-center gap-1.5 rounded-lg border border-transparent px-3 text-[14px] text-muted hover:bg-hover hover:text-fg"
+                className="tap-area flex h-9 pointer-coarse:h-11 w-full items-center gap-1.5 rounded-lg border border-transparent px-3 text-[14px] text-muted hover:bg-hover hover:text-fg"
               >
                 <Plus size={14} /> {m.tasks_from_mail()}
               </button>

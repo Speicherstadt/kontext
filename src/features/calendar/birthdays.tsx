@@ -8,13 +8,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useContacts } from "@/contacts-core/queries";
 import { type BirthdayEvent, birthdayEvent, birthdaysBetween } from "@/lib/birthdays";
 import { m } from "@/paraglide/messages";
+import { CALENDAR_PINK } from "./calendar-colors";
 import { ShowMenu } from "./calendar-menu";
 import { setCalendarHidden, useHiddenCalendars } from "./hidden-calendars";
 
 const BIRTHDAYS_KEY = "birthdays";
-
-/** Its colour, apart from the palette of the server's calendars. */
-const BIRTHDAY_COLOR = "#e11d74";
 
 export const useBirthdaysShown = (): boolean => !useHiddenCalendars().has(BIRTHDAYS_KEY);
 
@@ -26,7 +24,7 @@ export const useBirthdayEvents = (from: string, to: string): BirthdayEvent[] => 
     () =>
       shown
         ? birthdaysBetween(contacts, from, to).map((birthday) =>
-            birthdayEvent(birthday, BIRTHDAY_COLOR),
+            birthdayEvent(birthday, CALENDAR_PINK),
           )
         : [],
     [shown, contacts, from, to],
@@ -39,13 +37,13 @@ export const BirthdaysToggle = ({ menu = false }: { menu?: boolean }) => {
   const show = (next: boolean) => setCalendarHidden(BIRTHDAYS_KEY, !next);
   const hintId = useId();
   const row = (
-    <label className="flex min-h-8 items-center gap-2.5">
+    <label className="flex min-h-8 pointer-coarse:min-h-11 items-center gap-2.5">
       <Checkbox
         checked={shown}
         aria-label={m.calendar_show({ name: m.calendar_birthdays() })}
         aria-describedby={hintId}
         onChange={(e) => show(e.target.checked)}
-        color={BIRTHDAY_COLOR}
+        color={CALENDAR_PINK}
       />
       <span className="flex min-w-0 flex-col leading-tight">
         <span className="truncate">{m.calendar_birthdays()}</span>
@@ -56,7 +54,7 @@ export const BirthdaysToggle = ({ menu = false }: { menu?: boolean }) => {
     </label>
   );
   return menu ? (
-    <ShowMenu name={m.calendar_birthdays()} shown={shown} onShown={show} color={BIRTHDAY_COLOR}>
+    <ShowMenu name={m.calendar_birthdays()} shown={shown} onShown={show} color={CALENDAR_PINK}>
       {row}
     </ShowMenu>
   ) : (

@@ -29,7 +29,7 @@ import { TaskSidebar, VIEWS } from "./task-sidebar";
 
 const chip = (active: boolean) =>
   cn(
-    "flex h-8 shrink-0 items-center rounded-full px-3.5 text-[14px] no-underline",
+    "tap-area flex h-8 shrink-0 items-center rounded-full px-3.5 text-[14px] no-underline",
     active ? "bg-primary text-onprimary" : "border border-border text-muted",
   );
 
@@ -48,7 +48,7 @@ const ModeSwitch = ({ board, mode }: { board: string; mode: "list" | "board" }) 
         aria-current={mode === value ? "page" : undefined}
         aria-label={label}
         className={cn(
-          "flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[13px] no-underline",
+          "tap-area flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[13px] no-underline",
           mode === value ? "bg-bg text-fg shadow-sm" : "text-muted hover:text-fg",
         )}
       >
@@ -132,7 +132,10 @@ export const TasksPage = ({ search }: { search: TasksSearch }) => {
       : { accountId: me, assigneeId: null, ...(view === "today" ? { dueDate: today } : {}) };
 
   const phoneChips = (
-    <nav aria-label={m.tasks_title()} className="-mx-4 flex gap-1.5 overflow-x-auto px-4 md:hidden">
+    <nav
+      aria-label={m.tasks_title()}
+      className="-mx-4 flex gap-1.5 overflow-x-auto px-4 md:hidden pointer-coarse:-my-1.5 pointer-coarse:py-1.5"
+    >
       {VIEWS.map(({ view: key, label }) => (
         <Link key={key} to="/tasks" search={{ show: key }} className={chip(!board && view === key)}>
           {label()}
@@ -249,12 +252,7 @@ export const TasksPage = ({ search }: { search: TasksSearch }) => {
                 }
                 below={
                   <>
-                    <SearchField
-                      label={m.tasks_search()}
-                      value={words}
-                      onChange={setWords}
-                      className="h-9"
-                    />
+                    <SearchField label={m.tasks_search()} value={words} onChange={setWords} />
                     {found ? null : phoneChips}
                   </>
                 }

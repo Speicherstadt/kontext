@@ -22,7 +22,7 @@ const SENTENCE: Record<DeliveryOutcome, (args: { name: string; when: string }) =
 };
 
 const ICON: Record<DeliveryOutcome, { Icon: typeof PackageCheck; tone: string }> = {
-  delivered: { Icon: PackageCheck, tone: "text-ok" },
+  delivered: { Icon: PackageCheck, tone: "text-success" },
   failed: { Icon: CircleAlert, tone: "text-danger" },
   delayed: { Icon: Clock, tone: "text-warn" },
   relayed: { Icon: PackageCheck, tone: "text-muted" },
@@ -126,7 +126,7 @@ export const DeliveryReportsReceived = ({
     <div role="note" aria-label={m.mail_dsn_report()} className={line}>
       <PackageCheck
         size={16}
-        className={allDelivered ? "text-ok" : "text-muted"}
+        className={allDelivered ? "text-success" : "text-muted"}
         aria-hidden="true"
       />
       <span className="text-muted">

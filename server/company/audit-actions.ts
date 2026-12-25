@@ -31,6 +31,7 @@ const ACTIONS = {
     "externalHint",
     "trustedDomains",
     "trustedDomainAdd",
+    "senderLogos",
     "smimeAdd",
     "smimeRemove",
     "idleLogout",

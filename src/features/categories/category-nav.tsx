@@ -48,7 +48,7 @@ export const CategoryNav = ({
             type="button"
             aria-label={m.categories_edit()}
             onClick={() => setEditing(true)}
-            className="flex size-6 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
+            className="tap-area flex size-6 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
           >
             <Pencil size={14} />
           </button>

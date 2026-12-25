@@ -50,7 +50,7 @@ export const FetchNowButton = ({ folderId }: { folderId?: string }) => {
         aria-disabled={run.isPending}
         onClick={fetchNow}
         className={cn(
-          "flex h-7 shrink-0 items-center self-center rounded-md px-1.5 hover:bg-hover",
+          "tap-area flex h-7 shrink-0 items-center self-center rounded-md px-1.5 hover:bg-hover",
           busy ? "text-fg" : "text-muted",
         )}
       >

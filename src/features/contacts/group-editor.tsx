@@ -51,7 +51,7 @@ const MemberPicker = ({
   onToggle: (uid: string) => void;
 }) => (
   <>
-    <label className="flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-muted focus-ring-within">
+    <label className="flex h-9 pointer-coarse:h-11 items-center gap-2 rounded-lg border border-border px-3 text-muted focus-ring-within">
       <Search size={16} />
       <input
         type="search"
@@ -65,7 +65,7 @@ const MemberPicker = ({
     <ul className="m-0 flex max-h-[360px] list-none flex-col overflow-y-auto rounded-lg border border-border p-1">
       {candidates.map((card) => (
         <li key={card.id}>
-          <label className="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-hover">
+          <label className="flex pointer-coarse:min-h-11 items-center gap-3 rounded-md px-2 py-1.5 hover:bg-hover">
             <Checkbox checked={members.has(card.uid!)} onChange={() => onToggle(card.uid!)} />
             <span className="flex min-w-0 flex-col">
               <span className="truncate">{fullName(card)}</span>
@@ -147,7 +147,7 @@ export const GroupEditor = ({ group, contacts, books, preferredBook }: Props) =>
       <button
         type="button"
         onClick={() => cancel()}
-        className="flex items-center gap-1 self-start border-0 bg-transparent p-0 text-[14px] text-muted md:hidden"
+        className="tap-area flex items-center gap-1 self-start border-0 bg-transparent p-0 text-[14px] text-muted md:hidden"
       >
         <ChevronLeft size={20} /> {m.contacts_cancel()}
       </button>

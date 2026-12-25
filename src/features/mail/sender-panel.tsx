@@ -8,6 +8,7 @@ import { Link } from "@tanstack/react-router";
 import { CalendarDays, Mail, Phone, UserPlus, UserRound } from "lucide-react";
 import type { ReactNode } from "react";
 import { useClient } from "@/auth/auth";
+import { EmptyText } from "@/components/needs-network";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
@@ -23,11 +24,11 @@ import { displayName, listDate } from "@/lib/format";
 import { dateKey, eventTimes, toLocal } from "@/lib/jscalendar";
 import { company, fullName, primaryPhone } from "@/lib/jscontact";
 import { LOCALE } from "@/lib/locale";
-import { mailSenderKey } from "@/lib/photo";
+import type { Picture } from "@/lib/photo";
 import { m } from "@/paraglide/messages";
 import { useEventsWith } from "../calendar/queries";
-import { usePhotoOf } from "../photos/queries";
 import { useMailAccounts } from "./queries";
+import { useSenderPicture } from "./sender-picture";
 
 const dayFormat = new Intl.DateTimeFormat(LOCALE, {
   timeZone: "Europe/Berlin",
@@ -89,15 +90,15 @@ type CardProps = {
   name: string;
   person: Person;
   card: Card | undefined;
-  photo: string | undefined;
+  picture: Picture;
   onSave?: () => void;
   saving: boolean;
 };
 
 /** The person: picture, name, company, address, the quick actions and their card (or saving one). */
-const PersonCard = ({ name, person, card, photo, onSave, saving }: CardProps) => (
+const PersonCard = ({ name, person, card, picture, onSave, saving }: CardProps) => (
   <div className="flex flex-col items-center gap-2 px-2 text-center">
-    <Avatar name={name} photo={photo} size={56} />
+    <Avatar name={name} {...picture} size={56} />
     <div className="flex min-w-0 max-w-full flex-col">
       <span className="truncate text-[16px] font-medium">{name}</span>
       {card && company(card) && company(card) !== name ? (
@@ -110,7 +111,7 @@ const PersonCard = ({ name, person, card, photo, onSave, saving }: CardProps) =>
       <Link
         to="/contacts"
         search={{ id: card.id, account: card.accountId }}
-        className="flex items-center gap-1 text-[12px] text-muted hover:text-fg"
+        className="tap-area flex items-center gap-1 text-[12px] text-muted hover:text-fg"
       >
         <UserRound size={14} /> {m.mail_person_open_contact()}
       </Link>
@@ -119,7 +120,7 @@ const PersonCard = ({ name, person, card, photo, onSave, saving }: CardProps) =>
         type="button"
         onClick={onSave}
         disabled={saving}
-        className="flex items-center gap-1 text-[12px] text-muted hover:text-fg"
+        className="tap-area flex items-center gap-1 text-[12px] text-muted hover:text-fg"
       >
         <UserPlus size={14} /> {m.mail_person_save_contact()}
       </button>
@@ -161,7 +162,9 @@ type OtherMail = NonNullable<Awaited<ReturnType<typeof emailsWithAddress>>>[numb
 const RecentMails = ({ accountId, mails }: { accountId: string; mails: OtherMail[] }) => (
   <Section title={m.contacts_recent_mails()}>
     {mails.length === 0 ? (
-      <p className="m-0 px-2 text-[13px] text-muted">{m.mail_person_no_other_mails()}</p>
+      <p className="m-0 px-2 text-[13px] text-muted">
+        <EmptyText text={m.mail_person_no_other_mails()} />
+      </p>
     ) : (
       mails.map((mail) => (
         <Link
@@ -192,7 +195,7 @@ export const SenderPanel = ({ accountId, email }: { accountId: string; email: Em
   );
   const { data: contacts, books } = useContacts();
   const { create } = useContactMutations();
-  const photoOf = usePhotoOf();
+  const picture = useSenderPicture(email, person);
   const card = person ? findContact(contacts, person.email) : undefined;
   const events = useEventsWith(person?.email);
   const mails = useQuery({
@@ -225,7 +228,7 @@ export const SenderPanel = ({ accountId, email }: { accountId: string; email: Em
         name={name}
         person={person}
         card={card}
-        photo={photoOf(mailSenderKey(person, email.authenticationResults))}
+        picture={picture}
         onSave={ownBook ? () => void save() : undefined}
         saving={create.isPending}
       />

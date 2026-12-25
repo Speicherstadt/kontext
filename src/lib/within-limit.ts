@@ -11,3 +11,11 @@ export const withinLimit = (step: () => Promise<unknown>, ms: number): Promise<v
     };
     void (async () => step())().then(go, go);
   });
+
+/** Das Ergebnis von `step`, oder null, wenn es nach `ms` noch nicht da ist. */
+export const resultWithin = <T>(step: () => Promise<T>, ms: number): Promise<T | null> => {
+  const { promise, resolve, reject } = Promise.withResolvers<T | null>();
+  const limit = setTimeout(() => resolve(null), ms);
+  step().then(resolve, reject);
+  return promise.finally(() => clearTimeout(limit));
+};

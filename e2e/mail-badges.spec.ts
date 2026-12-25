@@ -64,6 +64,14 @@ const mailboxBadge = async (page: Page, narrowList: boolean) => {
     expect(keptBox.x + keptBox.width).toBeLessThanOrEqual(badgeBox.x + badgeBox.width);
     expect(badgeBox.x + badgeBox.width).toBeLessThanOrEqual(rowBox.x + rowBox.width);
 
+    // Eine Adresse mit Bindestrich bleibt einzeilig. Kein Postfach der Testdaten hat einen, darum
+    // bekommt der Name ihn hier von Hand.
+    await kept.evaluate((name) => {
+      name.textContent = "kunden-dienst-nord@";
+    });
+    const hyphened = await box(row.getByText("kunden-dienst-nord@", { exact: true }));
+    expect(hyphened.height).toBe(keptBox.height);
+
     const category = row.getByText("Wartet auf Antwort", { exact: true });
     await expect(category).toBeAttached();
     // In der schmalsten Liste reicht neben „Erster Kontakt“ und „info@“ der Platz nicht

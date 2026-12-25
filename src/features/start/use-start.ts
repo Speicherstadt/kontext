@@ -5,7 +5,9 @@
 import { useChannels } from "@/chat-core/queries";
 import { useMe } from "@/directory/queries";
 import { dateKey } from "@/lib/jscalendar";
+import type { InboxMail } from "@/lib/notifications";
 import {
+  mailsBeside,
   mailsBesideAssigned,
   missedCalls,
   newSince,
@@ -37,6 +39,19 @@ const either = (a: SourceState, b: SourceState): SourceState => ({
   noAnswer: a.noAnswer || b.noAnswer,
 });
 
+/**
+ * „Neue Mails“ ohne die unter „Mir zugewiesen“. Fehlt diese Kachel (null) oder die Antwort eines
+ * Postfachs darin, bleibt eine Mail hier, die dort nicht steht: Sonst stünde sie nirgends.
+ */
+const mailsHere = (
+  mails: InboxMail[],
+  assigned: Pick<ReturnType<typeof useAssignedMails>, "mails" | "noAnswer"> | null,
+  me: string,
+): InboxMail[] => {
+  if (!assigned) return mails;
+  return assigned.noAnswer ? mailsBeside(mails, assigned.mails) : mailsBesideAssigned(mails, me);
+};
+
 export const useStart = () => {
   const now = useNow();
   const me = useMe();
@@ -57,11 +72,7 @@ export const useStart = () => {
   const shown = shownTiles(choice, available);
   // Ohne Antwort weiß niemand, ob es hier Telefonie gibt: keine Kachel, aber auch kein „erledigt“.
   const callsUnknown = !choice.hidden.includes("calls") && (phone.isPending || phone.noAnswer);
-  // Fehlt die andere Kachel oder ihre Antwort, bleibt die Mail hier, statt nirgends zu stehen.
-  const mails =
-    shown.includes("assigned") && !assigned.noAnswer
-      ? mailsBesideAssigned(feed.mails, me)
-      : feed.mails;
+  const mails = mailsHere(feed.mails, shown.includes("assigned") ? assigned : null, me);
   const mine = startTasks(tasks, me, now);
   const events = todaysEvents(feed.coming, now);
   const calls = missedCalls(phone.calls, now);

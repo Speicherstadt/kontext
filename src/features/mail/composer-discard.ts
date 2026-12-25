@@ -19,13 +19,15 @@ export const contentOf = (state: ComposerState): string => {
 
 /**
  * `written`: ob jemand etwas geschrieben hat, seit die App das Formular füllte. `mayDiscard` fragt,
- * wenn etwas verloren ginge; true, wenn die Mail weg darf.
+ * wenn etwas verloren ginge; true, wenn die Mail weg darf. `mayLose` fragt immer.
+ * `shared`: Was eine andere App geteilt hat, zählt als geschrieben, denn der Browser behält es nicht.
  */
 export const useDiscardQuestion = (
   state: ComposerState,
   mode: ComposeMode,
   sender: Identity | undefined,
   isEmpty: () => boolean,
+  shared = false,
 ) => {
   const confirm = useConfirm();
   // Der Inhalt, mit dem die App das Formular gefüllt hat (composer-fill.ts); was schon davor
@@ -37,7 +39,8 @@ export const useDiscardQuestion = (
   const written = () =>
     state.uploading > 0 ||
     (!isEmpty() &&
-      (typedBefore.current ||
+      (shared ||
+        typedBefore.current ||
         filled.current !== contentOf(state) ||
         !sameAddresses(state.replyTo, sender?.replyTo ?? [])));
   const mayDiscard = async (): Promise<boolean> => {
@@ -50,5 +53,13 @@ export const useDiscardQuestion = (
       destructive: true,
     });
   };
-  return { written, mayDiscard };
+  /** Fragt, bevor jemand eine Mail verlässt, von der es keinen Entwurf gibt („Vertraulich senden“). */
+  const mayLose = () =>
+    confirm({
+      title: m.mail_discard_question(),
+      text: m.mail_encrypted_leave_hint(),
+      action: m.mail_discard(),
+      destructive: true,
+    });
+  return { written, mayDiscard, mayLose };
 };

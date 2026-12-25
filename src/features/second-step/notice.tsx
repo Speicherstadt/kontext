@@ -78,7 +78,7 @@ export const SecondStepNotice = () => {
         type="button"
         onClick={close}
         aria-label={m.second_step_notice_close()}
-        className="flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-hover"
+        className="tap-area flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-hover"
       >
         <X size={16} aria-hidden="true" />
       </button>

@@ -66,7 +66,8 @@ const Sender = ({
   );
 };
 
-const revealClass = "mt-2 shrink-0 text-[13px] text-muted hover:text-fg";
+const revealClass =
+  "tap-area mt-2 shrink-0 text-[13px] pointer-coarse:mt-3 text-muted hover:text-fg";
 
 /** To, Cc/Bcc and „Antwort an“, the last two shown when asked for. */
 const Recipients = (props: FieldsProps) => {
@@ -131,12 +132,12 @@ const Recipients = (props: FieldsProps) => {
 /** From, the recipients and the subject. */
 export const ComposerFields = (props: FieldsProps) => (
   <div className="flex flex-col border-b border-border px-3 py-1 text-[13px]">
-    <div className="flex h-9 items-center gap-2.5">
+    <div className="flex h-9 pointer-coarse:h-11 items-center gap-2.5">
       <span className="w-9 shrink-0 text-muted">{m.mail_from()}</span>
       <Sender senders={props.senders} identityId={props.identityId} onIdentity={props.onIdentity} />
     </div>
     <Recipients {...props} />
-    <label className="flex h-9 items-center gap-2.5 border-t border-border">
+    <label className="flex h-9 pointer-coarse:h-11 items-center gap-2.5 border-t border-border">
       <span className="w-9 shrink-0 text-muted">{m.mail_subject()}</span>
       <input
         ref={props.subjectField}
@@ -145,7 +146,7 @@ export const ComposerFields = (props: FieldsProps) => (
         aria-label={m.mail_subject()}
         spellCheck
         lang={getLocale()}
-        className="h-8 min-w-0 flex-1 border-0 bg-transparent text-[14px] text-fg outline-none"
+        className="h-8 pointer-coarse:h-10 min-w-0 flex-1 border-0 bg-transparent text-[14px] text-fg outline-none"
       />
     </label>
   </div>
@@ -178,7 +179,7 @@ export const AttachmentList = ({
             type="button"
             aria-label={m.mail_attachment_remove({ name: file.name })}
             onClick={() => onRemove(file)}
-            className="flex size-6 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
+            className="tap-area flex size-6 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
           >
             <X size={12} />
           </button>

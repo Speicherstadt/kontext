@@ -124,7 +124,7 @@ export const EditorToolbar = ({ editor, extra }: { editor: Editor; extra?: React
       {...keys}
       role="toolbar"
       aria-label={m.chat_format_toolbar()}
-      className="flex flex-wrap items-center gap-0.5 border-b border-border px-2 py-1"
+      className="flex flex-wrap items-center gap-0.5 pointer-coarse:gap-y-3 pointer-coarse:py-2 border-b border-border px-2 py-1"
     >
       {groups.map((group, groupIndex) => (
         <div key={group[0]!.label} className="flex items-center gap-0.5">
@@ -141,7 +141,7 @@ export const EditorToolbar = ({ editor, extra }: { editor: Editor; extra?: React
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => tool.run(editor)}
                   className={cn(
-                    "flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg",
+                    "tap-area flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg",
                     on && "bg-subtle text-fg",
                   )}
                 >

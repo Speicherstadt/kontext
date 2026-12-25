@@ -45,7 +45,7 @@ export const CalendarList = ({ onManage }: { onManage: () => void }) => {
             type="button"
             aria-label={m.calendar_manage()}
             onClick={onManage}
-            className="flex size-6 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
+            className="tap-area flex size-6 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
           >
             <Settings2 size={16} />
           </button>
@@ -83,8 +83,8 @@ const Row = ({ calendar, manage }: { calendar: CalendarRef; manage: boolean }) =
     setVisible.mutate({ calendar, visible: shown });
   };
   const line = (
-    <li className="flex min-h-8 items-center gap-2.5">
-      <label className="flex min-w-0 flex-1 items-center gap-2.5">
+    <li className="flex min-h-8 pointer-coarse:min-h-11 items-center gap-2.5">
+      <label className="flex pointer-coarse:min-h-11 min-w-0 flex-1 items-center gap-2.5">
         <Checkbox
           checked={visible}
           aria-label={m.calendar_show({ name: calendar.name })}
@@ -226,7 +226,7 @@ const Holidays = () => {
     <section className="flex flex-col gap-2">
       <h3 className="m-0 text-[12px] font-medium text-muted">{m.calendar_holidays()}</h3>
       <p className="m-0 text-[13px] text-muted">{m.calendar_holidays_hint()}</p>
-      <div className="flex items-end gap-2">
+      <div className="flex flex-wrap items-end gap-2">
         <StateSelect value={state} onValueChange={setState} className="flex-1" />
         <Button variant="outline" onClick={add} disabled={addHolidays.isPending}>
           {m.calendar_holidays_add()}

@@ -10,7 +10,14 @@ import { useEffect, useState } from "react";
 import { useClient } from "@/auth/auth";
 import { useMe } from "@/directory/queries";
 import { queryEmails } from "@/jmap/mail";
-import { addDays, type CalendarEvent, dateKey, eventKey, eventTimes } from "@/lib/jscalendar";
+import {
+  addDays,
+  type CalendarEvent,
+  dateKey,
+  eventKey,
+  eventTimes,
+  isInstance,
+} from "@/lib/jscalendar";
 import { type InboxMail, isRecent, newMails, restOfToday } from "@/lib/notifications";
 import { gaveNoAnswer } from "@/lib/query-answer";
 import { assignedToMe, dueTasks } from "@/lib/task-context";
@@ -29,6 +36,26 @@ export type FeedEvent = {
 const asFeedEvent = (event: CalendarEvent): FeedEvent => {
   const { start, end } = eventTimes(event);
   return { key: eventKey(event), title: event.title ?? "", start, end, event };
+};
+
+/** Was noch läuft oder kommt, das nächste zuerst. */
+const running = (events: CalendarEvent[], now: Date): FeedEvent[] =>
+  events
+    .map(asFeedEvent)
+    .filter((event) => event.end > now)
+    .sort((a, b) => a.start.getTime() - b.start.getTime());
+
+/**
+ * Eine Serie ist eine Einladung, gezeigt an ihrem nächsten offenen Termin; ihr Schlüssel bleibt
+ * derselbe, wenn der vorbei ist. Sonst füllte sie die Liste mit gleichen Zeilen.
+ */
+const oncePerSeries = (invitations: FeedEvent[]): FeedEvent[] => {
+  const keyed = invitations.map((item) =>
+    isInstance(item.event)
+      ? { ...item, key: `${item.event.accountId ?? ""}/${item.event.baseEventId}` }
+      : item,
+  );
+  return keyed.filter(({ key }, index) => keyed.findIndex((item) => item.key === key) === index);
 };
 
 /** A minute is fine enough for "today" and for reminders. */
@@ -76,12 +103,12 @@ export const useNotificationFeed = (now: Date) => {
   const eventsResult = useEvents(today, addDays(today, 60));
   const { data: events, calendars } = eventsResult;
   const mine = useMyAddresses();
-  const invitations = events
-    .filter((event) => isInvitation(calendars, event, mine))
-    .map(asFeedEvent)
-    .filter((event) => event.end > now)
-    .sort((a, b) => a.start.getTime() - b.start.getTime());
-  const invited = new Set(invitations.map((event) => event.key));
+  const open = running(
+    events.filter((event) => isInvitation(calendars, event, mine)),
+    now,
+  );
+  const invitations = oncePerSeries(open);
+  const invited = new Set(open.map((event) => event.key));
   // Ein abgesagter Termin findet nicht statt: Er steht nicht unter heute, und nichts erinnert an ihn.
   const coming = events
     .filter((event) => event.status !== "cancelled" && !invited.has(eventKey(event)))

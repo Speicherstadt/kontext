@@ -166,3 +166,13 @@ describe("an answer from a mailbox only shared to read", () => {
     expect(result.current.identity?.email).toBe(other.email);
   }, 15_000);
 });
+
+describe("text another app shared, taken into a mail", () => {
+  it("becomes a draft without another word: the browser keeps it only once (share-cache.ts)", async () => {
+    const prefill = { subject: "Geteilter Link", body: "https://example.test/plan", files: [] };
+    const { result, drafts } = await setup({ accountId: "jonas", mode: "new", prefill });
+    await act(() => result.current.draft.close());
+    expect(navigate).toHaveBeenCalled();
+    expect(drafts("jonas", "Geteilter Link")).toHaveLength(1);
+  }, 15_000);
+});

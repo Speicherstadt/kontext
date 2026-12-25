@@ -31,7 +31,7 @@ export const TasksToggle = ({ menu = false }: { menu?: boolean }) => {
   // Der Hinweis steht im Label, damit die ganze Zeile klickbar bleibt; Name und Beschreibung
   // der Checkbox kommen deshalb über IDs, nicht aus dem Label.
   const row = (
-    <label className="flex min-h-8 items-center gap-2.5">
+    <label className="flex min-h-8 pointer-coarse:min-h-11 items-center gap-2.5">
       <Checkbox
         checked={shown}
         onChange={(e) => show(e.target.checked)}
@@ -90,7 +90,9 @@ export const TaskChip = ({
       <span
         className={cn(
           "group flex min-w-0 items-center gap-1.5 rounded-md text-fg",
-          size === "sm" ? "px-1 py-px text-[12px]" : "-ml-[5px] flex-1 text-[14px] font-medium",
+          size === "sm"
+            ? "px-1 py-px text-[12px]"
+            : "-ml-[5px] flex-1 text-[14px] font-medium pointer-coarse:min-h-11",
           touch && "max-md:min-h-7",
         )}
       >
@@ -103,13 +105,15 @@ export const TaskChip = ({
             aria-label={m.tasks_toggle_done({ title: task.title })}
             className={cn(
               "group/done flex shrink-0 items-center justify-center",
-              size === "sm" ? "-mx-1.5 -my-1 px-1.5 py-1" : "-m-2 p-2",
+              size === "sm"
+                ? "-mx-1.5 -my-1 px-1.5 py-1"
+                : "-m-2 p-2 pointer-coarse:-mx-3 pointer-coarse:my-0 pointer-coarse:self-stretch pointer-coarse:px-3",
               touch && "max-md:my-0 max-md:self-stretch max-md:py-0",
             )}
           >
             <span
               className={cn(
-                "flex items-center justify-center rounded-full border-[1.5px] text-ok group-hover/done:border-ok group-hover/done:bg-ok/10",
+                "flex items-center justify-center rounded-full border-[1.5px] text-success group-hover/done:border-success group-hover/done:bg-success/10",
                 size === "sm" ? "size-3.5" : "size-[18px]",
                 overdue ? "border-danger" : "border-muted",
               )}
@@ -128,6 +132,7 @@ export const TaskChip = ({
           className={cn(
             "flex min-w-0 flex-1 items-baseline gap-1 text-inherit no-underline hover:underline",
             touch && "max-md:self-stretch max-md:items-center",
+            size === "md" && "pointer-coarse:self-stretch pointer-coarse:items-center",
           )}
         >
           {task.dueTime && !overdue && size === "sm" ? (

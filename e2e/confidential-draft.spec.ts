@@ -75,7 +75,7 @@ test("wer „Vertraulich senden“ einschaltet, während gespeichert wird, läss
   await expect(lock(page)).toHaveAttribute("aria-pressed", "true");
 });
 
-test("wer eine vertrauliche Mail für einen anderen Bereich verlässt, lässt keinen Entwurf zurück", async ({
+test("wer eine vertrauliche Mail für einen anderen Bereich verlässt, wird gefragt und lässt keinen Entwurf zurück", async ({
   page,
 }) => {
   const subject = unique("Kündigung");
@@ -83,8 +83,16 @@ test("wer eine vertrauliche Mail für einen anderen Bereich verlässt, lässt ke
   await expect(saved(page)).toBeVisible({ timeout: 10_000 });
   await lock(page).click();
   await expect.poll(() => onServer(subject)).toEqual([]);
-  await page.getByRole("textbox", { name: "Ihre Nachricht …" }).fill(`${TEXT} Ab Januar.`);
-  await page.getByRole("link", { name: "Kalender", exact: true }).first().click();
+  const text = page.getByRole("textbox", { name: "Ihre Nachricht …" });
+  await text.fill(`${TEXT} Ab Januar.`);
+  const calendar = page.getByRole("link", { name: "Kalender", exact: true }).first();
+  const question = page.getByRole("alertdialog", { name: "Mail verwerfen?" });
+  await calendar.click();
+  await question.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(question).toHaveCount(0);
+  await expect(text).toHaveText(`${TEXT} Ab Januar.`);
+  await calendar.click();
+  await question.getByRole("button", { name: "Verwerfen" }).click();
   await expect(page).toHaveURL(/\/calendar/);
   await page.waitForTimeout(1500);
   expect(await onServer(subject)).toEqual([]);

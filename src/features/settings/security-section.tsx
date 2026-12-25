@@ -61,19 +61,19 @@ const TwoFactorStatus = ({ on, action }: { on: boolean; action: ReactNode }) => 
     <div
       className={cn(
         "flex flex-wrap items-center gap-3 rounded-lg border p-3",
-        on ? "border-ok/40 bg-ok/10" : "border-border bg-subtle",
+        on ? "border-success/40 bg-success/10" : "border-border bg-subtle",
       )}
     >
       <span
         className={cn(
           "flex size-9 shrink-0 items-center justify-center rounded-full",
-          on ? "bg-ok/15 text-ok" : "bg-bg text-muted",
+          on ? "bg-success/15 text-success" : "bg-bg text-muted",
         )}
       >
         <Icon size={20} aria-hidden="true" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className={cn("text-[14px] font-medium", on && "text-ok")}>
+        <span className={cn("text-[14px] font-medium", on && "text-success")}>
           {on ? m.settings_2fa_active() : m.settings_2fa_inactive()}
         </span>
         <span className="text-[13px] text-muted">

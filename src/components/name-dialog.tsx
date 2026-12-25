@@ -59,7 +59,7 @@ export const NameDialog = ({ title, nameLabel, colors, onSave, onClose, ...start
                   aria-pressed={choice.color === color}
                   onClick={() => setColor(choice.color)}
                   className={cn(
-                    "flex size-9 items-center justify-center rounded-lg hover:bg-hover",
+                    "tap-area flex size-9 items-center justify-center rounded-lg hover:bg-hover",
                     choice.color === color && "ring-2 ring-border",
                   )}
                 >

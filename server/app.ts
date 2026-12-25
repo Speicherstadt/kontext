@@ -11,6 +11,7 @@ import { viewerOf } from "./chat/routes";
 import { createChatStore } from "./chat/store";
 import { attachClientIp, createKontextClientIp, remoteAddressOf } from "./client-ip";
 import { createCsrfCheck } from "./csrf";
+import type { Db } from "./db";
 import { createSessionBlobs } from "./documents/blobs";
 import type { MailboxFolders } from "./documents/mailboxes";
 import { createDocumentsRoutes } from "./documents/routes";
@@ -32,6 +33,7 @@ import { mountCalls } from "./wiring/calls";
 import { createChat, mountChat } from "./wiring/chat";
 import { mountCompany } from "./wiring/company";
 import { mountEncryption } from "./wiring/encryption";
+import { createLogos } from "./wiring/logos";
 import {
   mountCategories,
   mountExternalAccounts,
@@ -103,6 +105,9 @@ const mountMailReaders = (app: Hono, hub: Hub, session: ReturnType<typeof create
   );
 };
 
+/** Wie der Server sich vorstellt, wo er selbst etwas aus dem Internet holt. */
+const USER_AGENT = `Kontext/${packageVersion} (+https://github.com/Speicherstadt/kontext)`;
+
 /** Place suggestions for an appointment's "Ort" (Photon, through the server) and contact photos. */
 const mountPlacesAndPhotos = (
   app: Hono,
@@ -114,18 +119,47 @@ const mountPlacesAndPhotos = (
     "/api/places",
     createPlaceRoutes({
       url: env.PLACES_URL,
-      userAgent: `Kontext/${packageVersion} (+https://github.com/Speicherstadt/kontext)`,
+      userAgent: USER_AGENT,
       accountsOf: session.accountsOf,
     }),
   );
   app.route("/api/photos", createPhotoRoutes({ store: photos, accountsOf: session.accountsOf }));
 };
 
+/** Die Logos der Absender; sie holt der Server nur, wenn die Firmenverwaltung es einschaltet. */
+const logosOf = (env: Env, db: Db, changed: () => void) =>
+  createLogos({
+    db,
+    hasCompany: Boolean(env.STALWART_ADMIN_KEY),
+    userAgent: USER_AGENT,
+    changed,
+  });
+
+/** JMAP, durchgereicht an Stalwart; die Sitzung liest auch der Server danach neu. */
+const mountJmap = (
+  app: Hono,
+  proxy: ReturnType<typeof createJmapProxy>,
+  session: ReturnType<typeof createSessionInfo>,
+) => {
+  app.get("/jmap/session", async (c) => {
+    await session.forget(c.req.raw);
+    return proxy(c.req.raw);
+  });
+  app.all("/jmap", (c) => proxy(c.req.raw));
+  app.all("/jmap/*", (c) => proxy(c.req.raw));
+};
+
 export const createApp = async (env: Env) => {
   const signIn = await createSignIn(env);
   const { db, auth, grants, gate } = signIn;
   const hub = createHub();
-  const { categories, snippets, snoozes, photos } = createSharedData(env, db, hub, gate);
+  const { categories, snippets, snoozes, photos, logosChanged } = createSharedData(
+    env,
+    db,
+    hub,
+    gate,
+  );
+  const logos = logosOf(env, db, logosChanged);
   const app = new Hono();
   guard(app, env);
   mountSecondStepGate(app, signIn);
@@ -144,6 +178,7 @@ export const createApp = async (env: Env) => {
         adminKey: env.STALWART_ADMIN_KEY,
         signIn,
         categories,
+        senderLogos: logos.senderLogos,
         smimeAuthorities,
         chatRetention: chat.retention,
         chatPruner: chat.pruner,
@@ -191,17 +226,13 @@ export const createApp = async (env: Env) => {
   const mcp = await mountAgents(app, { env, signIn, taskNotices });
   mountMailHelpers(app, { env, db, grants, snippets, snoozes, pusher, session });
   mountPlacesAndPhotos(app, env, photos, session);
+  app.route("/api/logos", logos.routes(session.accountsOf));
+  logos.runner.start().unref();
   mountEncryption(app, { env, db, pusher, session, smimeAuthorities });
   await mountInvitations(app, { env, grants, session });
   mountDav(app, { env, db, grants, gate, tasks, snoozes, changed: tasksChanged, signIn: mcp });
   mountCategories(app, categories, session);
-  const proxy = createJmapProxy(env, auth, grants);
-  app.get("/jmap/session", async (c) => {
-    await session.forget(c.req.raw);
-    return proxy(c.req.raw);
-  });
-  app.all("/jmap", (c) => proxy(c.req.raw));
-  app.all("/jmap/*", (c) => proxy(c.req.raw));
+  mountJmap(app, createJmapProxy(env, auth, grants), session);
   if (env.STATIC_DIR) mountStatic(app, env.STATIC_DIR);
   return { app, auth, db };
 };

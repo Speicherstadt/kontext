@@ -61,7 +61,7 @@ const Row = ({ authority, onRemove }: { authority: SmimeAuthority; onRemove: () 
         type="button"
         aria-label={m.company_smime_remove({ name: authority.subject })}
         onClick={onRemove}
-        className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-danger"
+        className="tap-area flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-danger"
       >
         <Trash2 size={16} />
       </button>
@@ -120,7 +120,7 @@ export const SmimeAuthoritiesSection = () => {
       ) : data ? (
         <p className="m-0 text-[14px] text-muted">{m.company_smime_empty()}</p>
       ) : null}
-      <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 self-start rounded-lg border border-border px-3 text-[14px] hover:bg-hover">
+      <label className="inline-flex h-9 pointer-coarse:h-11 cursor-pointer items-center gap-1.5 self-start rounded-lg border border-border px-3 text-[14px] hover:bg-hover">
         <Upload size={16} /> {m.company_smime_add()}
         <input
           type="file"

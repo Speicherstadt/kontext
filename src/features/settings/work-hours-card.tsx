@@ -118,7 +118,7 @@ const WorkingHoursSlotRow = ({
                 className={cn(
                   "min-w-9 cursor-pointer rounded-md border px-2 py-1 text-[13px] transition-colors",
                   active
-                    ? "border-accent bg-accent text-accent-fg font-medium"
+                    ? "border-accent-fill bg-accent-fill text-white font-medium"
                     : "border-border bg-bg text-fg hover:bg-subtle",
                 )}
               >

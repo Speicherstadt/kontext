@@ -5,6 +5,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { buttonVariants } from "@/components/ui/button";
 
 const FONT_SIZES = new Set([11, 12, 13, 14, 16, 18, 22, 30]);
 /** 10 only for a glyph inside a dot or a checkbox, 24 and 32 for empty states and large tiles. */
@@ -22,6 +23,12 @@ const lines = (file: string): Line[] =>
     .map((text, index) => ({ where: `${file}:${index + 1}`, text }));
 
 const all = files.flatMap(lines);
+
+/** Auch .ts: Dort stehen Klassen in Tabellen, etwa die der Kategorien. */
+const allCode = () =>
+  readdirSync("src", { recursive: true, encoding: "utf8" })
+    .filter((file) => /\.tsx?$/.test(file) && !/\.test\.|^paraglide/.test(file))
+    .flatMap((file) => lines(`src/${file}`));
 
 /** The lines where `pattern` finds something `bad`. */
 const offenders = (pattern: RegExp, bad: (match: RegExpExecArray) => boolean = () => true) =>
@@ -93,6 +100,42 @@ describe("design rules", () => {
     expect(offenders(/(?<![(\w])["'`]italic["'`\s]|\sitalic(?=["'`\s])/)).toEqual([]);
   });
 
+  it("nehmen Farben aus den Tokens in styles.css, nicht aus Tailwinds Palette", () => {
+    // Aus dem installierten Tailwind gelesen, damit auch neue Farben (mauve, taupe …) zählen.
+    const palette = readFileSync("node_modules/tailwindcss/theme.css", "utf8");
+    const names = [...palette.matchAll(/--color-([a-z]+)-500:/g)].map(([, name]) => name);
+    expect(names).toContain("red");
+    const raw = new RegExp(
+      `(?<![\\w-])(?:--color|[a-z]+(?:-[a-z]+)*)-(?:${names.join("|")})-\\d{2,3}(?!\\w)`,
+    );
+    for (const text of ["text-red-600", "bg-(--color-red-500)", "bg-[var(--color-taupe-500)]"]) {
+      expect(text).toMatch(raw);
+    }
+    expect(
+      allCode()
+        .filter(({ text }) => raw.test(text))
+        .map(({ where, text }) => `${where}: ${text.trim()}`),
+    ).toEqual([]);
+  });
+
+  it("nennen nur Farben, die es gibt, und nicht mehr --ok", () => {
+    // Für eine unbekannte Klasse erzeugt Tailwind nichts: Die Farbe fehlte, ohne dass etwas rot wird.
+    const css = readFileSync("src/styles.css", "utf8");
+    // Jeder Name, der wie ein Token beginnt (`accent-…`, `hue-…`), muss selbst eines sein.
+    const stems = new Set([...css.matchAll(/--color-([a-z]+)/g)].map(([, stem]) => stem));
+    const classes = new RegExp(
+      `(?<![\\w-])(?:text|bg|border|ring|outline|fill|stroke)-((?:${[...stems].join("|")}|ok)(?:-[a-z]+)*)(?![\\w-])`,
+      "g",
+    );
+    const used = allCode().flatMap(({ where, text }) =>
+      [...text.matchAll(classes)].map(([name, token]) => ({ where: `${where}: ${name}`, token })),
+    );
+    expect(used.length).toBeGreaterThan(20);
+    expect(
+      used.filter(({ token }) => !css.includes(`--color-${token}:`)).map(({ where }) => where),
+    ).toEqual([]);
+  });
+
   it("animate no layout and don't grow on hover", () => {
     expect(offenders(/transition-all|hover:scale/)).toEqual([]);
   });
@@ -144,5 +187,72 @@ describe("design rules", () => {
         /boxed \? \(\s*<div className="[^"]*\bmin-h-(\d+)/,
       ),
     ).toBe(height("src/components/ui/input.tsx", /<input[\s\S]*?"h-(\d+) /));
+  });
+
+  /** Bei Touch: DESIGN.md, „Tippziele“. Der Desktop mit Maus bleibt, wie er ist. */
+  describe("Tippziele von 44 px bei Touch", () => {
+    const source = (file: string) => readFileSync(`src/components/ui/${file}`, "utf8");
+
+    it("legen um kleine Bedienelemente eine unsichtbare Fläche (`tap-area` in styles.css)", () => {
+      const css = readFileSync("src/styles.css", "utf8");
+      const rule = css.match(/@media \(pointer: coarse\) \{\s*\.tap-area \{[\s\S]*?\n {2}\}/)?.[0];
+      expect(rule).toMatch(/\.tap-area::after/);
+      // Die halbe Höhe minus 22 px: Was kleiner als 44 px ist, ragt um die Hälfte des Rests hinaus.
+      expect(rule).toMatch(/inset: min\(0px, calc\(50% - 22px\)\)/);
+    });
+
+    it("gelten für jede Größe von Button", () => {
+      const sizes = ["sm", "md", "lg", "icon", "iconSm", "iconLg"] as const;
+      for (const size of sizes)
+        expect(buttonVariants({ size }), size).toMatch(/(?<![\w:-])tap-area\b/);
+      // Was neben einem Feld steht, wird wirklich so hoch wie das Feld.
+      expect(buttonVariants({ size: "md" })).toContain("pointer-coarse:h-11");
+      expect(buttonVariants({ size: "icon" })).toContain("pointer-coarse:size-11");
+    });
+
+    it("gelten für Felder, Auswahl, Menüs und das Schließen-X", () => {
+      expect(source("input.tsx")).toMatch(/<input[\s\S]*?"h-9 pointer-coarse:h-11 /);
+      expect(source("select.tsx")).toMatch(/md: "h-9 pointer-coarse:h-11 /);
+      expect(source("select.tsx")).toMatch(/sm: "tap-area h-8 /);
+      expect(source("select.tsx")).toMatch(/min-h-9 pointer-coarse:min-h-11 /);
+      expect(source("menu.tsx")).toMatch(/"flex h-9 pointer-coarse:h-11 /);
+      expect(source("dialog.tsx")).toMatch(
+        /aria-label=\{m\.common_close\(\)\}\s*className="tap-area /,
+      );
+      expect(source("switch.tsx")).toMatch(/"tap-area /);
+      // Zeilen mit Checkbox oder Schalter wirklich, damit der Hinweis darunter frei bleibt.
+      expect(source("switch.tsx")).toMatch(/children \? "w-full pointer-coarse:min-h-11"/);
+      expect(source("field.tsx")).toMatch(/<label\s+className=\{cn\("[^"]*pointer-coarse:py-3"/);
+    });
+
+    it("kommen aus der Regel, nicht aus eigenen Höhen fürs Handy", () => {
+      expect(
+        offenders(
+          /(?<![\w:-])((?:min-)?h|size)-1[01]\b[^"]*\bmd:\1-(?:8|9|10)\b|max-md:(?:min-h|h|size)-1[01]\b/,
+        ),
+      ).toEqual([]);
+    });
+
+    it("hat jeder eigene kleine Knopf", () => {
+      // Gezeichnet unter 44 px, ohne `Button`: braucht die Fläche oder bei Touch die echte Größe.
+      const small = /(?<![\w:-])(?:h|size)-(?:[4-9]|10)\b/;
+      const found = files.flatMap((file) => {
+        const code = readFileSync(file, "utf8");
+        return [
+          ...code.matchAll(
+            /<button\b(?:(?!<\/?[a-zA-Z])[\s\S])*?className=(?:"([^"]*)"|\{cn\(\s*"([^"]*)")/g,
+          ),
+        ]
+          .filter((match) => {
+            const classes = match[1] ?? match[2] ?? "";
+            return (
+              small.test(classes) &&
+              !/\btap-area\b|pointer-coarse:(?:min-h|h|size)-11\b/.test(classes)
+            );
+          })
+          .map((match) => `${file}:${code.slice(0, match.index).split("\n").length}`);
+      });
+      expect(found).toEqual([]);
+    });
   });
 });

@@ -6,10 +6,18 @@ import { withNote } from "@/lib/mail-notes";
 import { m } from "@/paraglide/messages";
 import { MailNotes } from "./notes";
 
-const stub = vi.hoisted(() => ({ mutateAsync: vi.fn(), show: vi.fn() }));
-vi.mock("@/mail-core/mail-notes", () => ({ useSetNote: () => stub }));
+const stub = vi.hoisted(() => ({
+  mutateAsync: vi.fn(),
+  show: vi.fn(),
+  confirm: vi.fn(),
+  noteNow: vi.fn(),
+}));
+vi.mock("@/mail-core/mail-notes", () => ({
+  useSetNote: () => stub,
+  useNoteNow: () => stub.noteNow,
+}));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => stub }));
-vi.mock("@/components/ui/confirm", () => ({ useConfirm: () => async () => true }));
+vi.mock("@/components/ui/confirm", () => ({ useConfirm: () => stub.confirm }));
 vi.mock("./assignment", () => ({
   usePeople: () => ({ me: "anna", people: [], nameOf: () => "Anna Weber" }),
 }));
@@ -20,12 +28,8 @@ vi.mock("./queries", () => ({
 }));
 
 const mail = (id: string) => ({ id, mailboxIds: {} }) as unknown as EmailSummary;
-const noted = withNote(mail("m1"), "n1", {
-  id: "n1",
-  by: "anna",
-  at: "2026-12-01T10:00:00Z",
-  text: "Kulanz bis Freitag",
-});
+const stored = { id: "n1", by: "anna", at: "2026-12-01T10:00:00Z", text: "Kulanz bis Freitag" };
+const noted = withNote(mail("m1"), "n1", stored);
 const field = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: m.mail_note() });
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
@@ -33,6 +37,8 @@ describe("MailNotes", () => {
   beforeEach(() => {
     stub.mutateAsync.mockReset().mockResolvedValue(undefined);
     stub.show.mockReset();
+    stub.confirm.mockReset().mockResolvedValue(true);
+    stub.noteNow.mockReset().mockResolvedValue(stored);
   });
   afterEach(cleanup);
 
@@ -62,5 +68,44 @@ describe("MailNotes", () => {
     render(<MailNotes accountId="info" email={noted} />);
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.getByText("Kulanz bis Freitag")).toBeTruthy();
+  });
+
+  describe("in einem anderen Tab inzwischen geändert", () => {
+    const elsewhere = { ...stored, text: "Kulanz abgelehnt" };
+    const change = (text: string) => {
+      const view = render(<MailNotes accountId="info" email={noted} />);
+      press(m.mail_note_edit());
+      fireEvent.change(field(), { target: { value: text } });
+      stub.noteNow.mockResolvedValue(elsewhere);
+      return view;
+    };
+    const written = () => stub.mutateAsync.mock.calls.map(([{ note }]) => note.text);
+
+    it("fragt vor dem Überschreiben, nennt den neuen Text und behält den eigenen bei Nein", async () => {
+      stub.confirm.mockResolvedValue(false);
+      const view = change("Kulanz bis Montag");
+      // Der neue Stand kommt per Push, während hier noch geschrieben wird.
+      view.rerender(<MailNotes accountId="info" email={withNote(mail("m1"), "n1", elsewhere)} />);
+      press(m.mail_note_save());
+      await waitFor(() => expect(stub.confirm).toHaveBeenCalledOnce());
+      expect(JSON.stringify(stub.confirm.mock.calls[0])).toContain("Kulanz abgelehnt");
+      expect(stub.mutateAsync).not.toHaveBeenCalled();
+      expect(field().value).toBe("Kulanz bis Montag");
+      stub.confirm.mockResolvedValue(true);
+      await waitFor(() => press(m.mail_note_save()));
+      await waitFor(() => expect(written()).toEqual(["Kulanz bis Montag"]));
+    });
+
+    it("fragt nicht, wenn dort dasselbe steht, und nicht ohne fremde Änderung", async () => {
+      change("Kulanz abgelehnt");
+      press(m.mail_note_save());
+      await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+      press(m.mail_note_edit());
+      stub.noteNow.mockResolvedValue(stored);
+      fireEvent.change(field(), { target: { value: "Kulanz bis Dienstag" } });
+      press(m.mail_note_save());
+      await waitFor(() => expect(written()).toContain("Kulanz bis Dienstag"));
+      expect(stub.confirm).not.toHaveBeenCalled();
+    });
   });
 });

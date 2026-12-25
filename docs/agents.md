@@ -22,7 +22,8 @@ connected it – with exactly their permissions, shared mailboxes and “read on
   with an invitation to colleagues, contacts, tasks.
 - **Never outside on its own:** There is no deleting and no mail to anyone outside the
   company. A reply waits in “Drafts” until someone sends it in Kontext. If the mailbox is full, nothing is
-  saved and the agent is told so. To an appointment
+  saved and the agent is told so. In a mailbox you only have as a deputy it cannot create a draft; it is told that,
+  and that it works in your own mailbox. To an appointment
   the agent only invites colleagues: they get the invitation and the appointment in their calendar just as
   from Kontext; it declines an outside address – you invite that one yourself in Kontext.
 - **Log:** Every change is listed with the connection under “Recent changes”; at most 100

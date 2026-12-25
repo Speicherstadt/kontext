@@ -203,7 +203,7 @@ export const CloseButton = ({ onClose }: { onClose: () => unknown }) => (
       if (dialogOpen() || menuOpen() || selectionOpen()) return;
       onClose();
     }}
-    className="hidden md:inline-flex"
+    className="hidden pointer-coarse:w-9 md:inline-flex"
     onClick={() => onClose()}
   >
     <X size={16} />
@@ -242,7 +242,7 @@ export const Toolbar = ({ accountId, mailbox, email }: Props) => {
         variant="ghost"
         size="icon"
         aria-label={m.mail_back()}
-        className="md:hidden"
+        className="pointer-coarse:w-9 md:hidden"
         onClick={() => close()}
       >
         <ChevronLeft size={20} />

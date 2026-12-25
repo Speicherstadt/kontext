@@ -36,9 +36,11 @@ const WARN = "bg-warn/10 text-warn hover:bg-warn/15";
  * Namen sucht.
  */
 export const NAMED = {
-  plain: "@[42.5rem]:w-auto @[42.5rem]:px-2.5 @[42.5rem]:[&>span]:inline",
+  plain:
+    "@[42.5rem]:w-auto pointer-coarse:@[42.5rem]:w-auto @[42.5rem]:px-2.5 @[42.5rem]:[&>span]:inline",
   /** Mit „Unterschreiben“, einem Knopf mehr. */
-  signable: "@[45.5rem]:w-auto @[45.5rem]:px-2.5 @[45.5rem]:[&>span]:inline",
+  signable:
+    "@[45.5rem]:w-auto pointer-coarse:@[45.5rem]:w-auto @[45.5rem]:px-2.5 @[45.5rem]:[&>span]:inline",
 };
 
 export type SwitchProps = {

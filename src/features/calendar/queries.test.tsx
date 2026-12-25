@@ -68,9 +68,18 @@ describe("useCalendarRefs: Farben", () => {
       ["a:a3", "#2563eb"],
       ["a:a1", "#123456"],
       ["a:a2", "#16a34a"],
-      ["a:a4", "#d97706"],
+      ["a:a4", "#ee6c02"],
       ["i:i1", "#9333ea"],
       ["i:i2", "#abcdef"],
     ]);
+  });
+
+  it("zeigt das frühere Orange der Farbwahl als heutiges, damit der Dialog es als gewählt markiert", async () => {
+    server.call.mockImplementation(async (_method, { accountId }) => ({
+      list: accountId === "a" ? [{ id: "a1", name: "Alt", color: "#d97706" }] : [],
+    }));
+    const { result } = renderHook(() => useCalendarRefs(), { wrapper: Wrapper });
+    await waitFor(() => expect(result.current.calendars).toHaveLength(1));
+    expect(result.current.calendars[0]!.color).toBe("#ee6c02");
   });
 });

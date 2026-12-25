@@ -17,7 +17,8 @@ import { cn } from "@/lib/cn";
 import { byLetter } from "@/lib/contact-selection";
 import { isGroup } from "@/lib/groups";
 import { matchesSearch } from "@/lib/jscontact";
-import { addRange, keepListed, toggleKey } from "@/lib/selection";
+import { readingOffline } from "@/lib/reading-offline";
+import { type Anchor, addRange, keepListed, rangeStart, toggleKey } from "@/lib/selection";
 import { m } from "@/paraglide/messages";
 import { BooksDialog } from "./books-dialog";
 import { Cleanup } from "./cleanup";
@@ -56,7 +57,8 @@ const useContactKeys = ({ book, edit }: ContactsSearch, focusSearch: () => void)
 };
 
 export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
-  const { data: contacts, books, isPending } = useContacts(search.book);
+  const { data: contacts, books, isPending, noAnswer } = useContacts(search.book);
+  const reading = readingOffline.use();
   const ownAccount = useContactsAccountId();
   const [text, setText] = useSearchWords(search.q);
   const [managing, setManaging] = useState(false);
@@ -75,6 +77,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
   const picking = usePicking(
     byLetter(people).flatMap(([, cards]) => cards.map(contactKey)),
     `${search.book ?? ""}/${text}/${pickable}`,
+    selected && contactKey(selected),
   );
   const picked = people.filter((card) => picking.selected.has(contactKey(card)));
   const listMenu = useListMenu(search.book, picking.clear, { contacts, books, selected, picked });
@@ -128,6 +131,8 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
                 <Loading>
                   <PlaceholderRows lines={2} />
                 </Loading>
+              ) : shown.length === 0 && noAnswer && reading ? (
+                <p className="px-3 py-4 text-[14px] text-muted">{m.offline_contacts_missing()}</p>
               ) : shown.length === 0 && text ? (
                 <p className="px-3 py-4 text-[14px] text-muted">{m.contacts_empty()}</p>
               ) : (
@@ -143,6 +148,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
                     picked={picking.selected}
                     picking={picking.showBar}
                     onPick={picking.pick}
+                    onOpen={picking.opened}
                     pickable={pickable}
                     menuFor={listMenu.menuFor}
                   />
@@ -231,10 +237,10 @@ const useListMenu = (
 
 /**
  * Which people are picked, in list order (`order`), as the mail list does it. Another book or
- * search (`scope`) starts without a selection.
+ * search (`scope`) starts without a selection. `open` ist der geöffnete Kontakt.
  */
-const usePicking = (order: string[], scope: string) => {
-  const [picks, setPicks] = useState<{ keys: Set<string>; anchor?: string }>({ keys: new Set() });
+const usePicking = (order: string[], scope: string, open: string | undefined) => {
+  const [picks, setPicks] = useState<{ keys: Set<string>; anchor?: Anchor }>({ keys: new Set() });
   const [selecting, setSelecting] = useState(false);
   const clear = () => {
     setPicks({ keys: new Set() });
@@ -262,7 +268,7 @@ const usePicking = (order: string[], scope: string) => {
         focusFirst(
           list.current,
           [
-            `[data-person=${JSON.stringify(picks.anchor ?? "")}] a`,
+            `[data-person=${JSON.stringify(picks.anchor?.key ?? "")}] a`,
             "[data-person] a[aria-current]",
             "[data-person] a",
             "a",
@@ -270,12 +276,18 @@ const usePicking = (order: string[], scope: string) => {
           frame.current,
         ),
     },
+    opened: (key: string) => setPicks((current) => ({ ...current, anchor: { key, open: key } })),
     pick: (key: string, shift: boolean) =>
       setPicks((current) => ({
         keys: shift
-          ? addRange(keepListed(current.keys, order), order, current.anchor, key)
+          ? addRange(
+              keepListed(current.keys, order),
+              order,
+              rangeStart(order, current.anchor, open),
+              key,
+            )
           : toggleKey(keepListed(current.keys, order), key),
-        anchor: key,
+        anchor: { key, open },
       })),
   };
 };

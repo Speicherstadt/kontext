@@ -5,6 +5,7 @@
  * does not fit goes behind "…" (lib/fitting.ts).
  */
 
+import { useParams } from "@tanstack/react-router";
 import {
   Archive,
   Flag,
@@ -56,7 +57,7 @@ const PickHeader = ({
   query,
 }: Pick<Props, "picked" | "allPicked" | "onPickAll" | "onClear" | "query">) => (
   <div className="flex items-center gap-1">
-    <label className="flex size-8 items-center justify-center rounded-lg hover:bg-hover">
+    <label className="tap-area flex size-8 items-center justify-center rounded-lg hover:bg-hover">
       <Checkbox
         ref={(box) => {
           if (box) box.indeterminate = !allPicked && picked.length > 0;
@@ -273,7 +274,11 @@ const ActionRow = (props: RowProps) => {
   );
   const hidden = later.slice(shown);
   return (
-    <div ref={row} className="flex items-center gap-0.5">
+    // Bei Touch endet jede Tippfläche in der Lücke: Löschen nimmt Archivieren nichts weg.
+    <div
+      ref={row}
+      className="flex items-center gap-0.5 pointer-coarse:[&_button]:after:-inset-x-px"
+    >
       <FirstButtons {...props} none={picked.length === 0} />
       {later.slice(0, shown).map(({ key, button }) => (
         <Fragment key={key}>{button}</Fragment>
@@ -303,10 +308,15 @@ type Props = {
 
 export const SelectionBar = (props: Props) => {
   const { picked, folderId, inJunk, isDraft, onClear } = props;
-  const a = useSelectionActions({ picked, folderId, inJunk, onClear });
+  const place = useParams({ strict: false });
+  const a = useSelectionActions({ picked, folderId, place, inJunk, onClear });
   const bar = useBarFocus(picked.length === 0, props.onLeave);
   return (
-    <div ref={bar} data-selection-bar="" className="flex min-w-0 flex-col justify-center gap-1">
+    <div
+      ref={bar}
+      data-selection-bar=""
+      className="flex min-w-0 flex-col justify-center gap-1 pointer-coarse:gap-3"
+    >
       <PickHeader {...props} />
       <ActionRow
         a={a}

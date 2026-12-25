@@ -26,7 +26,7 @@ export const RecordingForm = ({
   const save = useAdminChange(() => send("PUT", "/recording", { enabled, notice: notice || null }));
   return (
     <SettingsCard title={m.phone_recording_settings()} description={m.phone_recording_hint()}>
-      <label className="flex items-center gap-2 text-[14px]">
+      <label className="flex pointer-coarse:min-h-11 items-center gap-2 text-[14px]">
         <Checkbox checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />
         {m.phone_recording_enabled()}
       </label>

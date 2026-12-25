@@ -148,7 +148,7 @@ const Summary = ({
               event: stored?.id,
               account: accountId,
             }}
-            className="self-start text-[13px] text-accent underline-offset-2 hover:underline"
+            className="tap-area self-start text-[13px] text-accent underline-offset-2 hover:underline"
           >
             {m.mail_invitation_in_calendar()}
           </Link>

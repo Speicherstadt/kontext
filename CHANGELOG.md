@@ -8,16 +8,36 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Mail: next to mail from companies you know, the list, the start page and the mail can show their logo when there is
+  no photo.
+  This is off until you turn it on in Company admin under *Settings → External recipients*; until then the server asks
+  no website. The domain has to be in a shared address book, a partner domain or a trusted domain, the sender has to be
+  verified, and there is no logo next to a warning (the list does not know the reply address, the opened mail does).
+  Turned on, the server fetches the logos from the companies' websites on its own schedule, never because someone opens
+  a mail, so nobody outside learns who reads what when.
 - Security: a website behind a subscribed calendar can no longer stop the Kontext server with an invalid answer.
   Kontext also recognizes more internal network addresses and does not fetch anything from them. Please update.
 - Mail and contacts on the phone: everything above the list (title, search, filters) now scrolls away with it, so
   more of the list fits on the screen; at the very top it is back. While you are selecting, the bar with the actions
   stays at the top. Opening a mail right after scrolling and going back no longer shows an empty list (#604).
+- Colors: categories, calendars, task columns and file types now share one palette, so “Teal” is the same
+  teal everywhere. Some task columns and file types change color, for example “Waiting” from orange to
+  yellow. In the calendar only orange changes, it is brighter now.
+- Settings: the selected days under your working hours now have white text on blue and are easier to read.
+- Installed app: read without a network. The inbox, the mails you opened in the last seven days, appointments from
+  yesterday to two weeks ahead and contacts stay readable; a line at the top says from when they are. Changes need the
+  network, and once it is back everything refreshes by itself. Encrypted mails, attachments and chat are not kept.
+  Every sign-out, also after inactivity, deletes the copy from the device, and so does being locked for lack of a
+  required second step; in a browser tab nothing is kept (#421).
 - Mail: in the list, open mails assigned to you now stand out: your name behind the sender is a
   filled teal badge. The assignment always stands behind the sender, where a full row of
   badges no longer cuts it off; what colleagues have is now grey, like what is done, which says “Done”.
   The badge over the open mail has the same colors. Under “Assigned to me” no row is marked, as all
   are yours.
+- Contacts: on tablets, too, “Select” above the list starts a selection, and a tap on a row then selects it.
+  Shift-click selects from the contact that is open, as in the mail list (#752).
+- Mail: `j` and `k` also work right after ticking a mail and go on from there, and in a folder the buttons above a selection no
+  longer move with the first mail you pick (#752).
 - Shared mailboxes: reminders of mails open for too long. Under Company → Mailboxes you set per mailbox after how many
   working days (one, two, three or five; off at first) an open mail is overdue. It then carries a small hourglass in
   the list, and the person in charge, or without one every member, is notified once. Weekends, newsletters and
@@ -28,6 +48,9 @@ Versions without an entry are left out.
 - Shared mailboxes: Kontext shows who else has a mail open right now and who is replying, above the mail and as a small
   sign in the list, and asks once before you reply as well. Only people with access to the mailbox see it, nothing
   is stored, and your own mailbox and one released to a deputy are left out (#408).
+- Phone and tablet: buttons, fields, selects, menus and list rows are now at least 44 pixels high for the finger, and
+  small buttons such as sorting, “…” or the close button also react to a tap just beside them. The bin of a
+  checklist item in a task is now visible without a mouse. With a mouse nothing changes (#471).
 - Start: Kontext now opens with a start page that shows on one page what is waiting for you: today's appointments and
   open invitations, new mails from all inboxes, tasks (overdue ones first), mails assigned to you, missed calls and
   unread chats. Each entry opens the mail, appointment, task, call or conversation directly, tasks can be ticked right
@@ -65,6 +88,26 @@ Versions without an entry are left out.
   “Undo” takes back the others.
 - Mail: if the old draft cannot be deleted when you send through a shared mailbox or discard a mail, a message now
   says that it is still in “Drafts”.
+- Mail: leaving a mail with “Send confidentially” on now asks first, because such a text is never saved as a draft.
+  Before, it was lost without a word when you went to another page.
+- Mail: a reply or forwarded mail you open and do not change no longer becomes a draft.
+- Mail: when saving a draft hangs and you have already left the mail, the message no longer claims that the mail
+  stays open.
+- Mail: a text file forwarded from an encrypted mail keeps its character set, too.
+- Shared mailboxes: when you change the same internal note in two tabs, the second one now asks before it overwrites
+  the text of the first.
+- AI agents: when an agent cannot create a draft because the mailbox belongs to someone you stand in for, it now gets
+  a message it can understand and pass on (#732).
+- Calendar: screen readers read the free hours with a readable date, “Monday 21 December” instead of “2026-12-21”
+  (#688).
+- Calendar: when planning, a colleague who has not answered or has declined another appointment at that time no longer
+  shows as “Outside working hours” but as “Unavailable”. The mail server does not say which of the reasons it is.
+- Calendar on the phone: “+” no longer covers the last entry, and on very narrow screens the time moves below the date
+  instead of out of the dialog.
+- Start: after you tick the last task, the keyboard focus stays on the page; a mail assigned to you no longer appears
+  twice when a shared mailbox does not answer; and an invitation to a series is one entry, here and in the bell.
+- Shared mailboxes: screen readers now announce when someone starts to reply while you are reading, and the badge of a
+  mailbox with a hyphen in its address stays on one line.
 - AI agents: when the mailbox is full, an agent now learns that nothing was saved and why, instead of “Internal error”.
 - Company admin: creating a SCIM token twice at the same moment no longer leaves two valid tokens.
 - Accessibility: with contrast themes on Windows, switches show whether they are on and whether they can be used,

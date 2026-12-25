@@ -8,6 +8,7 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { usePeople } from "@/directory/queries";
 import { dateKey } from "@/lib/jscalendar";
+import { readingOffline } from "@/lib/reading-offline";
 import { boardKey, groupByDue, parseQuickAdd, type Task } from "@/lib/tasks";
 import { m } from "@/paraglide/messages";
 import { useDeleteTask } from "./delete-task";
@@ -47,6 +48,7 @@ export const TaskList = ({
   empty?: string;
 }) => {
   const today = dateKey(new Date());
+  const reading = readingOffline.use();
   const actions = useTaskActions();
   const toast = useToast();
   const people = usePeople();
@@ -92,7 +94,7 @@ export const TaskList = ({
         {below}
         {addTo ? (
           <form onSubmit={(event) => void add(event)}>
-            <label className="flex h-9 items-center gap-2.5 rounded-lg border border-border px-3 text-muted focus-within:border-muted focus-ring-within">
+            <label className="flex h-9 pointer-coarse:h-11 items-center gap-2.5 rounded-lg border border-border px-3 text-muted focus-within:border-muted focus-ring-within">
               <Plus size={16} aria-hidden="true" />
               <input
                 aria-label={m.tasks_new()}
@@ -107,7 +109,9 @@ export const TaskList = ({
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         {groups.length === 0 ? (
-          <p className="px-3 py-6 text-[14px] text-muted">{empty}</p>
+          <p className="px-3 py-6 text-[14px] text-muted">
+            {reading ? m.offline_not_here() : empty}
+          </p>
         ) : (
           groups.map((group) => (
             <div key={group.group} className="mb-3 flex flex-col gap-px">
@@ -149,7 +153,7 @@ export const ShowDone = ({ count }: { count: number }) => (
   <button
     type="button"
     onClick={() => setHideDone(false)}
-    className="flex h-8 items-center rounded-lg px-3 text-[13px] text-muted hover:bg-hover hover:text-fg"
+    className="tap-area flex h-8 items-center rounded-lg px-3 text-[13px] text-muted hover:bg-hover hover:text-fg"
   >
     {m.tasks_done_hidden({ count })}
   </button>

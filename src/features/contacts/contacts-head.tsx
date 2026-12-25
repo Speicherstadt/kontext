@@ -2,6 +2,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { BookUser, Plus, Search } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
+import { SelectButton } from "@/components/select-button";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { type BookRef, bookLabel } from "@/contacts-core/queries";
@@ -78,17 +79,8 @@ export const ContactsHead = ({
         <h1 className="m-0 text-[30px] leading-tight font-semibold md:text-[18px]">
           {m.contacts_title()}
         </h1>
-        <div className="flex gap-1.5">
-          {/* Phones have no hover: picking starts with this (or a long press). */}
-          {onPick ? (
-            <button
-              type="button"
-              onClick={onPick}
-              className="mr-1 self-center text-[14px] font-medium text-accent md:hidden"
-            >
-              {m.mail_select_mode()}
-            </button>
-          ) : null}
+        <div className="flex items-center gap-1.5">
+          {onPick ? <SelectButton onStart={onPick} className="-my-0.5 mr-1 md:mr-0" /> : null}
           <Button
             variant="outline"
             size="iconSm"
@@ -114,7 +106,7 @@ export const ContactsHead = ({
       </div>
       {selectionBar}
     </div>
-    <label className="flex h-11 items-center gap-2 rounded-xl bg-subtle px-3 max-md:mx-4 max-md:mt-3 text-muted md:h-9 md:rounded-lg md:border md:border-border md:bg-bg focus-ring-within">
+    <label className="flex h-9 items-center gap-2 rounded-xl bg-subtle px-3 max-md:mx-4 max-md:mt-3 text-muted pointer-coarse:h-11 md:rounded-lg md:border md:border-border md:bg-bg focus-ring-within">
       <Search size={16} />
       <input
         ref={searchRef}

@@ -1,14 +1,14 @@
 // @vitest-environment node
 import { runTool } from "@speicherstadt/mcp";
 import { describe, expect, it, vi } from "vitest";
-import type { JmapClient } from "@/jmap/client";
+import { type JmapClient, jmapError } from "@/jmap/client";
 import type { Identity } from "@/model/jmap";
+import { senderOf } from "./draft-sender";
 import type { AccountInfo, Reader } from "./reader";
 import {
   appointmentForm,
   colleagueAddresses,
   createWriter,
-  senderOf,
   type TaskApi,
   taskApiOf,
 } from "./writer";
@@ -231,6 +231,41 @@ describe("writing in a mailbox", () => {
     await expect(
       w.createAppointment({ accountId: "zz", title: "x", start: "2026-11-03" }),
     ).rejects.toThrow("Unbekanntes Konto");
+  });
+});
+
+describe("a draft in a mailbox one is only the deputy for", () => {
+  const anna = account({ id: "a", name: "anna@weber-haustechnik.test", personal: false });
+  /** Stalwart gives the senders only to members (assert_is_member, crates/jmap/src/api/request.rs). */
+  const draftWhere = async (type: string) => {
+    const call = vi.fn(async (method: string) => {
+      if (method === "Identity/get") throw jmapError("No access", type);
+      return { list: [{ id: "dr", role: "drafts" }] };
+    });
+    const upload = vi.fn();
+    const w = createWriter({
+      client: { call, upload } as unknown as JmapClient,
+      reader: { accounts: async () => [account(), anna] } as unknown as Reader,
+      taskApi: async () => ({ status: 200, body: {} }),
+    });
+    const attachments = [{ name: "a.txt", type: "text/plain", contentBase64: "eA==" }];
+    const draft = { accountId: "a", to: ["a@b.test"], text: "x", attachments };
+    const answer = JSON.stringify(await runTool(() => w.createDraft(draft), vi.fn()));
+    expect(call.mock.calls.map(([method]) => method)).not.toContain("Email/set");
+    expect(upload).not.toHaveBeenCalled();
+    return answer;
+  };
+
+  it("tells the agent why not and where it works, and saves nothing", async () => {
+    for (const type of ["forbidden", "accountNotSupportedByMethod"]) {
+      const answer = await draftWhere(type);
+      expect(answer).toContain("In anna@weber-haustechnik.test");
+      expect(answer).toContain("ohne accountId");
+    }
+  });
+
+  it("does not take another error of Stalwart for that", async () => {
+    expect(await draftWhere("serverFail")).not.toContain("Vertretung");
   });
 });
 

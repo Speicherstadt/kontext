@@ -7,8 +7,17 @@ import { bytesToBase64 } from "./bytes";
 import { replyReferences } from "./references";
 
 export type MimeAddress = { name: string | null; email: string };
-/** A file; with a Content-ID it is an image the HTML shows (`cid:`), not one to download. */
-export type MimeAttachment = { name: string; type: string; bytes: Uint8Array; cid?: string };
+/**
+ * A file; with a Content-ID it is an image the HTML shows (`cid:`), not one to download. `charset`:
+ * what a text of an opened mail names (lib/parsed-files.ts).
+ */
+export type MimeAttachment = {
+  name: string;
+  type: string;
+  bytes: Uint8Array;
+  cid?: string;
+  charset?: string;
+};
 
 const encoder = new TextEncoder();
 

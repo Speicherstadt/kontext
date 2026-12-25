@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { themeTokens } from "@/lib/contrast";
 import { CALENDAR_COLORS, calendarChanges } from "./calendar-colors";
 
 describe("calendarChanges", () => {
@@ -24,5 +26,13 @@ describe("calendarChanges", () => {
 describe("CALENDAR_COLORS", () => {
   it("are CSS hex colours, as Calendar/set takes them", () => {
     for (const { color } of CALENDAR_COLORS) expect(color).toMatch(/^#[0-9a-f]{6}$/);
+  });
+
+  it("sind die Farben der gemeinsamen Palette aus styles.css", () => {
+    const { light, dark } = themeTokens(readFileSync("src/styles.css", "utf8"));
+    const hues = ["blue", "green", "orange", "violet", "red", "teal", "pink"];
+    const chosen = CALENDAR_COLORS.map(({ color }) => color);
+    expect(chosen).toEqual(hues.map((hue) => light[`hue-${hue}`]));
+    expect(chosen).toEqual(hues.map((hue) => dark[`hue-${hue}`]));
   });
 });

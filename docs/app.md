@@ -18,7 +18,8 @@ switches under *Settings → Appearance*, and they apply to that one device.
 
 Kontext opens with “Start”: one page with what is waiting for you, up to five entries per tile.
 
-- **Today's appointments** with the time and the place, below them invitations that still need your answer.
+- **Today's appointments** with the time and the place, below them invitations that still need your answer. An
+  invitation to a series is one entry, at its next open date; your answer covers that date, then the next one shows.
 - **New mails** from all your inboxes, and how many came since your last visit on this device. A mail assigned to
   you is only under “Assigned to me”.
 - **Tasks:** overdue ones first and in red, then today's and the next ones. You can tick them right here; “Undo”
@@ -64,8 +65,14 @@ in the tab bar at the bottom. “Next” and “Back” page through, “Skip”
 - Once installed, Kontext has its own window and icon, the number of unread mails on the icon
   (all inboxes together) and shortcuts for New mail, Calendar and Contacts. You stay
   signed in until you sign out.
-- **Without a network** the app still starts and says “No connection”; new mails and changes
-  come through as soon as the device is back online.
+- **Without a network** the installed app still lets you read: the inbox, the mails you opened in
+  the last seven days, appointments from yesterday to two weeks ahead, and contacts. A line at the
+  top says “No connection” and from when the data is. Changes, writing and attachments need the
+  network; as soon as it is back, everything refreshes by itself. Not kept: encrypted mails,
+  attachments, chat, tasks, most settings and other folders. Signing out, also after inactivity, deletes the copy
+  from the device, and so do a week without contact to the server and the date from which your company requires a
+  second step, if you signed in without one. In a browser tab nothing is
+  kept; there the app only says “No connection”.
 
 ## Notifications { #benachrichtigungen }
 
@@ -126,6 +133,8 @@ bar on the left does the same; on the phone it is above the mail list and in eve
   very top they are back. While you are selecting, the bar with the actions stays at the top.
 - “Back” and swiping from the edge go back to where you came from, for example from the conversation to the
   list.
+- **Room for the finger:** On phones, tablets and other touch devices, buttons, fields and rows in lists are at least
+  44 pixels high. A button drawn smaller also reacts to a tap just beside it. With a mouse everything keeps its size.
 - **Swiping mails:** In the mail list, swiping a mail to the left archives it, to the right
   marks it read or unread. What each direction does (Archive, Delete, Read /
   unread, Flag or Nothing) is set under *Settings → Appearance → Swiping in the

@@ -111,7 +111,7 @@ const Ringing = ({
                 <button
                   type="button"
                   aria-label={m.phone_dismiss()}
-                  className="flex size-8 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-fg"
+                  className="tap-area flex size-8 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-fg"
                 >
                   <X size={16} />
                 </button>
@@ -163,7 +163,7 @@ const Ringing = ({
             ) : null}
             {canAnswer ? (
               <Button
-                className="flex-1 border-ok text-ok"
+                className="flex-1 border-success text-success"
                 disabled={busy}
                 onClick={() => void answer()}
               >

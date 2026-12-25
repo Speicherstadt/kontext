@@ -1,6 +1,7 @@
 /**
  * Photos of people: the colleagues' profile photos (Kontext's server, /api/photos) and the photos
- * in one's contacts. `usePhotoOf` finds the one for a person; `useOwnPhoto` changes one's own.
+ * in one's contacts. `usePictureOf` finds the one for a mail's sender, or else the logo of their
+ * company (logos.ts); `useOwnPhoto` changes one's own.
  */
 import {
   type UseQueryResult,
@@ -11,10 +12,20 @@ import {
 } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useClient } from "@/auth/auth";
-import { contactsQuery, useBooks } from "@/contacts-core/queries";
+import { type BookRef, contactsQuery, useBooks } from "@/contacts-core/queries";
 import { useMe, usePrincipals } from "@/directory/queries";
+import { domainOf } from "@/lib/external-hint";
 import { type ContactCard, contactPhoto } from "@/lib/jscontact";
-import { addressKey, colleaguePhotoUrl, type PhotoKey, photoFinder } from "@/lib/photo";
+import {
+  addressKey,
+  colleaguePhotoUrl,
+  type PhotoKey,
+  type Picture,
+  type PictureKey,
+  photoFinder,
+} from "@/lib/photo";
+import { sharedWith } from "@/lib/sharing";
+import { useLogoOf } from "./logos";
 import { squarePhoto } from "./make-photo";
 
 const KEY = ["photos"];
@@ -52,6 +63,23 @@ const contactPhotos = (results: UseQueryResult<ContactCard[]>[]): Map<string, st
   return photos;
 };
 
+/** Die Domains der Kontakte, erst wenn alle geladen sind. */
+const contactDomains = (results: UseQueryResult<ContactCard[]>[]): string[] | undefined =>
+  results.some((result) => result.isPending)
+    ? undefined
+    : results
+        .flatMap((result) => result.data ?? [])
+        .flatMap((card) => Object.values(card.emails ?? {}))
+        .map(({ address }) => domainOf(address));
+
+/**
+ * Ob außer einem selbst noch jemand das Adressbuch sieht. Nur aus diesen fragt die App nach Logos:
+ * Welche Domains ein Logo haben, kann jeder Angemeldete erfragen, und wer in einem privaten
+ * Adressbuch steht, geht niemanden etwas an, auch nicht die Website selbst.
+ */
+const isShared = ({ isPersonal, book }: BookRef): boolean =>
+  !isPersonal || sharedWith(book.shareWith).length > 0;
+
 const NO_CONTACTS: ReadonlyMap<string, string> = new Map();
 
 const useFinder = (contacts: ReadonlyMap<string, string>) => {
@@ -70,15 +98,24 @@ const useFinder = (contacts: ReadonlyMap<string, string>) => {
 export const useColleaguePhotoOf = (): ((person: PhotoKey) => string | undefined) =>
   useFinder(NO_CONTACTS);
 
-/** `photoOf({ id, email })` for anyone (mail, contacts, phone): colleagues, then contacts. */
-export const usePhotoOf = (): ((person: PhotoKey) => string | undefined) => {
+/** The picture beside a mail: a colleague's photo, a contact's, else the logo of the company. */
+export const usePictureOf = (): ((person: PictureKey) => Picture) => {
   const client = useClient();
-  const { books } = useBooks();
-  const contacts = useQueries({
+  const { books, isPending } = useBooks();
+  const photos = useQueries({
     queries: books.map((book) => contactsQuery(client, book)),
     combine: contactPhotos,
   });
-  return useFinder(contacts);
+  const domains = useQueries({
+    queries: books.filter(isShared).map((book) => contactsQuery(client, book)),
+    combine: contactDomains,
+  });
+  const photoOf = useFinder(photos);
+  const logoOf = useLogoOf(isPending ? undefined : domains);
+  return (person) => {
+    const photo = photoOf(person);
+    return photo ? { photo } : { logo: person.sender && logoOf(person.sender) };
+  };
 };
 
 /** One's own profile photo, to show and change in the settings. */

@@ -46,7 +46,7 @@ export const CopyField = ({
       <div className="flex items-start gap-2">
         <code
           data-testid={testId}
-          className="min-w-0 flex-1 rounded-lg border border-border bg-subtle px-3 py-2 font-mono text-[13px] break-all"
+          className="min-w-0 flex-1 rounded-lg border border-border bg-subtle px-3 py-2 pointer-coarse:py-3 font-mono text-[13px] break-all"
         >
           {value}
         </code>

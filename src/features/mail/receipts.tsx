@@ -117,7 +117,11 @@ export const ReceiptsReceived = ({
   if (!asked) return null;
   return (
     <div role="note" className={line}>
-      <MailCheck size={16} className={data.length ? "text-ok" : "text-muted"} aria-hidden="true" />
+      <MailCheck
+        size={16}
+        className={data.length ? "text-success" : "text-muted"}
+        aria-hidden="true"
+      />
       <span className="text-muted">
         {data.length
           ? data
