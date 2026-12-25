@@ -240,7 +240,7 @@ const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: str
   const mailboxes = useAllMailboxes();
   const isScheduled = (row: Row) =>
     anyScheduled(groupsOf([{ accountId: accountOf(row), email: row.email }], folderId), mailboxes);
-  const { answers, groups } = useThreadInfo(rows, accountOf, grouped);
+  const threads = useThreadInfo(rows, accountOf, grouped);
   // Once for the list, not per row: it loads the address books.
   const photoOf = usePhotoOf();
   const addressesOf = useBadgeAddresses();
@@ -250,7 +250,7 @@ const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: str
       .map((account) => account.id),
   );
   const firstContacts = useListFirstContacts(rows.map((row) => [accountOf(row), row.email]));
-  return { swipe, isScheduled, answers, groups, photoOf, personal, addressesOf, firstContacts };
+  return { ...threads, swipe, isScheduled, photoOf, personal, addressesOf, firstContacts };
 };
 
 /** The rows the virtualizer shows, each with its heading where a part of the list begins. */
@@ -292,6 +292,7 @@ const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor
               onOpen={() => picks.opened(key)}
               answer={answers.get(key)}
               group={groups.get(key)}
+              overdue={info.overdue.get(key)}
               shared={!personal.has(accountOf(row))}
               addressedTo={
                 props.showRecipient ? null : addressBadge(row.email, addressesOf(accountOf(row)))
