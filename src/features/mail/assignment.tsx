@@ -123,7 +123,7 @@ export const AssignmentChip = ({
       <Icon size={compact ? 12 : 14} aria-hidden="true" />
       {compact ? (
         <>
-          <span aria-hidden="true" className="max-w-14 truncate">
+          <span aria-hidden="true" className="max-w-16 truncate">
             {done ? m.mail_assigned_done() : name.split(" ")[0] || label}
           </span>
           <span className="sr-only">{label}</span>

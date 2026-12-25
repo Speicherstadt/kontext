@@ -105,6 +105,10 @@ test.describe("Mails zuweisen", () => {
     await openMailbox(annaPage, "info");
     await filters(annaPage).getByRole("link", { name: "Mir zugewiesen" }).click();
     await expect(inbox(annaPage).getByText(subject)).toBeVisible();
+    // Dort sind alle ihre: Keine Zeile trägt die Marke.
+    await expect(
+      inbox(annaPage).getByRole("link", { name: new RegExp(subject) }),
+    ).not.toContainText("Zugewiesen an");
     await inbox(annaPage).getByText(subject).click();
     await annaPage.getByRole("button", { name: "Zuweisen", exact: true }).click();
     await annaPage.getByRole("menuitemcheckbox", { name: "Erledigt" }).click();
@@ -289,6 +293,7 @@ test.describe("Alle mir zugewiesenen", () => {
         .getByText("rechnung@weber-haustechnik.test", { exact: true }),
     ).toBeVisible();
     await expect(list.getByText(toAnna)).toHaveCount(0);
+    await expect(row).not.toContainText("Zugewiesen an");
     await row.click();
     await expect(page.getByRole("heading", { name: fromInfo })).toBeVisible();
     await expect(page.getByRole("article")).toContainText("Zugewiesen an Jonas Weber");
