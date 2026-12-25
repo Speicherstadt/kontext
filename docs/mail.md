@@ -57,7 +57,8 @@ IMAP and SMTP.
   reminded. [More](architecture.md#offene-mails)
 - **Internal notes:** in a shared mailbox, “Internal note” above a mail keeps something for the team at the mail
   itself (“goodwill until Friday, agreed on the phone”). Every member sees it with name and time; you change and
-  delete only your own. A conversation shows the notes of all its mails, and in the list a small note sign says that
+  delete only your own. If you changed the same note in another window meanwhile, Kontext shows that text and asks
+  before it overwrites it. A conversation shows the notes of all its mails, and in the list a small note sign says that
   there is one. A note is plain text of up to 2,000 characters and stays inside: it is not part of a reply, a
   forwarded or printed mail, a mail saved as a file or an exported mailbox, and AI agents do not get it. The
   search does not find mails by their notes. If you move a mail to another mailbox, its notes go with it, and
@@ -311,8 +312,9 @@ IMAP and SMTP.
   deletes the mail and its draft; it asks first if you wrote something or opened a draft. Leaving the mail in any
   other way, for example for the calendar, saves the draft first; if that fails, the mail stays open and says why.
   Signing out also saves it first, but goes ahead if that fails, and a server that does not answer holds you up for
-  ten seconds at most. A mail you only opened, such as a reply without a word of yours, leaves no draft when you go on
-  at once. “Send confidentially” keeps no draft. While the
+  ten seconds at most. A mail you only opened, such as a reply without a word of yours, leaves no draft;
+  something another app shared does. “Send confidentially” keeps no draft, so leaving such a mail asks first; signing
+  out does not ask. While the
   mail is being sent, the whole bar is locked; if sending fails, it is back at once.
 - **Spell check:** The spell checker of the browser or the operating system checks text and subject,
   in the language of the interface (*Settings → Language*); misspelled

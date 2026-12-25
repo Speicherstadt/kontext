@@ -148,7 +148,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   senden“. „Senden“ bleibt ab etwa 350 px Fensterbreite (normale Schriftgröße) in der Zeile der übrigen Knöpfe.
 - **Mail verlassen (`src/features/mail/composer-draft.ts`):** Nach Senden, Verwerfen, Schließen und „Als Entwurf
   speichern“ geht der Fokus in die Mail, die dann offen ist (nach Antwort oder Weiterleitung), sonst in die Nachrichtenliste,
-  nie auf `body`. „Verwerfen“ fragt nur, wenn etwas verloren ginge (Geschriebenes oder ein geöffneter Entwurf).
+  nie auf `body`. „Verwerfen“ fragt nur, wenn etwas verloren ginge (Geschriebenes oder ein geöffneter Entwurf). Von einer
+  Mail mit „Vertraulich senden“ gibt es keinen Entwurf: Hier fragt auch das Schließen und jeder andere Weg aus dem Formular.
 - **Mail senden (`src/features/mail/composer-actions.tsx`):** Solange der Versand läuft, ist die ganze Leiste unter der
   Mail gesperrt (`fieldset disabled`): Aufhalten ließe er sich damit nicht. Scheitert er, geht der Fokus auf „Senden“.
 - **Leiste unter der Mail (`src/features/mail/composer-switches.tsx`):** In der Zeile steht, was die meisten Mails

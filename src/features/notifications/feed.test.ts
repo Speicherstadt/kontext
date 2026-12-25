@@ -71,6 +71,35 @@ describe("useNotificationFeed", () => {
   });
 });
 
+describe("useNotificationFeed: eine Einladung zu einer Serie", () => {
+  const date = (day: string, status: "needs-action" | "accepted" = "needs-action") => ({
+    ...invitation(`serie-${day}`, "confirmed", status),
+    title: "Jour fixe",
+    start: `2026-11-${day}T10:00:00`,
+    baseEventId: "serie",
+    recurrenceId: `2026-11-${day}T10:00:00`,
+  });
+  const invitationsOf = (...events: CalendarEvent[]) => {
+    state.events = events;
+    return renderHook(() => useNotificationFeed(now)).result.current.invitations;
+  };
+
+  it("ist eine Zeile, mit dem nächsten offenen Termin, und bleibt gesehen", () => {
+    const single = invitation("Abnahme", "confirmed", "needs-action");
+    const all = invitationsOf(date("19"), date("12"), date("05"), single);
+    expect(all.map(({ event }) => event.id)).toEqual(["serie-05", "Abnahme"]);
+    // Der erste ist vorbei oder beantwortet: Es ist dieselbe Einladung, die Glocke zählt sie nicht neu.
+    const later = invitationsOf(date("05", "accepted"), date("12"), date("19"));
+    expect(later.map(({ event }) => event.id)).toEqual(["serie-12"]);
+    expect(later[0]?.key).toBe(all[0]?.key);
+  });
+
+  it("erinnert an keinen ihrer offenen Termine", () => {
+    state.events = [date("05"), date("12")];
+    expect(renderHook(() => useNotificationFeed(now)).result.current.coming).toEqual([]);
+  });
+});
+
 describe("useNotificationFeed: mehr neue Mails als geladen", () => {
   /** Ein Posteingang mit `fresh` ungelesenen von heute und danach `old` von vor zwei Wochen. */
   const loaded = (fresh: number, old: number) => {

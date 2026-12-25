@@ -26,6 +26,7 @@ export type ComposePrefill = {
   cc?: string;
   subject?: string;
   body?: string;
+  /** Nur bei etwas Geteiltem, dann auch leer. */
   files?: File[];
 };
 

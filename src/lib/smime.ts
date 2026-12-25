@@ -6,6 +6,7 @@ import {
   protectHeaders,
   withHeaders,
 } from "./mime";
+import { parsedFiles } from "./parsed-files";
 
 import {
   certToPem,
@@ -82,13 +83,9 @@ const parsed = async (
     subject: inner.subject ?? null,
     text: inner.text ?? "",
     html: inner.html ?? null,
-    attachments: inner.attachments
-      .filter((file) => !/pkcs7-signature/i.test(file.mimeType))
-      .map((file) => ({
-        name: file.filename ?? "Anhang",
-        type: file.mimeType,
-        bytes: bytesOf(file.content),
-      })),
+    attachments: parsedFiles(entity, inner.attachments).filter(
+      (file) => !/pkcs7-signature/i.test(file.type),
+    ),
     signature,
     encrypted,
   };

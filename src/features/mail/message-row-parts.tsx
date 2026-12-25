@@ -192,7 +192,7 @@ export const MailboxBadge = ({ label, title }: { label: string; title: string })
         {/* Beide Teile in einem Element, damit die Adresse am Stück im DOM steht; als Subgrid
             behalten sie die Spalten des Abzeichens. */}
         <span aria-hidden="true" className="col-span-2 grid grid-cols-subgrid">
-          <span>{label.slice(0, at)}</span>
+          <span className="whitespace-nowrap">{label.slice(0, at)}</span>
           {/* Direkt hinter dem @, ohne Abstand. */}
           <span className="-ml-1 truncate">{label.slice(at)}</span>
         </span>
