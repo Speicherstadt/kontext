@@ -16,7 +16,8 @@ export const useCompany = () =>
 
 /**
  * A change in the Firmenverwaltung; afterwards its data and the JMAP session (new shared
- * mailboxes, names) are loaded again.
+ * mailboxes, names) are loaded again. Lädt die Sitzung nicht, bleibt das Ergebnis: Die Änderung steht, und
+ * darin kann ein Passwort oder Token stehen, das es nur einmal gibt.
  */
 export const useCompanyChange = <T, R>(change: (value: T) => Promise<R>) => {
   const queryClient = useQueryClient();
@@ -25,7 +26,8 @@ export const useCompanyChange = <T, R>(change: (value: T) => Promise<R>) => {
     mutationFn: change,
     onSettled: async () => {
       await queryClient.invalidateQueries({ queryKey: ["company"] });
-      applySession(queryClient, await client.fetchSession());
+      const session = await client.fetchSession().catch(() => null);
+      if (session) applySession(queryClient, session);
     },
   });
 };

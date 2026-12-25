@@ -282,7 +282,8 @@ export const SsoSection = () => {
         {m.company_sso_enterprise_only()}
       </p>
     );
-  if (error) return <p className="m-0 text-[14px] text-muted">{m.company_forbidden()}</p>;
+  // Lädt sie später einmal nicht neu, bleiben die Karten: In einer steht vielleicht gerade das neue Token.
+  if (error && !view) return <p className="m-0 text-[14px] text-muted">{m.company_forbidden()}</p>;
   if (!view) return <p className="m-0 text-[14px] text-muted">{m.common_loading()}</p>;
   return (
     <>
