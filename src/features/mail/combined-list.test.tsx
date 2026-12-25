@@ -15,10 +15,8 @@ const decorators = vi.hoisted(() => ({
   arrange: undefined as ((rows: Row[]) => Row[]) | undefined,
 }));
 vi.mock("./queries", () => ({ useHeldMailsOf: held }));
-vi.mock("../snooze/queries", () => ({
-  RESURFACED: "x",
-  useSnoozesOf: () => new Map<string, string>(),
-}));
+const snoozes = vi.hoisted(() => vi.fn((_ids: string[]) => new Map<string, string>()));
+vi.mock("../snooze/queries", () => ({ RESURFACED: "x", useSnoozesOf: snoozes }));
 vi.mock("@/mail-core/own-addresses", () => ({ useOwnAddresses: () => ({ label: () => "" }) }));
 vi.mock("./fetch-now-button", () => ({ FetchNowButton: () => null }));
 vi.mock("./merged-list", () => ({
@@ -121,4 +119,13 @@ it("„Alle Gesendet“ erkennt die gehaltene Mail nach dem Zusammenlegen wieder
   const decorate = show("sent");
   expect(decorate(row("info", "buaaaaar")).sendAt).toBe("2030-01-01T09:00:00Z");
   expect(decorate(row("info", "buaaaaas")).sendAt).toBeUndefined();
+});
+
+it("„Alle Wiedervorlagen“ nennt die Zeit auch nach dem Zusammenlegen (#735)", () => {
+  held.mockReturnValue(new Map());
+  snoozes.mockReturnValue(new Map([[mailKey("info", "caaaaaar"), "2030-01-01T09:00:00Z"]]));
+  const decorate = show("snoozed");
+  expect(decorate(row("info", "buaaaaar")).snoozedUntil).toBe("2030-01-01T09:00:00Z");
+  expect(decorate(row("jonas", "buaaaaar")).snoozedUntil).toBeUndefined();
+  snoozes.mockReturnValue(new Map());
 });
