@@ -70,7 +70,7 @@ Stalwart's admin interface and without IT skills.
   which one for replies and forwarded mails. Employees see changes only after “Apply to everyone”. It puts the
   default into every sender address; a signature somebody wrote themselves is kept under
   “More signatures” in their settings. If that fails for somebody, for example because the mailbox is full, their signature
-  stays as it was and they are listed as failed.
+  stays as it was, and a message says for how many people it failed.
 
   ![Details for the signature in the profile: position, department, phone, mobile](screenshots/signature-details.png)
 
