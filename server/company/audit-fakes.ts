@@ -189,7 +189,10 @@ const enterpriseOf = () =>
         removeDirectory: done,
         setDomains: done,
         scimKey: async () => null,
-        newScimKey: async () => ({ ok: true, value: { secret: "SCIM-GEHEIM", canDelete: true } }),
+        newScimKey: async () => ({
+          ok: true,
+          value: { secret: "SCIM-GEHEIM", canDelete: true, oldKept: null },
+        }),
         removeScimKey: done,
       },
       store: { client: async () => null, save: nothing },

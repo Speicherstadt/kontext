@@ -16,7 +16,14 @@
  * Rights: sysDirectory*, sysDomainUpdate, scimAccess (stalwart-rights.ts, SSO_RIGHTS).
  */
 import type { Result } from "./accounts";
-import { afterWrite, firstError, type Invocation, resultOf, type SetResult } from "./management";
+import {
+  afterWrite,
+  describeSetError,
+  firstError,
+  type Invocation,
+  resultOf,
+  type SetResult,
+} from "./management";
 
 type Request = (methodCalls: Invocation[]) => Promise<Invocation[]>;
 
@@ -136,6 +143,9 @@ export const directoryObject = (settings: DirectorySettings) => ({
 
 export type Outcome<T> = Result<T>;
 
+/** Ein neues SCIM-Token; `oldKept` nennt den Grund, wenn das alte womöglich weiter gilt. */
+export type NewScimKey = { secret: string; canDelete: boolean; oldKept: string | null };
+
 const RELOAD: Invocation = ["x:Action/set", { create: { r: { "@type": "ReloadSettings" } } }, "z"];
 
 const trueMap = (keys: readonly string[]) =>
@@ -152,6 +162,21 @@ const outcomeOf = ([written, ...rest]: Invocation[]): Outcome<null> => {
   if (!result.ok || !error) return result;
   return { ok: false, error, partly: true };
 };
+
+/**
+ * Warum nach dem Löschen eines der Tokens womöglich weiter gilt, sonst null. Ohne Antwort ist es offen,
+ * dann zählt es als gültig. `notFound` heißt, jemand hat es inzwischen gelöscht (`account_set` in
+ * crates/jmap/src/registry/mapping/account.rs von stalwartlabs/stalwart v1.3.2).
+ */
+const keptAfter = (destroying: Promise<Invocation[]>): Promise<string | null> =>
+  destroying.then(
+    ([answer]) => {
+      const errors = Object.values((answer![1] as SetResult).notDestroyed ?? {});
+      const refusal = errors.find((error) => error.type !== "notFound");
+      return refusal ? describeSetError(refusal) : null;
+    },
+    (error: Error) => error.message || String(error),
+  );
 
 export const createStalwartSso = (request: Request) => {
   /** null when the key may not read directories (setup command not run again). */
@@ -262,32 +287,29 @@ export const createStalwartSso = (request: Request) => {
       : { ok: false as const, error: firstError(result) };
   };
 
+  const destroyKeys = (keyIds: string[]) => request([["x:ApiKey/set", { destroy: keyIds }, "0"]]);
+
   /**
    * A new SCIM token, shown once; the old one stops working. With deleting where the Kontext
    * server may delete accounts, else without (Stalwart grants no right the key lacks,
    * `validate_credential_permissions` in crates/jmap/src/registry/mapping/account.rs).
+   *
+   * Lässt sich das alte nicht löschen, kommt das neue trotzdem an, mit dem Grund (`oldKept`): Es
+   * zurückzunehmen hieße noch einmal löschen, was gerade scheiterte.
    */
-  const newScimKey = async (): Promise<Outcome<{ secret: string; canDelete: boolean }>> => {
+  const newScimKey = async (): Promise<Outcome<NewScimKey>> => {
     const old = await scimKeys();
     const full = await createKey([...SCIM_RIGHTS, SCIM_DELETE_RIGHT]);
     const created = full.ok ? full : await createKey(SCIM_RIGHTS);
     if (!created.ok) return { ok: false, error: created.error ?? "Kein Schlüssel angelegt." };
-    const removed = old.length
-      ? await afterWrite(
-          request([["x:ApiKey/set", { destroy: old.map((key) => key.id) }, "0"]]).then(() => ({
-            ok: true,
-            value: null,
-          })),
-        )
-      : null;
-    if (removed && !removed.ok) return removed;
-    return { ok: true, value: { secret: created.secret, canDelete: full.ok } };
+    const oldKept = old.length ? await keptAfter(destroyKeys(old.map((key) => key.id))) : null;
+    return { ok: true, value: { secret: created.secret, canDelete: full.ok, oldKept } };
   };
 
   const removeScimKey = async (): Promise<Outcome<null>> => {
     const old = await scimKeys();
     if (!old.length) return { ok: true, value: null };
-    return outcomeOf(await request([["x:ApiKey/set", { destroy: old.map((key) => key.id) }, "0"]]));
+    return outcomeOf(await destroyKeys(old.map((key) => key.id)));
   };
 
   return { read, saveDirectory, setDomains, removeDirectory, scimKey, newScimKey, removeScimKey };

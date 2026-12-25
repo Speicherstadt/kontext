@@ -95,7 +95,10 @@ const SECURITY: Record<string, Describe> = {
   ]),
   "DELETE /sso": setting("security.ssoRemove"),
   "PUT /sso/domains": ssoDomains,
-  "POST /sso/scim-token": setting("security.scimToken"),
+  // Das neue Token ist da, das alte gilt womöglich weiter: nur zum Teil gelungen, trotz der Antwort 200.
+  "POST /sso/scim-token": setting("security.scimToken", ({ answer }) => [
+    answer.oldKept ? detail("partly", true) : null,
+  ]),
   "DELETE /sso/scim-token": setting("security.scimTokenRemove"),
 };
 

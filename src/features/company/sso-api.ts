@@ -5,9 +5,10 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { useStalwartEdition } from "@/company-core/edition";
+import type { NewScimKey } from "../../../server/company/sso";
 import type { ConnectionTest, SsoView } from "../../../server/company/sso-routes";
 
-export type { ConnectionTest, SsoView };
+export type { ConnectionTest, NewScimKey, SsoView };
 
 export type SsoSettings = {
   issuerUrl: string;
@@ -45,8 +46,7 @@ export const removeSso = () => send<SsoView>("DELETE", "");
 export const saveSsoDomains = (domains: DomainChoice[]) =>
   send<SsoView>("PUT", "/domains", { domains });
 export const testSso = () => send<ConnectionTest>("POST", "/test");
-export const createScimToken = () =>
-  send<{ secret: string; canDelete: boolean }>("POST", "/scim-token");
+export const createScimToken = () => send<NewScimKey>("POST", "/scim-token");
 export const removeScimToken = () => send<SsoView>("DELETE", "/scim-token");
 
 /** Asked only with Stalwart Enterprise; undefined otherwise and while loading. */
