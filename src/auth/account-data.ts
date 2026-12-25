@@ -5,6 +5,7 @@
  */
 import { endPush } from "@/pwa/push";
 import { SHARE_CACHE } from "@/pwa/share-cache";
+import { deviceCopy } from "./device-copy";
 
 /** Einträge im localStorage, die Mails, Kontakte, Termine oder Postfächer des Kontos nennen. */
 const ACCOUNT_KEYS = [
@@ -30,6 +31,8 @@ export const forgetAccountData = async ({
     // Ohne Speicher ist auch nichts gespeichert.
   }
   await Promise.allSettled([
+    // Prüft selbst, ob die Sitzung noch gilt; die Kopie einer neuen Anmeldung bleibt.
+    deviceCopy.tidy(),
     endPush(applies),
     "caches" in globalThis && !keepShared ? caches.delete(SHARE_CACHE) : undefined,
   ]);
