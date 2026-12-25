@@ -154,6 +154,20 @@ test.describe("Tippziele @phone", () => {
     expect(await taken(all)).toEqual([]);
   });
 
+  test("Kontakte auswählen: Löschen nimmt Exportieren nichts weg", async ({ page }) => {
+    await login(page);
+    await page.goto("/contacts");
+    await page.getByRole("button", { name: "Auswählen" }).click();
+    await page
+      .getByRole("checkbox", { name: /Anna Weber/ })
+      .first()
+      .check({ force: true });
+    const exportAll = page.getByRole("button", { name: "Als vCard exportieren" });
+    await expect(exportAll).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Löschen" })).toBeEnabled();
+    expect(await taken(exportAll)).toEqual([]);
+  });
+
   test("Empfänger: Das × reicht nicht in das Feld und die nächste Adresse", async ({ page }) => {
     await openInbox(page);
     await page.goto(`${new URL(page.url()).pathname}?compose=new`);
