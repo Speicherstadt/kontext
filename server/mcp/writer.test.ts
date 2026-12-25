@@ -421,6 +421,18 @@ describe("a draft's attachments", () => {
     ]);
   });
 
+  it("keep the charset a text names, and none that could write another header", async () => {
+    const csv = { type: "text/csv", name: "Preise.csv" };
+    const { writer, files } = stalwart([
+      part({ ...csv, charset: "windows-1252" }),
+      part({ ...csv, partId: "4", charset: 'x"\r\nBcc: fremd@example.test' }),
+    ]);
+    const attachments = ["3", "4"].map((partId) => ({ fromEmailId: "m1", partId }));
+    await writer.createDraft({ ...text, attachments });
+    const file = { blobId: "blob-rechnung", ...csv, disposition: "attachment" };
+    expect(files()).toEqual([{ ...file, charset: "windows-1252" }, file]);
+  });
+
   it("come from a mailbox one may only read into one's own draft, next to a new file", async () => {
     const { writer, files } = stalwart([part()], "c");
     await writer.createDraft({
