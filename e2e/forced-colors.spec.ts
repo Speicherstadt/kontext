@@ -1,5 +1,6 @@
 import { expect, type Locator, test } from "@playwright/test";
 import { CATEGORY_COLORS } from "../server/categories/categories";
+import { CALENDAR_COLORS } from "../src/features/calendar/calendar-colors";
 import { berlinDay } from "./berlin";
 import { address, jmapAs, login, personalAccountId, unique } from "./helpers";
 
@@ -31,6 +32,20 @@ const paints = async (element: Locator, color: string) => {
     },
     { shot, color },
   );
+};
+
+/** Eine Farbauswahl zeigt jede Farbe, und nur die gewählte hat einen Rahmen. */
+const showsColors = async (picker: Locator, count: number, ground: string) => {
+  const chosen = picker.getByRole("button", { pressed: true });
+  const others = picker.getByRole("button", { pressed: false });
+  await expect(chosen).toHaveCount(1);
+  await expect(others).toHaveCount(count - 1);
+  const dots = await picker.locator("button[aria-pressed] > span").all();
+  const shown = await Promise.all(dots.map(background));
+  expect(new Set([ground, ...shown]).size).toBe(count + 1);
+  await expect(chosen).toHaveCSS("border-top-style", "solid");
+  await expect(chosen).toHaveCSS("border-top-width", "2px");
+  await expect(others.first()).toHaveCSS("border-top-width", "0px");
 };
 
 const sharedAccountId = async (mailbox: string) => {
@@ -141,14 +156,14 @@ for (const colorScheme of ["light", "dark"] as const)
       expect(await background(trigger.locator("span"))).not.toBe(ground);
       await trigger.click();
       const picker = page.getByRole("dialog").filter({ hasNot: page.getByRole("textbox") });
-      const chosen = picker.getByRole("button", { pressed: true });
-      const colors = picker.getByRole("button", { pressed: false });
-      await expect(chosen).toHaveCount(1);
-      await expect(colors).toHaveCount(CATEGORY_COLORS.length - 1);
-      const shown = await Promise.all((await colors.locator("span").all()).map(background));
-      expect(new Set([ground, ...shown]).size).toBe(CATEGORY_COLORS.length);
-      await expect(chosen).toHaveCSS("border-top-style", "solid");
-      await expect(chosen).toHaveCSS("border-top-width", "2px");
-      await expect(colors.first()).toHaveCSS("border-top-width", "0px");
+      await showsColors(picker, CATEGORY_COLORS.length, ground);
+    });
+
+    test("zeigt die Farbauswahl eines Kalenders ihre Farben und die gewählte", async ({ page }) => {
+      await page.goto("/calendar");
+      await page.getByText("Mein Kalender", { exact: true }).first().click({ button: "right" });
+      await page.getByRole("menuitem", { name: "Name und Farbe" }).click();
+      const picker = page.getByRole("dialog").getByRole("group", { name: "Farbe" });
+      await showsColors(picker, CALENDAR_COLORS.length, await background(page.locator("body")));
     });
   });
