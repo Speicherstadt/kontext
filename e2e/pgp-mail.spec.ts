@@ -62,7 +62,7 @@ test.describe("Verschlüsselung: PGP in Mails", () => {
     const before = (await inboxSubjects("max")).filter((s) => s === STAND_IN).length;
     await page.getByRole("button", { name: "Senden", exact: true }).click();
     const unlock = page.getByRole("dialog", { name: "Entsperren" });
-    await unlock.getByLabel("Passphrase deines Schlüssels").fill(PASSPHRASE);
+    await unlock.getByLabel("Passphrase Ihres Schlüssels").fill(PASSPHRASE);
     await unlock.getByRole("button", { name: "Entsperren" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Mail gesendet" })).toBeVisible();
     expect(uploads.length).toBeGreaterThan(0);
@@ -89,7 +89,7 @@ test.describe("Verschlüsselung: PGP in Mails", () => {
     await expect(
       max.getByRole("article").getByText("Verschlüsselt", { exact: true }),
     ).toBeVisible();
-    await max.getByLabel("Passphrase deines Schlüssels").fill(PASSPHRASE);
+    await max.getByLabel("Passphrase Ihres Schlüssels").fill(PASSPHRASE);
     await max.getByRole("button", { name: "Entsperren" }).click();
     await expect(
       max.frameLocator("iframe[title='Inhalt der Mail']").getByText("Messwerte: 42 Grad"),
@@ -147,7 +147,7 @@ test.describe("Verschlüsselung: PGP in Mails", () => {
     const sentBefore = await inSent();
     await page.getByRole("button", { name: "Senden", exact: true }).click();
     const unlock = page.getByRole("dialog", { name: "Entsperren" });
-    await unlock.getByLabel("Passphrase deines Schlüssels").fill(PASSPHRASE);
+    await unlock.getByLabel("Passphrase Ihres Schlüssels").fill(PASSPHRASE);
     await unlock.getByRole("button", { name: "Entsperren" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Mail gesendet" })).toBeVisible();
     await expect
@@ -164,7 +164,7 @@ test.describe("Verschlüsselung: PGP in Mails", () => {
       .first()
       .click();
     // Unlocked for sending, the key may still be open; else it is asked for here.
-    const passphrase = page.getByLabel("Passphrase deines Schlüssels");
+    const passphrase = page.getByLabel("Passphrase Ihres Schlüssels");
     const heading = page.getByRole("heading", { name: subject });
     await expect(passphrase.or(heading)).toBeVisible();
     if (await passphrase.isVisible()) {
@@ -208,11 +208,11 @@ test.describe("Verschlüsselung: PGP in Mails", () => {
     await page.getByRole("textbox", { name: "Ihre Nachricht …" }).fill("Betrag: 980 Euro.");
     await page.getByRole("button", { name: "Unterschreiben" }).click();
     await expect(
-      page.getByRole("status").filter({ hasText: "Unterschrieben mit deinem PGP-Schlüssel" }),
+      page.getByRole("status").filter({ hasText: "Unterschrieben mit Ihrem PGP-Schlüssel" }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Senden", exact: true }).click();
     const unlock = page.getByRole("dialog", { name: "Entsperren" });
-    await unlock.getByLabel("Passphrase deines Schlüssels").fill(PASSPHRASE);
+    await unlock.getByLabel("Passphrase Ihres Schlüssels").fill(PASSPHRASE);
     await unlock.getByRole("button", { name: "Entsperren" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Mail gesendet" })).toBeVisible();
     await expect.poll(() => inboxSubjects("max")).toContain(subject);

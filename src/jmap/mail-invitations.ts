@@ -133,7 +133,7 @@ export const answerInvitation = async (
   const me = myAttendee(event, addresses);
   const myEmail = me ? participantEmail(me[1]).toLowerCase() : "";
   const sender = identities.find((identity) => identity.email.toLowerCase() === myEmail);
-  if (!me || !sender) throw new Error("Du stehst nicht unter den Eingeladenen.");
+  if (!me || !sender) throw new Error("Sie stehen nicht unter den Eingeladenen.");
   if (stored) {
     await updateEvent(
       client,

@@ -22,14 +22,14 @@ const setUpPasskeyUnlock = async (page: Page) => {
   await page.goto("/settings?section=encryption");
   await ownCard(page).getByRole("button", { name: SET_UP }).click();
   const dialog = page.getByRole("dialog", { name: SET_UP });
-  await dialog.getByLabel("Passphrase deines Schlüssels").fill(PASSPHRASE);
+  await dialog.getByLabel("Passphrase Ihres Schlüssels").fill(PASSPHRASE);
   await dialog.getByRole("button", { name: "Weiter" }).click();
   await expect(
-    page.getByRole("status").filter({ hasText: "Dein Passkey entsperrt jetzt deinen Schlüssel." }),
+    page.getByRole("status").filter({ hasText: "Ihr Passkey entsperrt jetzt Ihren Schlüssel." }),
   ).toBeVisible();
   await expect(
     ownCard(page)
-      .getByRole("list", { name: "Passkeys, die deinen Schlüssel entsperren" })
+      .getByRole("list", { name: "Passkeys, die Ihren Schlüssel entsperren" })
       .getByRole("listitem"),
   ).toHaveCount(1);
 };
@@ -68,10 +68,10 @@ test.describe("Verschlüsselung: mit Passkey entsperren", () => {
 
       // Nach dem Neuladen ist der Schlüssel gesperrt („Bis zum Neuladen“ ist der Standard).
       await page.reload();
-      await expect(ownCard(page)).toContainText("Dein Schlüssel ist gesperrt.");
+      await expect(ownCard(page)).toContainText("Ihr Schlüssel ist gesperrt.");
 
       await openEncryptedMail(page, publicKey);
-      const passphrase = page.getByLabel("Passphrase deines Schlüssels");
+      const passphrase = page.getByLabel("Passphrase Ihres Schlüssels");
       await expect(passphrase).toBeVisible();
       await page.getByRole("button", { name: "Mit Passkey entsperren" }).click();
       await expect(attachments(page).getByText(HARMLESS_PDF)).toBeVisible();
@@ -98,7 +98,7 @@ test.describe("Verschlüsselung: mit Passkey entsperren", () => {
       // Ohne Neuladen: Das Geheimnis der Anmeldung liegt nur im Speicher des Tabs.
       await page.getByRole("list", { name: "Posteingang" }).getByText(subject).first().click();
       await expect(attachments(page).getByText(HARMLESS_PDF)).toBeVisible();
-      await expect(page.getByLabel("Passphrase deines Schlüssels")).toHaveCount(0);
+      await expect(page.getByLabel("Passphrase Ihres Schlüssels")).toHaveCount(0);
     } finally {
       await cleanUp(page);
     }

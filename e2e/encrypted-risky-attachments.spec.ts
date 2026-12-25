@@ -18,7 +18,7 @@ import {
 const openAndUnlock = async (page: Page, subject: string) => {
   await page.goto("/mail");
   await page.getByRole("list", { name: "Posteingang" }).getByText(subject).first().click();
-  await page.getByLabel("Passphrase deines Schlüssels").fill(PASSPHRASE);
+  await page.getByLabel("Passphrase Ihres Schlüssels").fill(PASSPHRASE);
   await page.getByRole("button", { name: "Entsperren" }).click();
   return page.getByRole("list", { name: "Anhänge" });
 };

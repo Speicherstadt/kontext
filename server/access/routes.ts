@@ -44,7 +44,7 @@ export const createAccessRoutes = ({ sessions, sessionOf }: AccessDeps) => {
     if (!session) return c.json({ error: "Nicht angemeldet" }, 401);
     const id = c.req.param("id");
     if (id === session.id)
-      return c.json({ error: "Dieses Gerät meldest du mit „Abmelden“ ab." }, 400);
+      return c.json({ error: "Dieses Gerät melden Sie mit „Abmelden“ ab." }, 400);
     const device = (await devices(session)).find((d) => d.id === id);
     if (!device) return c.json({ error: "Nicht gefunden" }, 404);
     await sessions.end(session.userId, [id]);

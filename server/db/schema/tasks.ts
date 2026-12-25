@@ -27,7 +27,7 @@ export const tasks = sqliteTable(
     checklist: text("checklist").notNull(),
     createdBy: text("created_by").notNull(),
     completedAt: integer("completed_at", { mode: "timestamp_ms" }),
-    /** Who gave the task its assignee, and when: what the bell shows as "Neu für dich". */
+    /** Who gave the task its assignee, and when: what the bell shows as "Neu für Sie". */
     assignedBy: text("assigned_by"),
     assignedAt: integer("assigned_at", { mode: "timestamp_ms" }),
     /** When to remind the assignee by push; `remindedAt` once that happened. */

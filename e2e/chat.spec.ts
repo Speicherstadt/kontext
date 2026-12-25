@@ -405,7 +405,7 @@ test.describe("Chat", () => {
     const anna = await colleague(browser, "anna");
     await anna.goto(url.replace(/^https?:\/\/[^/]+/, ""));
     await expect(
-      anna.getByText("Diesen Chat gibt es nicht, oder du gehörst nicht dazu."),
+      anna.getByText("Diesen Chat gibt es nicht, oder Sie gehören nicht dazu."),
     ).toBeVisible();
 
     // Adding Anna later.

@@ -81,7 +81,11 @@ test.describe("Hinweis „Extern“", () => {
       await login(page);
       const list = page.getByRole("list", { name: "Posteingang" });
       const line = (subject: string) => list.getByRole("link").filter({ hasText: subject });
-      await expect(line(offer.subject)).toContainText("Extern");
+      // In der Liste nur das Symbol: Der Text ist für Screenreader und als Hinweis der Maus da.
+      const mark = line(offer.subject).getByText("Extern · Von außerhalb der Firma");
+      await expect(mark).toHaveCSS("width", "1px");
+      await mark.locator("..").hover();
+      await expect(page.getByRole("tooltip")).toHaveText("Extern · Von außerhalb der Firma");
       // Kanzlei Braun is a partner, Anna a colleague.
       const partner = line(tax.subject);
       await expect(partner).toBeVisible();

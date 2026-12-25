@@ -4,9 +4,22 @@ What changed in each release of Kontext, newest first. The images are `tristante
 `tristanteu/kontext-box` with the same version; how to update is in the
 [installation guide](https://kontext.email/installation.html#6-updates).
 Steps that an update needs beyond raising the version are marked **Upgrade**.
+Versions without an entry are left out.
 
 ## Unreleased
 
+- Mail: with the “External” hint on, the list marks mails from outside with a small globe instead of the word, so
+  more of the text is visible; the explanation shows on hover, and screen readers hear it. The word stays when
+  reading, and “First contact” and the red warnings keep their text in the list (#451, #562).
+- Settings: the sections are in named groups (account and appearance, mail, security, devices and apps; for the
+  company people and mailboxes, branding, security, operations) instead of two long lists. Links to a section stay
+  the same and now scroll the list to the entry. A long name such as “Aufgaben in anderen Apps” no longer runs
+  into the next entry.
+- Calendar: in the week and day view, an appointment shows whole lines only: a one-hour appointment now has room
+  for title, time and location, and in a shorter one a line that does not fit is left out instead of being cut
+  through. The German “ganztägig” next to the all-day row is no longer cut off.
+- The German app now says “Sie” everywhere: settings, encryption, chat, notifications, messages from the server,
+  invitation mails and the public pages. Before, it mixed “du” and “Sie”.
 - Search everything: Ctrl+K (Cmd+K on the Mac) or the magnifying glass opens one search field for mails, contacts,
   events, tasks and settings, and for jumping to an area of the app; on the phone it is above the mail list and under
   “More”. Results are grouped, with a way on to all results in the area. Settings are also found by the
@@ -159,6 +172,19 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 - Mail: “Send” while Kontext was just saving a mail with attachments could fail and delete the draft;
   now the mail goes out. If the draft was deleted elsewhere, “Send” no longer reports an error although
   the mail did go out.
+- **Upgrade** Stalwart 1.3.2: raise `STALWART_VERSION=1.3.2` in `deploy/.env` (Quadlet:
+  `Image=…/stalwart:v1.3.2`) with this release, not before (installation guide, "Stalwart 1.3.2").
+  Stalwart has withdrawn 1.3.0 and 1.3.1. With an older Kontext, Stalwart 1.3.2 makes the event editor
+  show busy colleagues as free as soon as one person invited does not show their availability and
+  shares no mailbox with you; this release shows “No info” for that person and keeps the others.
+- Mail: in Chrome and Edge on Windows and macOS (also as the installed app), drag a mail from the
+  list onto the desktop or into a folder of the file manager to save it as `<Betreff>.eml`.
+- Mail: folders and mailboxes in the sidebar can be reordered, with “Move up” and “Move down” in their
+  menu or by dragging; a folder can also be dragged into another one or to another level. The order of the folders in a shared mailbox applies to everyone, the order of the
+  mailboxes to you on all your devices.
+
+## 0.1.51 – 2026-12-19
+
 - **Upgrade** Quadlet: Caddy, LiveKit, LiveKit SIP and Redis run hardened like Kontext and Stalwart
   (no capabilities except Caddy's for ports 80/443, LiveKit and Redis without root, read-only, no new
   privileges, a memory limit), in `deploy/compose.yaml` and the Quadlet files. Copy the new lines into
@@ -180,6 +206,44 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 - Mail: links in a mail's SVG pictures and image maps (`<area>`) open in a new tab without
   access to Kontext's window, like every other link; before, an SVG link could open in the frame of the
   mail itself (#579).
+- Calendar: in notes as text, a link written as `Text<https://…>` (a Teams invitation that came by
+  mail) shows as a link with that text, without the long address; a link whose text names another
+  domain than it leads to asks before it opens, as in a mail (#582).
+- **Upgrade** From Stalwart 1.2 to 1.3 (1.3.1 is withdrawn, use 1.3.2 as above): run the setup command
+  once more after the update (installation guide, "Stalwart 1.3.1"). Kontext reads Stalwart 1.3's new
+  answer when it refuses the OAuth client (`reason` and `detail` instead of `description`), so the log
+  again names the reason and the hint to run the setup command. Starting Stalwart once with
+  `STALWART_UPDATE_ROLE_PERMISSIONS=true` is optional: Kontext does not use the new rights for booking
+  pages, polls and video providers.
+- **Upgrade** Setup command: it turns off Stalwart 1.3's booking pages and polls
+  (`bookingEnable`, `pollEnable`), which Kontext does not support yet and whose pages Caddy does
+  not route. Run the setup command once after the update. Only the two switches change, no data (#580).
+- Encryption: "Keep unlocked" under Settings → Encryption keeps your own OpenPGP key unlocked on
+  this device for 8 hours or until sign-out, also after a reload, an app update and in new tabs.
+  The browser keeps it in IndexedDB, encrypted with a WebCrypto key that scripts can't export;
+  that key may still lie unencrypted in the browser profile on disk, so choose it only on your own
+  device with disk encryption. "Lock now", signing out, the end of the period and deleting the key
+  remove it. The default stays "Until reload" (#591).
+- Encryption: "Unlock with passkey" under Settings → Encryption opens your own OpenPGP
+  key with a passkey instead of the passphrase, at an encrypted mail, when sending and right after
+  signing in with that passkey. The browser locks the key once more per passkey, with a secret from
+  the passkey's PRF extension that never reaches the server; the passphrase and the recovery code
+  stay. Shown only where the browser offers PRF. New passkeys are created with PRF; a security key
+  added before may have to be added again (#590). **Upgrade:** the database gets the table
+  `pgp_own_passkeys` (migration `0049_pgp_own_passkeys`) at start; nothing else to do.
+- Calendar: long notes are folded after a few lines with "Show more", so "Edit" and
+  "Delete event" stay in reach on the phone without scrolling through a whole Teams invitation; also on the
+  answer page of an invitation (#583).
+- Mail: "Remind me if there’s no reply" when writing (the alarm clock in the composer's bar),
+  with the same times as Snooze. Without an answer in the conversation by then, the sent mail comes
+  back to the top of the inbox, unread, with a notification; an answer cancels the reminder, an
+  out-of-office reply does not (#581).
+- Calendar: notes Google Calendar wrote as HTML in plain text (`<b>`, `<br>`, `<a href>`) appear
+  formatted with clickable links, the Meet link included, instead of with their tags; text that quotes
+  tags stays text (#584).
+
+## 0.1.49 – 2026-12-15
+
 - **Upgrade** Compose: Caddy now starts only with the profile `https`. `deploy/.env` made from an
   earlier `.env.example` says `COMPOSE_PROFILES=calls,documents`; **without `https` in it, Kontext is
   no longer reachable after the update.** Before `up -d`, add it, e.g.
@@ -192,26 +256,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   the client's address, so failed sign-ins and bans stay per person. The mail server's certificate
   comes via DNS-01 or HTTP-01 through the proxy (Traefik needs `allowACMEByPass` on the entry point
   for that; installation guide, "Behind an existing reverse proxy") (#477).
-- Calendar: in notes as text, a link written as `Text<https://…>` (a Teams invitation that came by
-  mail) shows as a link with that text, without the long address; a link whose text names another
-  domain than it leads to asks before it opens, as in a mail (#582).
 - Caddy passes on the client address it checked (`{client_ip}`) and no longer accepts HTTP/3 0-RTT,
   whose sender address is not yet verified; without `KONTEXT_TRUSTED_PROXIES` that is the address
   Caddy sees, as before.
-- **Upgrade** Stalwart 1.3.2: raise `STALWART_VERSION=1.3.2` in `deploy/.env` (Quadlet:
-  `Image=…/stalwart:v1.3.2`) with this release, not before (installation guide, "Stalwart 1.3.2").
-  Stalwart has withdrawn 1.3.0 and 1.3.1. With an older Kontext, Stalwart 1.3.2 makes the event editor
-  show busy colleagues as free as soon as one person invited does not show their availability and
-  shares no mailbox with you; this release shows “No info” for that person and keeps the others.
-- **Upgrade** From Stalwart 1.2 to 1.3 (1.3.1 is withdrawn, use 1.3.2 as above): run the setup command
-  once more after the update (installation guide, "Stalwart 1.3.1"). Kontext reads Stalwart 1.3's new
-  answer when it refuses the OAuth client (`reason` and `detail` instead of `description`), so the log
-  again names the reason and the hint to run the setup command. Starting Stalwart once with
-  `STALWART_UPDATE_ROLE_PERMISSIONS=true` is optional: Kontext does not use the new rights for booking
-  pages, polls and video providers.
-- **Upgrade** Setup command: it turns off Stalwart 1.3's booking pages and polls
-  (`bookingEnable`, `pollEnable`), which Kontext does not support yet and whose pages Caddy does
-  not route. Run the setup command once after the update. Only the two switches change, no data (#580).
 - **Upgrade** Stalwart 1.2.4: raise `STALWART_VERSION=1.2.4` in `deploy/.env` (Quadlet:
   `Image=…/stalwart:v1.2.4`) with this release, then run the setup command once more
   (installation guide, "Stalwart 1.2.1" to "Stalwart 1.2.4"). This release needs Stalwart 1.2.4:
@@ -241,47 +288,35 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   - Stalwart's new default-role rights (`sysCalendarSettingsGet`, `sysCalendarSettingsUpdate`)
     are needed for working hours in Settings; run Stalwart once with
     `STALWART_UPDATE_ROLE_PERMISSIONS=true` on servers upgraded from before 1.2.
-- Encryption: "Keep unlocked" under Settings → Encryption keeps your own OpenPGP key unlocked on
-  this device for 8 hours or until sign-out, also after a reload, an app update and in new tabs.
-  The browser keeps it in IndexedDB, encrypted with a WebCrypto key that scripts can't export;
-  that key may still lie unencrypted in the browser profile on disk, so choose it only on your own
-  device with disk encryption. "Lock now", signing out, the end of the period and deleting the key
-  remove it. The default stays "Until reload" (#591).
+
+## 0.1.48 – 2026-12-07
+
 - Encryption: a mail that only Stalwart encrypted to keep it on the server ("Store emails encrypted
   on the server") says "Encrypted on the server", and replying to or forwarding it no longer
   switches on "Send confidentially": the sender sent a normal mail, and the answer used to go out
   encrypted, to a sender without a key as a link with a code (#401).
-- Encryption: "Unlock with passkey" under Settings → Encryption opens your own OpenPGP
-  key with a passkey instead of the passphrase, at an encrypted mail, when sending and right after
-  signing in with that passkey. The browser locks the key once more per passkey, with a secret from
-  the passkey's PRF extension that never reaches the server; the passphrase and the recovery code
-  stay. Shown only where the browser offers PRF. New passkeys are created with PRF; a security key
-  added before may have to be added again (#590). **Upgrade:** the database gets the table
-  `pgp_own_passkeys` (migration `0049_pgp_own_passkeys`) at start; nothing else to do.
 - "Send confidentially" no longer sends a link with a code silently: for recipients without a key,
   a card below the bar names them, says what the ways mean and offers "Find key", "Send via link
   with code" and "Send without the lock"; "Send" waits for the choice. The lock's tooltip says what it does, and the bar
   hides "Save as draft" while it is on (#402).
-- Calendar: long notes are folded after a few lines with "Show more", so "Edit" and
-  "Delete event" stay in reach on the phone without scrolling through a whole Teams invitation; also on the
-  answer page of an invitation (#583).
+
+## 0.1.46 – 2026-12-04
+
+- README, roadmap and documentation are English only, in one language instead of separate German
+  and English pages (`README.en.md` is gone). Every heading keeps its earlier anchor, so links
+  to `kontext.email/…#…` keep working; the old `kontext.email/en/…` addresses redirect to the page
+  of the same name. The app itself stays in German and English.
+
+## 0.1.43 – 2026-11-27
+
 - Working hours (`x:CalendarSettings.workingHours`): each person can configure their working days,
   multiple time blocks per day, and time zone in Settings → Appearance → Working hours. Colleagues
   see time outside as "Outside working hours" in availability planning, suggestions skip those
   periods, and the calendar day/week grid derives its visible working-hour span from them.
-- Mail: in Chrome and Edge on Windows and macOS (also as the installed app), drag a mail from the
-  list onto the desktop or into a folder of the file manager to save it as `<Betreff>.eml`.
-- Mail: "Remind me if there’s no reply" when writing (the alarm clock in the composer's bar),
-  with the same times as Snooze. Without an answer in the conversation by then, the sent mail comes
-  back to the top of the inbox, unread, with a notification; an answer cancels the reminder, an
-  out-of-office reply does not (#581).
 - Exchange and ActiveSync (Beta): admins can enable Stalwart 1.2's `x:Exchange` (EWS, MAPI over
   HTTP, ActiveSync, Autodiscover) in Settings → Company → Email security; `deploy/Caddyfile`
   forwards the paths to Stalwart, and Settings → Sync shows setup instructions for Outlook,
   iPhone/iPad, and Android when enabled.
-- Calendar: notes Google Calendar wrote as HTML in plain text (`<b>`, `<br>`, `<a href>`) appear
-  formatted with clickable links, the Meet link included, instead of with their tags; text that quotes
-  tags stays text (#584).
 - Rooms and equipment (`x:Account` with `@type: "Resource"`): company admins can create and manage
   meeting rooms, vehicles, and equipment with capacity, location, delegates, and automatic or
   manual booking rules in Settings → Company → Rooms and equipment. Appointments offer a separate
@@ -289,6 +324,8 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 - Read receipts over JMAP MDN (RFC 9007): Kontext now uses Stalwart 1.2's `MDN/send` (with
   `onSuccessUpdateEmail` for `$mdnsent`) and `MDN/parse` instead of building and parsing raw
   `multipart/report` messages itself.
+
+## 0.1.42 – 2026-11-24
 
 - Deploy: Stalwart gets its own DNS resolver, Unbound (`unbound` in `deploy/compose.yaml`,
   `deploy/quadlet/unbound.container`, `docker.io/klutchell/unbound:1.26.1`). Spamhaus refuses
@@ -301,15 +338,25 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   unbound`, `systemctl restart stalwart`. Check: `podman exec stalwart getent ahostsv4
   2.0.0.127.zen.spamhaus.org` shows `127.0.0.2`, not `127.255.255.254` (installation guide,
   "Blocklists").
-- README, roadmap and documentation are English only, in one language instead of separate German
-  and English pages (`README.en.md` is gone). Every heading keeps its earlier anchor, so links
-  to `kontext.email/…#…` keep working; the old `kontext.email/en/…` addresses redirect to the page
-  of the same name. The app itself stays in German and English.
+
+## 0.1.37 – 2026-11-20
+
+- Deploy: `deploy/.env.example` and the Quadlet use Schreibzeug 0.1.25 (was 0.1.19, with security
+  updates, its own container hardening and the optional saving to an archive and opening from
+  another app, `SCHREIBZEUG_ARCHIVE_*` and `SCHREIBZEUG_IMPORT_ORIGINS`, off without them), and Compose and the Quadlet use Caddy 2.11.9 (was
+  2.11.8), the versions running on the first server. No step beyond raising the versions; with
+  Quadlet, raise the images in `schreibzeug.container` and `caddy.container`.
+
+## 0.1.35 – 2026-11-20
+
 - Backups: `deploy/backup.sh` also backs up the server's settings, as a fourth snapshot tagged
   `config`: deploy/'s `.env` files, `Caddyfile` and `livekit.yaml`, the Quadlet units and Stalwart's
   `config.json`. The Restic password and `STALWART_BLOB_KEY` are left empty in the copy and stay
   in the password manager. Takes effect with `git pull` in `/opt/kontext`; how to get the settings
   back is in the installation guide ("Restore").
+
+## 0.1.33 – 2026-11-18
+
 - Kontext moved to the Speicherstadt organization: the repository is
   `github.com/Speicherstadt/kontext` (the old address redirects), the GHCR images are
   `ghcr.io/speicherstadt/kontext` and the box's build cache `ghcr.io/speicherstadt/kontext-box-buildcache`
@@ -320,11 +367,6 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   and Mermaid are downloaded at build time and served from the site (Material's `privacy`
   plugin). Every page has links to the legal notice (Impressum) and the privacy policy in the
   footer.
-- Deploy: `deploy/.env.example` and the Quadlet use Schreibzeug 0.1.25 (was 0.1.19, with security
-  updates, its own container hardening and the optional saving to an archive and opening from
-  another app, `SCHREIBZEUG_ARCHIVE_*` and `SCHREIBZEUG_IMPORT_ORIGINS`, off without them), and Compose and the Quadlet use Caddy 2.11.9 (was
-  2.11.8), the versions running on the first server. No step beyond raising the versions; with
-  Quadlet, raise the images in `schreibzeug.container` and `caddy.container`.
 - **Upgrade** Stalwart 1.1.1: raise `STALWART_VERSION=1.1.1` in `deploy/.env` (Quadlet:
   `Image=…/stalwart:v1.1.1`) with this release (installation guide, "Stalwart 1.1.1"). Kontext keeps working with 1.0.3, only without
   passkeys. On a Stalwart set up before 1.1.0 the default role *User* lacks the `sysPasskey*`
@@ -333,15 +375,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 - Masked addresses without Stalwart Enterprise: Stalwart 1.1.1 has them in every edition, so
   *Einstellungen → Maskierte Adressen* is there for everyone. With an older Stalwart without a
   license the page says that Stalwart 1.1.1 is needed instead of hiding the item.
-- Passkeys: "Mit Passkey anmelden" on the sign-in page signs in with fingerprint, face or the
-  device's PIN, without password and code. *Einstellungen → Passwort und Sicherheit → Passkeys*
-  adds (after the password once more), renames and deletes them. Stalwart keeps them (new in
-  1.1.0, `x:Passkey`); Kontext asks for the passkey on its own page and hands the answer to
-  Stalwart, which checks it against its public URL, Kontext's address (docs, "Architecture",
-  "Passkeys"). The dev Stalwart's public URL is now the app's address (`--app`), as on a server.
-- Calendar: since Stalwart 1.1.0, accepting in the calendar also tells the organizer for an
-  appointment Kontext put in from an invitation mail; before, no answer went out for those.
-  Answering in the mail itself stays Kontext's own mail (German subject, copy in "Gesendet").
+
+## 0.1.29 – 2026-11-11
+
 - Container hardening: Kontext and Schreibzeug run read-only except `/data` and `/tmp`, without
   capabilities and with `no-new-privileges` (`deploy/compose.yaml`, the Quadlets). The image of
   Kontext leaves out the peer dependencies and with them the build tools (vite, vitest,
@@ -359,6 +395,20 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   its image so and checks that 25, 587 and 993 listen and SMTP answers. **Upgrade** with your own
   copy of `compose.yaml` or `stalwart.container`: take over the new lines.
 
+## 0.1.28 – 2026-11-10
+
+- Passkeys: "Mit Passkey anmelden" on the sign-in page signs in with fingerprint, face or the
+  device's PIN, without password and code. *Einstellungen → Passwort und Sicherheit → Passkeys*
+  adds (after the password once more), renames and deletes them. Stalwart keeps them (new in
+  1.1.0, `x:Passkey`); Kontext asks for the passkey on its own page and hands the answer to
+  Stalwart, which checks it against its public URL, Kontext's address (docs, "Architecture",
+  "Passkeys"). The dev Stalwart's public URL is now the app's address (`--app`), as on a server.
+- Calendar: since Stalwart 1.1.0, accepting in the calendar also tells the organizer for an
+  appointment Kontext put in from an invitation mail; before, no answer went out for those.
+  Answering in the mail itself stays Kontext's own mail (German subject, copy in "Gesendet").
+
+## 0.1.27 – 2026-11-09
+
 - Docs: the documentation and the demo moved to their own domain,
   [kontext.email](https://kontext.email/) (the demo under `/demo/`); the old address redirects. Every
   page now has Open Graph with a picture for link previews, the start page structured data for
@@ -370,6 +420,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   the backup), switches mails and files to Zstandard and the key, and starts `BlobRecode` for
   what is already stored; without the variable it only compresses, with a hint. The dev Stalwart
   runs encrypted too (installation guide, "Encrypt and compress storage").
+
+## 0.1.26 – 2026-11-06
+
 - Look: a polish pass after the [unslop](https://github.com/heydamir/unslop) checklist. Labels in
   sentence case instead of tracked capitals, no tight tracking on headings, fewer font sizes (11 to
   30 px in eight steps) and semibold only for titles and unread items, icons in five sizes with one
@@ -377,6 +430,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   no italic, no growing on hover, the assistant without the AI sparkle, and toasts and empty lists
   without a full stop. On the phone, two attachments side by side leave room for the file name.
   A unit test keeps these steps (docs, "Appearance and keyboard shortcuts").
+
+## 0.1.25 – 2026-11-05
+
 - Notifications: the bell shows what Stalwart itself reports (JMAP `ShareNotification`,
   `CalendarEventNotification`): a colleague shared a calendar or an address book with you or
   stopped, and someone else moved, changed or cancelled an appointment in a calendar you see (a
@@ -407,6 +463,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   and the Quadlet use Caddy 2.11.8 (was 2.11.7) and LiveKit SIP 1.23.0 (was 1.22.0), the versions
   running on the first server. No step beyond raising the versions; with Quadlet, raise the images
   in `schreibzeug.container`, `caddy.container` and `livekit-sip.container`.
+
+## 0.1.24 – 2026-11-05
+
 - Calendar and contacts: own calendars get a new name and colour from the pencil in *Kalender
   verwalten*, own address books a new name in *Adressbücher*; "Verschieben nach …" moves a
   contact, or several selected ones, to another address book of the same account (user guide,
@@ -477,6 +536,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   browser's spell checker in the language of the interface, instead of leaving it to the browser.
 - "Neu laden" after an update saves every open mail as a draft before the page loads again (the
   autosave only runs 2 s after the last change), in the other open tabs too.
+
+## 0.1.23 – 2026-11-04
+
 - Setup command: `docker compose -f deploy/compose.yaml exec kontext bun server/setup-stalwart.ts`
   (Quadlet: `podman exec -it kontext bun server/setup-stalwart.ts`) sets up what Kontext needs in
   Stalwart with the admin login it asks for: the OAuth client `kontext` with the scope `full`
@@ -500,16 +562,17 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   superuser); without it Stalwart refuses every new sign-in (installation guide, "Stalwart
   1.0.3"). Everyone signs in once more: Stalwart drops a grant made by the first-party client when
   its token is renewed (`invalid_grant`), and Kontext then ends the session.
+
+## 0.1.20 – 2026-11-02
+
 - Documents: `deploy/.env.example` and the Quadlet use Schreibzeug 0.1.18 (was 0.1.14): printing
   on Safari and Android, documents open faster on a phone, Euro-Office engine 9.3.7. No step
   beyond raising the version.
+
+## 0.1.18 – 2026-11-01
+
 - S/MIME: node-forge 1.4.2 (was 1.4.0), which fixes five advisories (GHSA-8hrf-8g6f-7xwp,
   GHSA-hqq3-7jhf-c5jx, GHSA-5x38-2vff-x55p, GHSA-7wch-p9px-956x, GHSA-jc66-7q78-782g).
-- Installation guide, "Upgrading Stalwart 0.16 to 1.0": `stalwart-migrate` 1.0.4 or newer (1.0.0 to
-  1.0.3 fail `run --final` on contact cards), the tested commands for Quadlet (`prepare
-  --non-interactive` with `answers.toml`, a live run with `verify --full`, the final run, swapping
-  the volumes), and what to do when Stalwart has banned a person's address after the move
-  (delete the ban, then `ReloadBlockedIps`).
 - Sign-in: a token Stalwart refuses before it runs out (it no longer knows the grant, e.g. after
   the move to Stalwart 1.0 or a restore) ends the Kontext session: the JMAP proxy answers
   "Anmeldung abgelaufen" and the app shows the sign-in. Before, the proxy passed every refusal on
@@ -517,6 +580,17 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   day (`Banned due to authentication errors`). The mail push stops for such a session too, instead
   of asking Stalwart every 30 s and logging `Object.entries requires that input parameter not be
   null or undefined` (`server/push/mail-watch.ts`).
+
+## 0.1.17 – 2026-10-31
+
+- Installation guide, "Upgrading Stalwart 0.16 to 1.0": `stalwart-migrate` 1.0.4 or newer (1.0.0 to
+  1.0.3 fail `run --final` on contact cards), the tested commands for Quadlet (`prepare
+  --non-interactive` with `answers.toml`, a live run with `verify --full`, the final run, swapping
+  the volumes), and what to do when Stalwart has banned a person's address after the move
+  (delete the ban, then `ReloadBlockedIps`).
+
+## 0.1.15 – 2026-10-30
+
 - Settings: "Access" shows who and what has access to the account: the signed-in browsers (sign
   out one or all others), other programs signed in at Stalwart with OAuth (`x:OAuthGrant`,
   revocable), app passwords, AI agents and other mailboxes. Ending a Kontext session (signing out,
@@ -550,6 +624,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   before pulling this version, then register Kontext as the first-party OAuth client `kontext`
   and allow directory queries (installation guide, "Upgrading Stalwart 0.16 to 1.0", steps 12 and
   13). Everyone signs in once more.
+
+## 0.1.14 – 2026-10-30
+
 - S/MIME: the company admin keeps the trusted authorities ("S/MIME-Stellen"): upload a root or
   intermediate certificate (PEM or DER), see its name, issuer, validity and fingerprint, remove
   it. Only current CA certificates, at most 100; they count beside Mozilla's list and
@@ -609,7 +686,6 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 - e2e: the tests that opened the seed's mails from Jonas' inbox list use copies of them made for
   the test (`e2e/own-mails.ts`) and remove them afterwards, so a full inbox no longer pushes them
   out of the rendered rows.
-
 - Tasks: the contact page lists the tasks about any mail the person sent or got – older ones and
   mails in shared mailboxes too – by looking up the mails tasks link to (`Email/get` of `from`,
   `to`, `cc`, at most 500 per account) instead of only the last five own mails; mails are matched
@@ -777,24 +853,39 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   a push, where notifications are on). New appointments start with a notification 15 minutes
   ahead as before; appointments without a reminder no longer remind (before, every appointment
   reminded 15 minutes ahead while Kontext was open).
+
+## 0.1.13 – 2026-10-29
+
 - Calendar: "Feiertage eintragen" under *Kalender verwalten* puts the public holidays of a German
   state (all 16) into a calendar of their own, this year and next, all-day and shown as free;
   running it again adds only what is missing. The phone's opening hours take the state too
   (before, always Baden-Württemberg).
+
+## 0.1.10 – 2026-10-28
+
 - Keyboard: "Zum Inhalt springen" as the first Tab stop (seen only with the focus) leads past the
   rail and the sidebar; a dialog gives the focus back to what opened it, also one opened from the
   URL like "Neuer Termin"; "Neue Aufgabe" starts in its title; the small month in the calendar is
   one Tab stop with the arrow keys (Page Up and Page Down for months); Strg+Enter sends a mail.
+
+## 0.1.9 – 2026-10-28
+
 - Accessibility: WCAG 2.2 AA as the goal, checked by axe-core on every page, light and dark, desktop
   and phone (`e2e/accessibility.spec.ts`). Grey text and white text on blue have enough contrast
   now, days outside the month in the small calendar too; tasks in the calendar are touch targets of
   24 px on phones; view and filter switches are marked as
   the current page instead of as pressed buttons; "Reduce motion" turns animations off. New page
   [Barrierefreiheit](https://kontext.email/accessibility.html).
+
+## 0.1.8 – 2026-10-28
+
 - Documents: Schreibzeug trusts Caddy as its proxy (`SCHREIBZEUG_TRUSTED_PROXIES` in
   `deploy/compose.yaml` and `schreibzeug.container`), so its sign-in limit counts per person, not
   for everyone at once. **Upgrade:** with Compose, `git pull` and start again; with Quadlet, copy
   the new `schreibzeug.container` (with your domain) and `systemctl daemon-reload`.
+
+## 0.1.7 – 2026-10-28
+
 - Documents: `deploy/.env.example` and the Quadlet use Schreibzeug 0.1.8 (was 0.1.4). **Upgrade:**
   raise `SCHREIBZEUG_VERSION` in `deploy/.env` (or the image in `schreibzeug.container`) and start
   again; Schreibzeug's [changelog](https://github.com/Speicherstadt/schreibzeug/blob/main/CHANGELOG.md)
@@ -806,9 +897,6 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 - Backups: the systemd unit gives Restic a cache directory, so it no longer reads the repository's
   metadata from S3 on every run. **Upgrade:** after `git pull`, run `./backup-control.sh install`
   in `deploy/` again (it copies the changed units).
-- Mail: folders and mailboxes in the sidebar can be reordered, with “Move up” and “Move down” in their
-  menu or by dragging; a folder can also be dragged into another one or to another level. The order of the folders in a shared mailbox applies to everyone, the order of the
-  mailboxes to you on all your devices.
 
 ## 0.1.6 – 2026-10-27
 

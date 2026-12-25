@@ -7,17 +7,17 @@ import { m } from "@/paraglide/messages";
 
 /** On the phone: the folder button, the search over everything and "Neue E-Mail". */
 export const PhoneBar = ({ accountLabel }: { accountLabel: string }) => (
-  <div className="flex items-center justify-between md:hidden">
+  <div className="flex items-center justify-between gap-2 md:hidden">
     <Link
       to="."
       search={(prev) => ({ ...prev, folders: true })}
       data-tour="shared"
-      className="flex h-8 items-center gap-2 rounded-full border border-border px-3 text-[13px] text-fg no-underline"
+      className="flex h-8 min-w-0 items-center gap-2 rounded-full border border-border px-3 text-[13px] text-fg no-underline"
     >
-      <Menu size={14} />
+      <Menu size={14} className="shrink-0" />
       <span className="max-w-[200px] truncate">{accountLabel}</span>
     </Link>
-    <div className="flex gap-2">
+    <div className="flex shrink-0 gap-2">
       <Button
         variant="ghost"
         size="iconSm"
