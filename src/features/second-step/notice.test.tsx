@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { registerDraftFlush } from "@/lib/draft-flush";
 import { m } from "@/paraglide/messages";
 import { noticeOf, SecondStepNotice, UnprovenHint } from "./notice";
 
@@ -70,5 +71,39 @@ describe("Hinweis vor dem Stichtag", () => {
       { ...STATUS, agents: ["alt"] },
     );
     expect(await screen.findAllByText(/Ohne zweite Stufe angelegt/)).toHaveLength(1);
+  });
+});
+
+describe("Kurz vor dem Stichtag", () => {
+  const NOW = Date.parse("2099-01-15T11:59:00.000Z");
+  const untilDeadline = async (status: object = STATUS) => {
+    const flush = vi.fn(async () => undefined);
+    const stop = registerDraftFlush(flush);
+    vi.useFakeTimers({ now: NOW });
+    show(<SecondStepNotice />, status);
+    await vi.advanceTimersByTimeAsync(40_000);
+    const early = flush.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(15_000);
+    stop();
+    vi.useRealTimers();
+    document.body.hidden = false;
+    return { early, saved: flush.mock.calls.length };
+  };
+
+  // Danach nimmt der Server keinen Entwurf mehr an.
+  it("speichert die Mail, an der gerade jemand schreibt", async () => {
+    expect(await untilDeadline()).toEqual({ early: 0, saved: 1 });
+  });
+
+  it("stört niemanden, der mit zweiter Stufe angemeldet ist", async () => {
+    expect(await untilDeadline({ ...STATUS, secondStep: "code" })).toEqual({ early: 0, saved: 0 });
+  });
+
+  // setTimeout zählt nur bis 24,8 Tage; mehr liefe sofort ab.
+  it("wartet auch auf einen fernen Stichtag", async () => {
+    expect(await untilDeadline({ ...STATUS, from: "2099-06-01T00:00:00.000Z" })).toEqual({
+      early: 0,
+      saved: 0,
+    });
   });
 });
