@@ -20,7 +20,10 @@ export const CALENDAR_COLORS: ColorChoice[] = [
   { color: CALENDAR_PINK, name: m.calendar_color_pink },
 ];
 
-/** Das Orange der Farbwahl bis Dezember 2026, matter als heute; der Server hat es noch gespeichert. */
+/**
+ * Das Orange der Farbwahl bis Dezember 2026. Der Server hat es noch gespeichert; Kontext schreibt es
+ * nicht um, sondern zeigt nur das heutige.
+ */
 const FORMER_ORANGE = "#d97706";
 
 /** Die gespeicherte Farbe, wie sie gezeigt wird. */
