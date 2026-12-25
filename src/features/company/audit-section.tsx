@@ -32,6 +32,7 @@ const Audit = () => {
   const { data: setup } = useQuery({
     queryKey: ["company", "audit", "setup"],
     queryFn: getAuditSetup,
+    staleTime: 0,
   });
   const [filter, setFilter] = useState<AuditFilter>({});
   return (
@@ -137,6 +138,8 @@ const EntryList = ({ filter }: { filter: AuditFilter }) => {
     queryFn: ({ pageParam }) => listAudit(filter, pageParam),
     initialPageParam: null as number | null,
     getNextPageParam: (last) => last.next,
+    // Jeder andere Abschnitt schreibt hier hinein: Beim Öffnen gilt nie die Liste von eben.
+    staleTime: 0,
   });
   const entries = data?.pages.flatMap((page) => page.entries) ?? [];
   // „Weitere anzeigen“ rückt nach unten oder verschwindet: Der Fokus geht auf den ersten neuen Eintrag.
@@ -148,13 +151,13 @@ const EntryList = ({ filter }: { filter: AuditFilter }) => {
     setFirstNew(null);
   }, [entries.length, firstNew]);
 
-  if (error) {
-    return (
-      <p role="alert" className="m-0 text-[13px] text-danger">
-        {m.common_error({ message: error.message })}
-      </p>
-    );
-  }
+  const problem = error ? (
+    <p role="alert" className="m-0 text-[13px] text-danger">
+      {m.common_error({ message: error.message })}
+    </p>
+  ) : null;
+  // Kommt nur die nächste Seite nicht, bleibt stehen, was schon da ist.
+  if (problem && !data) return problem;
   const filtered = Boolean(filter.person || filter.area);
   const empty = filtered ? m.audit_none() : m.audit_empty();
   return (
@@ -177,6 +180,7 @@ const EntryList = ({ filter }: { filter: AuditFilter }) => {
           ))}
         </ul>
       ) : null}
+      {problem}
       {hasNextPage ? (
         <div>
           <Button
