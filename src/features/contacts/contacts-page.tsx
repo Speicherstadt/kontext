@@ -110,8 +110,10 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
               <h1 className="m-0 text-[30px] leading-tight font-semibold md:text-[18px]">
                 {m.contacts_title()}
               </h1>
-              <div className="flex gap-1.5">
-                {people.length && pickable ? <SelectButton onStart={picking.start} /> : null}
+              <div className="flex items-center gap-1.5">
+                {people.length && pickable ? (
+                  <SelectButton onStart={picking.start} className="-my-0.5 mr-1 md:mr-0" />
+                ) : null}
                 <Button
                   variant="outline"
                   size="iconSm"
