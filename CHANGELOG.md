@@ -40,6 +40,8 @@ Versions without an entry are left out.
   invitation mails and the public pages. Before, it mixed “du” and “Sie”.
 - Mail and contacts: with the keyboard, “Select” now moves the focus to the selection bar, and clearing the selection
   from there moves it back to the list, instead of to the top of the page (#751).
+- Calendar: when you change an appointment, a colleague who has not answered the invitation yet no longer shows as
+  “outside working hours” because of that same appointment.
 - Search everything: Ctrl+K (Cmd+K on the Mac) or the magnifying glass opens one search field for mails, contacts,
   events, tasks and settings, and for jumping to an area of the app; on the phone it is above the mail list and under
   “More”. Results are grouped, with a way on to all results in the area. Settings are also found by the
