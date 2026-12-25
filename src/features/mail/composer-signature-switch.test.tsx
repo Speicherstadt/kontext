@@ -505,6 +505,31 @@ describe("im Menü gewählt", () => {
     expect(editor.getText()).toContain("Team Info");
   });
 
+  it("zurückgenommen gilt wieder die davor, ohne sie für geändert zu halten", async () => {
+    const { editor, switchTo, choose, chosen } = writing("new", info, undefined, "Hallo", saved);
+    await choose("s1");
+    editor.commands.undo();
+    expect(chosen()).toBe("address:info");
+    await switchTo(jonas);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(editor.getText()).toContain("Jonas Weber");
+    expect(editor.getText()).not.toContain("Team Info");
+  });
+
+  it("zurückgenommen gilt auch eine HTML-Signatur mit Logo wieder", async () => {
+    const logo = identity("logo", markedSignature(`<b>Büro</b><img src="${PNG}" alt="Logo">`));
+    const { editor, switchTo, choose, chosen } = writing("new", logo, undefined, "Hallo", saved);
+    await choose("s1");
+    editor.commands.undo();
+    expect(chosen()).toBe("address:logo");
+    await choose("s2");
+    editor.commands.undo();
+    expect(chosen()).toBe("address:logo");
+    await switchTo(jonas);
+    expect(editor.getText()).toContain("Jonas Weber");
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
   it("bleibt beim Absenderwechsel, auch im wieder geöffneten Entwurf", async () => {
     const form = writing("reply", info, question, "Hallo", saved);
     await form.choose("s1");
