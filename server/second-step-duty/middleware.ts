@@ -7,7 +7,7 @@
 import type { Context, MiddlewareHandler } from "hono";
 import { matchedRoutes } from "hono/route";
 import { SECOND_STEP_REQUIRED } from "@/lib/second-step-required";
-import type { SecondStepGate } from "./gate";
+import type { SecondStepGate } from "../second-step-gate/gate";
 
 /** Anmelden, abmelden, einrichten; dazu, was ohne Anmeldung jeder sieht. */
 export const OPEN_ROUTES: ReadonlySet<string> = new Set([

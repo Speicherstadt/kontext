@@ -4,7 +4,7 @@ import { groupBy } from "../../src/lib/group-by";
 import { lastingId } from "../../src/lib/mail-id";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
-import type { SecondStepGate } from "../second-step-duty/gate";
+import type { SecondStepGate } from "../second-step-gate/gate";
 import type { Snooze } from "./snooze";
 
 /** `createdAt`: when a time was first stored for this mail; a new time keeps it. */
@@ -62,7 +62,7 @@ const takeOut = (
   return rows;
 };
 
-/** `open`: ohne die Sitzungen, die ab dem Stichtag gesperrt sind (server/second-step-duty). */
+/** `open`: ohne die Sitzungen, die ab dem Stichtag gesperrt sind (server/second-step-gate). */
 export const createSnoozeStore = (
   db: Db,
   open: SecondStepGate["open"] = async (rows) => rows,

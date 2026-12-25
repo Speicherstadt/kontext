@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { hideAndLeave } from "@/lib/hide-and-leave";
-import type { SecondStepStatus } from "./api";
+import type { SecondStepStatus } from "../second-step-status/status";
 import { goToSetup } from "./go-to-setup";
 
 /** So lange vor dem Stichtag; `flushDrafts` wartet höchstens zehn Sekunden auf das Speichern. */

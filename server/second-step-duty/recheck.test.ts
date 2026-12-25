@@ -2,8 +2,8 @@
 /** Vermerke, deren zweite Stufe es nicht mehr gibt, und die alten Anmeldungen in Dokumente am Stichtag. */
 import { describe, expect, it, vi } from "vitest";
 import type { StalwartAccount } from "../company/accounts";
+import { readDuty, saveDuty } from "../second-step-gate/policy";
 import { addSession, testDatabase } from "../test-database";
-import { readDuty, saveDuty } from "./policy";
 import { createSecondStepRecheck, type RecheckDeps } from "./recheck";
 
 const PAST = "2020-01-01T00:00:00.000Z";

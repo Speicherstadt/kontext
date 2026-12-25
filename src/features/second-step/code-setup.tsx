@@ -9,7 +9,8 @@ import { Problem } from "@/components/ui/problem";
 import { CredentialFields, type Credentials } from "@/features/agents/credential-fields";
 import { newSecret, otpauthUrl } from "@/lib/totp";
 import { m } from "@/paraglide/messages";
-import { METHODS_KEY, replacingSession, type SetupError, setUpCode } from "./api";
+import type { SetupError } from "../second-step-status/status";
+import { METHODS_KEY, replacingSession, setUpCode } from "./api";
 
 /** Was der Server ablehnt, in der Sprache der App; sonst seine eigene Meldung. */
 export const setupProblem = ({ field, message }: SetupError): string =>

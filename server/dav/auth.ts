@@ -16,7 +16,7 @@ import {
 import type { Env } from "../env";
 import { createLoginFailures, type FailureLimit, loginKey } from "../failures";
 import { onStalwart } from "../jmap";
-import type { SecondStepGate } from "../second-step-duty/gate";
+import type { SecondStepGate } from "../second-step-gate/gate";
 import { sha256Hex } from "../secrets";
 import type { AppPasswordOwner } from "./app-passwords";
 

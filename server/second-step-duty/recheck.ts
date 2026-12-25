@@ -17,7 +17,7 @@ import type { Db } from "../db";
 import { session, stalwartGrant, user } from "../db/schema";
 import type { Person } from "../documents/schreibzeug";
 import { oneByOne } from "../in-turn";
-import { readDuty, saveDuty } from "./policy";
+import { readDuty, saveDuty } from "../second-step-gate/policy";
 import { createSetupWatch, METHODS_SET, type Report } from "./setup-watch";
 
 export type RecheckDeps = {

@@ -17,7 +17,7 @@ import { createSchreibzeug, type Person, type Schreibzeug } from "../documents/s
 import { endGrant } from "../end-grant";
 import type { Env } from "../env";
 import { registerClient, type SchreibzeugClient, schreibzeugClientOf } from "../oidc/provider";
-import { createSecondStepGate, withSecondStep } from "../second-step-duty/gate";
+import { createSecondStepGate, withSecondStep } from "../second-step-gate/gate";
 import { createNameOf } from "../session-info";
 import { createProviderGrants } from "../sso/grants";
 import { createDiscoveryCache } from "../sso/oidc";

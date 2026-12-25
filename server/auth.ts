@@ -24,7 +24,7 @@ import { attemptOf, createLoginFailures, type FailureLimit, loginKey } from "./f
 import { providerPlugins } from "./oidc/provider";
 import { type GrantOrigin, type NameOf, openSession } from "./open-session";
 import { provenSecondStep, type SecondStep } from "./second-step";
-import { createSecondStepGate, type SecondStepGate } from "./second-step-duty/gate";
+import { createSecondStepGate, type SecondStepGate } from "./second-step-gate/gate";
 import { type SsoSignInDeps, ssoSignIn } from "./sso/sign-in";
 import {
   type Credentials,

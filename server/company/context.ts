@@ -87,8 +87,8 @@ export type CompanyDeps = {
   spamAi?: import("./spam-ai").SpamAi;
   /** Gelöschte Konten wiederherstellen, with Stalwart Enterprise (deleted-accounts.ts). */
   deletedAccounts?: import("./deleted-accounts").DeletedAccounts;
-  /** Die Pflicht zur zweiten Stufe (server/second-step-duty/company.ts). */
-  secondStep?: import("../second-step-duty/company").SecondStepCompanyDeps;
+  /** Die Pflicht zur zweiten Stufe (second-step.ts). */
+  secondStep?: import("./second-step").SecondStepCompanyDeps;
   /** Anmeldung über Firmenkonto (SSO) and SCIM, Enterprise only (sso-routes.ts). */
   sso?: import("./sso-routes").SsoDeps;
 };

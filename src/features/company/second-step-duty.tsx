@@ -13,7 +13,7 @@ import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Problem } from "@/components/ui/problem";
 import { useToast } from "@/components/ui/toast";
-import { dutyDay } from "@/features/second-step/api";
+import { dutyDay } from "@/features/second-step-status/status";
 import { addDays, dateKey, fromLocal } from "@/lib/jscalendar";
 import { m } from "@/paraglide/messages";
 import { ConfirmButton } from "./fields";

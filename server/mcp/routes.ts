@@ -44,7 +44,7 @@ export type McpDeps = {
   tasksFor: (accounts: () => Promise<SessionAccount[]>, name: () => Promise<string>) => TaskApi;
   /** The caller behind a bearer token that is no access key (OAuth), or null. */
   oauthCaller?: (request: Request, token: string | null) => Promise<McpCaller | Response | null>;
-  /** Ob eine Verbindung ohne zweite Stufe gesperrt ist (server/second-step-duty). */
+  /** Ob eine Verbindung ohne zweite Stufe gesperrt ist (server/second-step-gate). */
   locked?: (sessionId: string) => Promise<boolean>;
   /** Takes an OAuth client's consent and tokens away (a revoked or expired connection). */
   revokeClient?: (userId: string, clientId: string) => Promise<void>;

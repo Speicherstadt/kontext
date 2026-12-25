@@ -16,12 +16,12 @@ import { otpauthUrl, verifyTotp } from "@/lib/totp";
 import type { Grants } from "../auth";
 import type { Db } from "../db";
 import { clientWith } from "../mcp/routes";
+import { unprovenAccess } from "../second-step-gate/access";
+import type { SecondStepGate } from "../second-step-gate/gate";
+import { readDuty } from "../second-step-gate/policy";
 import { isStalwartUnavailable, unavailable } from "../stalwart-away";
-import { unprovenAccess } from "./access";
-import type { SecondStepGate } from "./gate";
 import { unreadable } from "./middleware";
 import type { Method } from "./notice";
-import { readDuty } from "./policy";
 
 export type SecondStepRouteDeps = {
   db: Db;

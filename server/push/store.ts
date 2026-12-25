@@ -3,7 +3,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import type { Sealer } from "../crypto";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
-import type { SecondStepGate } from "../second-step-duty/gate";
+import type { SecondStepGate } from "../second-step-gate/gate";
 import { generateVapidKeys, type PushTarget, type VapidKeys } from "./webpush";
 
 export type PushStore = {
@@ -18,7 +18,7 @@ export type PushStore = {
   setMailbox: (memberId: string, accountId: string, on: boolean) => Promise<void>;
 };
 
-/** `open`: ohne die Sitzungen, die ab dem Stichtag gesperrt sind (server/second-step-duty). */
+/** `open`: ohne die Sitzungen, die ab dem Stichtag gesperrt sind (server/second-step-gate). */
 export const createPushStore = (
   db: Db,
   open: SecondStepGate["open"] = async (rows) => rows,

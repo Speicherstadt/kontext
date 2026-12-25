@@ -2,9 +2,9 @@
 /** Der Notausgang der Kommandozeile. */
 import { describe, expect, it } from "vitest";
 import { createMemoryAudit } from "../company/audit-memory";
+import { DUTY_KEY, readDuty, saveDuty } from "../second-step-gate/policy";
 import { testDatabase } from "../test-database";
 import { turnOffDuty } from "./off";
-import { DUTY_KEY, readDuty, saveDuty } from "./policy";
 
 const PAST = "2020-01-01T00:00:00.000Z";
 

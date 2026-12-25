@@ -1,9 +1,9 @@
 // @vitest-environment node
 /** Die Pflicht in der Firmenverwaltung: einschalten, verschieben, ausschalten. */
 import { describe, expect, it, vi } from "vitest";
+import { readDuty, saveDuty } from "../second-step-gate/policy";
 import { addSession, testDatabase } from "../test-database";
-import { type SecondStepCompanyDeps, secondStepCompanyRoutes } from "./company";
-import { readDuty, saveDuty } from "./policy";
+import { type SecondStepCompanyDeps, secondStepCompanyRoutes } from "./second-step";
 
 const FUTURE = "2099-01-01T00:00:00.000Z";
 

@@ -9,7 +9,7 @@ import { createMailWatch } from "../push/mail-watch";
 import { createPusher } from "../push/pusher";
 import { createPushRoutes } from "../push/routes";
 import { createPushStore, loadVapidKeys } from "../push/store";
-import type { SecondStepGate } from "../second-step-duty/gate";
+import type { SecondStepGate } from "../second-step-gate/gate";
 import type { SessionInfo } from "../session-info";
 
 export const mountPush = async (

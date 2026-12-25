@@ -1,8 +1,8 @@
 /** Personen mit und ohne zweite Stufe am echten Stalwart, für die Tests dazu. */
 import { DatabaseSync } from "node:sqlite";
 import { expect, type Page } from "@playwright/test";
-import { DUTY_KEY } from "../server/second-step-duty/policy";
 import { SEEN_KEY } from "../server/second-step-duty/setup-watch";
+import { DUTY_KEY } from "../server/second-step-gate/policy";
 import { createJmapClient } from "../src/jmap/client";
 import { enableTwoFactor } from "../src/jmap/settings";
 import { newSecret, otpauthUrl, totp } from "../src/lib/totp";

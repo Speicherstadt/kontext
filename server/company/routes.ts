@@ -5,7 +5,6 @@
  */
 import { Hono } from "hono";
 import { retentionSchema } from "../chat/chat";
-import { secondStepCompanyRoutes } from "../second-step-duty/company";
 import { archiveRoutes } from "./archive-routes";
 import { assistantRoutes } from "./assistant";
 import { createAudit } from "./audit";
@@ -28,6 +27,7 @@ import { readOpenDeadlines } from "./open-deadlines";
 import { phishingReportRoutes, readPhishingReport } from "./phishing-report";
 import { resourceRoutes } from "./resources";
 import { searchIndexStatus } from "./search-index";
+import { secondStepCompanyRoutes } from "./second-step";
 import { checkDomain, httpsCheck } from "./security";
 import { readSentCopies } from "./sent-copies";
 import { serverHealthRoutes } from "./server-health-routes";

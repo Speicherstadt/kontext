@@ -1,7 +1,7 @@
 /** Der Notausgang der Kommandozeile (server/second-step-off.ts), ohne deren bun:sqlite. */
 import type { AuditLog } from "../company/audit-log";
 import type { Db } from "../db";
-import { readDuty, saveDuty } from "./policy";
+import { readDuty, saveDuty } from "../second-step-gate/policy";
 
 const OPERATOR = { id: "server", name: "Kommandozeile auf dem Server", email: "" };
 

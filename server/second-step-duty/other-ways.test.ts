@@ -11,10 +11,10 @@ import { readEnv } from "../env";
 import { createMcpEndpoint, type McpDeps } from "../mcp/routes";
 import { redirectUriOf, registerClient } from "../oidc/provider";
 import { createPushStore } from "../push/store";
+import { createSecondStepGate } from "../second-step-gate/gate";
+import { saveDuty } from "../second-step-gate/policy";
 import { createSnoozeStore } from "../snooze/store";
 import { addSession, testDatabase } from "../test-database";
-import { createSecondStepGate } from "./gate";
-import { saveDuty } from "./policy";
 
 vi.mock("../db", async () => ({
   schema: { ...(await import("../db/schema")), ...(await import("../db/oauth-schema")) },

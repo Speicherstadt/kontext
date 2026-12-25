@@ -5,7 +5,8 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerDraftFlush } from "@/lib/draft-flush";
 import { m } from "@/paraglide/messages";
-import { noticeOf, SecondStepNotice, UnprovenHint } from "./notice";
+import { UnprovenHint } from "../second-step-status/unproven-hint";
+import { noticeOf, SecondStepNotice } from "./notice";
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>,

@@ -8,9 +8,9 @@ import { Hono } from "hono";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createApp } from "../app";
 import { readEnv } from "../env";
+import { saveDuty } from "../second-step-gate/policy";
 import { addSession, testDatabase } from "../test-database";
 import { createSecondStepMiddleware, OPEN_ROUTES } from "./middleware";
-import { saveDuty } from "./policy";
 
 const world = vi.hoisted(() => ({ db: null as unknown }));
 vi.mock("../db", async () => ({

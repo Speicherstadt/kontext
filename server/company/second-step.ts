@@ -7,11 +7,11 @@
  */
 import { Hono } from "hono";
 import { z } from "zod";
-import { applied, bad, bodyOf, type Env } from "../company/context";
 import type { Db } from "../db";
 import type { SecondStep } from "../second-step";
-import { unprovenAccess } from "./access";
-import { readDuty, saveDuty } from "./policy";
+import { unprovenAccess } from "../second-step-gate/access";
+import { readDuty, saveDuty } from "../second-step-gate/policy";
+import { applied, bad, bodyOf, type Env } from "./context";
 
 export type SecondStepCompanyDeps = {
   db: Db;

@@ -7,7 +7,7 @@ import { ShieldAlert, X } from "lucide-react";
 import { useState } from "react";
 import { dateKey } from "@/lib/jscalendar";
 import { m } from "@/paraglide/messages";
-import { dutyDay, type SecondStepStatus, useSecondStepStatus } from "./api";
+import { dutyDay, type SecondStepStatus, useSecondStepStatus } from "../second-step-status/status";
 import { useSetupBeforeDeadline } from "./before-deadline";
 
 const CLOSED_KEY = "kontext.secondStepNotice.closed";
@@ -76,19 +76,5 @@ export const SecondStepNotice = () => {
         <X size={16} aria-hidden="true" />
       </button>
     </aside>
-  );
-};
-
-/** An einem Agenten oder App-Passwort: ohne zweite Stufe entstanden, endet am Stichtag. */
-export const UnprovenHint = ({ kind, id }: { kind: "agents" | "appPasswords"; id: string }) => {
-  const { data } = useSecondStepStatus();
-  if (!data?.from || !data[kind].includes(id)) return null;
-  const date = dutyDay(data.from);
-  return (
-    <span className="text-[12px] text-danger">
-      {Date.parse(data.from) <= Date.now()
-        ? m.second_step_unproven_past({ date })
-        : m.second_step_unproven({ date })}
-    </span>
   );
 };

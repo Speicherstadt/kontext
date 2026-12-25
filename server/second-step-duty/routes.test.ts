@@ -2,9 +2,9 @@
 /** Das Einrichten der zweiten Stufe: die einzigen Aufrufe bei Stalwart, die eine gesperrte Sitzung machen darf. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { totp } from "@/lib/totp";
+import { createSecondStepGate } from "../second-step-gate/gate";
+import { DUTY_KEY, saveDuty } from "../second-step-gate/policy";
 import { addSession, testDatabase } from "../test-database";
-import { createSecondStepGate } from "./gate";
-import { DUTY_KEY, saveDuty } from "./policy";
 import { createSecondStepRoutes, type SecondStepRouteDeps } from "./routes";
 
 const SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";

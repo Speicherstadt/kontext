@@ -3285,7 +3285,7 @@ is empty, it gets `code` when the code asked for at that moment is proven in the
 are `sso` if they have an issuer, otherwise empty.
 
 **A required second step**{ #zweite-stufe-pflicht } is one row in `company_setting` (`secondStepDuty`, the deadline;
-`server/second-step-duty/`). From the deadline, a session without a noted second step is locked:
+`server/second-step-duty/`; the lock itself is in `server/second-step-gate/`). From the deadline, a session without a noted second step is locked:
 
 - **One place, closed by default.** `middleware.ts` runs before every route and lets a locked session through only to
   the routes in `OPEN_ROUTES`, by method and exact path (sign in and out, set up), and to the app's files. A test
