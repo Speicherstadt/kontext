@@ -122,3 +122,11 @@ it("ein Fokus außerhalb der Leiste bleibt, wo er ist", () => {
   expect(screen.queryByText("1 ausgewählt")).toBeNull();
   expect(document.activeElement).toBe(box);
 });
+
+it("steht der Fokus nirgends, etwa nach dem Wegscrollen der Zeile, holt ihn die Liste nicht", () => {
+  show();
+  fireEvent.click(screen.getByLabelText("Box 2"));
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(screen.queryByText("1 ausgewählt")).toBeNull();
+  expect(document.activeElement).toBe(document.body);
+});
