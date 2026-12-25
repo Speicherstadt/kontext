@@ -38,6 +38,8 @@ export type CompanyDeps = {
   settings: CompanySettings;
   /** Hinweis „Extern“: the switch and the partner domains (external-hint.ts). */
   externalHint: ExternalHintStore;
+  /** Logos der Absender (sender-logos.ts): der Schalter. */
+  senderLogos?: Pick<import("../logos/store").LogoStore, "enabled" | "setEnabled">;
   /** S/MIME authorities the company trusts beyond Mozilla's list (smime/authorities.ts). */
   smimeAuthorities?: import("../smime/authorities").AuthorityStore;
   /** What each person entered for the signature ([Telefon], [Mobil] …). */
@@ -87,6 +89,8 @@ export type CompanyDeps = {
   spamAi?: import("./spam-ai").SpamAi;
   /** Gelöschte Konten wiederherstellen, with Stalwart Enterprise (deleted-accounts.ts). */
   deletedAccounts?: import("./deleted-accounts").DeletedAccounts;
+  /** Die Pflicht zur zweiten Stufe (second-step.ts). */
+  secondStep?: import("./second-step").SecondStepCompanyDeps;
   /** Anmeldung über Firmenkonto (SSO) and SCIM, Enterprise only (sso-routes.ts). */
   sso?: import("./sso-routes").SsoDeps;
 };

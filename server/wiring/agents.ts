@@ -54,7 +54,7 @@ export const mountAgents = async (
   app: Hono,
   { env, signIn, taskNotices }: { env: Env; signIn: SignIn; taskNotices: TaskNotices },
 ): Promise<McpDeps> => {
-  const { db, auth, grants } = signIn;
+  const { db, auth, grants, gate } = signIn;
   const connections = createConnections(db, undefined, (id) => endGrant(grants, id));
   const revokeClient = createRevokeClient(db);
   const oauthCaller = createOAuthCaller({
@@ -82,6 +82,7 @@ export const mountAgents = async (
       taskApiOf(createTaskRoutes({ ...taskNotices, accountsOf: accounts, nameOf: name })),
     oauthCaller: (request) => oauthCaller(request),
     revokeClient,
+    locked: (sessionId) => gate.locked(sessionId),
     // Guessing a password through an agent's sign-in counts like signing in (SIGN_IN_PER_MINUTE).
     mayTryPassword: createAttempts(env.SIGN_IN_PER_MINUTE),
     origin: env.BETTER_AUTH_URL,

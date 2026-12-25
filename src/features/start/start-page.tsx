@@ -4,7 +4,7 @@
  */
 import { useNavigate } from "@tanstack/react-router";
 import { CircleCheck, SlidersHorizontal } from "lucide-react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Button } from "@/components/ui/button";
 import { ShortcutKeys } from "@/components/ui/kbd";
@@ -163,12 +163,32 @@ const StartTileView = ({ id, data }: { id: StartTile; data: StartData }) => {
   }
 };
 
+/** Die Überschrift, die nach dem letzten Haken statt der Kacheln dasteht. */
+const DONE_ID = "start-done";
+
+/**
+ * Gehen die Kacheln mit dem letzten Haken, nimmt ihre Nachfolgerin den Fokus, der in ihnen stand;
+ * sonst fiele er auf die Seite. Beim Wechsel in einen anderen Bereich gibt es sie nicht.
+ */
+const useFocusToDone = () => {
+  const tiles = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = tiles.current;
+    return () => {
+      if (!box?.contains(document.activeElement)) return;
+      setTimeout(() => document.getElementById(DONE_ID)?.focus({ preventScroll: true }));
+    };
+  }, []);
+  return tiles;
+};
+
 const Tiles = ({ data }: { data: StartData }) => {
+  const box = useFocusToDone();
   const wide = useMediaQuery("(min-width: 1280px)");
   const medium = useMediaQuery("(min-width: 768px)");
   const columns = tileColumns(data.shown, wide ? 3 : medium ? 2 : 1);
   return (
-    <div className="flex items-start gap-4">
+    <div ref={box} className="flex items-start gap-4">
       {columns.map((tiles) => (
         <div key={tiles[0]} className="flex min-w-0 flex-1 flex-col gap-4">
           {tiles.map((id) => (
@@ -183,9 +203,11 @@ const Tiles = ({ data }: { data: StartData }) => {
 /** Nichts steht an: das, der nächste Termin und was man von hier aus tippen kann. */
 const AllDone = ({ data }: { data: StartData }) => (
   <div className="flex items-start gap-3 border-t border-border pt-8">
-    <CircleCheck size={24} aria-hidden="true" className="shrink-0 text-ok" />
+    <CircleCheck size={24} aria-hidden="true" className="shrink-0 text-success" />
     <div className="flex min-w-0 flex-col gap-1">
-      <h2 className="m-0 text-[16px] leading-6 font-semibold">{m.start_done()}</h2>
+      <h2 id={DONE_ID} tabIndex={-1} className="m-0 text-[16px] leading-6 font-semibold">
+        {m.start_done()}
+      </h2>
       <p className="m-0 text-[14px] text-muted">{m.start_done_text()}</p>
       {data.next && data.shown.includes("events") ? (
         <NextEvent item={data.next} today={data.today} />

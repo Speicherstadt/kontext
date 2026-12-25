@@ -18,7 +18,7 @@ Regel kommt im selben Pull Request hierher wie die Änderung, die sie braucht.
   die Varianten (`danger` als rote Schrift auf Rahmen statt gefüllt), `sm` mit 13 px, `lg` 44 px mit 16 px, `iconLg`
   44 px, Icons mit 1,25 px Strich, der Fokusring (2 px in `--fg` mit Abstand) und „Abbrechen“ als `ghost`. Eine neue
   Abweichung kommt mit Grund hierher.
-- **Geprüfte Skalen:** Schriftgrößen, Icon-Größen, 4-px-Raster, Satzschreibung und Bewegungsregeln prüft
+- **Geprüfte Skalen:** Schriftgrößen, Icon-Größen, 4-px-Raster, Satzschreibung, Bewegungsregeln und Farben prüft
   `src/design-rules.test.ts` automatisiert.
 
 ## Farben und Tokens
@@ -33,8 +33,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 | `--border` | Linien und Rahmen |
 | `--primary`, `--onprimary` | Hauptaktion und Text darauf |
 | `--accent`, `--accent-fill`, `--accent-ink` | Akzent (Blau); `--accent-fill` hinter weißem Text und `--accent-ink` auf blauer Fläche für WCAG-AA (4,5:1) |
-| `--ok`, `--warn`, `--danger` | Erfolg, Warnung, Fehler/Löschen; `--warn` hell so dunkel, dass Text auf seiner Tönung (`bg-warn/10`, `/15`) 4,5:1 hält |
-| `--flag`, `--flag-strong`, `--flag-ink` | Zeile einer markierten Mail (offen, ausgewählt oder unter der Maus `--flag-strong`) und ihre Flagge. Andere ausgewählte Zeilen tragen `bg-accent/8`, offen oder unter der Maus `/12`; `/15` ist für Nebentext zu dunkel |
+| `--success`, `--warn`, `--danger` | Erfolg (auch geprüft, frei, online, Anruf annehmen), Warnung, Fehler/Löschen; `--warn` hell so dunkel, dass Text auf seiner Tönung (`bg-warn/10`, `/15`) 4,5:1 hält |
+| `--flag`, `--flag-strong`, `--flag-ink` | Zeile einer markierten Mail (offen, ausgewählt oder unter der Maus `--flag-strong`) und ihre Flagge. Andere ausgewählte Zeilen tragen `bg-accent/8`, offen oder unter der Maus `/12` (auf `--side`, wie in den Kontakten, `/10`); `/15` ist für Nebentext zu dunkel |
+| `--hue-red`, `-orange`, `-yellow`, `-green`, `-teal`, `-blue`, `-violet`, `-pink`, `-gray` | Die eine Palette zum Unterscheiden: Kategorien, Kalender, Aufgabenspalten, Dateiarten. Der Punkt trägt die Farbe und steht außer in der Farbwahl und der Monatsansicht am Handy immer neben seinem Namen (er hält nicht überall 3:1); ein Abzeichen `bg-hue-…/12` mit `text-hue-…-ink` (4,5:1). Was etwas bedeutet (Fehler, Warnung, Erfolg), nimmt `--danger`, `--warn`, `--success`; Tailwinds Palette (`red-600`) ist gesperrt (`src/design-rules.test.ts`) |
 | `--mine-fill` | Abzeichen einer mir zugewiesenen, offenen Mail, mit weißem Text. Nicht der Akzent: Blau heißt in der Liste ungelesen oder ausgewählt |
 | `--note`, `--noteborder` | Hinweise und Notizen |
 | `--bubble`, `--bubble-own` | Chat-Blasen (fremde grau, eigene leicht im Akzent, mit 4,5:1 auch für Erwähnungen) |
@@ -89,6 +90,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   `class-variance-authority`: `Button` (`primary`, `outline`, `ghost`, `subtle`, `danger`; Größen `sm`, `md`, `lg`,
   `icon`, `iconSm`, `iconLg`), `Dialog` + `DialogActions`, `Menu`, `Popover`, `Select`, `Checkbox`, `Switch`, `Input`,
   `DateInput`, `TimeInput`, `Tooltip`, `Toast`, `Kbd`, `Avatar`.
+- **Bilder neben Namen (`src/components/ui/avatar.tsx`):** Personen sind rund, Firmenlogos eckig (`rounded-md`), damit man
+  beides unterscheidet; Logos stehen auch im Dunkelmodus auf Weiß, weil sie dafür gemacht sind.
 - **Felder mit Hinweis oder Fehler (`src/components/ui/field.tsx`):** `Field` hält Label, Feld, Hinweis und Fehler
   zusammen. Der Hinweis steht unter dem Feld (12 px, `--muted`) und beschreibt es (`aria-describedby`), der Fehler
   darunter in `--danger` mit `role="alert"` (`aria-invalid`, `aria-errormessage`) beschreibt es ebenfalls, weil viele
@@ -146,7 +149,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   senden“. „Senden“ bleibt ab etwa 350 px Fensterbreite (normale Schriftgröße) in der Zeile der übrigen Knöpfe.
 - **Mail verlassen (`src/features/mail/composer-draft.ts`):** Nach Senden, Verwerfen, Schließen und „Als Entwurf
   speichern“ geht der Fokus in die Mail, die dann offen ist (nach Antwort oder Weiterleitung), sonst in die Nachrichtenliste,
-  nie auf `body`. „Verwerfen“ fragt nur, wenn etwas verloren ginge (Geschriebenes oder ein geöffneter Entwurf).
+  nie auf `body`. „Verwerfen“ fragt nur, wenn etwas verloren ginge (Geschriebenes oder ein geöffneter Entwurf). Von einer
+  Mail mit „Vertraulich senden“ gibt es keinen Entwurf: Hier fragt auch das Schließen und jeder andere Weg aus dem Formular.
 - **Mail senden (`src/features/mail/composer-actions.tsx`):** Solange der Versand läuft, ist die ganze Leiste unter der
   Mail gesperrt (`fieldset disabled`): Aufhalten ließe er sich damit nicht. Scheitert er, geht der Fokus auf „Senden“.
 - **Leiste unter der Mail (`src/features/mail/composer-switches.tsx`):** In der Zeile steht, was die meisten Mails

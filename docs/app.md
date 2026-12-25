@@ -18,7 +18,8 @@ switches under *Settings → Appearance*, and they apply to that one device.
 
 Kontext opens with “Start”: one page with what is waiting for you, up to five entries per tile.
 
-- **Today's appointments** with the time and the place, below them invitations that still need your answer.
+- **Today's appointments** with the time and the place, below them invitations that still need your answer. An
+  invitation to a series is one entry, at its next open date; your answer covers that date, then the next one shows.
 - **New mails** from all your inboxes, and how many came since your last visit on this device. A mail assigned to
   you is only under “Assigned to me”.
 - **Tasks:** overdue ones first and in red, then today's and the next ones. You can tick them right here; “Undo”
@@ -64,8 +65,14 @@ in the tab bar at the bottom. “Next” and “Back” page through, “Skip”
 - Once installed, Kontext has its own window and icon, the number of unread mails on the icon
   (all inboxes together) and shortcuts for New mail, Calendar and Contacts. You stay
   signed in until you sign out.
-- **Without a network** the app still starts and says “No connection”; new mails and changes
-  come through as soon as the device is back online.
+- **Without a network** the installed app still lets you read: the inbox, the mails you opened in
+  the last seven days, appointments from yesterday to two weeks ahead, and contacts. A line at the
+  top says “No connection” and from when the data is. Changes, writing and attachments need the
+  network; as soon as it is back, everything refreshes by itself. Not kept: encrypted mails,
+  attachments, chat, tasks, most settings and other folders. Signing out, also after inactivity, deletes the copy
+  from the device, and so do a week without contact to the server and the date from which your company requires a
+  second step, if you signed in without one. In a browser tab nothing is
+  kept; there the app only says “No connection”.
 
 ## Notifications { #benachrichtigungen }
 
@@ -210,6 +217,10 @@ anyway. Server updates are installed by the operator
   passkey can be renamed and deleted; deleting signs out all sessions. The
   mail server stores the passkeys next to the password. Mail programs and phones keep signing in
   with a password or app password. [More](architecture.md#passkeys)
+- **If your company requires a second step** ([Company admin](company.md#zweite-stufe-pflicht)), a notice across the
+  top names the date and leads to the page where you set up a code or a passkey. From that date, Kontext shows only
+  this page until you have signed in with one of them. AI agents and app passwords marked “Created
+  without a second step” have to be created again.
 - **Access** (*Settings → Access*): who and what accesses your account, in one
   place. The signed-in browsers (“Firefox on Windows”, “Safari on iPhone”) with “signed in”,
   “last active” and IP address; your own is marked as “This device”. Each other one can be

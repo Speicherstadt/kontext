@@ -25,8 +25,8 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   weekend; the chosen view is in the address and stays when you page through or reload.
   Under *Settings → Appearance → Working hours* each person maintains their working hours
   (weekdays, also several time blocks per day, plus the time zone) in their account on the server
-  (`x:CalendarSettings`). Colleagues see times outside them as “Outside working hours”, and
-  “Who's free?” does not suggest events there. Day and week in the calendar align their
+  (`x:CalendarSettings`). Colleagues see times outside them as “Unavailable”, the same
+  as an invitation you have declined or not answered yet, and “Who's free?” does not suggest events there. Day and week in the calendar align their
   visible range automatically with the saved working hours (7 am to 6 pm if none are set).
   On the phone there is no work week; it shows one day with the week bar above it.
 
@@ -248,7 +248,7 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   address books you may write to are offered, and only if you may take it out of its current
   one. [More](architecture.md#adressbucher-und-kalender-teilen)
 - **Several contacts at once:** The checkbox in front of a contact selects it, with Shift
-  all up to there, with Ctrl/⌘ individual ones in addition; on the phone “Select” or a long press starts
+  all from the contact you last opened or selected, with Ctrl/⌘ individual ones in addition; on phone and tablet “Select” or a long press starts
   the selection, then a tap selects (not while a contact or a group is being edited); `Esc` clears it. Above the list you then see “Add to group”, “Move to …”, “Export as
   vCard” (one file `Kontakte.vcf`; a single contact under its name) and “Delete” (a question with the count; not if
   a contact from an address book shared read-only is among them). Kontext offers groups

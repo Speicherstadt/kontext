@@ -19,12 +19,15 @@ import type { useComposerImages } from "./composer-images";
 import type { ComposerState } from "./composer-state";
 import { dropDraft, settleDraft } from "./draft-place";
 import { inTurn } from "./draft-queue";
+import { composeSource, type MailSearch } from "./search-params";
 
 export type DraftInput = {
   state: ComposerState;
   client: JmapClient;
   queryClient: QueryClient;
   mode: ComposeMode;
+  /** Ob die Mail mit etwas beginnt, das eine andere App geteilt hat (share-cache.ts). */
+  shared?: boolean;
   editor: Editor | null;
   pics: ReturnType<typeof useComposerImages>;
   identity: Identity | undefined;
@@ -81,21 +84,53 @@ const useLeave = (state: ComposerState, mode: ComposeMode) => {
   };
 };
 
+/** Ob das Formular noch zu sehen ist: Ein Speichern, das hängt, kann es überleben (`limit`). */
+const useShown = () => {
+  const shown = useRef(true);
+  useEffect(() => {
+    shown.current = true;
+    return () => {
+      shown.current = false;
+    };
+  }, []);
+  return shown;
+};
+
 /** Antwortet der Server nicht, geht es nach dieser Zeit trotzdem weiter. */
 const limit = () =>
   new Promise<boolean>((resolve) => setTimeout(() => resolve(true), FLUSH_LIMIT_MS));
+
+type Place = { pathname: string; search: object };
+
+/** Ob das Formular dabei stehen bleibt, etwa bei einem anderen Filter der Liste daneben. */
+const formStays = (current: Place, next: Place): boolean => {
+  const mailOf = ({ pathname, search }: Place) => {
+    const { compose, email, source, emails, shared } = search as MailSearch;
+    // Wie der `key` des Formulars (mail-page.tsx): Die offene Mail zählt nur, wenn es ihre ist.
+    const about = composeSource({ compose, email, source });
+    return JSON.stringify([pathname, compose, about, emails, shared]);
+  };
+  return mailOf(current) === mailOf(next);
+};
 
 /**
  * Wer das Formular auf anderem Weg verlässt (anderer Bereich, „Zurück“, Kürzel, Benachrichtigung),
  * wartet, bis gespeichert ist, was seit dem letzten Speichern dazukam; ließ es sich nicht speichern,
  * bleibt die Mail offen wie beim Schließen. Gesendetes und Verworfenes ging über `leave`.
  */
-const useSaveOnWayOut = (state: ComposerState, saved: () => Promise<boolean>) =>
+const useSaveOnWayOut = (
+  state: ComposerState,
+  saved: () => Promise<boolean>,
+  loss: { mayLeave: () => Promise<boolean>; wouldLose: () => boolean },
+) =>
   useBlocker({
-    shouldBlockFn: async () =>
-      !state.left.current && !state.sending && !(await Promise.race([saved(), limit()])),
-    // Das Fenster zu schließen, fragt nicht nach: Das Speichern dafür käme zu spät.
-    enableBeforeUnload: false,
+    shouldBlockFn: async ({ current, next }) => {
+      if (state.left.current || state.sending) return false;
+      if (!(await Promise.race([saved(), limit()]))) return true;
+      return !formStays(current, next) && !(await loss.mayLeave());
+    },
+    // Das Fenster zu schließen, fragt sonst nicht nach: Das Speichern dafür käme zu spät.
+    enableBeforeUnload: () => !state.left.current && loss.wouldLose(),
   });
 
 const nothingWritten = ({ state, pics, editor }: DraftInput): boolean =>
@@ -205,15 +240,24 @@ const useAutosave = (
 export const useComposerDraft = (input: DraftInput) => {
   const { state, client, queryClient, toast } = input;
   const leave = useLeave(state, input.mode);
+  const shown = useShown();
   const isEmpty = () => nothingWritten(input);
   // A save that waited its turn writes the mail as it is then, with the blobs its files have then.
   const latest = useRef(input);
   latest.current = input;
   const autosave = (onTaken: () => void) =>
     inTurn(state.saving, () => writeDraft(latest.current, onTaken));
-  const { written, mayDiscard } = useDiscardQuestion(state, input.mode, input.identity, isEmpty);
+  const { written, mayDiscard, mayLose } = useDiscardQuestion(
+    state,
+    input.mode,
+    input.identity,
+    isEmpty,
+    input.shared,
+  );
   // Eine Antwort, nur geöffnet, oder eine neue Mail mit nichts als der Signatur wird kein Entwurf.
-  const nothingToKeep = () => isEmpty() || (input.mode !== "draft" && !written());
+  // Gibt es schon einen, zählt auch die Rückkehr zum Anfang: Sonst bliebe das Zurückgenommene darin.
+  const nothingToKeep = () =>
+    isEmpty() || (input.mode !== "draft" && !state.savedDraft.current && !written());
   const { save, saveNow, markSaved } = useAutosave(input, autosave, nothingToKeep);
 
   /** Whether what changed is saved as a draft now; else the reason shows. */
@@ -222,15 +266,20 @@ export const useComposerDraft = (input: DraftInput) => {
       await saveNow();
       return true;
     } catch (error) {
-      toast.show(m.mail_draft_not_saved({ message: (error as Error).message }), "error");
+      const { message } = error as Error;
+      const text = shown.current ? m.mail_draft_not_saved : m.mail_draft_lost;
+      toast.show(text({ message }), "error");
       return false;
     }
   };
-  useSaveOnWayOut(state, saved);
+  /** „Vertraulich senden“: Davon gibt es keinen Entwurf, mit dem Formular ginge das Geschriebene. */
+  const wouldLose = () => state.confidential.current && !nothingToKeep();
+  const mayLeave = async () => !wouldLose() || mayLose();
+  useSaveOnWayOut(state, saved, { mayLeave, wouldLose });
 
-  /** Closing keeps the work: unsaved changes are saved as a draft first, else the mail stays open. */
+  /** Closing keeps the work: saved as a draft first, else the mail stays open (or it is asked). */
   const close = async () => {
-    if (await saved()) await leave();
+    if ((await saved()) && (await mayLeave())) await leave();
   };
 
   /** Throws the mail away, including its draft; asks first if something would be lost. */

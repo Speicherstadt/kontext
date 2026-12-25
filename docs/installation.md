@@ -555,6 +555,13 @@ from the server to komoot (not the browser's address). With `PLACES_URL=` (empty
 komoot's public service is meant for moderate use; Kontext queries only after
 a pause in typing and from three letters on.
 
+### Sender logos { #absender-logos }
+
+The Kontext server can fetch the [logos of known companies](architecture.md#logos) from their websites (https, port
+443). This is off, also after an update: without your setting it asks none of them. You turn it on in Company admin
+under *Settings → External recipients*. The server then asks on its own schedule, not when someone reads a mail; the
+websites see its address and that it is Kontext, with the version.
+
 ### Turning on Company admin { #firmenverwaltung-einschalten }
 
 Under *Settings → Company*, the boss (or the office manager) creates employees and shared
@@ -573,7 +580,8 @@ the Kontext server needs an API key from Stalwart that may only manage accounts
       because the reply is entered with the key
       ([Invitations](architecture.md#einladungen));
     - in [Documents](#dokumente), the **folders per shared mailbox**: Kontext reads the
-      members with the key.
+      members with the key;
+    - the [**logos of senders**](mail.md), because the switch for them is in Company admin.
 
     That is why it is part of the setup (step 4 under [Setting up Stalwart](#3-stalwart-einrichten)).
 
@@ -669,6 +677,23 @@ Employees turn on sign-in with a code themselves under *Settings → Password an
 If the phone is lost, the boss resets the second step for the employee under *Settings → Company → Employees*
 ([what that ends](company.md#zweite-stufe-zurucksetzen)); after that, the employee signs in with just the password
 again and sets up the code or a passkey anew.
+
+### If nobody gets past the required second step { #zweite-stufe-notausgang }
+
+If the company [requires a second step](company.md#zweite-stufe-pflicht) and nobody in Company admin gets in anymore, turn the
+requirement off on the server. It applies at once, without a restart; codes and passkeys that are set up stay, and
+the activity log notes it:
+
+```bash
+docker compose -f deploy/compose.yaml exec kontext bun server/second-step-off.ts
+podman exec -it kontext bun server/second-step-off.ts      # with Quadlet
+```
+
+With `--show` it only prints the deadline. If just one person is locked out, another admin
+[resets their second step](company.md#zweite-stufe-zurucksetzen) instead.
+
+If Kontext cannot read the deadline from its database, it lets nobody in and says so on the page; the same command
+helps there too.
 
 ### AI agents { #ki-agenten }
 
@@ -1518,7 +1543,7 @@ image sets `PORT=3000`, `STATIC_DIR=/app/dist`, `DATABASE_PATH=/data/kontext.db`
 | `NODE_ENV` | – | `production` in the image; otherwise the server uses development values (a fixed secret, admin and LiveKit from `dev/config.ts`) |
 
 Only for tests: `MAIL_SYNC_ALLOW_PLAIN`, `UNSUBSCRIBE_ANY_TARGET`, `CALENDAR_SUBSCRIBE_ANY_TARGET`, `PUSH_ANY_ENDPOINT`,
-`SNOOZE_TICK_MS`, `REMINDER_TICK_MS`, `RULE_TASK_TICK_MS`, `OVERDUE_TICK_MS`, `M365_LOGIN_URL` and `GRAPH_URL`
+`SNOOZE_TICK_MS`, `SECOND_STEP_TICK_MS`, `REMINDER_TICK_MS`, `RULE_TASK_TICK_MS`, `OVERDUE_TICK_MS`, `M365_LOGIN_URL` and `GRAPH_URL`
 (see [Development](development.md)).
 
 **Variables that `compose.yaml` does not pass on** (`DOH_URL`, `SMIME_ROOTS`,

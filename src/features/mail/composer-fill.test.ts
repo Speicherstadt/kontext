@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { externalIdentity } from "@/external-accounts/api";
 import type { EmailDetail, Identity } from "@/jmap/types";
 import type { ComposeMode } from "@/lib/compose";
-import { startingIdentity } from "./composer-fill";
+import { startingAttachments, startingIdentity } from "./composer-fill";
 
 const MAIN = "jonas@weber-haustechnik.test";
 const ALIAS = "jonas@weber-solar.test";
@@ -126,5 +126,23 @@ describe("startingIdentity", () => {
       null,
     );
     expect(start?.id).toBe("info");
+  });
+});
+
+describe("startingAttachments", () => {
+  it("keeps the charset of a text file forwarded from an encrypted mail", () => {
+    const bytes = new Uint8Array([0xfc]);
+    const opened = {
+      subject: null,
+      text: "",
+      html: null,
+      attachments: [{ name: "liste.csv", type: "text/csv", charset: "windows-1252", bytes }],
+    };
+    const hold = ({ name, type, size }: File) => ({ blobId: "held:1", name, type, size });
+    expect(
+      startingAttachments({ encrypted: true, opened }, "forward", { attachments: [] }, { hold }),
+    ).toEqual([
+      { blobId: "held:1", name: "liste.csv", type: "text/csv", size: 1, charset: "windows-1252" },
+    ]);
   });
 });

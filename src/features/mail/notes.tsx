@@ -15,23 +15,31 @@ import type { EmailSummary } from "@/jmap/types";
 import { noteDate } from "@/lib/format";
 import { type MailNote, NOTE_MAX, newNoteId, notesOf, noteText } from "@/lib/mail-notes";
 import { canAssignIn } from "@/lib/mailboxes";
-import { useSetNote } from "@/mail-core/mail-notes";
+import { useNoteNow, useSetNote } from "@/mail-core/mail-notes";
 import { m } from "@/paraglide/messages";
 import { usePeople } from "./assignment";
 import { useConversation } from "./conversation";
 import { useMailAccounts, useMailboxes } from "./queries";
 
 /** Angefangene Notizen je Mail und Änderungen je Notiz: Ein Blick auf eine andere Mail wirft keine weg. */
-const drafts = new Map<string, string>();
+const drafts = new Map<string, { text: string; since: string }>();
 
-/** Ob das Feld offen ist, und was darin angefangen ist; `stop` schließt es und verwirft das. */
-const useNoteDraft = (key: string) => {
+/**
+ * Ob das Feld offen ist, und was darin angefangen ist; `stop` schließt es und verwirft das.
+ * `since`: was gespeichert war (`stored`), als die Änderung begann.
+ */
+const useNoteDraft = (key: string, stored = "") => {
   const [writing, setWriting] = useState(drafts.has(key));
+  const [since, setSince] = useState(drafts.get(key)?.since ?? stored);
   return {
     writing,
-    text: drafts.get(key),
-    start: () => setWriting(true),
-    keep: (text: string) => void drafts.set(key, text),
+    text: drafts.get(key)?.text,
+    since,
+    start: () => {
+      setSince(stored);
+      setWriting(true);
+    },
+    keep: (text: string) => void drafts.set(key, { text, since }),
     stop: () => {
       drafts.delete(key);
       setWriting(false);
@@ -110,11 +118,11 @@ const NoteCard = ({
   note: MailNote;
   /** Die eigene, und die Mail darf es. */
   own: boolean;
-  onSave: (text: string) => Promise<boolean>;
+  onSave: (text: string, since: string) => Promise<boolean>;
   onDelete: () => void;
 }) => {
   const { nameOf } = usePeople();
-  const draft = useNoteDraft(note.id);
+  const draft = useNoteDraft(note.id, note.text);
   return (
     <article className="flex flex-col gap-1 rounded-[10px] border border-noteborder bg-note px-3 py-2">
       <div className="flex min-h-7 items-center gap-1.5 text-[12px] text-muted">
@@ -160,7 +168,7 @@ const NoteCard = ({
           onChange={draft.keep}
           onCancel={draft.stop}
           onSave={async (text) => {
-            const saved = text === note.text || (await onSave(text));
+            const saved = text === note.text || (await onSave(text, draft.since));
             if (saved) draft.stop();
             return saved;
           }}
@@ -187,6 +195,23 @@ const useNoteActions = (accountId: string) => {
   const toast = useToast();
   const confirm = useConfirm();
   const set = useSetNote();
+  const noteNow = useNoteNow();
+  /** Ob die Änderung geschrieben werden darf: Steht dort inzwischen anderes als `since`, fragt es. */
+  const mayReplace = async (emailId: string, noteId: string, text: string, since: string) => {
+    try {
+      const there = (await noteNow(accountId, emailId, noteId))?.text ?? since;
+      if (there === since || there === text) return true;
+      return await confirm({
+        title: m.mail_note_changed_question(),
+        text: m.mail_note_changed_hint({ text: there }),
+        action: m.mail_note_overwrite(),
+        destructive: true,
+      });
+    } catch (error) {
+      toast.show(m.common_error({ message: (error as Error).message }), "error");
+      return false;
+    }
+  };
   /** Speichert (null löscht) und sagt, ob es ging. */
   const store = async (emailId: string, noteId: string, note: MailNote | null) => {
     try {
@@ -208,7 +233,8 @@ const useNoteActions = (accountId: string) => {
       const id = newNoteId();
       return store(emailId, id, { id, by: me ?? "", at: now(), text });
     },
-    change: (emailId: string, note: MailNote, text: string) =>
+    change: async (emailId: string, note: MailNote, text: string, since: string) =>
+      (await mayReplace(emailId, note.id, text, since)) &&
       store(emailId, note.id, { ...note, text, edited: now() }),
     remove: async (emailId: string, noteId: string) => {
       const action = m.mail_note_delete();
@@ -271,7 +297,7 @@ export const MailNotes = ({ accountId, email }: { accountId: string; email: Emai
           key={note.id}
           note={note}
           own={note.by === me && mayNote(mail)}
-          onSave={(text) => actions.change(mail.id, note, text)}
+          onSave={(text, since) => actions.change(mail.id, note, text, since)}
           onDelete={() => void actions.remove(mail.id, note.id)}
         />
       ))}

@@ -19,10 +19,13 @@ const monthTitle = new Intl.DateTimeFormat(LOCALE, {
   timeZone: "UTC",
 });
 
+/** „Montag, 21. Dezember“ */
+export const dayTitle = (day: string): string => longDay.format(new Date(`${day}T12:00:00Z`));
+
 const rangeTitle = (days: string[]): string => {
   const first = new Date(`${days[0]}T12:00:00Z`);
   const last = new Date(`${days.at(-1)}T12:00:00Z`);
-  if (days.length === 1) return longDay.format(first);
+  if (days.length === 1) return dayTitle(days[0]!);
   return first.getUTCMonth() === last.getUTCMonth()
     ? `${first.getUTCDate()}.–${dayMonth.format(last)}`
     : `${dayMonth.format(first)} – ${dayMonth.format(last)}`;

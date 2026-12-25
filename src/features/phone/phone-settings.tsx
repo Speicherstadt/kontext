@@ -178,7 +178,7 @@ export const PhoneSettingsSection = () => {
         <>
           <p
             role="status"
-            className={data.sip.ok ? "m-0 text-[13px] text-ok" : "m-0 text-[13px] text-danger"}
+            className={data.sip.ok ? "m-0 text-[13px] text-success" : "m-0 text-[13px] text-danger"}
           >
             {data.sip.ok ? m.phone_sip_ok() : m.phone_sip_error({ error: data.sip.error })}
           </p>

@@ -7,13 +7,14 @@ import { categoriesOn } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 import type { InboxMail } from "@/lib/notifications";
 import { encryptedPreview } from "@/lib/pgp-mail";
+import type { Picture } from "@/lib/photo";
 import { rowFace } from "@/lib/row-face";
 import { useShownSubject } from "@/mail-core/opened-mails";
 import { m } from "@/paraglide/messages";
 import { CategoryChips } from "../categories/category-chips";
 import { useCategoryMap } from "../categories/queries";
 import { MailboxBadge, TopLine } from "../mail/message-row-parts";
-import { usePhotoOf } from "../photos/queries";
+import { usePictureOf } from "../photos/queries";
 import { ROW, RowIcon, RowText } from "./tile";
 
 /** `folder`: die Ordner-ID, in der sie liegt, oder „inbox“. */
@@ -22,7 +23,7 @@ export type StartMail = InboxMail & { folder: string };
 /** „info@“: Die Domain ist die eigene; ganz steht die Adresse im Hinweis. */
 const mailboxShort = (address: string) => address.slice(0, address.lastIndexOf("@") + 1) || address;
 
-const MailRow = ({ mail, photo }: { mail: StartMail; photo: string | undefined }) => {
+const MailRow = ({ mail, picture }: { mail: StartMail; picture: Picture }) => {
   const { accountId, email, label, folder } = mail;
   const unread = isUnread(email);
   const subject = useShownSubject(email);
@@ -37,7 +38,7 @@ const MailRow = ({ mail, photo }: { mail: StartMail; photo: string | undefined }
         className={cn(ROW, isFlagged(email) && "bg-flag hover:bg-flag-strong")}
       >
         <RowIcon>
-          <Avatar name={name} photo={photo} size={28} />
+          <Avatar name={name} {...picture} size={28} />
         </RowIcon>
         <RowText>
           <TopLine row={{ email }} who={name} unread={unread} />
@@ -65,12 +66,12 @@ const MailRow = ({ mail, photo }: { mail: StartMail; photo: string | undefined }
 
 export const MailRows = ({ mails }: { mails: StartMail[] }) => {
   // Einmal für die ganze Kachel, wie in der Mailliste.
-  const photoOf = usePhotoOf();
+  const pictureOf = usePictureOf();
   return mails.map((mail) => (
     <MailRow
       key={`${mail.accountId}/${mail.email.id}`}
       mail={mail}
-      photo={photoOf(rowFace(mail.email, { showRecipient: false }).photo)}
+      picture={pictureOf(rowFace(mail.email, { showRecipient: false }).photo)}
     />
   ));
 };

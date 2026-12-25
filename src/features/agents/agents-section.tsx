@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { Badge, ConfirmButton } from "@/features/company/fields";
+import { UnprovenHint } from "@/features/second-step-status/unproven-hint";
 import { readingDate } from "@/lib/format";
 import { m } from "@/paraglide/messages";
 import {
@@ -169,6 +170,7 @@ export const AgentConnection = ({ connection }: { connection: ConnectionInfo }) 
             ? m.agents_used({ date: readingDate(connection.lastUsedAt) })
             : m.agents_never_used()}
         </span>
+        <UnprovenHint kind="agents" id={connection.id} />
       </div>
       {connection.recent.length ? (
         <ul

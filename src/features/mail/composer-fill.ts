@@ -17,6 +17,7 @@ import {
 import { sanitizeMailHtml, textToHtml } from "@/lib/html";
 import { markCids } from "@/lib/inline-images";
 import { withoutLegalFooter } from "@/lib/legal-footer";
+import { charsetOf } from "@/lib/mail-structure";
 import { addressedIdentity } from "@/lib/own-addresses";
 import { pgpKind } from "@/lib/pgp-mail";
 import { webAddressesIn, withoutSignatureMarks } from "@/lib/signature-html";
@@ -109,17 +110,18 @@ const quotedOriginal = (
 };
 
 /** The files that go along: an encrypted original's real ones, kept in the browser; else the start's. */
-const startingAttachments = (
-  quoted: Quoted | null,
+export const startingAttachments = (
+  quoted: Pick<Quoted, "encrypted" | "opened"> | null,
   mode: ComposeMode,
   start: { attachments: OutgoingAttachment[] },
-  held: HeldFiles,
+  held: Pick<HeldFiles, "hold">,
 ): OutgoingAttachment[] => {
   if (!quoted?.encrypted) return start.attachments;
   if (!quoted.opened || mode !== "forward") return [];
-  return quoted.opened.attachments.map((file) =>
-    held.hold(new File([file.bytes as Uint8Array<ArrayBuffer>], file.name, { type: file.type })),
-  );
+  return quoted.opened.attachments.map((file) => ({
+    ...held.hold(new File([file.bytes as Uint8Array<ArrayBuffer>], file.name, { type: file.type })),
+    ...charsetOf(file),
+  }));
 };
 
 /** What the user typed while the identities were loading wins over the prefill. */

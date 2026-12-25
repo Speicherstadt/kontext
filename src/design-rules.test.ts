@@ -24,6 +24,12 @@ const lines = (file: string): Line[] =>
 
 const all = files.flatMap(lines);
 
+/** Auch .ts: Dort stehen Klassen in Tabellen, etwa die der Kategorien. */
+const allCode = () =>
+  readdirSync("src", { recursive: true, encoding: "utf8" })
+    .filter((file) => /\.tsx?$/.test(file) && !/\.test\.|^paraglide/.test(file))
+    .flatMap((file) => lines(`src/${file}`));
+
 /** The lines where `pattern` finds something `bad`. */
 const offenders = (pattern: RegExp, bad: (match: RegExpExecArray) => boolean = () => true) =>
   all.flatMap(({ where, text }) =>
@@ -92,6 +98,42 @@ describe("design rules", () => {
         .map(({ where, text }) => `${where}: ${text.trim()}`),
     ).toEqual([]);
     expect(offenders(/(?<![(\w])["'`]italic["'`\s]|\sitalic(?=["'`\s])/)).toEqual([]);
+  });
+
+  it("nehmen Farben aus den Tokens in styles.css, nicht aus Tailwinds Palette", () => {
+    // Aus dem installierten Tailwind gelesen, damit auch neue Farben (mauve, taupe …) zählen.
+    const palette = readFileSync("node_modules/tailwindcss/theme.css", "utf8");
+    const names = [...palette.matchAll(/--color-([a-z]+)-500:/g)].map(([, name]) => name);
+    expect(names).toContain("red");
+    const raw = new RegExp(
+      `(?<![\\w-])(?:--color|[a-z]+(?:-[a-z]+)*)-(?:${names.join("|")})-\\d{2,3}(?!\\w)`,
+    );
+    for (const text of ["text-red-600", "bg-(--color-red-500)", "bg-[var(--color-taupe-500)]"]) {
+      expect(text).toMatch(raw);
+    }
+    expect(
+      allCode()
+        .filter(({ text }) => raw.test(text))
+        .map(({ where, text }) => `${where}: ${text.trim()}`),
+    ).toEqual([]);
+  });
+
+  it("nennen nur Farben, die es gibt, und nicht mehr --ok", () => {
+    // Für eine unbekannte Klasse erzeugt Tailwind nichts: Die Farbe fehlte, ohne dass etwas rot wird.
+    const css = readFileSync("src/styles.css", "utf8");
+    // Jeder Name, der wie ein Token beginnt (`accent-…`, `hue-…`), muss selbst eines sein.
+    const stems = new Set([...css.matchAll(/--color-([a-z]+)/g)].map(([, stem]) => stem));
+    const classes = new RegExp(
+      `(?<![\\w-])(?:text|bg|border|ring|outline|fill|stroke)-((?:${[...stems].join("|")}|ok)(?:-[a-z]+)*)(?![\\w-])`,
+      "g",
+    );
+    const used = allCode().flatMap(({ where, text }) =>
+      [...text.matchAll(classes)].map(([name, token]) => ({ where: `${where}: ${name}`, token })),
+    );
+    expect(used.length).toBeGreaterThan(20);
+    expect(
+      used.filter(({ token }) => !css.includes(`--color-${token}:`)).map(({ where }) => where),
+    ).toEqual([]);
   });
 
   it("animate no layout and don't grow on hover", () => {

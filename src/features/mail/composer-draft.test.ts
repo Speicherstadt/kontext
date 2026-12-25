@@ -2,16 +2,25 @@ import { QueryClient } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Identity, Mailbox } from "@/jmap/types";
+import { FLUSH_LIMIT_MS } from "@/lib/draft-flush";
 import { type DraftInput, useComposerDraft } from "./composer-draft";
 import type { OutgoingMail } from "./composer-files";
 import { switchSender, useComposerState } from "./composer-state";
 
 const navigate = vi.fn();
 /** Fragt vor jedem anderen Weg aus dem Formular (`useBlocker`), ob er gesperrt ist. */
-const way = vi.hoisted(() => ({ blocked: async () => false }));
+type Way = { pathname: string; search: Record<string, unknown> };
+const way = vi.hoisted(() => ({
+  blocked: async (_ways: { current: Way; next: Way }) => false,
+  asksOnUnload: (): boolean => false,
+}));
 vi.mock("@tanstack/react-router", () => ({
-  useBlocker: ({ shouldBlockFn }: { shouldBlockFn: () => Promise<boolean> }) => {
-    way.blocked = shouldBlockFn;
+  useBlocker: (options: {
+    shouldBlockFn: typeof way.blocked;
+    enableBeforeUnload: () => boolean;
+  }) => {
+    way.blocked = options.shouldBlockFn;
+    way.asksOnUnload = options.enableBeforeUnload;
   },
   useNavigate: () => navigate,
 }));
@@ -133,9 +142,11 @@ describe("the autosave of a mail nobody has written in", () => {
   });
 });
 
-describe("leaving the form for another area", () => {
-  const leaving = () => act(() => way.blocked());
+const HERE: Way = { pathname: "/mail/a/inbox", search: { compose: "new" } };
+const leaving = (next: Way = { pathname: "/calendar", search: {} }) =>
+  act(() => way.blocked({ current: HERE, next }));
 
+describe("leaving the form for another area", () => {
   it("saves no draft of a mail as it was opened: an answer, or a new one with only its signature", async () => {
     const { result, rerender, draftMail } = writing({ mode: "reply" }, undefined, "", false);
     act(() => {
@@ -152,6 +163,74 @@ describe("leaving the form for another area", () => {
     const { draftMail } = writing({ mode: "reply" });
     expect(await leaving()).toBe(true);
     expect(draftMail).toHaveBeenCalledOnce();
+  });
+});
+
+describe("leaving a mail while its save hangs", () => {
+  it("goes on after a while, and then no longer says that the mail stays open", async () => {
+    const saving = Promise.withResolvers<OutgoingMail>();
+    vi.useFakeTimers();
+    const { show, unmount } = writing({ draftMail: () => saving.promise });
+    const blocked = way.blocked({ current: HERE, next: { pathname: "/calendar", search: {} } });
+    await act(() => vi.advanceTimersByTimeAsync(FLUSH_LIMIT_MS + 100));
+    vi.useRealTimers();
+    expect(await blocked).toBe(false);
+    unmount();
+    saving.reject(new Error("offline"));
+    await vi.waitFor(() => expect(show).toHaveBeenCalledOnce());
+    expect(show.mock.calls[0]?.[0]).toContain("offline");
+    expect(show.mock.calls[0]?.[0]).not.toMatch(/bleibt offen|stays open/);
+  });
+});
+
+describe("leaving a mail with „Vertraulich senden“ on, of which there is no draft", () => {
+  const confidential = (mode: DraftInput["mode"] = "new", subject = "Gehalt") => {
+    const form = writing({ mode }, undefined, subject);
+    act(() => form.result.current.state.setEncrypt(true));
+    return form;
+  };
+
+  it("asks first and stays open after a no, on closing and on any other way", async () => {
+    confirm.mockResolvedValue(false);
+    const { result } = confidential();
+    await act(() => result.current.draft.close());
+    expect(navigate).not.toHaveBeenCalled();
+    expect(await leaving()).toBe(true);
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(way.asksOnUnload()).toBe(true);
+  });
+
+  it("goes after a yes", async () => {
+    const { result } = confidential();
+    expect(await leaving()).toBe(false);
+    await act(() => result.current.draft.close());
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(navigate).toHaveBeenCalledOnce();
+  });
+
+  it("does not ask for an answer as it was opened, nor for a normal mail", async () => {
+    const { result } = confidential("reply", "");
+    expect(await leaving()).toBe(false);
+    await act(() => result.current.draft.close());
+    writing();
+    await leaving();
+    expect(way.asksOnUnload()).toBe(false);
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("does not ask where the form stays, as for another filter of the list", async () => {
+    confidential();
+    expect(await leaving({ ...HERE, search: { compose: "new", unread: true } })).toBe(false);
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("does not ask when the open mail closes beside an answer to another card (`source`)", async () => {
+    confidential("reply");
+    const answering = { compose: "reply", source: "m1" };
+    const current = { ...HERE, search: { ...answering, email: "m2" } };
+    const blocked = await act(() => way.blocked({ current, next: { ...HERE, search: answering } }));
+    expect(blocked).toBe(false);
+    expect(confirm).not.toHaveBeenCalled();
   });
 });
 
@@ -173,6 +252,39 @@ describe("discarding a mail whose draft is just being refused", () => {
 });
 
 describe("the autosave", () => {
+  const autosave = async () => {
+    await act(() => vi.advanceTimersByTimeAsync(2500));
+    vi.useRealTimers();
+  };
+
+  it("makes no draft of an answer as it was opened", async () => {
+    vi.useFakeTimers();
+    const { result, rerender, draftMail } = writing({ mode: "reply" }, undefined, "", false);
+    act(() => {
+      result.current.state.setSubject("Re: Angebot");
+      result.current.state.initialized.current = true;
+    });
+    rerender();
+    await autosave();
+    expect(draftMail).not.toHaveBeenCalled();
+  });
+
+  it("still writes the draft of an answer once a saved change is taken back", async () => {
+    vi.useFakeTimers();
+    const { result, rerender, draftMail } = writing({ mode: "reply" }, undefined, "", false);
+    act(() => {
+      result.current.state.setSubject("Re: Angebot");
+      result.current.state.initialized.current = true;
+    });
+    rerender();
+    act(() => result.current.state.setSubject("Re: Angebot intern"));
+    act(() => result.current.draft.markSaved());
+    result.current.state.savedDraft.current = { accountId: "info", id: "e9" };
+    act(() => result.current.state.setSubject("Re: Angebot"));
+    await autosave();
+    expect(draftMail).toHaveBeenCalledOnce();
+  });
+
   it("writes the draft again when only the sender or „Antwort an“ changes", async () => {
     const changes: ((state: ReturnType<typeof useComposerState>) => void)[] = [
       (state) => state.setIdentityId("i2"),

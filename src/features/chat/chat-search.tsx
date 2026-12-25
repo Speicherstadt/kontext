@@ -7,6 +7,7 @@ import { useDeferredValue } from "react";
 import { useChannels, useChatSearch } from "@/chat-core/queries";
 import { useChatNames } from "@/chat-core/use-chat-names";
 import { Highlighted } from "@/components/highlighted";
+import { EmptyText } from "@/components/needs-network";
 import { firstName, shortTime, snippet } from "@/lib/chat";
 import { messageSummary } from "@/lib/chat-cards";
 import { m } from "@/paraglide/messages";
@@ -23,7 +24,9 @@ export const ChatSearchResults = ({ words, onPick }: { words: string; onPick?: (
   return (
     <ul aria-label={m.chat_search_hits()} className="m-0 flex list-none flex-col gap-px p-0">
       {hits.length === 0 && !isFetching ? (
-        <li className="px-2.5 py-3 text-[13px] text-muted">{m.chat_search_none()}</li>
+        <li className="px-2.5 py-3 text-[13px] text-muted">
+          <EmptyText text={m.chat_search_none()} />
+        </li>
       ) : null}
       {hits.map((message) => {
         const channel = channels.find((c) => c.id === message.channelId);

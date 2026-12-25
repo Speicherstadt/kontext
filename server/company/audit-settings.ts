@@ -82,12 +82,17 @@ const SECURITY: Record<string, Describe> = {
   "POST /external-hint/trusted": setting("security.trustedDomainAdd", ({ body }) => [
     detail("domains", [body.domain]),
   ]),
+  "PUT /sender-logos": setting("security.senderLogos", (facts) => [enabled(facts)]),
   "POST /smime-authorities": setting("security.smimeAdd", ({ about }) => [
     detail("name", about.name),
   ]),
   "DELETE /smime-authorities/:fingerprint": removal("security.smimeRemove"),
   "PUT /idle-logout": setting("security.idleLogout", ({ body }) => [
     body.minutes ? detail("minutes", body.minutes) : detail("enabled", false),
+  ]),
+  "PUT /second-step": setting("security.secondStep", ({ body }) => [
+    detail("enabled", Boolean(body.from)),
+    detail("date", body.from),
   ]),
   "PUT /sso": setting("security.sso", ({ body }) => [
     detail("provider", hostOf(body.issuerUrl)),

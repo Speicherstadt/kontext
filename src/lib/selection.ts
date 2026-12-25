@@ -116,6 +116,16 @@ export const singleAccount = (picked: Picked[]): string | null => {
 /** Folders whose mails cannot be put on Wiedervorlage: they do not come back to an inbox. */
 const NOT_SNOOZABLE = new Set(["drafts", "scheduled", "sent"]);
 
+type SnoozeTarget = { accountId: string; ids: string[]; from: string };
+
+/** Was über den offenen Ordner zu wissen ist; bei einem Sammelordner nur seine Rolle. */
+export type OpenFolder = { role: string | null; myRights?: Mailbox["myRights"] };
+
+const allowsSnooze = (folder: OpenFolder | undefined) =>
+  folder !== undefined &&
+  !NOT_SNOOZABLE.has(folder.role ?? "") &&
+  folder.myRights?.mayRemoveItems !== false;
+
 /**
  * Ob eine der gewählten Mails in „Geplant“ liegt: Von dort führt nur „Nicht senden“ oder das Löschen
  * weg, sonst ginge sie aus einem anderen Ordner raus (mail-core/actions.ts).
@@ -136,15 +146,10 @@ export const anyScheduled = (
 export const snoozeTargets = (
   groups: Group[],
   mailboxes: Record<string, Mailbox[] | undefined>,
-): { accountId: string; ids: string[]; from: string }[] | null => {
-  const allowed = groups.every(({ accountId, from }) => {
-    const folder = mailboxes[accountId]?.find((mailbox) => mailbox.id === from);
-    return (
-      folder !== undefined &&
-      !NOT_SNOOZABLE.has(folder.role ?? "") &&
-      folder.myRights?.mayRemoveItems !== false
-    );
-  });
+): SnoozeTarget[] | null => {
+  const allowed = groups.every(({ accountId, from }) =>
+    allowsSnooze(mailboxes[accountId]?.find((mailbox) => mailbox.id === from)),
+  );
   return allowed && groups.length
     ? groups.map(({ accountId, from, emails }) => ({
         accountId,
@@ -153,3 +158,12 @@ export const snoozeTargets = (
       }))
     : null;
 };
+
+/**
+ * „Wiedervorlage“ in der Auswahlleiste: Der offene Ordner entscheidet, ob der Knopf da ist, nicht die
+ * Auswahl; ohne Ziele ist er nur deaktiviert. Sonst rückten die Knöpfe daneben mit der ersten Mail.
+ */
+export const snoozeInBar = (
+  targets: SnoozeTarget[] | null,
+  folder: OpenFolder | undefined,
+): SnoozeTarget[] | null => (!folder ? targets : allowsSnooze(folder) ? (targets ?? []) : null);

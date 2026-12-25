@@ -61,6 +61,44 @@ test("alle im Postfach sehen die Notiz, ändern und löschen kann sie nur, wer s
   await anna.context.close();
 });
 
+test("dieselbe Notiz in zwei Fenstern: das zweite fragt, ehe es überschreibt", async ({
+  page,
+  browser,
+}) => {
+  const subject = unique("Zwei Fenster");
+  await addMail("jonas", "info", subject);
+  await openAs(page, "jonas", subject);
+  await write(page, "Kulanz bis Freitag");
+  await expect(note(page, "bis Freitag")).toBeVisible();
+  const other = await colleague(browser, "jonas", subject);
+  const change = async (who: Page, text: string) => {
+    await who.getByRole("button", { name: "Notiz bearbeiten" }).click();
+    await who.getByRole("textbox", { name: "Interne Notiz" }).fill(text);
+  };
+  const save = (who: Page) => who.getByRole("button", { name: "Speichern" }).click();
+  await change(page, "Kulanz bis Montag");
+  await change(other.page, "Kulanz abgelehnt");
+  await save(other.page);
+  await expect(note(other.page, "abgelehnt")).toBeVisible();
+
+  await save(page);
+  const question = page.getByRole("alertdialog", { name: "Notiz überschreiben?" });
+  await expect(question).toContainText("Kulanz abgelehnt");
+  await question.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(page.getByRole("textbox", { name: "Interne Notiz" })).toHaveValue(
+    "Kulanz bis Montag",
+  );
+  await save(page);
+  await question.getByRole("button", { name: "Überschreiben" }).click();
+  await expect(note(other.page, "bis Montag")).toBeVisible({ timeout: 10_000 });
+  // Danach ist es wieder die eigene: Die nächste Änderung fragt nicht.
+  await change(page, "Kulanz bis Dienstag");
+  await save(page);
+  await expect(note(page, "bis Dienstag")).toBeVisible();
+  await expect(question).toHaveCount(0);
+  await other.context.close();
+});
+
 test("zwei Notizen im selben Moment bleiben beide, neben der Zuweisung", async ({
   page,
   browser,

@@ -57,7 +57,8 @@ IMAP and SMTP.
   reminded. [More](architecture.md#offene-mails)
 - **Internal notes:** in a shared mailbox, “Internal note” above a mail keeps something for the team at the mail
   itself (“goodwill until Friday, agreed on the phone”). Every member sees it with name and time; you change and
-  delete only your own. A conversation shows the notes of all its mails, and in the list a small note sign says that
+  delete only your own. If you changed the same note in another window meanwhile, Kontext shows that text and asks
+  before it overwrites it. A conversation shows the notes of all its mails, and in the list a small note sign says that
   there is one. A note is plain text of up to 2,000 characters and stays inside: it is not part of a reply, a
   forwarded or printed mail, a mail saved as a file or an exported mailbox, and AI agents do not get it. The
   search does not find mails by their notes. If you move a mail to another mailbox, its notes go with it, and
@@ -198,7 +199,16 @@ IMAP and SMTP.
 - **Sender picture** on every row of the list, like in Gmail: the photo of the colleague or
   contact, otherwise the initials; in “Sent”, the first recipient. A sender that the
   [check](#sicherheit) does not verify gets no photo. Photos only come from your own
-  contacts and profiles, never from the internet (no logos or favicons).
+  contacts and profiles.
+- **Company logo**, once the [company administration](company.md#mitarbeiter-und-postfacher) has turned on “Sender
+  logos”: without a photo, mail from a company you know shows its logo, as a square; people are round. You know a
+  company when its domain belongs to a contact in a shared address book (one of a shared mailbox or a colleague, or your
+  own that you share), or is a partner or trusted domain. The sender must be verified, and there is no logo
+  next to “Lookalike domain” or “Name mismatch”, nor for mail providers such as Gmail or GMX. The opened mail also drops
+  it when the reply address is suspicious, which the list does not know. The logo is the icon of the company's website;
+  some websites have none that Kontext can read, then the initials stay. The server fetches it on its own schedule,
+  never because you open a mail, so the company does not learn when you read what
+  ([how it works](architecture.md#logos)).
 - **The bar above a mail:** the actions for almost every mail, all the same: “Archive”
   (`e`), “Delete” (`#`), “Mark as spam” (`!`, in spam “Not spam”), “Snooze” (`w`),
   “Flag” (`s`) and in shared mailboxes “Assign”. Everything else
@@ -302,8 +312,9 @@ IMAP and SMTP.
   deletes the mail and its draft; it asks first if you wrote something or opened a draft. Leaving the mail in any
   other way, for example for the calendar, saves the draft first; if that fails, the mail stays open and says why.
   Signing out also saves it first, but goes ahead if that fails, and a server that does not answer holds you up for
-  ten seconds at most. A mail you only opened, such as a reply without a word of yours, leaves no draft when you go on
-  at once. “Send confidentially” keeps no draft. While the
+  ten seconds at most. A mail you only opened, such as a reply without a word of yours, leaves no draft;
+  something another app shared does. “Send confidentially” keeps no draft, so leaving such a mail asks first; signing
+  out does not ask. While the
   mail is being sent, the whole bar is locked; if sending fails, it is back at once.
 - **Spell check:** The spell checker of the browser or the operating system checks text and subject,
   in the language of the interface (*Settings → Language*); misspelled

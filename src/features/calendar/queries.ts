@@ -38,7 +38,8 @@ import {
 import { participationStatus } from "@/lib/participation";
 import { gaveNoAnswer } from "@/lib/query-answer";
 import { m } from "@/paraglide/messages";
-import { CALENDAR_COLORS } from "./calendar-colors";
+import { CALENDAR_COLORS, shownColor } from "./calendar-colors";
+import { useDeviceEvents } from "./device-events";
 import { forgetHiddenCalendar, useHiddenCalendars } from "./hidden-calendars";
 import { useShownEvents } from "./pending-delete";
 
@@ -102,8 +103,8 @@ const paletteColors = (colors: (string | null | undefined)[]): string[] => {
     color === null || color === undefined ? [position] : [],
   );
   const turn = new Map(colorless.map((position, index) => [position, index]));
-  return colors.map(
-    (color, position) => color ?? PALETTE[(turn.get(position) ?? 0) % PALETTE.length]!,
+  return colors.map((color, position) =>
+    shownColor(color ?? PALETTE[(turn.get(position) ?? 0) % PALETTE.length]!),
   );
 };
 
@@ -305,10 +306,16 @@ export const useEvents = (from: string, to: string) => {
       placeholderData: keepPreviousData,
     })),
   });
+  const deviceEvents = useDeviceEvents({ from, to });
+  // Was diese Seite noch selbst geladen hat, geht vor.
+  const answers = shown.map((calendar, index) => {
+    const { data, isPlaceholderData } = results[index]!;
+    return (isPlaceholderData ? undefined : data) ?? deviceEvents(calendar) ?? data;
+  });
   const seen = new Set<string>();
   const events: CalendarEvent[] = [];
   shown.forEach((calendar, index) => {
-    for (const event of results[index]?.data ?? []) {
+    for (const event of answers[index] ?? []) {
       const loaded = { ...event, accountId: calendar.accountId, color: calendar.color };
       if (seen.has(eventKey(loaded))) continue;
       seen.add(eventKey(loaded));
@@ -319,7 +326,7 @@ export const useEvents = (from: string, to: string) => {
     data: useShownEvents(events),
     calendars,
     isPending: calendarsPending || results.some((result) => result.isPending),
-    noAnswer: noAnswer || results.some(gaveNoAnswer),
+    noAnswer: noAnswer || results.some((result, index) => gaveNoAnswer(result) && !answers[index]),
   };
 };
 

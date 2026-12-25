@@ -27,6 +27,7 @@ import { eventSearch } from "./queries";
 import { TaskChip } from "./task-chip";
 import { type DragPreview as Dropped, draggingClass, type Moved, useDragEvents } from "./use-drag";
 import { NewSlot, useDragCreate } from "./use-drag-create";
+import { dayTitle } from "./view-title";
 
 export const HOUR_HEIGHT = 56;
 
@@ -186,7 +187,7 @@ export const WeekGrid = ({
           ))}
         </div>
       ) : null}
-      <div ref={scroller} className={cn("min-h-0 flex-1 overflow-y-auto", GUTTER)}>
+      <div ref={scroller} className={cn("min-h-0 flex-1 overflow-y-auto max-md:pb-24", GUTTER)}>
         <div
           className={cn("relative grid", draggingClass(Boolean(creating.slot), dragging))}
           style={{ gridTemplateColumns: columns }}
@@ -316,7 +317,7 @@ const HourLinks = ({ day }: { day: string }) =>
         event: "new",
         start: `${day}T${timeLabel(hour * 60)}`,
       })}
-      aria-label={`${m.calendar_new()} ${day} ${timeLabel(hour * 60)}`}
+      aria-label={`${m.calendar_new()}, ${dayTitle(day)}, ${label}`}
       tabIndex={-1}
       data-new-slot
       // Über freier Zeit der normale Zeiger wie in Kalendern üblich, keine Hand: Man klickt oder zieht.

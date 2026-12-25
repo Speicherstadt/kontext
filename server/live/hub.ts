@@ -11,7 +11,7 @@ import type { MailReadersEvent } from "./mail-readers";
 /** Shared data in Kontext's database that changed (shared-data.ts): only what, never the content. */
 export type SharedDataEvent =
   | { type: "categories" | "snippets" | "snoozes"; accountId: string }
-  | { type: "photos" };
+  | { type: "photos" | "logos" };
 
 /** Everything the apps hear; the modules that send name their own part (ChatEvent, CallEvent, PhoneEvent). */
 export type LiveEvent =

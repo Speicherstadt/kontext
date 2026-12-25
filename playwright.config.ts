@@ -144,6 +144,7 @@ export default defineConfig({
         PUSH_ANY_ENDPOINT: "true",
         LIVEKIT_URL: `http://127.0.0.1:${LIVEKIT_PORT}`,
         SNOOZE_TICK_MS: "1000",
+        SECOND_STEP_TICK_MS: "1000",
         REMINDER_TICK_MS: "1000",
         RULE_TASK_TICK_MS: "1000",
         OVERDUE_TICK_MS: "1000",

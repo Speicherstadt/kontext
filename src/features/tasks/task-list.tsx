@@ -8,6 +8,7 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { usePeople } from "@/directory/queries";
 import { dateKey } from "@/lib/jscalendar";
+import { readingOffline } from "@/lib/reading-offline";
 import { boardKey, groupByDue, parseQuickAdd, type Task } from "@/lib/tasks";
 import { m } from "@/paraglide/messages";
 import { useDeleteTask } from "./delete-task";
@@ -47,6 +48,7 @@ export const TaskList = ({
   empty?: string;
 }) => {
   const today = dateKey(new Date());
+  const reading = readingOffline.use();
   const actions = useTaskActions();
   const toast = useToast();
   const people = usePeople();
@@ -107,7 +109,9 @@ export const TaskList = ({
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         {groups.length === 0 ? (
-          <p className="px-3 py-6 text-[14px] text-muted">{empty}</p>
+          <p className="px-3 py-6 text-[14px] text-muted">
+            {reading ? m.offline_not_here() : empty}
+          </p>
         ) : (
           groups.map((group) => (
             <div key={group.group} className="mb-3 flex flex-col gap-px">

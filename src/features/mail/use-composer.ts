@@ -271,6 +271,7 @@ export const useComposer = (props: ComposerProps) => {
   const draft = useComposerDraft({
     ...form,
     mode: props.mode,
+    shared: Boolean(props.prefill?.files),
     identity,
     drafts,
     draftMail: () => files.released(outgoingMail(outgoing, { draft: true })),

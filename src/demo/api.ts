@@ -60,11 +60,29 @@ const saveCategories = async (store: Store, request: Request, accountId: string)
 
 /** What the server answers when a module is not set up, or has nothing yet. */
 const FIXED: Record<string, (store: Store) => unknown> = {
+  "GET /api/second-step": () => ({
+    from: null,
+    locked: false,
+    secondStep: null,
+    email: "",
+    agents: [],
+    appPasswords: [],
+  }),
+  "GET /api/company/second-step": () => ({
+    from: null,
+    proven: false,
+    external: false,
+    agents: 0,
+    appPasswords: 0,
+  }),
   "GET /api/calls": () => ({ enabled: false, calls: [] }),
   // Schreibzeug's own demo (Speicherstadt/schreibzeug, src/demo), static like this one; not connected:
   // files cannot go between mail and documents without both servers.
   "GET /api/documents": () => ({ url: SCHREIBZEUG_DEMO, connected: false }),
   "GET /api/photos": () => ({ photos: [] }),
+  // Logos holt nur der echte Server aus dem Internet (server/logos/).
+  "POST /api/logos": () => ({ logos: {} }),
+  "GET /api/company/sender-logos": () => ({ enabled: false }),
   "GET /api/secure": () => ({ messages: [] }),
   "GET /api/company/idle-logout": () => ({ minutes: 0 }),
   "GET /api/company/phishing-report": () => ({ address: "" }),

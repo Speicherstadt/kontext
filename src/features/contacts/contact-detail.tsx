@@ -6,6 +6,7 @@ import { CalendarDays, ChevronLeft, Download, Mail, Pencil, Phone } from "lucide
 import type { ReactNode } from "react";
 import { useClient } from "@/auth/auth";
 import { useSession } from "@/auth/session";
+import { EmptyText } from "@/components/needs-network";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { type BookRef, bookOf, type Contact } from "@/contacts-core/queries";
@@ -165,7 +166,9 @@ export const ContactDetail = ({ card, books, groups }: Props) => {
               {m.contacts_upcoming()}
             </h3>
             {upcoming.length === 0 ? (
-              <p className="m-0 text-[14px] text-muted">{m.contacts_no_events()}</p>
+              <p className="m-0 text-[14px] text-muted">
+                <EmptyText text={m.contacts_no_events()} />
+              </p>
             ) : (
               <ul className="m-0 flex list-none flex-col p-0">
                 {upcoming.slice(0, 5).map((event) => {
@@ -203,7 +206,9 @@ export const ContactDetail = ({ card, books, groups }: Props) => {
               {m.contacts_recent_mails()}
             </h3>
             {(mails.data ?? []).length === 0 ? (
-              <p className="m-0 text-[14px] text-muted">{m.contacts_no_mails()}</p>
+              <p className="m-0 text-[14px] text-muted">
+                <EmptyText text={m.contacts_no_mails()} />
+              </p>
             ) : (
               <ul className="m-0 flex list-none flex-col p-0">
                 {(mails.data ?? []).map((mail) => (

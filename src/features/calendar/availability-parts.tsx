@@ -12,7 +12,7 @@ import type { PlanningRow } from "./use-planning";
 export const statusText = (status: PersonStatus, day: string): string => {
   if (status.kind === "free") return m.availability_free();
   if (status.kind === "unknown") return m.availability_unknown();
-  if (status.kind === "unavailable") return m.availability_outside_working_hours();
+  if (status.kind === "unavailable") return m.availability_unavailable();
   const time = whenLabel(status.until, day);
   return status.tentative
     ? m.availability_tentative_until({ time })
@@ -20,13 +20,13 @@ export const statusText = (status: PersonStatus, day: string): string => {
 };
 
 export const STATUS_TONE: Record<PersonStatus["kind"], string> = {
-  free: "text-ok",
+  free: "text-success",
   busy: "text-warn",
   unavailable: "text-muted",
   unknown: "text-muted",
 };
 
-/** Balkenstil: voll für belegt, dunkel schraffiert für vielleicht, hell schraffiert für außerhalb der Arbeitszeit. */
+/** Balkenstil: voll für belegt, dunkel schraffiert für vielleicht, hell schraffiert für nicht verfügbar. */
 export const barStyle = (status: BusyStatus): CSSProperties => {
   if (status === "tentative") {
     return {
@@ -45,7 +45,7 @@ const firstName = (row: PlanningRow) => row.name.split(" ")[0] ?? row.name;
 
 const list = new Intl.ListFormat(LOCALE, { type: "conjunction" });
 
-/** "Anna ist zu dieser Zeit belegt." / "Anna ist außerhalb der Arbeitszeit." oder alle frei. */
+/** "Anna ist zu dieser Zeit belegt." / "Anna ist nicht verfügbar." oder alle frei. */
 export const clashText = (busy: PlanningRow[]): string => {
   if (!busy.length) return m.availability_all_free();
   const others = busy.filter((row) => !row.isMe);
@@ -70,7 +70,7 @@ export const Clash = ({ busy, pending }: { busy: PlanningRow[]; pending: boolean
   pending ? null : (
     <span
       aria-live="polite"
-      className={`inline-flex items-center gap-1.5 text-[13px] ${busy.length ? "text-warn" : "text-ok"}`}
+      className={`inline-flex items-center gap-1.5 text-[13px] ${busy.length ? "text-warn" : "text-success"}`}
     >
       {busy.length ? <AlertTriangle size={16} aria-hidden="true" /> : null}
       {clashText(busy)}

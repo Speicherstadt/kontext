@@ -5,6 +5,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
 import { createJmapClient, type JmapClient } from "@/jmap/client";
 import { holdSignInSecret, prfExtension, prfInput, prfSecret } from "@/lib/prf";
+import { asksSecondStep } from "@/lib/second-step-required";
 import { assertionJson, isCancelled, requestOptions, type SignInOptions } from "@/lib/webauthn";
 import { withinLimit } from "@/lib/within-limit";
 import { awaitsShare } from "@/pwa/share-cache";
@@ -29,8 +30,10 @@ export type SignInResult =
   | "no-passkeys";
 
 /** Sends the sign-in to the server and reads its answer. */
-const postSignIn = async (body: Record<string, unknown>): Promise<SignInResult> => {
-  const oauthQuery = signedOAuthQuery(window.location.search);
+const postSignIn = async (
+  body: Record<string, unknown>,
+  oauthQuery = signedOAuthQuery(window.location.search),
+): Promise<SignInResult> => {
   // Solange das Cookie der vorigen Sitzung noch da ist, kann der Server sie beenden.
   await catchUpSignOut();
   try {
@@ -40,6 +43,7 @@ const postSignIn = async (body: Record<string, unknown>): Promise<SignInResult> 
       credentials: "same-origin",
       body: JSON.stringify({ ...body, ...(oauthQuery ? { oauth_query: oauthQuery } : {}) }),
     });
+    if (oauthQuery && (await asksSecondStep(response))) return await signInForSetup(body);
     if (response.status === 401 || response.status === 400) return "failed";
     // Too many wrong tries for this address or login name (server/failures.ts).
     if (response.status === 429) return "limited";
@@ -51,7 +55,7 @@ const postSignIn = async (body: Record<string, unknown>): Promise<SignInResult> 
     if ("url" in answer || answer.status === "ok") settleSignOut(openSignOut());
     if ("url" in answer) {
       // Diese Antwort nennt die neue Sitzung nicht; die App in einem anderen Tab gehört jetzt zu ihr.
-      await withinLimit(askSession, SIGN_OUT_STEP_MS);
+      await withinLimit(() => askSession(), SIGN_OUT_STEP_MS);
       window.location.assign(answer.url);
       return "continue";
     }
@@ -60,6 +64,18 @@ const postSignIn = async (body: Record<string, unknown>): Promise<SignInResult> 
   } catch {
     return "offline";
   }
+};
+
+/**
+ * Die Firma verlangt eine zweite Stufe, bevor Dokumente oder ein Agent die Anmeldung bekommt: Hier erst
+ * nur an Kontext anmelden. Die Seite zum Einrichten behält den Auftrag in der Adresse, und die
+ * Anmeldung dort bringt ihn zu Ende.
+ */
+const signInForSetup = async (body: Record<string, unknown>): Promise<SignInResult> => {
+  const result = await postSignIn(body, "");
+  if (result !== "ok") return result;
+  window.location.assign(`/second-step${window.location.search}`);
+  return "continue";
 };
 
 /**
@@ -158,9 +174,11 @@ export const catchUpSignOut = async (): Promise<boolean> => {
 };
 
 /** Ob dieser Browser eine Sitzung hat, und merkt sich für das Abmelden, welche; "unknown": keine Antwort. */
-export const askSession = async (): Promise<"signed-in" | "signed-out" | "unknown"> => {
+export const askSession = async (
+  signal?: AbortSignal,
+): Promise<"signed-in" | "signed-out" | "unknown"> => {
   try {
-    const response = await fetch("/api/auth/get-session", { credentials: "same-origin" });
+    const response = await fetch("/api/auth/get-session", { credentials: "same-origin", signal });
     if (!response.ok) return "unknown";
     const answer = (await response.json()) as { session?: { id?: string } } | null;
     currentSession.set(answer?.session?.id ?? null);
@@ -170,8 +188,17 @@ export const askSession = async (): Promise<"signed-in" | "signed-out" | "unknow
   }
 };
 
-export const createAppClient = (onUnauthorized: () => void): JmapClient =>
-  createJmapClient({ origin: window.location.origin, onUnauthorized });
+export const createAppClient = (
+  onUnauthorized: () => void,
+  onSecondStepRequired?: () => void,
+  own: Pick<Parameters<typeof createJmapClient>[0], "fetch" | "session"> = {},
+): JmapClient =>
+  createJmapClient({
+    origin: window.location.origin,
+    onUnauthorized,
+    onSecondStepRequired,
+    ...own,
+  });
 
 export type Auth = {
   client: JmapClient | null;

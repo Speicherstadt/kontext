@@ -1,7 +1,7 @@
 /**
  * Womit eine Sitzung angemeldet wurde, vermerkt an ihrem Zugang (`stalwart_grant.second_step`): mit
- * dem Code der Authenticator-App, einem Passkey oder dem Firmenkonto. Leer heißt „nicht belegt“. Noch
- * hängt nichts daran (#422).
+ * dem Code der Authenticator-App, einem Passkey oder dem Firmenkonto. Leer heißt „nicht belegt“. Ab
+ * dem Stichtag der Firma kommt ohne ihn niemand hinein (second-step-gate/, second-step-duty/).
  */
 import { z } from "zod";
 import type { Grants } from "./auth";

@@ -10,7 +10,7 @@ import { m } from "@/paraglide/messages";
 const look = (action: SwipeAction, unread: boolean, flagged: boolean) => {
   switch (action) {
     case "archive":
-      return { Icon: Archive, label: m.settings_swipe_archive(), color: "bg-ok" };
+      return { Icon: Archive, label: m.settings_swipe_archive(), color: "bg-success" };
     case "delete":
       return { Icon: Trash2, label: m.settings_swipe_delete(), color: "bg-danger" };
     case "read":

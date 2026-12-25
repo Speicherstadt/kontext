@@ -4,6 +4,7 @@ import { groupBy } from "../../src/lib/group-by";
 import { lastingId } from "../../src/lib/mail-id";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
+import type { SecondStepGate } from "../second-step-gate/gate";
 import type { Snooze } from "./snooze";
 
 /** `createdAt`: when a time was first stored for this mail; a new time keeps it. */
@@ -61,7 +62,11 @@ const takeOut = (
   return rows;
 };
 
-export const createSnoozeStore = (db: Db): SnoozeStore => ({
+/** `open`: ohne die Sitzungen, die ab dem Stichtag gesperrt sind (server/second-step-gate). */
+export const createSnoozeStore = (
+  db: Db,
+  open: SecondStepGate["open"] = async (rows) => rows,
+): SnoozeStore => ({
   list: async (accountId) =>
     (
       await db
@@ -111,17 +116,19 @@ export const createSnoozeStore = (db: Db): SnoozeStore => ({
   },
   sessionsFor: async (userId) => {
     const rows = await db
-      .select({ id: schema.session.id, userId: schema.session.userId })
+      .select({ sessionId: schema.session.id, userId: schema.session.userId })
       .from(schema.session)
       .innerJoin(schema.stalwartGrant, eq(schema.stalwartGrant.sessionId, schema.session.id))
       // A session past its end is signed out, even before Better Auth has cleaned it away.
       .where(gt(schema.session.expiresAt, new Date()))
       .orderBy(desc(schema.session.updatedAt));
     const seen = new Set<string>();
-    const newest = rows.filter((row) => !seen.has(row.userId) && seen.add(row.userId));
+    const newest = (await open(rows)).filter(
+      (row) => !seen.has(row.userId) && seen.add(row.userId),
+    );
     return [
       ...newest.filter((row) => row.userId === userId),
       ...newest.filter((row) => row.userId !== userId),
-    ].map((row) => ({ sessionId: row.id, userId: row.userId }));
+    ];
   },
 });

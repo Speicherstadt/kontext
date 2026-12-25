@@ -13,6 +13,7 @@ import {
   pgpSignedMail,
   protectHeaders,
 } from "./mime";
+import { parsedFiles } from "./parsed-files";
 
 const openpgp = () => import("openpgp");
 const postal = async () => (await import("postal-mime")).default;
@@ -74,7 +75,7 @@ export type ReadMail = {
   subject: string | null;
   text: string;
   html: string | null;
-  attachments: { name: string; type: string; bytes: Uint8Array }[];
+  attachments: MimeAttachment[];
   signature: Signature;
   /**
    * The literal packet carries the fields Stalwart always writes: binary, no file name, time 0
@@ -166,14 +167,7 @@ export const readEncrypted = async (
     subject: inner.subject ?? null,
     text: inner.text ?? "",
     html: inner.html ?? null,
-    attachments: inner.attachments.map((file) => ({
-      name: file.filename ?? "Anhang",
-      type: file.mimeType,
-      bytes:
-        typeof file.content === "string"
-          ? new TextEncoder().encode(file.content)
-          : new Uint8Array(file.content),
-    })),
+    attachments: parsedFiles(data, inner.attachments),
     signature,
     sealedLikeStalwart: sealed,
   };

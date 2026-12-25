@@ -2,7 +2,9 @@
  * A small JMAP client (RFC 8620) built from functions. It is used by the app in the browser and
  * by the dev scripts under Bun, so it only relies on `fetch`.
  */
+
 import { bytesToBase64 } from "@/lib/bytes";
+import { asksSecondStep } from "@/lib/second-step-required";
 import { z } from "@/lib/zod";
 import { fillTemplate } from "../../server/jmap";
 
@@ -107,7 +109,11 @@ type ClientOptions = {
   credentials?: Credentials;
   /** Called when the server answers 401, e.g. because the session ended. */
   onUnauthorized?: () => void;
-  fetch?: typeof fetch;
+  fetch?: (input: string, init?: RequestInit) => Promise<Response>;
+  /** Eine schon bekannte Sitzung, etwa vom Gerät (src/offline); sonst fragt er den Server. */
+  session?: Session;
+  /** Called when the company demands a second step and this sign-in has none. */
+  onSecondStepRequired?: () => void;
   wait?: (ms: number) => Promise<unknown>;
 };
 
@@ -214,18 +220,38 @@ const throwMethodError = (responses: Invocation[], allowed: readonly string[]): 
   throw jmapError(String(failed.description ?? failed.type), String(failed.type ?? "serverFail"));
 };
 
+/** Lädt eine Datei hoch; ihre Kennung nennen danach die Aufrufe. */
+const createUpload =
+  (
+    getSession: () => Promise<Session>,
+    doFetch: (input: string, init?: RequestInit) => Promise<Response>,
+    authHeaders: Record<string, string>,
+  ) =>
+  async (accountId: string, data: Blob | string, type: string) => {
+    const { uploadUrl } = await getSession();
+    const response = await doFetch(fillTemplate(uploadUrl, { accountId }), {
+      method: "POST",
+      headers: { "content-type": type, ...authHeaders },
+      body: data,
+    });
+    if (!response.ok) throw jmapError(await response.text(), "upload", response.status);
+    return (await response.json()) as { blobId: string; size: number; type: string };
+  };
+
 export const createJmapClient = ({
   origin,
   credentials,
   onUnauthorized,
+  onSecondStepRequired,
   fetch: baseFetch = fetch,
+  session: known,
   wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 }: ClientOptions) => {
   const authHeaders: Record<string, string> = credentials
     ? { authorization: basicAuth(credentials) }
     : {};
   // let: Zustand des Clients über alle Aufrufe; die Sitzung wird einmal geholt und dann gemerkt.
-  let session: Session | undefined;
+  let session = known;
 
   /** Fragt erneut, solange der Server beschäftigt ist, je nach der nächsten Pause in `delays`. */
   const fetchUntilFree = async (
@@ -243,6 +269,7 @@ export const createJmapClient = ({
   const doFetch = async (input: string, init: RequestInit = {}): Promise<Response> => {
     const response = await fetchUntilFree(input, init, BUSY_RETRY_MS);
     if (response.status === 401) onUnauthorized?.();
+    if (onSecondStepRequired && (await asksSecondStep(response))) onSecondStepRequired();
     return response;
   };
 
@@ -304,17 +331,7 @@ export const createJmapClient = ({
     return first![1] as T;
   };
 
-  const upload = async (accountId: string, data: Blob | string, type: string) => {
-    const { uploadUrl } = await getSession();
-    const response = await doFetch(fillTemplate(uploadUrl, { accountId }), {
-      method: "POST",
-      headers: { "content-type": type, ...authHeaders },
-      body: data,
-    });
-    if (!response.ok) throw jmapError(await response.text(), "upload", response.status);
-    return (await response.json()) as { blobId: string; size: number; type: string };
-  };
-
+  const upload = createUpload(getSession, doFetch, authHeaders);
   const { downloadUrl, download, downloadHead } = createDownloads(getSession, doFetch, authHeaders);
 
   return {

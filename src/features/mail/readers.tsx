@@ -71,15 +71,18 @@ export const useReading = (
 
 const NOTE = "flex max-w-full min-w-0 items-center gap-1.5 rounded-md px-2 py-1 text-[12px]";
 
-/** Über der offenen Mail und der Antwort; erscheint und geht, während man liest. */
+/**
+ * Über der offenen Mail und der Antwort; erscheint und geht, während man liest. Der Statusbereich
+ * steht immer da, auch leer: Einen, der erst mit seinem Text kommt, lesen Screenreader oft nicht vor.
+ * Leer ist er `sr-only`, damit er keinen Abstand macht.
+ */
 export const ReadersNote = ({ accountId, email }: { accountId: string; email: Mail }) => {
   const { replying, reading } = useOthersText()(useOthers(accountId, email, true));
-  if (!replying && !reading) return null;
   return (
     <div
       role="status"
       aria-label={m.mail_readers_label()}
-      className="flex max-w-full min-w-0 flex-wrap gap-1.5"
+      className={replying || reading ? "flex max-w-full min-w-0 flex-wrap gap-1.5" : "sr-only"}
     >
       {replying ? (
         <span className={cn(NOTE, "bg-warn/10 font-medium text-warn")}>
