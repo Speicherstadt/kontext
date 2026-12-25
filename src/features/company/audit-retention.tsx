@@ -16,7 +16,9 @@ export const AuditRetention = ({ days }: { days: number }) => {
   const toast = useToast();
   const confirm = useConfirm();
   const save = useCompanyChange(saveAuditRetention);
-  const [chosen, setChosen] = useState(days);
+  // Ohne eigene Wahl gilt der Wert vom Server: Beim Öffnen kommt nach dem gemerkten noch der aktuelle.
+  const [choice, setChoice] = useState<number | null>(null);
+  const chosen = choice ?? days;
   const shorter = chosen < days;
 
   const submit = async () => {
@@ -40,7 +42,7 @@ export const AuditRetention = ({ days }: { days: number }) => {
         {m.audit_keep()}
         <Select
           value={String(chosen)}
-          onValueChange={(value) => setChosen(Number(value))}
+          onValueChange={(value) => setChoice(Number(value))}
           options={AUDIT_DAYS.map((value) => ({
             value: String(value),
             label: retentionText(value),

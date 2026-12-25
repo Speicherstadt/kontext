@@ -143,13 +143,14 @@ const EntryList = ({ filter }: { filter: AuditFilter }) => {
   });
   const entries = data?.pages.flatMap((page) => page.entries) ?? [];
   // „Weitere anzeigen“ rückt nach unten oder verschwindet: Der Fokus geht auf den ersten neuen Eintrag.
+  // Gemerkt mit dem Filter: Nach einem Wechsel gehört der Fokus der Auswahl, auch wenn die Seite noch kommt.
   const list = useRef<HTMLUListElement>(null);
-  const [firstNew, setFirstNew] = useState<number | null>(null);
+  const [firstNew, setFirstNew] = useState<{ filter: AuditFilter; index: number } | null>(null);
   useEffect(() => {
-    if (firstNew === null || entries.length <= firstNew) return;
-    list.current?.querySelectorAll("li")[firstNew]?.focus();
+    if (firstNew?.filter !== filter || entries.length <= firstNew.index) return;
+    list.current?.querySelectorAll("li")[firstNew.index]?.focus();
     setFirstNew(null);
-  }, [entries.length, firstNew]);
+  }, [entries.length, filter, firstNew]);
 
   const problem = error ? (
     <p role="alert" className="m-0 text-[13px] text-danger">
@@ -186,7 +187,7 @@ const EntryList = ({ filter }: { filter: AuditFilter }) => {
           <Button
             disabled={isFetchingNextPage}
             onClick={() => {
-              setFirstNew(entries.length);
+              setFirstNew({ filter, index: entries.length });
               void fetchNextPage();
             }}
           >
