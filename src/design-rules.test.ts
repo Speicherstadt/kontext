@@ -178,6 +178,9 @@ describe("design rules", () => {
         /aria-label=\{m\.common_close\(\)\}\s*className="tap-area /,
       );
       expect(source("switch.tsx")).toMatch(/"tap-area /);
+      // Zeilen mit Checkbox oder Schalter wirklich, damit der Hinweis darunter frei bleibt.
+      expect(source("switch.tsx")).toMatch(/children \? "w-full pointer-coarse:min-h-11"/);
+      expect(source("field.tsx")).toMatch(/<label\s+className=\{cn\("[^"]*pointer-coarse:py-3"/);
     });
 
     it("kommen aus der Regel, nicht aus eigenen Höhen fürs Handy", () => {
