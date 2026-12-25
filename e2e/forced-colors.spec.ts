@@ -1,4 +1,5 @@
 import { expect, type Locator, test } from "@playwright/test";
+import { CATEGORY_COLORS } from "../server/categories/categories";
 import { berlinDay } from "./berlin";
 import { address, jmapAs, login, personalAccountId, unique } from "./helpers";
 
@@ -127,5 +128,27 @@ for (const colorScheme of ["light", "dark"] as const)
         .getByRole("dialog", { name: "Benachrichtigungen" })
         .getByRole("link", { name: new RegExp(title) });
       expect(await background(entry.locator(":scope > span.rounded-full").last())).not.toBe(ground);
+    });
+
+    test("zeigt die Farbauswahl einer Kategorie ihre Farben und die gewählte", async ({ page }) => {
+      await page.goto("/mail");
+      await page
+        .getByRole("navigation", { name: "Kategorien" })
+        .getByRole("button", { name: "Kategorien bearbeiten …" })
+        .click();
+      const trigger = page.getByRole("button", { name: "Farbe von „Erledigt“" });
+      const ground = await background(page.locator("body"));
+      expect(await background(trigger.locator("span"))).not.toBe(ground);
+      await trigger.click();
+      const picker = page.getByRole("dialog").filter({ hasNot: page.getByRole("textbox") });
+      const chosen = picker.getByRole("button", { pressed: true });
+      const colors = picker.getByRole("button", { pressed: false });
+      await expect(chosen).toHaveCount(1);
+      await expect(colors).toHaveCount(CATEGORY_COLORS.length - 1);
+      const shown = await Promise.all((await colors.locator("span").all()).map(background));
+      expect(new Set([ground, ...shown]).size).toBe(CATEGORY_COLORS.length);
+      await expect(chosen).toHaveCSS("border-top-style", "solid");
+      await expect(chosen).toHaveCSS("border-top-width", "2px");
+      await expect(colors.first()).toHaveCSS("border-top-width", "0px");
     });
   });

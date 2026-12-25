@@ -4,6 +4,7 @@
  */
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { CHOSEN_COLOR, COLOR_DOT } from "@/components/ui/color-choice";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { cn } from "@/lib/cn";
@@ -60,10 +61,10 @@ export const NameDialog = ({ title, nameLabel, colors, onSave, onClose, ...start
                   onClick={() => setColor(choice.color)}
                   className={cn(
                     "tap-area flex size-9 items-center justify-center rounded-lg hover:bg-hover",
-                    choice.color === color && "ring-2 ring-border",
+                    choice.color === color && CHOSEN_COLOR,
                   )}
                 >
-                  <span className="size-5 rounded-full" style={{ background: choice.color }} />
+                  <span className={cn("size-5", COLOR_DOT)} style={{ background: choice.color }} />
                 </button>
               ))}
             </div>

@@ -280,6 +280,9 @@ Versions without an entry are left out.
 - Sign-in: Kontext now notes with which second step (code, passkey, company account) a session was signed in, in
   preparation for a required second step (#422). Nothing changes yet; whoever signs in with a second step from this
   version on should not have to sign in again for it later.
+- Colors: when you pick a color for a category or a calendar, the ring around the chosen one is now easy to see. With
+  a contrast theme on Windows the picker shows its colors; until now it looked empty.
+- Mail: the paper clip in the list keeps its size when a row is full of badges.
 
 ## 0.1.51 – 2026-12-19
 
