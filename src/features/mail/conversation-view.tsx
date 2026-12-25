@@ -67,7 +67,7 @@ const Head = ({
         {subject || m.mail_no_subject()}
       </h2>
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 empty:hidden">
-        <SharedMailboxNote accountId={accountId} />
+        <SharedMailboxNote accountId={accountId} email={email} />
         {cards.length > 1 ? (
           <p className="m-0 text-[13px] text-muted">
             {m.mail_conversation_summary({ count: cards.length, people: people.join(", ") })}

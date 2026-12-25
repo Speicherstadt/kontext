@@ -44,6 +44,13 @@ IMAP and SMTP.
   is still waiting for you or for the team. Archiving a mail assigned to you ticks it off as “Done”;
   “Undo” takes back both. If you make a task from it and archive it along the way, it stays open,
   since the work is not done yet. [More](architecture.md#mails-zuweisen)
+- **Who is at this mail right now:** while a colleague has a mail of a shared mailbox open, it says above the
+  mail “Anna Weber is reading this too”, and “Anna Weber is replying” while they write a reply; in the list
+  the mail carries a small eye or pen, with the name on hover. If you reply all the same, Kontext asks once.
+  It goes away when the mail is closed, the reply sent or discarded, or the app is in the background
+  (a reply that has been started still counts); after a lost connection or a laptop put to sleep it takes up to
+  two minutes. Only people who can open the mailbox see it, and nothing about it is stored. In your own mailbox and in one released
+  to a deputy it does not exist. [More](architecture.md#wer-ist-an-der-mail)
 - **All inboxes** in one list: your own mailbox and the shared ones together. Next to it, the
   same over all mailboxes: **All assigned to me** (your open mails from info@, rechnung@ and the
   like, with their number), **All flagged** (with their number), **All snoozed** (what comes

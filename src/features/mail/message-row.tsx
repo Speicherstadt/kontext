@@ -30,6 +30,7 @@ import { useTasks } from "../tasks/queries";
 import type { Row } from "./list-frame";
 import { type DraggedMail, useStartMailDrag } from "./mail-drag";
 import { MarksLine, PickColumn, TopLine } from "./message-row-parts";
+import { ReadersMark } from "./readers";
 import { SwipeBackdrop } from "./swipe-backdrop";
 import type { Answer, Group } from "./use-thread-info";
 
@@ -133,14 +134,12 @@ const useRowGestures = ({
 const useRowExtras = (email: EmailSummary, accountId: string | undefined) => {
   // Combined lists name each row's account; a folder's list is the route's account.
   const routeAccount = useParams({ strict: false }).accountId;
-  const categories = categoriesOn(
-    email.keywords,
-    useCategoryMap()[accountId ?? routeAccount ?? ""] ?? [],
-  );
+  const account = accountId ?? routeAccount ?? "";
+  const categories = categoriesOn(email.keywords, useCategoryMap()[account] ?? []);
   const task = tasksOfMail(useTasks().tasks, email.id, email.threadId).find(
     (candidate) => candidate.status !== "done",
   );
-  return { categories, hasTask: Boolean(task) };
+  return { categories, hasTask: Boolean(task), account };
 };
 
 export const MessageRow = ({
@@ -168,7 +167,7 @@ export const MessageRow = ({
   const flagged = isFlagged(email);
   const subject = useShownSubject(email);
   const openedPreview = useOpenedPreview(email.id);
-  const { categories, hasTask } = useRowExtras(email, account?.id);
+  const { categories, hasTask, account: accountId } = useRowExtras(email, account?.id);
   const who = showRecipient
     ? formatAddressList(email.to)
     : group && group.count > 1
@@ -244,6 +243,11 @@ export const MessageRow = ({
               </span>
               <MarksLine
                 row={row}
+                readers={
+                  shared ? (
+                    <ReadersMark accountId={accountId} email={email} grouped={Boolean(group)} />
+                  ) : null
+                }
                 answer={answer}
                 shared={shared}
                 addressedTo={addressedTo}

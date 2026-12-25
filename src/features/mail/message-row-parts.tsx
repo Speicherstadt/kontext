@@ -10,6 +10,7 @@ import {
   Paperclip,
   Users,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import { Highlighted } from "@/components/highlighted";
 import { Avatar } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -261,6 +262,7 @@ const Preview = ({ row, openedPreview }: { row: Row; openedPreview?: string | nu
 /** The third line: the sender's marks, timing, place, answered, task, categories and the preview. */
 export const MarksLine = ({
   row,
+  readers,
   answer,
   shared,
   addressedTo,
@@ -270,6 +272,8 @@ export const MarksLine = ({
   openedPreview,
 }: {
   row: Row;
+  /** Who is at the mail right now (readers.tsx). */
+  readers?: ReactNode;
   answer?: Answer;
   shared: boolean;
   addressedTo?: string | null;
@@ -286,6 +290,7 @@ export const MarksLine = ({
       authenticationResults={row.email["header:Authentication-Results:asText:all"]}
       symbolOnly
     />
+    {readers}
     {firstContact ? <FirstContactMark /> : null}
     {/* Vor dem Postfach: In „Alle Geplanten“ und „Alle Wiedervorlagen“ ist die Zeit das Wichtigste. */}
     <Timing sendAt={row.sendAt} snoozedUntil={row.snoozedUntil} />

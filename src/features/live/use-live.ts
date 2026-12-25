@@ -1,7 +1,7 @@
 /**
  * The live connection to Kontext's server (/api/live, Server-Sent Events): chat messages, typing,
  * read marks, presence, changed tasks, calls and shared data (categories, snippets, Wiedervorlagen,
- * photos) reach the open views at once. The browser reconnects by itself; after a reconnect everything
+ * photos) and who reads or answers a shared mail reach the open views at once. The browser reconnects by itself; after a reconnect everything
  * live is fetched again, in case something was missed, and calls and shared data also after the first
  * connect, as the page may have fetched them before the server listened.
  */
@@ -21,6 +21,7 @@ import { CALLS_KEY, setCall } from "@/features/calls/queries";
 import { startTyping, stopTyping } from "@/features/chat/typing";
 import { PHONE_KEY, setPhoneCall, setPhonePeople } from "@/features/phone/queries";
 import type { Message } from "@/lib/chat";
+import { catchUpReaders, heardReaders } from "@/mail-core/mail-readers";
 import type { LiveEvent } from "../../../server/live/hub";
 
 const TASKS_KEY = ["tasks"];
@@ -103,6 +104,9 @@ export const applyLiveEvent = (queryClient: QueryClient, me: string, event: Live
     case "snoozes":
       fetchAnew(queryClient, { queryKey: [event.accountId, "snoozes"] });
       return;
+    case "mail-readers":
+      heardReaders({ [event.accountId]: { seq: event.seq, readers: event.readers } });
+      return;
     case "call":
       setCall(queryClient, event.channelId, event.call);
       return;
@@ -130,6 +134,7 @@ const EVENT_TYPES: LiveEvent["type"][] = [
   "snippets",
   "snoozes",
   "photos",
+  "mail-readers",
   "call",
   "call-declined",
   "phone",
@@ -165,6 +170,7 @@ export const useLive = (me: string, onMessage?: (message: Message) => void) => {
         fetchAnew(queryClient, { queryKey: CALLS_KEY });
         fetchAnew(queryClient, { queryKey: PHONE_KEY });
         fetchAnew(queryClient, SHARED_DATA);
+        void catchUpReaders();
         connected.current = true;
         if (!lost) return;
         lost = false;

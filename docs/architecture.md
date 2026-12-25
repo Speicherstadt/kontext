@@ -1723,7 +1723,7 @@ flowchart LR
 Every open app keeps a connection `/api/live` (server-sent events, `server/live/`). The server
 only remembers who is connected (`hub.ts`) and sends each event to those who may see it: new
 messages, “is typing …”, read markers, changed channels, who is online, changed task boards, calls,
-phone calls and changed [shared data](#geteilte-daten). Stalwart still reports mail itself (JMAP Push), except in accounts that are only
+phone calls, changed [shared data](#geteilte-daten) and [who is at a shared mail](#wer-ist-an-der-mail). Stalwart still reports mail itself (JMAP Push), except in accounts that are only
 shared ([Deputy](#vertretung)).
 
 - A comment every 25 seconds so that proxies do not close the quiet connection; Caddy does not
@@ -1757,6 +1757,28 @@ so Stalwart reports nothing when they change. The server does (`server/live/shar
 - The app fetches this data once more each time it connects, including the first time, because something may
   have changed between loading the page and connecting.
 - Open forms keep what was typed. A snippet that a colleague deletes while you edit it keeps its form.
+
+### Who is at a mail { #wer-ist-an-der-mail }
+
+In shared mailboxes the app shows who else has a mail open or is replying to it. The server keeps this in
+memory only (`server/live/mail-readers.ts`); a restart forgets it, and there is no log.
+
+- **Reporting:** each window reports with `POST /api/mail-readers` which mail it shows and whether a reply
+  is being written, only after 0.7 seconds at the same mail, so leafing through reports nothing, and then
+  every 45 seconds that it still holds (`src/mail-core/mail-readers.ts`). Closing the window reports with
+  `keepalive`; a window in the background does not count as reading. Without a report for 100 seconds
+  (sleep, crash, no connection) the entry expires.
+- **Rights:** every report is checked: the account must be in the person's session and be a group
+  (`Principal/get`, type `group`), so not the own mailbox and not one released to a deputy. If the check
+  fails, what the window reported before is dropped.
+- **Passing on:** only when something changes for others, one `mail-readers` event with the
+  current list of that mailbox, through `publishChecked` as for [shared data](#geteilte-daten): the access
+  of each connection is asked for again, at most half a minute old. Several windows of a person count once, and
+  replying outranks reading. Events carry a number per mailbox, because two checks can overtake each other.
+  On connecting the app fetches the current state with `GET /api/mail-readers`, only for its own mailboxes.
+- **Asking:** the question comes when a reply is opened while someone else is replying in the same
+  conversation. Two people who start in the same second both only see the note above their reply. A
+  reply continued from Drafts reports nothing, as it no longer says which mail it answers.
 
 ## Printing { #drucken }
 

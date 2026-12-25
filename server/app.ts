@@ -17,7 +17,9 @@ import { createDocumentsRoutes } from "./documents/routes";
 import type { Env } from "./env";
 import { appPolicy, withAppHeaders, withCacheRules } from "./headers";
 import { createJmapProxy } from "./jmap-proxy";
-import { createHub } from "./live/hub";
+import { createHub, type Hub } from "./live/hub";
+import { createMailReaderRoutes } from "./live/mail-reader-routes";
+import { createMailReaders } from "./live/mail-readers";
 import { createLiveRoutes } from "./live/routes";
 import { createPhotoRoutes } from "./photos/routes";
 import type { PhotoStore } from "./photos/store";
@@ -90,6 +92,16 @@ const mountDocuments = (
     }),
   );
 
+/** Wer in einem gemeinsamen Postfach gerade welche Mail offen hat oder beantwortet. */
+const mountMailReaders = (app: Hono, hub: Hub, session: ReturnType<typeof createSessionInfo>) => {
+  const readers = createMailReaders({ hub });
+  setInterval(readers.sweep, 10_000).unref();
+  app.route(
+    "/api/mail-readers",
+    createMailReaderRoutes({ readers, accountsOf: session.accountsOf, isGroup: session.isGroup }),
+  );
+};
+
 /** Place suggestions for an appointment's "Ort" (Photon, through the server) and contact photos. */
 const mountPlacesAndPhotos = (
   app: Hono,
@@ -150,6 +162,7 @@ export const createApp = async (env: Env) => {
       },
     }),
   );
+  mountMailReaders(app, hub, session);
   const pusher = await mountPush(app, { env, db, grants, infoOf: session.infoOf });
   const chatStore = createChatStore(db, chat.messages);
   const tasks = createTaskStore(db);

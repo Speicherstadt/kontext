@@ -8,6 +8,9 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Shared mailboxes: Kontext shows who else has a mail open right now and who is replying, above the mail and as a small
+  sign in the list, and asks once before you reply as well. Only people with access to the mailbox see it, nothing
+  is stored, and your own mailbox and one released to a deputy are left out (#408).
 - Mail: with the “External” hint on, the list marks mails from outside with a small globe instead of the word, so
   more of the text is visible; the explanation shows on hover, and screen readers hear it. The word stays when
   reading, and “First contact” and the red warnings keep their text in the list (#451, #562).
