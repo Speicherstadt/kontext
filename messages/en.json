@@ -896,6 +896,7 @@
   "search_chip_flagged": "Flagged",
   "search_chip_month": "Last 30 days",
   "search_results": "{count} results",
+  "search_results_one": "1 result",
   "search_empty": "Nothing found. Tip: single words, from:name, has:attachment, in:info@. Press ? for all shortcuts.",
   "search_clear": "Clear search",
   "company_heading": "Company",

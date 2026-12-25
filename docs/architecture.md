@@ -1860,8 +1860,9 @@ and tasks take it into their field and remove it from the address (`src/componen
 Settings and areas are filtered in the browser, from the list the settings' navigation uses
 (`useVisibleSections` in `src/features/settings/section-list.ts`); card titles are in `setting-hits.ts`.
 
-The start loads only the key and the dialog's frame (`global-search.tsx`), the field and the results come as their own
-chunk when it is first opened. Ctrl+K is free in the editors: Tiptap's link extension has no key, and the chat uses only
+The start loads the key, the dialog and the field (`global-search.tsx`, `search-panel.tsx`), so nothing typed is lost and
+iOS opens its keyboard; where the results come from (`hit-source.ts`) is its own chunk, loaded when it is first opened.
+Before a result opens, a mail being written is saved as a draft (`flushDrafts`). Ctrl+K is free in the editors: Tiptap's link extension has no key, and the chat uses only
 Ctrl+B and Ctrl+I. Browsers use it for their own search but let the page take it. On Apple devices only Cmd+K
 counts, because Ctrl+K deletes to the end of the line in every text field there. A received mail is shown in a frame of its own;
 `mail-frame.tsx` passes the key on from there.

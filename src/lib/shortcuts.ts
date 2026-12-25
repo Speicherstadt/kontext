@@ -54,11 +54,12 @@ export const isSearchKey = (
   event: { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean },
   apple: boolean,
 ): boolean =>
-  event.key.toLowerCase() === "k" &&
+  // Zuletzt die Taste: Ein keydown vom automatischen Ausfüllen (Chrome) hat keine.
   event.ctrlKey === !apple &&
   event.metaKey === apple &&
   !event.altKey &&
-  !event.shiftKey;
+  !event.shiftKey &&
+  event.key.toLowerCase() === "k";
 
 export type ShortcutGroup = "general" | "mail" | "calendar" | "contacts";
 

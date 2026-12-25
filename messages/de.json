@@ -896,6 +896,7 @@
   "search_chip_flagged": "Markiert",
   "search_chip_month": "Letzte 30 Tage",
   "search_results": "{count} Treffer",
+  "search_results_one": "1 Treffer",
   "search_empty": "Nichts gefunden. Tipp: einzelne Wörter, von:name, hat:anhang, in:info@ – mit ? alle Kürzel.",
   "search_clear": "Suche leeren",
   "company_heading": "Firma",

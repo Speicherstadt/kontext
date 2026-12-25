@@ -61,7 +61,9 @@ export const SearchPage = ({ search }: { search: MailSearch }) => {
           sources={sources}
           search={search}
           title={m.search_title()}
-          subtitle={(total) => m.search_results({ count: total })}
+          subtitle={(total) =>
+            total === 1 ? m.search_results_one() : m.search_results({ count: total })
+          }
           unread={0}
           filters={<SearchChips q={search.q ?? ""} today={today} />}
           empty={m.search_empty()}

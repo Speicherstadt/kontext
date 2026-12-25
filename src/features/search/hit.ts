@@ -17,3 +17,12 @@ export type Hit = {
 };
 
 export type Group = { id: string; label: string; hits: Hit[] };
+
+/** Was die Suche zu einem Text zeigt. */
+export type Found = {
+  groups: Group[];
+  /** Es kommen noch Treffer. */
+  searching: boolean;
+  /** Bereiche, die nicht antworten. */
+  unanswered: string[];
+};

@@ -29,7 +29,7 @@ import { LOCALE } from "@/lib/locale";
 import { dueLabel, taskMatches } from "@/lib/tasks";
 import { shownSubject } from "@/mail-core/opened-mails";
 import { m } from "@/paraglide/messages";
-import type { Group, Hit } from "./hit";
+import type { Found, Group, Hit } from "./hit";
 import { settingHits } from "./setting-hits";
 
 /** Treffer je Bereich; die übrigen zeigt er selbst. */
@@ -236,7 +236,7 @@ const useAreas = (text: string): Group => {
   };
 };
 
-export const useHits = (typed: string) => {
+export const useHits = (typed: string): Found => {
   const text = typed.trim();
   const words = text.length >= MIN_LETTERS ? text : "";
   const settled = useSettled(words, TYPING_MS);

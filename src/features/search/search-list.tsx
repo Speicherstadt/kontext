@@ -8,16 +8,11 @@ import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { Highlighted } from "@/components/highlighted";
 import { cn } from "@/lib/cn";
 import { m } from "@/paraglide/messages";
-import type { Group, Hit } from "./hit";
+import type { Found, Hit } from "./hit";
 
-type Props = {
+type Props = Found & {
   text: string;
   onText: (text: string) => void;
-  groups: Group[];
-  /** Es kommen noch Treffer. */
-  searching: boolean;
-  /** Bereiche, die nicht antworten. */
-  unanswered: string[];
   onPick: (hit: Hit) => void;
   onClose: () => void;
 };
@@ -68,7 +63,8 @@ const statusText = ({ text, groups, searching, unanswered }: Props): string => {
   const count = groups.flatMap(({ hits }) => hits).filter(({ more }) => !more).length;
   if (!text.trim()) return "";
   if (searching) return m.search_all_running();
-  const found = count ? m.search_results({ count }) : m.mail_empty_search();
+  const some = count === 1 ? m.search_results_one() : m.search_results({ count });
+  const found = count ? some : m.mail_empty_search();
   if (!unanswered.length) return found;
   return `${found}. ${m.search_all_no_answer({ areas: unanswered.join(", ") })}`;
 };

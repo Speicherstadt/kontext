@@ -1,19 +1,17 @@
 /**
  * Die Suche über alles: Strg+K (Cmd+K) und die Knöpfe öffnen sie (components/shell/open-search.ts).
- * Hier nur Taste und Dialog; Feld und Treffer lädt der erste Aufruf nach, der Start bleibt klein.
+ * Hier nur Taste und Dialog; das Feld und die Treffer stehen in search-panel.tsx.
  */
-import { lazy, Suspense, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { closeSearch, openSearch, useOpenedSearch } from "@/components/shell/open-search";
 import { Dialog } from "@/components/ui/dialog";
 import { onApple } from "@/components/ui/kbd";
+import { flushDrafts } from "@/lib/draft-flush";
 import { focusContent } from "@/lib/focus-content";
 import { dialogOpen, isSearchKey } from "@/lib/shortcuts";
 import { m } from "@/paraglide/messages";
 import type { Hit } from "./hit";
-
-const SearchPanel = lazy(() =>
-  import("./search-panel").then((module) => ({ default: module.SearchPanel })),
-);
+import { SearchPanel } from "./search-panel";
 
 /** Ein offenes Menü oder eine Auswahl hat die Tastatur für sich, wie ein Dialog. */
 const inMenu = (target: EventTarget | null) =>
@@ -45,7 +43,10 @@ export const GlobalSearch = () => {
   const pick = (hit: Hit) => {
     returnTo.current = null;
     closeSearch();
-    void hit.open()?.then(focusHit);
+    // Die Mail, an der man gerade schreibt, geht mit dem Wechsel zu: vorher speichern.
+    void flushDrafts()
+      .then(() => hit.open())
+      .then(focusHit);
   };
   return (
     <Dialog
@@ -60,9 +61,7 @@ export const GlobalSearch = () => {
       }}
       className="h-[calc(var(--app-height,100dvh)-var(--safe-top)-8px)] overflow-hidden md:h-[min(560px,calc(var(--app-height,100dvh)-32px))] md:w-[min(640px,calc(100vw-32px))]"
     >
-      <Suspense fallback={<p className="m-0 text-[14px] text-muted">{m.common_loading()}</p>}>
-        <SearchPanel onPick={pick} onClose={closeSearch} />
-      </Suspense>
+      <SearchPanel onPick={pick} onClose={closeSearch} />
     </Dialog>
   );
 };
