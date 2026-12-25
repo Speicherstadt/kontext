@@ -18,14 +18,16 @@ test.describe("Umzug", () => {
   test("Umzug aus Outlook: PST hochladen, zweimal ohne Doppelte", async ({ page }) => {
     test.setTimeout(120_000);
     const local = `umzug-${stamp()}`;
+    // A name of its own: a retry would otherwise find two people to choose from.
+    const name = `Uwe ${local}`;
     await login(page, "jonas");
-    await newEmployee(page, local, "Uwe Umzug");
+    await newEmployee(page, local, name);
     await page.goto("/settings?section=migration");
 
     const upload = async (file: string) => {
       await page.getByRole("button", { name: "Datei hochladen" }).click();
       const dialog = page.getByRole("dialog", { name: "Datei hochladen" });
-      await choose(dialog.getByLabel("Für"), "Uwe Umzug");
+      await choose(dialog.getByLabel("Für"), name);
       await dialog.getByLabel("Datei (.pst, .vcf oder .ics)").setInputFiles(file);
       await dialog.getByRole("button", { name: "Hochladen und übernehmen" }).click();
       await expect(dialog).toBeHidden({ timeout: 30_000 });
