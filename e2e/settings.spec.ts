@@ -286,6 +286,36 @@ test.describe("Tab-Leiste am Handy @phone", () => {
   });
 });
 
+test.describe("Schalter mit erzwungenen Farben (#750)", () => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`sind zu sehen, an und aus verschieden (${colorScheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme, forcedColors: "active" });
+      await login(page, "jonas");
+      await page.goto("/settings?section=appearance");
+      const toggle = page.getByRole("switch", { name: "Mails als Unterhaltungen gruppieren" });
+      const colors = () =>
+        toggle
+          .locator(":scope > span")
+          .last()
+          .evaluate((track) => ({
+            track: getComputedStyle(track).backgroundColor,
+            knob: getComputedStyle(track.firstElementChild!).backgroundColor,
+          }));
+      const before = await colors();
+      expect(before.knob).not.toBe(before.track);
+      const checked = await toggle.getAttribute("aria-checked");
+      await toggle.click();
+      await expect(toggle).not.toHaveAttribute("aria-checked", checked!);
+      // Die Spur wechselt mit einem kurzen Übergang.
+      await expect.poll(async () => (await colors()).track).not.toBe(before.track);
+      const after = await colors();
+      expect(after.knob).not.toBe(after.track);
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-checked", checked!);
+    });
+  }
+});
+
 test.describe("Einstellungen am Handy @phone", () => {
   test("die Übersicht ist in Gruppen geordnet @phone", async ({ page }) => {
     await overviewInGroups(page);
