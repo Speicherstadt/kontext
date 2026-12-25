@@ -13,6 +13,8 @@ const fake = vi.hoisted(() => ({
   /** Womit die verschlüsselten Mails gebaut wurden. */
   encryptMail: vi.fn(),
   smimeMail: vi.fn(),
+  signMail: vi.fn(),
+  smimeSignedMail: vi.fn(),
   keys: [] as { email: string; publicKey: string }[],
   certs: [] as { email: string; certificate: string; notAfter: string }[],
   /** Der eigene PGP-Schlüssel und das eigene Zertifikat; null, wenn es keinen gibt. */
@@ -43,12 +45,12 @@ vi.mock("@/jmap/mail", () => ({
 vi.mock("@/jmap/send-raw", () => ({ sendRaw: fake.sendRaw }));
 vi.mock("@/lib/pgp", () => ({ unlockKey: vi.fn() }));
 vi.mock("@/lib/pgp-mail", () => ({
-  signMail: vi.fn(),
+  signMail: fake.signMail,
   encryptMail: fake.encryptMail,
 }));
 vi.mock("@/lib/smime", () => ({
   openP12: vi.fn(),
-  smimeSignedMail: vi.fn(),
+  smimeSignedMail: fake.smimeSignedMail,
   smimeMail: fake.smimeMail,
 }));
 vi.mock("@/lib/secure", () => ({
@@ -393,5 +395,38 @@ describe("useEncryptedSend: das eigene Zertifikat ist abgelaufen", () => {
     await sendToBoth();
 
     expect(rawSends()).toEqual(oneHeldMail);
+  });
+});
+
+describe("useEncryptedSend: der Zeichensatz eines weitergeleiteten Textanhangs", () => {
+  const list = { blobId: "b1", name: "Preise.csv", type: "text/csv", size: 3 };
+  const mail = (to: string) => ({
+    ...mailTo(to),
+    attachments: [{ ...list, charset: "windows-1252" }, list],
+  });
+  const hook = (to: string) =>
+    renderHook(() => useEncryptedSend(SELF, [to], () => new Blob(["ä"]))).result;
+  /** Die Typen der Dateien, mit denen die Mail gebaut wurde. */
+  const types = (build: typeof fake.signMail) =>
+    build.mock.calls[0]![0].content.attachments.map((file: { type: string }) => file.type);
+  const expected = ["text/csv; charset=windows-1252", "text/csv"];
+
+  it.each([
+    ["PGP", PGP.email, fake.encryptMail],
+    ["S/MIME", SMIME.email, fake.smimeMail],
+  ])("bleibt beim Verschlüsseln mit %s", async (_way, to, build) => {
+    const result = hook(to);
+    await act(() => result.current.send(mail(to), folders, hold));
+    expect(types(build)).toEqual(expected);
+  });
+
+  it.each([
+    ["PGP", null, fake.signMail],
+    ["S/MIME", OWN_CERT, fake.smimeSignedMail],
+  ])("bleibt beim Signieren mit %s", async (_way, cert, build) => {
+    fake.ownCert = cert;
+    const result = hook("max@ohne.test");
+    await act(() => result.current.sendSigned(mail("max@ohne.test"), folders, hold));
+    expect(types(build)).toEqual(expected);
   });
 });

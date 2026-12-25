@@ -43,7 +43,10 @@ import { InvitationBar } from "./invitation-bar";
 import { MailBody } from "./mail-body";
 import { SenderWarnings } from "./message-details";
 import { AddressedBadge } from "./message-row-parts";
+import { MailNotes } from "./notes";
+import { OverdueNote } from "./overdue";
 import { type useEmail, useMailAccounts } from "./queries";
+import { ReadersNote } from "./readers";
 import { ReceiptRequest, ReceiptsReceived } from "./receipts";
 import { ScheduledNotice } from "./scheduled-notice";
 import { SpamAiNote } from "./spam-ai-note";
@@ -266,28 +269,33 @@ const MailTasks = ({ email }: { email: Detail }) => {
   ));
 };
 
-/** In a shared mailbox, which one it is: the mails here are the team's. */
-export const SharedMailboxNote = ({ accountId }: { accountId: string }) => {
+/** In a shared mailbox, which one it is: the mails here are the team's; and who is at this one. */
+export const SharedMailboxNote = ({ accountId, email }: { accountId: string; email: Detail }) => {
   const account = useMailAccounts().find((candidate) => candidate.id === accountId);
   const notice = account ? mailboxNotice(account) : undefined;
   return notice && account ? (
-    <p
-      title={m.mail_shared_mailbox_hint({ address: account.name })}
-      className="m-0 flex max-w-full items-center gap-1.5 self-start rounded-md bg-subtle px-2 py-1 text-[12px] text-muted"
-    >
-      <Users size={14} aria-hidden="true" className="shrink-0" />
-      <span className="truncate">{notice}</span>
-    </p>
+    <div className="flex max-w-full flex-wrap items-center gap-1.5 self-start">
+      <p
+        title={m.mail_shared_mailbox_hint({ address: account.name })}
+        className="m-0 flex max-w-full min-w-0 items-center gap-1.5 rounded-md bg-subtle px-2 py-1 text-[12px] text-muted"
+      >
+        <Users size={14} aria-hidden="true" className="shrink-0" />
+        <span className="truncate">{notice}</span>
+      </p>
+      <ReadersNote accountId={accountId} email={email} />
+    </div>
   ) : null;
 };
 
-/** What the team did with the mail: assigned, tasks, discussed in the chat, categories. */
+/** What the team did with the mail: assigned, notes, tasks, discussed in the chat, categories. */
 export const MailMeta = ({ accountId, email }: { accountId: string; email: Detail }) => {
   const account = useMailAccounts().find((candidate) => candidate.id === accountId);
   const categories = categoriesOn(email.keywords, useCategories(accountId));
   return (
     <>
       {account && !account.isPersonal ? <AssignmentChip email={email} /> : null}
+      <OverdueNote accountId={accountId} email={email} />
+      <MailNotes accountId={accountId} email={email} />
       <MailTasks email={email} />
       <DiscussedNotice emailId={email.id} threadId={email.threadId ?? null} />
       {categories.length ? (

@@ -21,7 +21,8 @@ connected it – with exactly their permissions, shared mailboxes and “read on
   attachments: new files or those of an existing mail, 6 MB together), appointments
   with an invitation to colleagues, contacts, tasks.
 - **Never outside on its own:** There is no deleting and no mail to anyone outside the
-  company. A reply waits in “Drafts” until someone sends it in Kontext. To an appointment
+  company. A reply waits in “Drafts” until someone sends it in Kontext. If the mailbox is full, nothing is
+  saved and the agent is told so. To an appointment
   the agent only invites colleagues: they get the invitation and the appointment in their calendar just as
   from Kontext; it declines an outside address – you invite that one yourself in Kontext.
 - **Log:** Every change is listed with the connection under “Recent changes”; at most 100

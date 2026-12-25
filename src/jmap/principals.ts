@@ -5,27 +5,16 @@
  */
 import { type Principal, principalName } from "@/model/jmap";
 import { CAPABILITIES, type JmapClient } from "./client";
+import { everyObject } from "./every-object";
 
 const USING = [CAPABILITIES.core, CAPABILITIES.principals];
 
 export type { Principal };
 
-export const listPrincipals = async (
-  client: JmapClient,
-  accountId: string,
-): Promise<Principal[]> => {
-  const [, get] = await client.request(
-    [
-      ["Principal/query", { accountId }, "q"],
-      [
-        "Principal/get",
-        { accountId, "#ids": { resultOf: "q", name: "Principal/query", path: "/ids" } },
-        "g",
-      ],
-    ],
-    USING,
-  );
-  return (get![1].list as Principal[]) ?? [];
-};
+export const listPrincipals = (client: JmapClient, accountId: string): Promise<Principal[]> =>
+  everyObject<Principal>((calls) => client.request(calls, USING), "Principal", {
+    query: { accountId },
+    get: { accountId },
+  });
 
 export { principalName };

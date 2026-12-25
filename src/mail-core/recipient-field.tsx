@@ -4,7 +4,8 @@
  * While the hint „Extern“ is on, addresses outside the company are marked as chips and as suggestions.
  */
 import { Globe, X } from "lucide-react";
-import { type KeyboardEvent, useId, useMemo, useState } from "react";
+import { type KeyboardEvent, useId, useMemo, useRef, useState } from "react";
+import { useMediaQuery } from "@/components/use-media-query";
 import type { EmailAddress } from "@/jmap/types";
 import { parseAddresses } from "@/lib/addresses";
 import { cn } from "@/lib/cn";
@@ -50,7 +51,8 @@ const useRecipientInput = ({
   value,
   onChange,
   suggestions,
-}: Pick<Props, "value" | "onChange" | "suggestions">) => {
+  boxed,
+}: Pick<Props, "value" | "onChange" | "suggestions" | "boxed">) => {
   const [text, setText] = useState("");
   const [highlight, setHighlight] = useState(0);
   // Escape closes the list until the text changes.
@@ -95,6 +97,10 @@ const useRecipientInput = ({
       } else if (text.trim()) {
         // Half-typed text never submits the form around the field.
         if (commit() || event.key === "Enter") event.preventDefault();
+      } else if (boxed && event.key === "Enter" && !event.ctrlKey && !event.metaKey) {
+        // In a dialog, one Enter too many (after an address or its "×") would save the appointment
+        // and send the invitations. The composer goes on to the next field instead.
+        event.preventDefault();
       }
     } else if (event.key === "Backspace" && !text && value.length > 0) {
       onChange(value.slice(0, -1));
@@ -130,7 +136,11 @@ const Chips = ({
   value,
   onChange,
   outside,
-}: Pick<Props, "value" | "onChange"> & { outside: Outside }) => (
+  onRemoved,
+}: Pick<Props, "value" | "onChange"> & {
+  outside: Outside;
+  onRemoved: (byKeyboard: boolean) => void;
+}) => (
   <>
     {value.map((address) => {
       const external = outside(address.email);
@@ -154,7 +164,10 @@ const Chips = ({
                 ? m.mail_recipient_remove_external({ address: address.email })
                 : m.mail_recipient_remove({ address: address.email })
             }
-            onClick={() => onChange(value.filter((a) => a !== address))}
+            onClick={(event) => {
+              onChange(value.filter((a) => a !== address));
+              onRemoved(event.detail === 0);
+            }}
             className="flex size-4 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-fg"
           >
             <X size={12} />
@@ -226,15 +239,23 @@ export const RecipientField = ({
   boxed,
   placeholder,
 }: Props) => {
-  const input = useRecipientInput({ value, onChange, suggestions });
+  const input = useRecipientInput({ value, onChange, suggestions, boxed });
   const inside = useInsideDomains();
   const outside: Outside = (address) => inside !== null && isExternal(address, inside);
   const listId = useId();
+  const field = useRef<HTMLInputElement>(null);
+  const finger = useMediaQuery("(pointer: coarse)");
+  // The "×" goes away with its chip, so the focus goes on in the field; not after a tap, which
+  // would open the on-screen keyboard.
+  const onRemoved = (byKeyboard: boolean) => {
+    if (byKeyboard || !finger) field.current?.focus();
+  };
   const open = input.matches.length > 0;
   const entry = (
     <>
-      <Chips value={value} onChange={onChange} outside={outside} />
+      <Chips value={value} onChange={onChange} outside={outside} onRemoved={onRemoved} />
       <input
+        ref={field}
         aria-label={label}
         role="combobox"
         aria-expanded={open}
@@ -256,7 +277,7 @@ export const RecipientField = ({
     </>
   );
   // The label keeps its place on the left; only the chips and the input wrap beside it.
-  const field = boxed ? (
+  const row = boxed ? (
     <div className="relative flex min-h-9 flex-1 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-bg px-2 py-0.5 focus-within:border-muted focus-ring-within">
       {entry}
     </div>
@@ -271,9 +292,9 @@ export const RecipientField = ({
   return boxed ? (
     <div className="flex flex-col gap-1.5">
       <span className="text-[13px] text-muted">{label}</span>
-      {field}
+      {row}
     </div>
   ) : (
-    field
+    row
   );
 };

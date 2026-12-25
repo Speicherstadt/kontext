@@ -6,6 +6,7 @@
 import type { CallEvent } from "../calls/calls";
 import type { ChatEvent, Publisher, Viewer } from "../chat/chat";
 import type { PhoneEvent } from "../model/phone";
+import type { MailReadersEvent } from "./mail-readers";
 
 /** Shared data in Kontext's database that changed (shared-data.ts): only what, never the content. */
 export type SharedDataEvent =
@@ -18,6 +19,7 @@ export type LiveEvent =
   | CallEvent
   | PhoneEvent
   | SharedDataEvent
+  | MailReadersEvent
   | { type: "presence"; online: string[] }
   | { type: "tasks"; accountId: string };
 

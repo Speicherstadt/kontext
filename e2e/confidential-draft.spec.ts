@@ -75,6 +75,21 @@ test("wer „Vertraulich senden“ einschaltet, während gespeichert wird, läss
   await expect(lock(page)).toHaveAttribute("aria-pressed", "true");
 });
 
+test("wer eine vertrauliche Mail für einen anderen Bereich verlässt, lässt keinen Entwurf zurück", async ({
+  page,
+}) => {
+  const subject = unique("Kündigung");
+  await write(page, subject);
+  await expect(saved(page)).toBeVisible({ timeout: 10_000 });
+  await lock(page).click();
+  await expect.poll(() => onServer(subject)).toEqual([]);
+  await page.getByRole("textbox", { name: "Ihre Nachricht …" }).fill(`${TEXT} Ab Januar.`);
+  await page.getByRole("link", { name: "Kalender", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/calendar/);
+  await page.waitForTimeout(1500);
+  expect(await onServer(subject)).toEqual([]);
+});
+
 test("wieder ausgeschaltet, ist die Mail mit ihrer Datei von selbst wieder ein Entwurf", async ({
   page,
 }) => {

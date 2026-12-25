@@ -48,6 +48,12 @@ describe("Die Palette", () => {
   }
 });
 
+describe("Mir zugewiesen", () => {
+  it.each(Object.entries(themes))("hält 4.5:1 für weißen Text auf dem Abzeichen (%s)", (_, t) => {
+    expect(contrast(rgb("#ffffff"), rgb(t["mine-fill"]!))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe("Die Flagge", () => {
   for (const [theme, t] of Object.entries(themes)) {
     for (const ground of ["flag", "flag-strong", "bg", "hover"]) {

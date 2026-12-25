@@ -12,6 +12,21 @@ Versions without an entry are left out.
   teal everywhere. Some task columns and file types change color, for example “Waiting” from orange to
   yellow. Calendars you gave a color keep it; one without a color of its own may show a slightly
   different one.
+- Mail: in the list, open mails assigned to you now stand out: your name behind the sender is a
+  filled teal badge. The assignment always stands behind the sender, where a full row of
+  badges no longer cuts it off; what colleagues have is now grey, like what is done, which says “Done”.
+  The badge over the open mail has the same colors. Under “Assigned to me” no row is marked, as all
+  are yours.
+- Shared mailboxes: reminders of mails open for too long. Under Company → Mailboxes you set per mailbox after how many
+  working days (one, two, three or five; off at first) an open mail is overdue. It then carries a small hourglass in
+  the list, and the person in charge, or without one every member, is notified once. Weekends, newsletters and
+  automatic mails do not count (#410).
+- Shared mailboxes: internal notes. “Internal note” above a mail keeps a text for the team at the mail, with name and
+  time, for all members of the mailbox; you change and delete your own. A conversation shows the notes of all its
+  mails, the list a small sign. Notes are never part of a reply, a forwarded, printed or exported mail (#409).
+- Shared mailboxes: Kontext shows who else has a mail open right now and who is replying, above the mail and as a small
+  sign in the list, and asks once before you reply as well. Only people with access to the mailbox see it, nothing
+  is stored, and your own mailbox and one released to a deputy are left out (#408).
 - Mail: with the “External” hint on, the list marks mails from outside with a small globe instead of the word, so
   more of the text is visible; the explanation shows on hover, and screen readers hear it. The word stays when
   reading, and “First contact” and the red warnings keep their text in the list (#451, #562).
@@ -24,10 +39,29 @@ Versions without an entry are left out.
   through. The German “ganztägig” next to the all-day row is no longer cut off.
 - The German app now says “Sie” everywhere: settings, encryption, chat, notifications, messages from the server,
   invitation mails and the public pages. Before, it mixed “du” and “Sie”.
+- Mail and contacts: with the keyboard, “Select” now moves the focus to the selection bar, and clearing the selection
+  from there moves it back to the list, instead of to the top of the page (#751).
 - Search everything: Ctrl+K (Cmd+K on the Mac) or the magnifying glass opens one search field for mails, contacts,
   events, tasks and settings, and for jumping to an area of the app; on the phone it is above the mail list and under
   “More”. Results are grouped, with a way on to all results in the area. Settings are also found by the
   cards on a page, for example “Passkeys”, and only if you may see them (#742).
+- Company admin: it now works with more than 500 accounts. Before, everyone beyond the first 500 was missing without
+  a notice, an admin among them was refused, and the list of colleagues did not load for anyone.
+- Mail: leaving a mail you are writing, for example for the calendar right after the last word, now saves the draft
+  first. If it cannot be saved, the mail stays open and says why. Signing out saves it first, too. Before, what you had
+  just typed was lost.
+- Mail: a forwarded text file (.txt, .csv) keeps its character set, so umlauts arrive as they were.
+- Mail: the keyboard shortcuts now also work after a click into the mail you are reading.
+- Mail: when only some of several mails can be archived, deleted or moved, the message says how many stayed, and
+  “Undo” takes back the others.
+- Mail: if the old draft cannot be deleted when you send through a shared mailbox or discard a mail, a message now
+  says that it is still in “Drafts”.
+- AI agents: when the mailbox is full, an agent now learns that nothing was saved and why, instead of “Internal error”.
+- Company admin: creating a SCIM token twice at the same moment no longer leaves two valid tokens.
+- Accessibility: with contrast themes on Windows, switches show whether they are on, and the dots for something new
+  are visible. In the activity log, the first new entry after “Show more” has the usual focus ring, and “Change
+  password” in your own employee entry is now a full-size button.
+- Chat: the time of a voice message stops when the recording ends.
 - Snooze: a snoozed mail no longer stays in “Snoozed” for good when you are signed out at the chosen time and only a
   deputy is signed in who does not see that folder, or who may only read. Kontext then tries the next signed-in
   colleague, and otherwise brings the mail back once you or someone who sees the folder signs in. The same goes for
@@ -169,6 +203,10 @@ Versions without an entry are left out.
   jumping to the corner. After choosing how recipients without a key get the mail, the keyboard goes
   on at “…” instead of at the top of the page, and after a key search without a result at “Find key”.
   Ctrl+Enter on “…” or “Schedule send” sends the mail without also opening the menu.
+- Mail and calendar: after removing a recipient or attendee with its “×”, the keyboard goes on in the same field
+  instead of losing its place. After a tap on a touch screen the on-screen keyboard stays closed.
+- Calendar: Enter in the empty field for attendees or rooms no longer saves the appointment, so pressing it once too
+  often does not send the invitations.
 - Mail: turning on “Send confidentially” while Kontext was just saving the draft could leave an
   unencrypted draft on the server; now Kontext deletes it. Turned off again, or after “Send without
   the lock”, the mail is saved as a draft again; before, closing it lost the text without a word. A

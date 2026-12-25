@@ -163,6 +163,21 @@ describe("Abmelden", () => {
     expect(auth.current?.client).not.toBeNull();
   });
 
+  it("speichert vorher die offene Mail, solange die Sitzung noch gilt", async () => {
+    await load("/mail");
+    const button = await screen.findByRole("button", { name: "Abmelden" });
+    const { registerDraftFlush } = await import("@/lib/draft-flush");
+    const save = Promise.withResolvers<void>();
+    const flush = vi.fn(() => save.promise);
+    registerDraftFlush(flush);
+    fireEvent.click(button);
+    await vi.waitFor(() => expect(flush).toHaveBeenCalledOnce());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(reload).not.toHaveBeenCalled();
+    save.resolve();
+    await vi.waitFor(() => expect(reload).toHaveBeenCalled());
+  });
+
   it("sagt es den anderen Tabs", async () => {
     await load("/mail");
     await signOut();

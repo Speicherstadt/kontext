@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { foldInTurn, pagesInTurn } from "./in-turn";
+import { foldInTurn, oneByOne, pagesInTurn } from "./in-turn";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -114,5 +114,22 @@ describe("pagesInTurn", () => {
       return { page: n, next: n + 1 };
     }, 0);
     await expect(run).rejects.toThrow("Seite 2");
+  });
+});
+
+describe("oneByOne", () => {
+  it("starts each work after the one before, also after a failed one", async () => {
+    const inLine = oneByOne();
+    const log: string[] = [];
+    const work = (name: string) => async () => {
+      log.push(`${name} an`);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      log.push(`${name} aus`);
+      if (name === "a") throw new Error("a");
+      return name;
+    };
+    const results = await Promise.allSettled([inLine(work("a")), inLine(work("b"))]);
+    expect(results).toMatchObject([{ status: "rejected" }, { status: "fulfilled", value: "b" }]);
+    expect(log).toEqual(["a an", "a aus", "b an", "b aus"]);
   });
 });

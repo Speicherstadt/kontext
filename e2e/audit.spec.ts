@@ -4,10 +4,8 @@
  */
 import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
-import { STALWART_ADMIN } from "../dev/config";
-import { assertSetOk, CAPABILITIES, createJmapClient } from "../src/jmap/client";
-import { newEmployee, stamp } from "./company-helpers";
-import { address, choose, login, STALWART } from "./helpers";
+import { deleteAccount, newEmployee, stamp } from "./company-helpers";
+import { address, choose, login } from "./helpers";
 
 const openAudit = async (page: Page) => {
   await page.goto("/settings?section=company-audit");
@@ -15,17 +13,6 @@ const openAudit = async (page: Page) => {
 };
 
 const entries = (page: Page) => page.getByRole("list", { name: "Protokoll" }).getByRole("listitem");
-
-/** Löscht das Konto in Stalwart selbst, mit dessen eigenem Zugang. */
-const deleteAccount = async (id: string) => {
-  const { user, password } = STALWART_ADMIN;
-  const stalwart = createJmapClient({
-    origin: STALWART,
-    credentials: { username: user, password },
-  });
-  const using = [CAPABILITIES.core, CAPABILITIES.stalwart];
-  assertSetOk(await stalwart.call("x:Account/set", { destroy: [id] }, using), "Account");
-};
 
 /** Legt eine Person an und vergibt ihr ein neues Passwort; beide Passwörter zum Suchen. */
 const createPerson = async (page: Page, local: string, name: string) => {
@@ -98,6 +85,9 @@ test.describe("Protokoll der Firmenverwaltung", () => {
     await expect(entries(page)).toHaveCount(50);
     await page.getByRole("button", { name: "Weitere anzeigen" }).press("Enter");
     await expect(entries(page).nth(50)).toBeFocused();
+    // Derselbe Ring wie überall (DESIGN.md), nicht nur ein anderer Hintergrund.
+    await expect(entries(page).nth(50)).toHaveCSS("outline-style", "solid");
+    await expect(entries(page).nth(50)).toHaveCSS("outline-width", "2px");
   });
 
   test("behält die Liste, wenn die nächste Seite nicht kommt, und holt sie auf Wunsch", async ({

@@ -122,6 +122,8 @@ export const useVoiceRecorder = ({ onError }: { onError: (message: string) => vo
       if (meter) setLevels((current) => keepLatest(current, meter.read(), LIVE_BARS));
     }, TICK_MS);
     session.current = { recorder, stream, chunks, timer, meter, letGo };
+    // Endet die Aufnahme von selbst (Mikrofon weg), zählt die Zeit nicht weiter.
+    recorder.onstop = () => clearInterval(timer);
     recorder.start();
     setSeconds(0);
     setLevels([]);
@@ -139,6 +141,7 @@ export const useVoiceRecorder = ({ onError }: { onError: (message: string) => vo
           resolve(null);
           return;
         }
+        clearInterval(current.timer);
         const done = () => {
           release(current);
           const type = current.recorder.mimeType || current.chunks[0]?.type || "";

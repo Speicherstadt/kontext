@@ -6,9 +6,11 @@ import type { Sealer } from "../crypto";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
 import type { M365Credentials } from "../migration/m365/graph";
+import { createOverdueStore, type OverdueStore } from "../overdue/store";
 import type { SignatureTemplate } from "./signature";
 
-export type CompanySettings = {
+/** Dazu „An offene Mails erinnern“ je Postfach (server/overdue/store.ts). */
+export type CompanySettings = Pick<OverdueStore, "openDeadlines" | "saveOpenDeadline"> & {
   signature: () => Promise<SignatureTemplate | null>;
   saveSignature: (template: SignatureTemplate) => Promise<void>;
   /** The company's Microsoft 365 app for the move; the secret is sealed at rest. */
@@ -67,7 +69,11 @@ export const createCompanySettings = (db: Db, sealer: Sealer): CompanySettings =
     return value ? (JSON.parse(value) as Record<string, SentCopy>) : {};
   };
 
+  const { openDeadlines, saveOpenDeadline } = createOverdueStore(db);
+
   return {
+    openDeadlines,
+    saveOpenDeadline,
     signature: async () => {
       const value = await read(SIGNATURE);
       return value ? (JSON.parse(value) as SignatureTemplate) : null;

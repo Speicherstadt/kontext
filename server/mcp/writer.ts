@@ -27,6 +27,7 @@ import type { Task, TaskLink } from "../model/tasks";
 import { appointmentForm } from "./appointment";
 import { type AttachmentInput, draftAttachments } from "./attachments";
 import { bodyText, htmlToText } from "./format";
+import { into } from "./full-mailbox";
 import type { AccountInfo, Reader } from "./reader";
 
 /** The task routes (server/tasks/routes.ts), called as the agent's owner. */
@@ -171,7 +172,7 @@ export const createWriter = ({ client, reader, taskApi }: WriterDeps) => {
     // The reply's quote stays below the agent's text, as in the app; the text part follows it.
     const typed = textToHtml(input.text);
     const html = reply ? `${typed}${reply.html.replace(/^<p><\/p>/, "")}` : typed;
-    const draftId = await saveDraft(
+    const draftId = await into(account, saveDraft)(
       client,
       {
         accountId: account.id,
@@ -221,7 +222,7 @@ export const createWriter = ({ client, reader, taskApi }: WriterDeps) => {
     const event = formToEvent(form, { email: account.name });
     // As the app saves it: Kontext mails the invitations from the organizer; colleagues answer
     // in their calendar, so no answer links (/api/invitations/links) are signed.
-    const id = await saveEvent(
+    const id = await into(account, saveEvent)(
       client,
       account.id,
       { kind: "create", calendarId: calendar.id, event },
@@ -269,7 +270,7 @@ export const createWriter = ({ client, reader, taskApi }: WriterDeps) => {
     if (!form.given.trim() && !form.surname.trim() && !form.company.trim()) {
       throw toolError("Der Kontakt braucht einen Namen oder eine Firma.");
     }
-    const id = await createContact(client, account.id, book.id, formToCard(form));
+    const id = await into(account, createContact)(client, account.id, book.id, formToCard(form));
     return {
       message: `Kontakt ${[form.given, form.surname].join(" ").trim() || form.company} in ${book.name} angelegt.`,
       accountId: account.id,
@@ -288,7 +289,7 @@ export const createWriter = ({ client, reader, taskApi }: WriterDeps) => {
     });
     const card = list[0];
     if (!card) throw toolError(`Kontakt nicht gefunden: ${contactId}`);
-    await updateContact(
+    await into(account, updateContact)(
       client,
       account.id,
       contactId,

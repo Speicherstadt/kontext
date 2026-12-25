@@ -56,6 +56,9 @@
   --hue-pink-ink: #9d174d;
   --hue-gray: #71717a;
   --hue-gray-ink: #3f3f46;
+  /* Mir zugewiesen (assignment.tsx): Türkis, weil Blau in der Liste schon ungelesen und ausgewählt
+     heißt. Steht hinter weißem Text. */
+  --mine-fill: #0f766e;
   /* Chat bubbles: the others' grey, one's own a light accent tint, both with the normal text. */
   --bubble: #f4f4f5;
   --bubble-own: #e3ecfd;
@@ -144,6 +147,7 @@
   --color-hue-pink-ink: var(--hue-pink-ink);
   --color-hue-gray: var(--hue-gray);
   --color-hue-gray-ink: var(--hue-gray-ink);
+  --color-mine-fill: var(--mine-fill);
   --color-bubble: var(--bubble);
   --color-bubble-own: var(--bubble-own);
   --font-sans: "Geist Variable", system-ui, sans-serif;

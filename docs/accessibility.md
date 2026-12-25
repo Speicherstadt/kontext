@@ -40,12 +40,16 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   in (Shift+Tab out). The formatting bar is a single tab stop: Shift+Tab from the text leads there, ←
   and → go from button to button. After sending, discarding or closing a mail, the focus goes on in the
   mail that is still open, otherwise in the mail list; if sending fails, on “Send”. After choosing
-  how recipients without a key get the mail, it is on “More actions”.
+  how recipients without a key get the mail, it is on “More actions”. After removing a recipient or
+  attendee with its “×”, it is in the same field.
+  While mails or contacts are selected, the bar with the actions replaces the title: “Select” moves the focus to “Select all”, and
+  clearing the selection from the bar moves it back to the list: to the row you last selected or, in mail, opened, otherwise to the open one, otherwise to the first. Only rows in view count, so the list does not jump.
   Whatever can be dragged also works without a mouse: mails via “Move to …” (as a file via “Save as .eml”), folders via “Move”, “Move up” and “Move down”, mailboxes via the latter two, tasks via
   their column in the task or “Status” in their right-click menu, appointments via date and time in the appointment, files via “Attach”, the width of the mail list with ← and → on its edge.
   Ctrl+K (Cmd+K) opens the [search over everything](app.md#alles-durchsuchen): the focus stays in the field, ↑ and ↓
   choose, a screen reader hears the chosen result, its group and how many there are.
   On top of that, there are keyboard shortcuts like in Gmail; `?` shows them ([App, phone and account](app.md)).
+  They also work while the focus is in the mail you are reading; a mail itself cannot trigger them.
 - **Enough time:** A message with a button stays for 10 seconds, and as long as the mouse is on it or the focus
   is in it (WCAG 2.2.1); `z` or Ctrl+Z reaches “Undo” from anywhere outside a text field
   ([Undo](app.md#ruckgangig)). “Undo send” ends when you have set it to, because the mail then leaves.
@@ -70,7 +74,8 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   is blocked as in an installed app, including in a mail; larger text comes from the
   font size of the browser or the system, on the desktop from Ctrl and Plus.
 - **Contrast:** Text has at least 4.5 : 1 against its background, the border of a checkbox 3 : 1, in light
-  and dark. With forced colors (contrast themes on Windows) the system draws the checkboxes.
+  and dark. With forced colors (contrast themes on Windows) the system draws the checkboxes;
+  switches and the dots for something new show in system colors (`e2e/forced-colors.spec.ts`).
 - **Reduced motion:** If “Reduce motion” is on in the system settings, sheets,
   hints and dialogs appear without animation.
 - **Light and dark** follow the device or the choice under *Settings → Appearance*.

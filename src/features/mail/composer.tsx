@@ -15,7 +15,9 @@ import { AttachmentList, ComposerFields } from "./composer-fields";
 import { onComposerKey } from "./composer-keys";
 import { ForgottenAttachment } from "./forgotten-attachment";
 import { LegalFooterPreview } from "./legal-footer-preview";
+import { ReadersNote } from "./readers";
 import { senderOptions } from "./sender-options";
+import { useAnswering } from "./use-answering";
 import { type ComposerProps, type Composing, useComposer } from "./use-composer";
 
 /** What a new mail starts with from outside: a contact, a mailto: link, a share. */
@@ -213,6 +215,7 @@ const ComposerFooter = ({ c }: { c: Composing }) => {
 export const Composer = (props: ComposerProps) => {
   const c = useComposer(props);
   const { forgotten, setForgotten } = c.state;
+  const answered = useAnswering(props, c.source, c.draft.discard);
   return (
     <form
       aria-label={m.mail_compose()}
@@ -224,6 +227,7 @@ export const Composer = (props: ComposerProps) => {
       className="flex h-full min-h-0 flex-col gap-2.5 px-3 pt-2 pb-3 md:px-[18px] md:pt-3.5 md:pb-4"
     >
       <ComposerHeader c={c} mode={props.mode} />
+      {answered ? <ReadersNote accountId={props.accountId} email={answered} /> : null}
       {/* Clipped so the text never spills over the footer: with the phone keyboard open the
           editor may get only a few lines (it scrolls inside itself). */}
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border shadow-sm">

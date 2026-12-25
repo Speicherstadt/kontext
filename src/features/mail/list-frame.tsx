@@ -3,9 +3,9 @@
  * one folder (`MessageList`) or from a folder of all accounts (`CombinedList`).
  */
 import { Link, useParams } from "@tanstack/react-router";
-import { measureElement, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
+import type { Virtualizer } from "@tanstack/react-virtual";
 import { Users } from "lucide-react";
-import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import { type ReactNode, type RefObject, useRef } from "react";
 import { flushSync } from "react-dom";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Loading, PlaceholderRows } from "@/components/ui/placeholder";
@@ -35,6 +35,7 @@ import { SelectButton } from "./select-button";
 import { SelectionBar } from "./selection-bar";
 import { SortMenu } from "./sort-menu";
 import { useSwipeAction } from "./swipe-action";
+import { rowKey, useRowsVirtualizer } from "./use-rows-virtualizer";
 import { useThreadInfo } from "./use-thread-info";
 
 /**
@@ -97,6 +98,8 @@ type Props = {
   /** The open folder, for actions on picked mails; none in combined lists. */
   folderId?: string;
   inJunk?: boolean;
+  /** Nur mir zugewiesene Mails: Die Zeilen heben das dann nicht einzeln hervor. */
+  allMine?: boolean;
   /** Whether the list follows the sort choice; Wiedervorlage and "Geplant" keep their own order. */
   sortable?: boolean;
 };
@@ -179,6 +182,7 @@ const ListHeader = ({ props, picks, showBar, searchRef }: HeaderProps) => {
             allPicked={picks.picked.length === rows.length && rows.length > 0}
             onPickAll={picks.pickAll}
             onClear={picks.clear}
+            onLeave={picks.leave}
             folderId={props.folderId}
             inJunk={props.inJunk ?? false}
             isDraft={props.isDraft}
@@ -219,7 +223,7 @@ const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: str
   const mailboxes = useAllMailboxes();
   const isScheduled = (row: Row) =>
     anyScheduled(groupsOf([{ accountId: accountOf(row), email: row.email }], folderId), mailboxes);
-  const { answers, groups } = useThreadInfo(rows, accountOf, grouped);
+  const threads = useThreadInfo(rows, accountOf, grouped);
   // Once for the list, not per row: it loads the address books.
   const photoOf = usePhotoOf();
   const addressesOf = useBadgeAddresses();
@@ -229,7 +233,7 @@ const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: str
       .map((account) => account.id),
   );
   const firstContacts = useListFirstContacts(rows.map((row) => [accountOf(row), row.email]));
-  return { swipe, isScheduled, answers, groups, photoOf, personal, addressesOf, firstContacts };
+  return { ...threads, swipe, isScheduled, photoOf, personal, addressesOf, firstContacts };
 };
 
 /** The rows the virtualizer shows, each with its heading where a part of the list begins. */
@@ -271,7 +275,9 @@ const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor
               onOpen={() => picks.opened(key)}
               answer={answers.get(key)}
               group={groups.get(key)}
+              overdue={info.overdue.get(key)}
               shared={!personal.has(accountOf(row))}
+              allMine={props.allMine}
               addressedTo={
                 props.showRecipient ? null : addressBadge(row.email, addressesOf(accountOf(row)))
               }
@@ -286,44 +292,6 @@ const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor
       })}
     </ul>
   );
-};
-
-const rowKey = (row: Row) => `${row.account?.id ?? ""}/${row.email.id}/${row.section ?? ""}`;
-
-/**
- * A row's height, kept while the list is hidden: on the phone an open mail hides the list
- * (display: none, mail-layout.tsx), and every row then measures 0. Taken as is, the virtualizer
- * shifted the scroll position for the rows above (virtual-core resizeItem), and again when they
- * measured their height back; the list stood elsewhere after the mail. No row is ever 0 high.
- */
-const measureShown: typeof measureElement = (element, entry, instance) => {
-  const size = measureElement(element, entry, instance);
-  if (size > 0) return size;
-  const index = instance.indexFromElement(element);
-  return (
-    instance.itemSizeCache.get(instance.options.getItemKey(index)) ??
-    instance.options.estimateSize(index)
-  );
-};
-
-/** The rows of a long list, rendered only where they show; near the end it asks for more. */
-const useRowsVirtualizer = (rows: Row[], onNearEnd: () => void) => {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const virtualizer = useVirtualizer({
-    count: rows.length,
-    // Heights follow the row, not its place: a heading above ("Wieder vorgelegt") shifts rows.
-    getItemKey: (index) => (rows[index] ? rowKey(rows[index]) : index),
-    getScrollElement: () => scrollRef.current,
-    estimateSize: () => 92,
-    measureElement: measureShown,
-    overscan: 8,
-  });
-  const lastIndex = virtualizer.getVirtualItems().at(-1)?.index ?? -1;
-  const near = lastIndex >= rows.length - 10;
-  useEffect(() => {
-    if (near) onNearEnd();
-  }, [near, onNearEnd]);
-  return { scrollRef, virtualizer };
 };
 
 export const ListFrame = (props: Props) => {
@@ -342,7 +310,7 @@ export const ListFrame = (props: Props) => {
   // Also with the focus on the box just ticked.
   useShortcuts({ esc: showBar ? picks.clear : undefined }, { onCheckbox: true });
   const searchRef = useRef<SearchBoxHandle>(null);
-  const { scrollRef, virtualizer } = useRowsVirtualizer(rows, props.onNearEnd);
+  const virtualizer = useRowsVirtualizer(rows, picks.scrollRef, props.onNearEnd);
   const info = useRowInfo(rows, accountOf, props.folderId);
   const pickOpen = (row: Row) => picks.pick(pickKey(accountOf(row), row.email.id), false);
   const onOpen = (row: Row) => picks.opened(pickKey(accountOf(row), row.email.id));
@@ -362,7 +330,7 @@ export const ListFrame = (props: Props) => {
       <ListHeader props={props} picks={picks} showBar={showBar} searchRef={searchRef} />
       <DeviceOffer />
       <div
-        ref={scrollRef}
+        ref={picks.scrollRef}
         {...fileDrop}
         className="min-h-0 flex-1 overflow-y-auto rounded-lg px-2 pb-3 data-[drop-over]:bg-hover data-[drop-over]:ring-1 data-[drop-over]:ring-accent data-[drop-over]:ring-inset"
       >

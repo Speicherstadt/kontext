@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bodyStructureOf } from "./mail-structure";
+import { bodyStructureOf, charsetOf } from "./mail-structure";
 
 const file = { blobId: "b1", name: "Angebot.pdf", type: "application/pdf" };
 const image = { blobId: "b2", name: "foto.png", type: "image/png", cid: "bild-1@kontext" };
@@ -35,5 +35,30 @@ describe("bodyStructureOf", () => {
         { ...file, disposition: "attachment" },
       ],
     });
+  });
+
+  it("names a text file's own charset, so the recipient reads its umlauts", () => {
+    const text = { blobId: "b3", name: "liste.csv", type: "text/csv", charset: "windows-1252" };
+    expect(bodyStructureOf([text])).toMatchObject({
+      subParts: [{}, { ...text, disposition: "attachment" }],
+    });
+  });
+});
+
+describe("charsetOf", () => {
+  it("takes the charset a text names", () => {
+    expect(charsetOf({ type: "text/plain", charset: "iso-8859-1" })).toEqual({
+      charset: "iso-8859-1",
+    });
+  });
+
+  it("leaves out what no one named: us-ascii stands for none (RFC 8621 §4.1.4)", () => {
+    expect(charsetOf({ type: "text/plain", charset: "us-ascii" })).toEqual({});
+    expect(charsetOf({ type: "text/plain", charset: null })).toEqual({});
+    expect(charsetOf({ type: "application/pdf", charset: "utf-8" })).toEqual({});
+  });
+
+  it("takes nothing that could write another header", () => {
+    expect(charsetOf({ type: "text/plain", charset: 'x"\r\nBcc: a@b.test' })).toEqual({});
   });
 });

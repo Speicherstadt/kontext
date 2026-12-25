@@ -40,10 +40,35 @@ IMAP and SMTP.
   part, its heading (or parent folder) is marked.
 - **Assigning mails:** In info@, “Assign” gives a mail to a person (“Assign to me”, a
   colleague from the mailbox, nobody) and ticks it off as “Done”. Everyone in the mailbox sees it on the mail and
-  in the list (“Anna”, “Done · Anna”); the filters “Assigned to me” and “Open” show what
-  is still waiting for you or for the team. Archiving a mail assigned to you ticks it off as “Done”;
-  “Undo” takes back both. If you make a task from it and archive it along the way, it stays open,
-  since the work is not done yet. [More](architecture.md#mails-zuweisen)
+  in the list, there behind the sender (“Anna”, then “Done”). Your own open ones stand
+  out as a filled teal badge. The filters “Assigned to me” and “Open” show what is
+  still waiting for you or for the team; under “Assigned to me” no row is marked, as all are yours.
+  Archiving a mail assigned to you ticks it off as “Done”; “Undo” takes back both. If you make a task
+  from it and archive it along the way, it stays open, since the work is not done yet.
+  [More](architecture.md#mails-zuweisen)
+- **Mails open for too long:** the company can set per shared mailbox after how many working days an open mail is
+  overdue ([Remind of open mails](company.md#mitarbeiter-und-postfacher)). Such a mail then carries a small hourglass in the
+  list and “Open for more than 2 working days” above the mail. “Done” or a reply takes it away, also for the earlier mails
+  of the same conversation. The person it is assigned to gets one notification, without an assignment every
+  member; several at once, for example right after switching it on, come as one. Weekends do not count, and what arrives
+  after midnight or on a weekend counts from the next working morning at eight; public holidays are not known. Newsletters and
+  automatic mails are left out, and only mails in the inbox count. To see what has waited longest, choose “Open” and
+  sort by “Oldest first”. Whoever switched off notifications for the mailbox, or is signed out everywhere, is not
+  reminded. [More](architecture.md#offene-mails)
+- **Internal notes:** in a shared mailbox, “Internal note” above a mail keeps something for the team at the mail
+  itself (“goodwill until Friday, agreed on the phone”). Every member sees it with name and time; you change and
+  delete only your own. A conversation shows the notes of all its mails, and in the list a small note sign says that
+  there is one. A note is plain text of up to 2,000 characters and stays inside: it is not part of a reply, a
+  forwarded or printed mail, a mail saved as a file or an exported mailbox, and AI agents do not get it. The
+  search does not find mails by their notes. If you move a mail to another mailbox, its notes go with it, and
+  the members there can read them. [More](architecture.md#interne-notizen)
+- **Who is at this mail right now:** while a colleague has a mail of a shared mailbox open, it says above the
+  mail “Anna Weber is reading this too”, and “Anna Weber is replying” while they write a reply; in the list
+  the mail carries a small eye or pen, with the name on hover. If you reply all the same, Kontext asks once.
+  It goes away when the mail is closed, the reply sent or discarded, or the app is in the background
+  (a reply that has been started still counts); after a lost connection or a laptop put to sleep it takes up to
+  two minutes. Only people who can open the mailbox see it, and nothing about it is stored. In your own mailbox and in one released
+  to a deputy it does not exist. [More](architecture.md#wer-ist-an-der-mail)
 - **All inboxes** in one list: your own mailbox and the shared ones together. Next to it, the
   same over all mailboxes: **All assigned to me** (your open mails from info@, rechnung@ and the
   like, with their number), **All flagged** (with their number), **All snoozed** (what comes
@@ -53,7 +78,7 @@ IMAP and SMTP.
   row from another mailbox than your own names it; a mail opened there is read and answered in
   its own mailbox. In a full row the badge keeps the name up to the @ (“info@…”); its tooltip
   and a screen reader give the whole address. Categories after it shorten to “● Wa…” instead;
-  only in the narrowest list, next to a task or an assignment, is even that cut off.
+  only in the narrowest list, next to a task or “First contact”, is even that cut off.
   [More](architecture.md#alle-posteingange)
 - **Several addresses** (aliases in Stalwart, for example in a second domain of the company):
   - Your own mailbox is named after the person instead of the main address; the tooltip in the
@@ -206,7 +231,8 @@ IMAP and SMTP.
 - **Undo:** After archiving, deleting (to the trash), spam and moving – whether one
   mail, several selected or swiped – “Undo” appears in the message at the bottom; `z` or
   Ctrl+Z do the same while the message is there ([how it works everywhere](app.md#ruckgangig)). The mails
-  return to their folder. Mails deleted for good (from trash or spam) and mails moved to another
+  return to their folder. If only some of the mails could be moved, the message says how many stayed, and “Undo”
+  takes back the others. Mails deleted for good (from trash or spam) and mails moved to another
   mailbox cannot be brought back.
 - **Emptying spam and trash:** at the top of the list of these two folders, after a confirmation with
   the number of mails. Deleted is then deleted – Stalwart's Community Edition keeps nothing.
@@ -273,7 +299,11 @@ IMAP and SMTP.
   the dots are colored and marked as soon as one of them is on. Attach and “Send confidentially” show their
   short names where there is room. On the right “Save as draft” (not while “Send confidentially” is
   on) and on the far right “Send” with “Schedule send”, where your eye lands after writing. Discard
-  deletes the mail and its draft; it asks first if you wrote something or opened a draft. While the
+  deletes the mail and its draft; it asks first if you wrote something or opened a draft. Leaving the mail in any
+  other way, for example for the calendar, saves the draft first; if that fails, the mail stays open and says why.
+  Signing out also saves it first, but goes ahead if that fails, and a server that does not answer holds you up for
+  ten seconds at most. A mail you only opened, such as a reply without a word of yours, leaves no draft when you go on
+  at once. “Send confidentially” keeps no draft. While the
   mail is being sent, the whole bar is locked; if sending fails, it is back at once.
 - **Spell check:** The spell checker of the browser or the operating system checks text and subject,
   in the language of the interface (*Settings → Language*); misspelled

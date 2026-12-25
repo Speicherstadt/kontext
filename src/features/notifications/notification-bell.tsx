@@ -87,7 +87,10 @@ const TaskEntry = ({
         </span>
       </span>
       {fresh ? (
-        <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-accent" />
+        <span
+          aria-hidden="true"
+          className="mt-1.5 size-2 shrink-0 rounded-full bg-accent forced-colors:bg-[CanvasText]"
+        />
       ) : null}
     </Link>
   </PopoverClose>
@@ -147,7 +150,7 @@ export const NotificationBell = ({ className }: { className: string }) => {
             {unseen > 0 ? (
               <span
                 aria-hidden="true"
-                className="absolute top-2 right-2 size-2 rounded-full bg-accent ring-2 ring-side"
+                className="absolute top-2 right-2 size-2 rounded-full bg-accent ring-2 ring-side forced-colors:bg-[CanvasText]"
               />
             ) : null}
           </button>

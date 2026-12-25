@@ -1,6 +1,7 @@
 /**
  * An on/off switch: a button with role "switch", labelled by its text, or by `label` alone where
- * the text around it says what it is (e.g. a row in a list).
+ * the text around it says what it is (e.g. a row in a list). With forced colours the system takes
+ * every background away: there it has an outline, and on is filled in the system's highlight.
  */
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
@@ -39,13 +40,16 @@ export const Switch = ({
       aria-hidden="true"
       className={cn(
         "relative h-5 w-9 shrink-0 rounded-full transition-colors",
-        checked ? "bg-primary" : "bg-border",
+        "forced-colors:outline-1 forced-colors:-outline-offset-1 forced-colors:outline-[ButtonText]",
+        checked ? "bg-primary forced-colors:bg-[Highlight]" : "bg-border",
       )}
     >
       <span
         className={cn(
           "absolute top-0.5 size-4 rounded-full bg-bg shadow-sm transition-transform",
-          checked ? "translate-x-[18px]" : "translate-x-0.5",
+          checked
+            ? "translate-x-[18px] forced-colors:bg-[HighlightText]"
+            : "translate-x-0.5 forced-colors:bg-[ButtonText]",
         )}
       />
     </span>

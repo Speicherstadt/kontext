@@ -40,6 +40,11 @@ Stalwart's admin interface and without IT skills.
   sender* – whoever writes as this address from their own mailbox keeps draft and sent
   mail in their own mailbox, without “(mailbox)” in the sender name. Whoever writes in the shared mailbox
   itself always sends through the mailbox. [More](mail.md#schreiben)
+- **Remind of open mails** per shared mailbox (in the mailbox's dialog): off (default) or after more than one, two,
+  three or five working days. From then on overdue mails are marked in the list, and the person in charge, or without
+  one every member, is notified once per mail. Switching it on for a mailbox with many old open mails sends each
+  person one notification with their number. A mail reminded of once stays so, also when you
+  change the period or switch it off and on again. [More](mail.md#im-team)
 - **Out of office for colleagues** (for example during illness) with the deputy in the reply.
 - **Out-of-office templates** under *Settings → Company → Out-of-office templates*: a few texts
   with a title (“Urlaub” (holiday), “Krank” (sick)) that each person can pick for their out-of-office reply, and the
@@ -270,7 +275,7 @@ steps for Entra ID are in the [installation guide](installation.md#sso-entra-id)
   `Kontext-Server` the right `sysAccountDestroy`; on an older server only after it
   has run again, until then the provider only blocks.
 - **Remove provider** releases the domains; whoever only had the company account then needs a
-  password (*Reset password*).
+  password (*Reset password*). If that includes you, another admin has to reset yours.
 
 ## Migration to Kontext { #umzug-nach-kontext }
 

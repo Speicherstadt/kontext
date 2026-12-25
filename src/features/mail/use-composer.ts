@@ -282,7 +282,7 @@ export const useComposer = (props: ComposerProps) => {
   });
   useSharedFiles(state, props.prefill, sendAccountId, files.upload);
   const pickIdentity = pickIdentityWith(state, identities, switchSignature);
-  const { asEml } = original;
+  const { asEml, source } = original;
   return {
     ...form,
     ...sending,
@@ -293,6 +293,7 @@ export const useComposer = (props: ComposerProps) => {
     sent,
     draft,
     pickIdentity,
+    source,
     asEml,
     suggestions,
     login: session?.username ?? "",
