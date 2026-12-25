@@ -91,6 +91,11 @@ describe("Zweite Stufe zurücksetzen", () => {
     answering();
     show({ ...ANNA }, true);
     expect(screen.getByRole("dialog").textContent).toContain(m.company_second_step_self());
+    // Das eigene Passwort setzt man hier nicht zurück.
+    expect(screen.getByRole("dialog").textContent).toContain(m.company_second_step_password_own());
+    expect(screen.getByRole("dialog").textContent).not.toContain(
+      m.company_second_step_password_too(),
+    );
     reset();
     await waitFor(() => expect(logout).toHaveBeenCalled());
   });

@@ -1,6 +1,7 @@
 /** Lädt die Firma nach einer Änderung nicht neu, bleibt die Seite: Ein Passwort darin gibt es nur einmal. */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Company } from "@/company-core/api";
 import { useIsCompanyAdmin } from "@/company-core/queries";
@@ -11,6 +12,17 @@ import { ResourcesSection } from "./resources-section";
 
 const { fetchSession } = vi.hoisted(() => ({ fetchSession: vi.fn() }));
 vi.mock("@/auth/auth", () => ({ useClient: () => ({ fetchSession }) }));
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({
+    to,
+    search,
+    children,
+  }: {
+    to: string;
+    search: { section: string };
+    children: ReactNode;
+  }) => <a href={`${to}?section=${search.section}`}>{children}</a>,
+}));
 vi.mock("@/features/photos/colleague-avatar", () => ({ ColleagueAvatar: () => null }));
 
 const PASSWORD = "abcd-efgh-ijkm-npqr";
@@ -42,7 +54,7 @@ const FIRMA = companyOf(JONAS, person("anna", "Anna Weber"));
 const badGateway = () => new Response("Bad Gateway", { status: 502 });
 const denied = () => Response.json({ error: "Keine Berechtigung" }, { status: 403 });
 
-type Answers = Record<string, () => Response>;
+type Answers = Record<string, () => Response | Promise<Response>>;
 
 /** Die Antworten je „Methode Pfad“ unter /api/company; ein Test ändert sie unterwegs. */
 const serve = (own: Answers = {}): Answers => {
@@ -71,7 +83,9 @@ const show = (Section = EmployeesSection) =>
     >
       <ToastProvider>
         <Navigation />
-        <Section />
+        <main>
+          <Section />
+        </main>
       </ToastProvider>
     </QueryClientProvider>,
   );
@@ -158,6 +172,32 @@ describe("Passwort, das es nur einmal gibt", () => {
     fireEvent.click(screen.getByRole("button", { name: m.pwa_reload() }));
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
     expect(shownPassword()).toBe(PASSWORD);
+  });
+});
+
+describe("Eigenes Passwort", () => {
+  it("führt zu „Passwort und Sicherheit“, statt es zurückzusetzen", async () => {
+    serve();
+    show();
+    fireEvent.click(await button(/Jonas Weber/));
+    expect(screen.queryByRole("button", { name: m.company_password_reset() })).toBeNull();
+    const link = screen.getByRole<HTMLAnchorElement>("link", {
+      name: m.settings_password_change(),
+    });
+    expect(link.getAttribute("href")).toBe("/settings?section=security");
+  });
+
+  it("nennt keinen Weg, wo sich das Konto über das Firmenkonto anmeldet", async () => {
+    serve({
+      "GET /edition": () => Response.json({ edition: "enterprise" }),
+      "GET /sso": () =>
+        Response.json({ domains: [{ id: "d1", name: "firma.de", sso: true, scim: false }] }),
+    });
+    show();
+    fireEvent.click(await button(/Jonas Weber/));
+    expect(await screen.findByText(m.company_employee_sso_hint())).toBeTruthy();
+    expect(screen.queryByRole("button", { name: m.company_password_reset() })).toBeNull();
+    expect(screen.queryByRole("link", { name: m.settings_password_change() })).toBeNull();
   });
 });
 
