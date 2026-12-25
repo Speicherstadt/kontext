@@ -105,3 +105,9 @@ it("sagt, dass die Angaben veraltet sein können, bis die Ansicht wieder lädt",
   await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
   expect(screen.getByTestId("scim-token").textContent).toBe("API_neu");
 });
+
+it("bleibt nicht leer, wenn der Server schon beim ersten Mal nicht antwortet", async () => {
+  vi.stubGlobal("fetch", async () => new Response("Bad Gateway", { status: 502 }));
+  show();
+  expect(await screen.findByTestId("sso-enterprise-only")).toBeTruthy();
+});
