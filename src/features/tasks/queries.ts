@@ -5,6 +5,7 @@
  * shown at once and corrected if the server says otherwise.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { gaveNoAnswer } from "@/lib/query-answer";
 import {
   type BoardColumn,
   type BoardSort,
@@ -44,8 +45,9 @@ type TasksData = {
 const useTasksData = () => useQuery({ queryKey: KEY, queryFn: () => send<TasksData>("GET", "") });
 
 export const useTasks = () => {
-  const { data, isPending } = useTasksData();
-  return { tasks: data?.tasks ?? [], isPending };
+  const result = useTasksData();
+  const { data, isPending } = result;
+  return { tasks: data?.tasks ?? [], isPending, noAnswer: gaveNoAnswer(result) };
 };
 
 /** A board's columns (by its key), the built-in ones until it has its own. */
