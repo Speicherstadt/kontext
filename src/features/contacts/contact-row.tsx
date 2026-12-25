@@ -24,6 +24,8 @@ export type Picking = {
   selected: boolean;
   /** Picks or drops the contact; with Shift, the range up to the last one picked. */
   onPick: (shift: boolean) => void;
+  /** Auch beim schon offenen Kontakt: Dort beginnt dann der nächste Bereich. */
+  onOpen?: () => void;
 };
 
 type Props = {
@@ -40,6 +42,7 @@ type Props = {
 
 export const ContactRow = ({ card, active, ownAccount, book, group, picking, menu }: Props) => {
   const phone = !useMediaQuery("(min-width: 768px)");
+  const finger = useMediaQuery("(pointer: coarse)");
   const press = useLongPress(() => picking?.onPick(false));
   const boxShown = Boolean(picking && (picking.on || picking.selected));
   const onClick = (event: MouseEvent) => {
@@ -50,9 +53,9 @@ export const ContactRow = ({ card, active, ownAccount, book, group, picking, men
       shift: event.shiftKey,
       ctrl: event.ctrlKey || event.metaKey,
       picking: picking.on,
-      touch: phone,
+      touch: phone || finger,
     });
-    if (does === "open") return;
+    if (does === "open") return picking.onOpen?.();
     event.preventDefault();
     picking.onPick(does === "range");
   };
@@ -60,9 +63,13 @@ export const ContactRow = ({ card, active, ownAccount, book, group, picking, men
     <li
       data-person={group ? undefined : contactKey(card)}
       className={cn(
-        "group flex rounded-[10px] hover:bg-hover",
+        "group flex rounded-[10px]",
         active && "bg-bg shadow-[0_0_0_1px_var(--border)]",
-        picking?.selected && "bg-accent/8",
+        // Ausgewählt wie in der Mailliste: getönt, offen oder unter der Maus kräftiger; `/12` wäre
+        // auf dem Grau dieser Spalte für die Firma zu dunkel.
+        picking?.selected
+          ? cn("bg-accent/8 hover:bg-accent/10", active && "bg-accent/10")
+          : "hover:bg-hover",
       )}
     >
       {picking ? (

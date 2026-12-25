@@ -66,7 +66,7 @@ const renderRow = (email: EmailSummary, { shared = true, allMine = false } = {})
       onOpen={() => undefined}
       shared={shared}
       allMine={allMine}
-      photoOf={() => undefined}
+      pictureOf={() => ({})}
       onSwipe={() => undefined}
       menu={null}
     />,

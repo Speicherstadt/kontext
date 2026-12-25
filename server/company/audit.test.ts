@@ -420,6 +420,12 @@ const CASES: Record<string, Case> = {
     action: "security.trustedDomainAdd",
     details: { domains: ["schmitt.test"] },
   },
+  "PUT /sender-logos": {
+    path: "/sender-logos",
+    body: { enabled: false },
+    action: "security.senderLogos",
+    details: { enabled: false },
+  },
   "POST /smime-authorities": {
     path: "/smime-authorities",
     body: { certificate: CERTIFICATE },

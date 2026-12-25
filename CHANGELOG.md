@@ -8,21 +8,32 @@ Versions without an entry are left out.
 
 ## Unreleased
 
-- Installed app: read without a network. The inbox, the mails you opened in the last seven days, appointments from
-  yesterday to two weeks ahead and contacts stay readable; a line at the top says from when they are. Changes need the
-  network, and once it is back everything refreshes by itself. Encrypted mails, attachments and chat are not kept.
-  Every sign-out, also after inactivity, deletes the copy from the device, and so does being locked for lack of a
-  required second step; in a browser tab nothing is kept (#421).
+- Mail: next to mail from companies you know, the list, the start page and the mail can show their logo when there is
+  no photo.
+  This is off until you turn it on in Company admin under *Settings → External recipients*; until then the server asks
+  no website. The domain has to be in a shared address book, a partner domain or a trusted domain, the sender has to be
+  verified, and there is no logo next to a warning (the list does not know the reply address, the opened mail does).
+  Turned on, the server fetches the logos from the companies' websites on its own schedule, never because someone opens
+  a mail, so nobody outside learns who reads what when.
 - Security: a website behind a subscribed calendar can no longer stop the Kontext server with an invalid answer.
   Kontext also recognizes more internal network addresses and does not fetch anything from them. Please update.
 - Mail and contacts on the phone: everything above the list (title, search, filters) now scrolls away with it, so
   more of the list fits on the screen; at the very top it is back. While you are selecting, the bar with the actions
   stays at the top. Opening a mail right after scrolling and going back no longer shows an empty list (#604).
+- Installed app: read without a network. The inbox, the mails you opened in the last seven days, appointments from
+  yesterday to two weeks ahead and contacts stay readable; a line at the top says from when they are. Changes need the
+  network, and once it is back everything refreshes by itself. Encrypted mails, attachments and chat are not kept.
+  Every sign-out, also after inactivity, deletes the copy from the device, and so does being locked for lack of a
+  required second step; in a browser tab nothing is kept (#421).
 - Mail: in the list, open mails assigned to you now stand out: your name behind the sender is a
   filled teal badge. The assignment always stands behind the sender, where a full row of
   badges no longer cuts it off; what colleagues have is now grey, like what is done, which says “Done”.
   The badge over the open mail has the same colors. Under “Assigned to me” no row is marked, as all
   are yours.
+- Contacts: on tablets, too, “Select” above the list starts a selection, and a tap on a row then selects it.
+  Shift-click selects from the contact that is open, as in the mail list (#752).
+- Mail: `j` and `k` also work right after ticking a mail and go on from there, and in a folder the buttons above a selection no
+  longer move with the first mail you pick (#752).
 - Shared mailboxes: reminders of mails open for too long. Under Company → Mailboxes you set per mailbox after how many
   working days (one, two, three or five; off at first) an open mail is overdue. It then carries a small hourglass in
   the list, and the person in charge, or without one every member, is notified once. Weekends, newsletters and

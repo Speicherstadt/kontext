@@ -4,8 +4,9 @@
  * deleted ends its subscription.
  */
 
+import type { FetchDeps } from "../internet-get";
 import type { SubscribedCalendars } from "./calendars";
-import { type FetchDeps, fetchCalendar } from "./fetch-calendar";
+import { fetchCalendar } from "./fetch-calendar";
 import type { Subscription, SubscriptionStore } from "./store";
 import { eventsByUid, syncPlan } from "./sync-plan";
 
