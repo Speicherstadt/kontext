@@ -184,6 +184,7 @@ export const SecureSentPage = ({ messageId }: { messageId?: string }) => {
             <Link
               to="/secure"
               search={{}}
+              activeOptions={{ exact: true }}
               className="tap-area flex items-center gap-1 text-[14px] text-muted no-underline md:hidden"
             >
               <ChevronLeft size={20} /> {m.secure_list_link()}

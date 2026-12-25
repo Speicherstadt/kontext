@@ -220,7 +220,12 @@ export const CalendarPage = ({ search }: { search: Search }) => {
           </Link>
         </Button>
         <Button asChild size="sm" title={m.calendar_today()} shortcut="today">
-          <Link to="/calendar" search={(prev) => ({ ...prev, date: undefined })}>
+          <Link
+            to="/calendar"
+            search={(prev) => ({ ...prev, date: undefined })}
+            // Nur ohne Datum in der Adresse aktiv, sonst setzt der Router aria-current immer.
+            activeOptions={{ explicitUndefined: true }}
+          >
             {m.calendar_today()}
           </Link>
         </Button>

@@ -81,6 +81,8 @@ const TimeList = ({
           role="option"
           tabIndex={-1}
           aria-selected={step === value}
+          // Mit erzwungenen Farben zeigt der Rahmen diesen Eintrag, nicht den gewählten (styles.css).
+          data-highlighted={index === active}
           // Keeps the focus in the field.
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => onTake(index)}

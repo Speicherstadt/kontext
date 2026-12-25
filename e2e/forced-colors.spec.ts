@@ -1,4 +1,4 @@
-import { expect, type Locator, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { berlinDay } from "./berlin";
 import { address, jmapAs, login, personalAccountId, unique } from "./helpers";
 
@@ -31,6 +31,16 @@ const paints = async (element: Locator, color: string) => {
     { shot, color },
   );
 };
+
+/** Was der Browser für eine Systemfarbe einsetzt, als rgb(). */
+const systemColor = (page: Page, name: "GrayText" | "Highlight") =>
+  page.evaluate((color) => {
+    const probe = document.body.appendChild(document.createElement("i"));
+    probe.style.color = color;
+    const { color: shown } = getComputedStyle(probe);
+    probe.remove();
+    return shown;
+  }, name);
 
 const sharedAccountId = async (mailbox: string) => {
   const { accounts } = await jmapAs("jonas").getSession();
@@ -77,13 +87,7 @@ for (const colorScheme of ["light", "dark"] as const)
         control.evaluate((node: HTMLButtonElement, value) => {
           node.disabled = value;
         }, disabled);
-      const gray = await page.evaluate(() => {
-        const probe = document.body.appendChild(document.createElement("i"));
-        probe.style.color = "GrayText";
-        const { color } = getComputedStyle(probe);
-        probe.remove();
-        return color;
-      });
+      const gray = await systemColor(page, "GrayText");
       const grayed = async () => {
         await disable(true);
         await expect(control).toHaveCSS("opacity", "1");
@@ -99,6 +103,54 @@ for (const colorScheme of ["light", "dark"] as const)
       await control.click();
       await expect(control).toHaveAttribute("aria-checked", String(!before));
       await grayed();
+    });
+
+    test("ist zu sehen, was in Navigation, Filter, Auswahlfeld und Farbschema gewählt ist", async ({
+      page,
+    }) => {
+      const highlight = await systemColor(page, "Highlight");
+      const framed = async (element: Locator) => {
+        await expect(element).toHaveCSS("outline-style", "solid");
+        await expect(element).toHaveCSS("outline-color", highlight);
+      };
+      const plain = (element: Locator) => expect(element).toHaveCSS("outline-style", "none");
+
+      await page.getByRole("link", { name: /^Mail/ }).first().click();
+      const filter = page.getByRole("navigation", { name: "Filter" });
+      const all = filter.getByRole("link", { name: "Alle", exact: true });
+      const unread = filter.getByRole("link", { name: "Ungelesen", exact: true });
+      await framed(all);
+      await plain(unread);
+      await unread.click();
+      await expect(unread).toHaveAttribute("aria-current", "page");
+      await expect(all).not.toHaveAttribute("aria-current");
+      await plain(all);
+
+      await page.goto("/settings?section=appearance");
+      const nav = page.getByRole("link", { name: "Darstellung", exact: true });
+      await framed(nav);
+      await plain(page.getByRole("link", { name: "Profil", exact: true }));
+      const theme = (name: string) => page.locator("label", { hasText: name }).first();
+      await framed(theme("Wie das Gerät"));
+      await plain(theme("Dunkel"));
+
+      await page.getByRole("combobox", { name: "Sprache" }).click();
+      await page.keyboard.press("ArrowDown");
+      const options = page.getByRole("option");
+      await framed(options.nth(1));
+      await plain(options.nth(0));
+    });
+
+    test("ist ein deaktivierter Knopf in der Systemfarbe dafür, nicht halb durchsichtig", async ({
+      page,
+    }) => {
+      await page.goto("/settings?section=appearance");
+      const field = page.getByRole("combobox", { name: "Sprache" });
+      await field.evaluate((node: HTMLButtonElement) => {
+        node.disabled = true;
+      });
+      await expect(field).toHaveCSS("opacity", "1");
+      await expect(field).toHaveCSS("color", await systemColor(page, "GrayText"));
     });
 
     test("ist der Punkt an der Glocke und an neuen Einträgen zu sehen", async ({

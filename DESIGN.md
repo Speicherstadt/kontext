@@ -214,6 +214,11 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Verfasser) sind davon nicht berührt.
 - Kontrast nach WCAG AA (4,5:1 für Text, 3:1 für Bedienelemente) in Hell und Dunkel. Ausnahme: der Rahmen eines Eingabefelds
   ohne Fokus (siehe „Rahmen ohne Fokus“); der Fokusring hält die 3:1 ein.
+- **Erzwungene Farben** (Kontrastdesigns von Windows) nehmen Flächen und Schatten weg. Ausgewähltes, Offenes und
+  Hervorgehobenes bekommt dann einen Rahmen in `Highlight`, Deaktiviertes `GrayText`, beides zentral in `src/styles.css`
+  nach `aria-current`, `aria-pressed`, `aria-selected`, `data-highlighted` und `disabled`. Ein neuer Zustand braucht also
+  nur das passende Attribut. Setzt ein Link Suchwerte auf `undefined` oder leert sie, braucht er `activeOptions`, sonst
+  setzt der Router `aria-current` auch an ihm.
 - `prefers-reduced-motion: reduce` schaltet Animationen, Übergänge und Smooth-Scroll sofort ab (`src/styles.css`).
 - Keine Layout-Animationen (`transition-all`) und kein Wachsen bei Hover (`hover:scale*`, geprüft in
   `src/design-rules.test.ts`).

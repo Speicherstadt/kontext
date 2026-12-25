@@ -105,6 +105,9 @@ Versions without an entry are left out.
   mailbox with a hyphen in its address stays on one line.
 - AI agents: when the mailbox is full, an agent now learns that nothing was saved and why, instead of “Internal error”.
 - Company admin: creating a SCIM token twice at the same moment no longer leaves two valid tokens.
+- Accessibility: with contrast themes on Windows, you can now see what is selected, open or highlighted in menus,
+  lists, filters and the navigation, and disabled buttons are no longer half transparent. Screen readers
+  no longer announce “All” as current while the mail list shows only unread mails (#770).
 - Accessibility: with contrast themes on Windows, switches show whether they are on and whether they can be used,
   and the dots for something new are visible. In the activity log, the first new entry after “Show more” has the
   usual focus ring, and “Change password” in your own employee entry is now a full-size button.

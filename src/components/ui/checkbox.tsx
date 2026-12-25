@@ -20,7 +20,7 @@ const BOX = cn(
   "indeterminate:bg-[image:var(--checkbox-dash,var(--check-dash))]",
   // Erzwungene Farben (Windows) ersetzen die Füllung, nicht den Haken: Dann zeichnet das System.
   "forced-colors:appearance-auto forced-colors:checked:bg-none forced-colors:indeterminate:bg-none",
-  "disabled:cursor-not-allowed disabled:opacity-50 forced-colors:disabled:opacity-100",
+  "disabled:cursor-not-allowed disabled:opacity-50",
 );
 
 export const checkboxStyle = (color?: string, style?: CSSProperties): CSSProperties | undefined =>

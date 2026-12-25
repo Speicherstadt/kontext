@@ -408,6 +408,45 @@
     outline-offset: var(--focus-offset);
   }
 }
+/* Erzwungene Farben (Kontrastdesigns von Windows) nehmen jedem Element Fläche und Schatten, und damit
+   das, woran ausgewählte und hervorgehobene Einträge sonst zu erkennen sind. Hier bekommen sie einen
+   Rahmen in der Systemfarbe dafür, abgelesen an dem, was auch Screenreader hören. Der Rahmen liegt
+   innen, der Fokusring außen; steht beides an einem Element, ist er doppelt. Ohne Layer, damit
+   `outline-none` ihn nicht wegnimmt. */
+@media (forced-colors: active) {
+  :is(
+    [aria-current]:not([aria-current="false"]),
+    [aria-pressed="true"],
+    [aria-selected="true"]:not([data-highlighted="false"]),
+    [data-highlighted]:not([data-highlighted="false"]),
+    label:has(> input.sr-only:checked)
+  ) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+    /* Eine offene Mail mit den Knöpfen darunter: innen läge der Rahmen auf ihnen. */
+    &:is(li) {
+      outline-offset: 2px;
+    }
+    &:is(:focus-visible, :has(> input:focus-visible)):not([data-highlighted], .outline-none) {
+      outline: 6px double Highlight;
+    }
+    /* Den Fokusring zeichnet dort die ganze Zeile (message-row.tsx), der Rahmen rückt nach innen. */
+    &.outline-none:focus-visible:not([data-highlighted]) {
+      outline-offset: -6px;
+    }
+  }
+  /* Im Kalenderblatt trägt der gewählte Tag den Rahmen, heute bleibt fett. */
+  td > [aria-current="date"]:not(:focus-visible) {
+    outline: none;
+  }
+  /* Halb durchsichtig wäre der Text nicht mehr in einer Farbe des Designs. */
+  :is(:disabled, [data-disabled], [aria-disabled="true"]) {
+    border-color: GrayText;
+    color: GrayText;
+    opacity: 1;
+  }
+}
+
 @utility safe-top {
   padding-top: var(--safe-top);
 }
