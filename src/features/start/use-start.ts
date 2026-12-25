@@ -92,7 +92,8 @@ export const useStart = () => {
     invitations: feed.invitations,
     next: [...feed.coming].sort((a, b) => a.start.getTime() - b.start.getTime())[0],
     mails,
-    moreMails: feed.mailState.hasMore,
+    /** „20+“, wenn es mehr sind als geladen. */
+    mailCount: feed.mailState.hasMore ? `${mails.length}+` : mails.length,
     newMails: newSince(mails, visit),
     tasks: mine.list,
     overdue: mine.overdue,

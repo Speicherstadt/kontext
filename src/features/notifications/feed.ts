@@ -11,7 +11,7 @@ import { useClient } from "@/auth/auth";
 import { useMe } from "@/directory/queries";
 import { queryEmails } from "@/jmap/mail";
 import { addDays, type CalendarEvent, dateKey, eventKey, eventTimes } from "@/lib/jscalendar";
-import { type InboxMail, newMails, restOfToday } from "@/lib/notifications";
+import { type InboxMail, isRecent, newMails, restOfToday } from "@/lib/notifications";
 import { gaveNoAnswer } from "@/lib/query-answer";
 import { assignedToMe, dueTasks } from "@/lib/task-context";
 import { useInboxes } from "@/mail-core/accounts";
@@ -105,7 +105,11 @@ export const useNotificationFeed = (now: Date) => {
     mailState: {
       isPending: unread.some((result) => result.isPending),
       noAnswer: unread.some(gaveNoAnswer),
-      hasMore: unread.some((result) => (result.data?.emails.length ?? 0) >= NEW_MAIL_LIMIT),
+      // Die neuesten zuerst: Ist die letzte geladene schon alt, folgt keine neue mehr.
+      hasMore: unread.some(({ data }) => {
+        const last = data?.emails[NEW_MAIL_LIMIT - 1];
+        return last !== undefined && isRecent(last, now);
+      }),
     },
     eventState: { isPending: eventsResult.isPending, noAnswer: eventsResult.noAnswer },
   };

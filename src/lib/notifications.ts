@@ -10,13 +10,13 @@ export const NEW_MAIL_DAYS = 3;
 
 export type InboxMail = { accountId: string; label: string; email: EmailSummary };
 
+/** Whether a mail came in the last days. */
+export const isRecent = ({ receivedAt }: Pick<EmailSummary, "receivedAt">, now: Date): boolean =>
+  now.getTime() - Date.parse(receivedAt) <= NEW_MAIL_DAYS * 86_400_000;
+
 export const newMails = (mails: InboxMail[], now: Date): InboxMail[] =>
   mails
-    .filter(
-      ({ email }) =>
-        !email.keywords.$seen &&
-        now.getTime() - Date.parse(email.receivedAt) <= NEW_MAIL_DAYS * 86_400_000,
-    )
+    .filter(({ email }) => !email.keywords.$seen && isRecent(email, now))
     .sort((a, b) => Date.parse(b.email.receivedAt) - Date.parse(a.email.receivedAt));
 
 export type Appointment = { key: string; title: string; start: Date; end: Date };

@@ -43,18 +43,21 @@ const greeting = (now: Date, name: string): string => {
   return name ? named({ name }) : plain();
 };
 
-const amount = (count: number, one: () => string, many: (input: { count: number }) => string) =>
-  count === 1 ? one() : many({ count });
+const amount = (
+  count: number | string,
+  one: () => string,
+  many: (input: { count: number | string }) => string,
+) => (count === 1 ? one() : many({ count }));
 
 /** „3 Termine, 7 neue Mails, 1 überfällige Aufgabe“, nur aus Kacheln, die zu sehen sind. */
 const Summary = ({ data }: { data: StartData }) => {
-  const { shown, events, mails, overdue } = data;
+  const { shown, events, mails, mailCount, overdue } = data;
   const facts = [
     shown.includes("events") && events.length
       ? amount(events.length, m.start_sum_events_one, m.start_sum_events)
       : "",
     shown.includes("mails") && mails.length
-      ? amount(mails.length, m.start_sum_mails_one, m.start_sum_mails)
+      ? amount(mailCount, m.start_sum_mails_one, m.start_sum_mails)
       : "",
   ].filter(Boolean);
   const late = shown.includes("tasks") && overdue > 0;
@@ -119,7 +122,7 @@ const StartTileView = ({ id, data }: { id: StartTile; data: StartData }) => {
       return (
         <Tile
           title={m.notifications_mails()}
-          count={data.moreMails ? `${mails.length}+` : mails.length}
+          count={data.mailCount}
           note={newMails ? amount(newMails, m.start_since_one, m.start_since) : null}
           all={{
             to: "/mail/$accountId/$mailboxId",
