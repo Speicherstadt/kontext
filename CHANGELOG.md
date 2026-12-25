@@ -8,6 +8,9 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Mail and contacts on the phone: everything above the list (title, search, filters) now scrolls away with it, so
+  more of the list fits on the screen; at the very top it is back. While you are selecting, the bar with the actions
+  stays at the top. Opening a mail right after scrolling and going back no longer shows an empty list (#604).
 - Mail: in the list, open mails assigned to you now stand out: your name behind the sender is a
   filled teal badge. The assignment always stands behind the sender, where a full row of
   badges no longer cuts it off; what colleagues have is now grey, like what is done, which says “Done”.
