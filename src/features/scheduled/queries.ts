@@ -8,6 +8,7 @@ import { useMemo } from "react";
 import type { JmapClient } from "@/jmap/client";
 import { listMailboxes, moveEmails } from "@/jmap/mail";
 import { scheduledFolder } from "@/jmap/scheduled";
+import { mailKey } from "@/lib/mail-id";
 import { findRole } from "@/lib/mailboxes";
 import { mailboxesKey } from "@/mail-core/accounts";
 import type { ScheduledMail } from "../../../server/scheduled/scheduled";
@@ -30,7 +31,7 @@ const scheduledQuery = (accountId: string) => ({
 
 const scheduledLists = (results: { data?: ScheduledMail[] }[]) => results.map(({ data }) => data);
 
-/** Wann jede geplante Mail dieser Konten rausgeht, nach Konto und Mail („<Konto>/<Mail>“). */
+/** Wann jede geplante Mail dieser Konten rausgeht, nach `mailKey`. */
 export const useSendTimes = (accountIds: string[]): Map<string, string> => {
   // `combine` gibt dieselben Daten zurück, solange sich keine Abfrage ändert: Die Liste sortiert
   // dann nicht bei jedem Zeichnen neu.
@@ -39,7 +40,7 @@ export const useSendTimes = (accountIds: string[]): Map<string, string> => {
     () =>
       new Map(
         lists.flatMap((list) =>
-          (list ?? []).map((mail) => [`${mail.accountId}/${mail.emailId}`, mail.sendAt] as const),
+          (list ?? []).map((mail) => [mailKey(mail.accountId, mail.emailId), mail.sendAt] as const),
         ),
       ),
     [lists],

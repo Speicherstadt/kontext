@@ -67,4 +67,37 @@ describe("unsend", () => {
     const held = { submissionId: "s1", emailId: "m1" };
     await expect(unsend(client, "jonas", held, "drafts")).rejects.toThrow("Entwurf");
   });
+
+  // Nach dem Zusammenlegen zweier Unterhaltungen nennt der Versand die alte Kennung, und unter ihr
+  // findet Stalwart die Mail nicht mehr (crates/email/src/cache/email.rs, `email_by_jmap_id`).
+  describe("nach dem Zusammenlegen der Unterhaltung", () => {
+    const held = { submissionId: "s1", emailId: "caaaaaar" };
+    const merged = (canceled: object) => {
+      const updates: unknown[] = [];
+      const client = {
+        request: async () => [["EmailSubmission/set", canceled, "c"]],
+        call: async (name: string, args: { update: object }) => {
+          updates.push([name, args]);
+          return { updated: args.update };
+        },
+      } as unknown as JmapClient;
+      return { client, updates };
+    };
+
+    it("bringt die Mail unter ihrer neuen Kennung zu den Entwürfen", async () => {
+      const { client, updates } = merged({ updated: { s1: null } });
+      await unsend(client, "jonas", held, "drafts", "buaaaaar");
+      const patch = { mailboxIds: { drafts: true }, "keywords/$draft": true };
+      const args = { accountId: "jonas", update: { buaaaaar: patch } };
+      expect(updates).toEqual([["Email/set", args]]);
+    });
+
+    it("lässt sie liegen, wenn sie schon raus ist", async () => {
+      const refused = { notUpdated: { s1: { type: "cannotUnsend" } } };
+      const { client, updates } = merged(refused);
+      const late = unsend(client, "jonas", held, "drafts", "buaaaaar");
+      await expect(late).rejects.toThrow("cannotUnsend");
+      expect(updates).toEqual([]);
+    });
+  });
 });

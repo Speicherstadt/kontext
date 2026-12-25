@@ -37,6 +37,8 @@ const stalwart = (world: World, member: boolean) => {
             ? [{ mailboxIds: { [world.folder]: true }, keywords: world.keywords ?? {} }]
             : [],
         };
+      if (name === "Email/query")
+        return { ids: world.folder === "scheduled" ? [mail.emailId] : [] };
       sets.push(args.update);
       return world.refuses ? { notUpdated: { m1: { description: "nein" } } } : { updated: {} };
     })) as unknown as UserJmap["call"];

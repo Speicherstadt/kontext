@@ -24,11 +24,14 @@ export const useTakeBack = () => {
       accountId: string,
       held: Pick<HeldMail, "submissionId" | "emailId">,
       draftsId: string,
+      /** Its id now, where it differs from the one it was sent under (lib/mail-id.ts). */
+      emailId = held.emailId,
     ) => {
       try {
-        await unsend(client, accountId, held, draftsId);
+        await unsend(client, accountId, held, draftsId, emailId);
         void queryClient.invalidateQueries({ queryKey: [accountId] });
-        // Sent through a shared mailbox, a copy in the own Sent goes too (jmap/sent-copy.ts).
+        // Sent through a shared mailbox, a copy in the own Sent goes too (jmap/sent-copy.ts); it
+        // carries the id the mail was sent under.
         if (accountId !== me) {
           const copy = { fromAccountId: accountId, emailId: held.emailId, accountId: me };
           await removeSentCopies(client, copy).catch((error) => console.warn("Kopie", error));
@@ -38,7 +41,7 @@ export const useTakeBack = () => {
         await navigate({
           to: "/mail/$accountId/$mailboxId",
           params: { accountId, mailboxId: draftsId },
-          search: { compose: "draft", email: held.emailId },
+          search: { compose: "draft", email: emailId },
         });
       } catch (error) {
         const late = isJmapError(error) && error.type === "cannotUnsend";
