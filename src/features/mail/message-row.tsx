@@ -17,6 +17,7 @@ import type { EmailSummary } from "@/jmap/types";
 import { categoriesOn } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 import { displayName, formatAddressList } from "@/lib/format";
+import { notesOf } from "@/lib/mail-notes";
 import type { PhotoKey } from "@/lib/photo";
 import { rowFace } from "@/lib/row-face";
 import { rowClick } from "@/lib/selection";
@@ -31,6 +32,7 @@ import { AssignmentChip } from "./assignment";
 import type { Row } from "./list-frame";
 import { type DraggedMail, useStartMailDrag } from "./mail-drag";
 import { MarksLine, PickColumn, TopLine } from "./message-row-parts";
+import { ReadersMark } from "./readers";
 import { SwipeBackdrop } from "./swipe-backdrop";
 import type { Answer, Group } from "./use-thread-info";
 
@@ -61,6 +63,8 @@ type Props = {
   firstContact?: boolean;
   /** Grouped as conversations: the conversation this line stands for. */
   group?: Group;
+  /** Open for more than this many working days; the deadline of its shared mailbox. */
+  overdue?: number;
   /** The photo of a person (features/photos `usePhotoOf`), found once for the whole list. */
   photoOf: (person: PhotoKey) => string | undefined;
   /** A swipe on the phone let go far enough. */
@@ -136,14 +140,12 @@ const useRowGestures = ({
 const useRowExtras = (email: EmailSummary, accountId: string | undefined) => {
   // Combined lists name each row's account; a folder's list is the route's account.
   const routeAccount = useParams({ strict: false }).accountId;
-  const categories = categoriesOn(
-    email.keywords,
-    useCategoryMap()[accountId ?? routeAccount ?? ""] ?? [],
-  );
+  const account = accountId ?? routeAccount ?? "";
+  const categories = categoriesOn(email.keywords, useCategoryMap()[account] ?? []);
   const task = tasksOfMail(useTasks().tasks, email.id, email.threadId).find(
     (candidate) => candidate.status !== "done",
   );
-  return { categories, hasTask: Boolean(task) };
+  return { categories, hasTask: Boolean(task), account };
 };
 
 /** Markiert oder ausgewählt: die ganze Zeile getönt, offen oder unter der Maus kräftiger. */
@@ -177,6 +179,7 @@ export const MessageRow = ({
   addressedTo,
   firstContact,
   group,
+  overdue,
   photoOf,
   onSwipe,
   scheduled,
@@ -187,7 +190,7 @@ export const MessageRow = ({
   const flagged = isFlagged(email);
   const subject = useShownSubject(email);
   const openedPreview = useOpenedPreview(email.id);
-  const { categories, hasTask } = useRowExtras(email, account?.id);
+  const { categories, hasTask, account: accountId } = useRowExtras(email, account?.id);
   const who = showRecipient
     ? formatAddressList(email.to)
     : group && group.count > 1
@@ -264,8 +267,15 @@ export const MessageRow = ({
               </span>
               <MarksLine
                 row={row}
+                readers={
+                  shared ? (
+                    <ReadersMark accountId={accountId} email={email} grouped={Boolean(group)} />
+                  ) : null
+                }
                 answer={answer}
                 shared={shared}
+                overdue={overdue}
+                noted={group ? group.noted : notesOf(email).length > 0}
                 addressedTo={addressedTo}
                 firstContact={firstContact}
                 hasTask={hasTask}

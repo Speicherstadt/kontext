@@ -1,9 +1,10 @@
 /** Mail operations on top of the JMAP client (RFC 8621). Each function is one round-trip. */
 
-import { ASSIGNMENT_NAMESPACE, type AssignmentView, assignmentConditions } from "@/lib/assignment";
+import { type AssignmentView, assignmentConditions } from "@/lib/assignment";
 import type { Snippet } from "@/lib/attachment-hit";
 import type { Comparator } from "@/lib/mail-sort";
 import { MAILBOX_ORDER_PROPERTY } from "@/lib/mailbox-order";
+import { AUTOMATIC_HEADERS } from "@/lib/overdue";
 import { CAPABILITIES, type Invocation, type JmapClient } from "./client";
 import { ofSharedKind } from "./shared-kind";
 import type { EmailDetail, EmailSummary, Identity, Mailbox } from "./types";
@@ -40,10 +41,13 @@ export const SUMMARY_PROPERTIES = [
   "blobId",
   // Raw, as Stalwart names it: shows an encrypted mail in the list (src/lib/pgp-mail.ts).
   "header:Content-Type",
-  // Who takes care of it in a shared mailbox (src/lib/assignment.ts); Kontext's namespace only.
-  `metadata/${ASSIGNMENT_NAMESPACE}`,
+  // Who takes care of it in a shared mailbox (src/lib/assignment.ts), and its internal notes, each
+  // in a namespace of its own (src/lib/mail-notes.ts); JMAP has no wildcard for them.
+  "metadata",
   // Raw too: whether the row's picture may show the sender (lib/row-face.ts).
   AUTHENTICATION_RESULTS,
+  // Ob sie zu lange offen sein kann: Newsletter und automatische Mails nicht (src/lib/overdue.ts).
+  ...AUTOMATIC_HEADERS,
 ];
 
 const DETAIL_PROPERTIES = [

@@ -5,6 +5,7 @@
 
 import type { Context } from "hono";
 import { z } from "zod";
+import type { OpenDeadline } from "../../src/lib/open-deadline";
 import type { SentCopy } from "../../src/lib/sent-copy";
 import type { CategoryStore } from "../categories/store";
 import {
@@ -111,6 +112,8 @@ export type About = {
   domains?: Record<string, string>;
   /** „Gesendete Mails ablegen“, nur wenn es jetzt anders ist. */
   sentCopy?: SentCopy;
+  /** „An offene Mails erinnern“ in Arbeitstagen, nur wenn es jetzt anders ist. */
+  openDeadline?: OpenDeadline;
 };
 
 export type Env = {

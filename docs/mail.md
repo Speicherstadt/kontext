@@ -46,6 +46,29 @@ IMAP and SMTP.
   Archiving a mail assigned to you ticks it off as “Done”; “Undo” takes back both. If you make a task
   from it and archive it along the way, it stays open, since the work is not done yet.
   [More](architecture.md#mails-zuweisen)
+- **Mails open for too long:** the company can set per shared mailbox after how many working days an open mail is
+  overdue ([Remind of open mails](company.md#mitarbeiter-und-postfacher)). Such a mail then carries a small hourglass in the
+  list and “Open for more than 2 working days” above the mail. “Done” or a reply takes it away, also for the earlier mails
+  of the same conversation. The person it is assigned to gets one notification, without an assignment every
+  member; several at once, for example right after switching it on, come as one. Weekends do not count, and what arrives
+  after midnight or on a weekend counts from the next working morning at eight; public holidays are not known. Newsletters and
+  automatic mails are left out, and only mails in the inbox count. To see what has waited longest, choose “Open” and
+  sort by “Oldest first”. Whoever switched off notifications for the mailbox, or is signed out everywhere, is not
+  reminded. [More](architecture.md#offene-mails)
+- **Internal notes:** in a shared mailbox, “Internal note” above a mail keeps something for the team at the mail
+  itself (“goodwill until Friday, agreed on the phone”). Every member sees it with name and time; you change and
+  delete only your own. A conversation shows the notes of all its mails, and in the list a small note sign says that
+  there is one. A note is plain text of up to 2,000 characters and stays inside: it is not part of a reply, a
+  forwarded or printed mail, a mail saved as a file or an exported mailbox, and AI agents do not get it. The
+  search does not find mails by their notes. If you move a mail to another mailbox, its notes go with it, and
+  the members there can read them. [More](architecture.md#interne-notizen)
+- **Who is at this mail right now:** while a colleague has a mail of a shared mailbox open, it says above the
+  mail “Anna Weber is reading this too”, and “Anna Weber is replying” while they write a reply; in the list
+  the mail carries a small eye or pen, with the name on hover. If you reply all the same, Kontext asks once.
+  It goes away when the mail is closed, the reply sent or discarded, or the app is in the background
+  (a reply that has been started still counts); after a lost connection or a laptop put to sleep it takes up to
+  two minutes. Only people who can open the mailbox see it, and nothing about it is stored. In your own mailbox and in one released
+  to a deputy it does not exist. [More](architecture.md#wer-ist-an-der-mail)
 - **All inboxes** in one list: your own mailbox and the shared ones together. Next to it, the
   same over all mailboxes: **All assigned to me** (your open mails from info@, rechnung@ and the
   like, with their number), **All flagged** (with their number), **All snoozed** (what comes

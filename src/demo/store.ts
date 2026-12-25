@@ -15,6 +15,7 @@ import {
 } from "../../dev/seed-snoozed";
 import type { Category } from "../../server/categories/categories";
 import { DELIVERED_TO } from "../jmap/mail";
+import { AUTOMATIC_HEADERS } from "../lib/overdue";
 import type { StalwartWorkingHours } from "../lib/working-hours";
 import type { Submission } from "./sending";
 
@@ -258,6 +259,7 @@ export const EMPTY_HEADERS = {
   "header:Authentication-Results:asText:all": null,
   "header:Received:all": null,
   [DELIVERED_TO]: null,
+  ...Object.fromEntries(AUTOMATIC_HEADERS.map((name) => [name, null])),
 };
 
 const emailOfSeed = (mail: DemoMail, index: number, now: number, store: Store): StoredEmail => {

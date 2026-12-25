@@ -104,6 +104,7 @@ const changeMailbox: Describe = ({ loaded, id, body, about }) => {
       ...aliasDetails(before.aliases, body.aliases),
       ...access.details,
       detail("sentCopy", about.sentCopy),
+      detail("openDeadline", about.openDeadline),
     ]),
   };
 };

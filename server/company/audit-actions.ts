@@ -106,6 +106,7 @@ export type AuditField =
   | "accessRead"
   | "accessNone"
   | "sentCopy"
+  | "openDeadline"
   | "managers"
   | "handover"
   | "forward"
