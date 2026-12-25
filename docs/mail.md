@@ -48,8 +48,8 @@ IMAP and SMTP.
   overdue ([Remind of open mails](company.md#mitarbeiter-und-postfacher)). Such a mail then carries a small hourglass in the
   list and “Open for more than 2 working days” above the mail. “Done” or a reply takes it away, also for the earlier mails
   of the same conversation. The person it is assigned to gets one notification, without an assignment every
-  member; several at once, for example right after switching it on, come as one. Weekends do not count, and what arrives at
-  night or on a weekend counts from the next working morning at eight; public holidays are not known. Newsletters and
+  member; several at once, for example right after switching it on, come as one. Weekends do not count, and what arrives
+  after midnight or on a weekend counts from the next working morning at eight; public holidays are not known. Newsletters and
   automatic mails are left out, and only mails in the inbox count. To see what has waited longest, choose “Open” and
   sort by “Oldest first”. Whoever switched off notifications for the mailbox, or is signed out everywhere, is not
   reminded. [More](architecture.md#offene-mails)

@@ -251,7 +251,7 @@ told, and nobody else is told in their place.
   missing, but none comes twice. If nobody is signed in or Stalwart does not answer, it does not move, and
   the next run catches up. A mail that gets into the inbox later with an older date (moved, imported, back from Snoozed), is
   reopened or is given to someone else later only has the mark.
-- **Load:** outside working hours the limit does not move and nothing is asked. Otherwise a run asks for the few
+- **Load:** before eight and on weekends the limit does not move and nothing is asked. Otherwise a run asks for the few
   mails of the last minutes. One run reads at most the newest 500; with more, the notification says “at least”. Measured on
   Stalwart 1.3.2 with 5,000 mails in the inbox: 14 requests and about 25 ms for the first run,
   2 requests and about 1 ms for the ones after it.
