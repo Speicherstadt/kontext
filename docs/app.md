@@ -100,6 +100,8 @@ bar on the left does the same; on the phone it is above the mail list and in eve
   the number. On the PC the same numbers are on the bar on the left.
 - “Back” and swiping from the edge go back to where you came from, for example from the conversation to the
   list.
+- **Room for the finger:** On phones, tablets and other touch devices, buttons, fields and rows in lists are at least
+  44 pixels high. A button drawn smaller also reacts to a tap just beside it. With a mouse everything keeps its size.
 - **Swiping mails:** In the mail list, swiping a mail to the left archives it, to the right
   marks it read or unread. What each direction does (Archive, Delete, Read /
   unread, Flag or Nothing) is set under *Settings → Appearance → Swiping in the
