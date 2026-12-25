@@ -63,6 +63,13 @@ const keep = async (mailstore: Store, accountId: string, own: Identity[]): Promi
   }
 };
 
+/** null, wenn sich die Datei nicht lesen lässt. */
+const readBook = (mailstore: Store, accountId: string): Promise<SignatureBook | null> =>
+  mailstore.signatureBook(accountId).catch((error: Error) => {
+    console.warn(`Signaturen von ${accountId} nicht gelesen: ${error.message}`);
+    return null;
+  });
+
 /** In jede Adresse; `known`: Vorlagen, deren Text in einer Identität keine eigene Signatur ist. */
 export const applySignature = async (
   mailstore: Store,
@@ -97,12 +104,16 @@ export const refreshSignature = async (
     template: filledFrom(templates, identity, before),
   }));
   const others = filled.filter(({ template }) => !template).map(({ identity }) => identity);
-  const book = others.length ? await mailstore.signatureBook(accountId) : null;
+  const book = others.length ? await readBook(mailstore, accountId) : null;
+  // Ohne die Datei steht nicht fest, was die Person gewählt hat: Dann bleibt es, wie es ist.
   const replaced = others.filter((identity) => {
     const html = signatureHtml(identity);
-    return html
-      ? !book?.signatures.some((signature) => signature.html === html)
-      : book && defaultsOf(book, identity.email).new !== NO_SIGNATURE;
+    return (
+      book &&
+      (html
+        ? !book.signatures.some((signature) => signature.html === html)
+        : defaultsOf(book, identity.email).new !== NO_SIGNATURE)
+    );
   });
   const own = replaced.filter((identity) => signatureHtml(identity));
   if (!(await keep(mailstore, accountId, own))) return false;

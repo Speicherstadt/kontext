@@ -69,6 +69,9 @@ export const signatureRoutes = ({ mailstore, settings, signatureDetails }: Compa
         applySignature(mailstore, person.id, next.templates[0]!, {
           details: await signatureDetails.of(person.id),
           known: [...known, ...next.templates],
+        }).catch((error: Error) => {
+          console.warn(`Signatur für ${person.id} nicht übernommen: ${error.message}`);
+          return false;
         }),
       ),
     );
