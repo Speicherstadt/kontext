@@ -26,7 +26,7 @@ const CHECKBOX = "input[type='checkbox']";
 /** Die Kanäle im Chat sind ein `nav` aus Links. */
 const LIST = "ul, ol, nav, [role='list']";
 const DIALOG = "[role='dialog'], [role='alertdialog']";
-/** Die Leisten der App (app-shell.tsx): Sie führen von der Seite weg, dort springt nichts ein. */
+/** Die Leisten der App und „Zum Inhalt springen“ (src/shell): Dort springt nichts ein. */
 const APP_BAR = "[data-app-bar]";
 /** Gibt den Fokus beim Schließen selbst weiter: das Schreiben einer Mail (composer-draft.ts). */
 const OWN_FOCUS = "[data-own-focus]";

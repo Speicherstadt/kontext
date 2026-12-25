@@ -120,20 +120,23 @@ const ItemRow = ({
   return (
     <li
       aria-busy={destroying}
-      className={cn(
-        "flex flex-col gap-2 px-3 py-2.5 md:flex-row md:items-center md:gap-3 md:px-4",
-        destroying && "opacity-60",
-      )}
+      className="flex flex-col gap-2 px-3 py-2.5 md:flex-row md:items-center md:gap-3 md:px-4"
     >
       <span className="flex min-w-0 flex-1 items-start gap-3">
         <span
-          className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-subtle text-muted"
+          className={cn(
+            "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-subtle text-muted",
+            destroying && "opacity-50",
+          )}
           title={label()}
         >
           <Icon size={16} aria-label={label()} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-[14px] font-medium">{title}</span>
+          {/* Der Text wird nur grau, nicht durchscheinend: So bleibt er lesbar. */}
+          <span className={cn("truncate text-[14px] font-medium", destroying && "text-muted")}>
+            {title}
+          </span>
           {item.from ? <span className="truncate text-[13px] text-muted">{item.from}</span> : null}
           <span className="text-[12px] text-muted">
             {m.deleted_meta({
@@ -164,6 +167,7 @@ const ItemRow = ({
           aria-label={`${m.deleted_destroy()}: ${title}`}
           // Nicht `disabled`: Der Knopf hat nach der Rückfrage den Fokus und behält ihn.
           aria-disabled={destroying}
+          className={cn(destroying && "opacity-50")}
           onClick={() => {
             if (!destroying) onDestroy(item);
           }}

@@ -70,10 +70,12 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   as a calendar's checkbox (`src/components/ui/confirm.tsx`, `src/components/ui/context-menu.tsx`).
   If that was deleted along with, say, a chat message or a channel, the focus goes to the next link or
   button in the list, or to the previous one after the last; in a list of checkboxes only, such as the
-  calendars, it goes to the next or previous checkbox in the same way (`src/lib/focus.ts`).
+  calendars, it goes to the next or previous checkbox in the same way. If the list is empty then, it goes
+  on to what follows, such as the next group of tasks (`src/lib/focus.ts`).
   Some questions in the settings appear in place of their button instead.
 - **On the phone:** What a long press opens there, for example the actions for a chat message,
-  a screen reader reaches through its own invisible button. Pinch-to-zoom
+  a screen reader or a keyboard reaches through a button of its own, which shows as soon as the
+  keyboard focus is on it; when the sheet closes, the focus returns there. Pinch-to-zoom
   is blocked as in an installed app, including in a mail; larger text comes from the
   font size of the browser or the system, on the desktop from Ctrl and Plus.
 - **Contrast:** Text has at least 4.5 : 1 against its background, the border of a checkbox 3 : 1, in light

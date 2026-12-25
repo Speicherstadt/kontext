@@ -230,7 +230,9 @@ Versions without an entry are left out.
 - After deleting something with the keyboard, for example a chat message, a channel or a snippet, the
   focus stays in the list, on the next entry or the previous one, instead of going back to the top of
   the page. “Delete for good” under *Deleted items* now asks in the same dialog as deleting a calendar
-  or a channel, with the focus on “Cancel” (#545).
+  or a channel, with the focus on “Cancel”. Questions about a channel put its name in quotation marks,
+  without “#”. A long name wraps in a dialog's title instead of pushing “Close” out, and in a narrow
+  window the button for a message's actions shows when the keyboard reaches it (#545).
 - Deputy: what a colleague shares appears in your open app at once, and what they take back
   disappears at once, both without reloading; until now, mails, events and contacts already loaded
   stayed visible after the access was gone. The same goes for single calendars and address books.

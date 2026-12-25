@@ -243,6 +243,23 @@ it("geht aus der Ansicht des offenen Eintrags zu dessen Nachbarn in der Liste", 
   expect(document.activeElement).toBe(screen.getByRole("link", { name: "C" }));
 });
 
+it("nimmt nichts in den Leisten der App, auch wenn sonst nichts mehr da ist", async () => {
+  page(
+    <>
+      <button type="button" data-app-bar>
+        Zum Inhalt springen
+      </button>
+      <nav data-app-bar>
+        <a href="#mail">Mail</a>
+      </nav>
+      <Rows names={["A"]} />
+    </>,
+  );
+  await confirmRemoval("A");
+  await gone("A");
+  expect(document.activeElement).toBe(document.body);
+});
+
 it("überlässt den Fokus einem Bereich, der ihn selbst weitergibt (das Schreiben einer Mail)", async () => {
   page(
     <>

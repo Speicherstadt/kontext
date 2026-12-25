@@ -301,3 +301,29 @@ it("nennt den Kanal in den Meldungen weiter mit „#“", async () => {
   await choose(screen.getByRole("button", { name: "Mehr zum Kanal" }), "Kanal löschen");
   await waitFor(() => expect(toast).toHaveBeenCalledWith("# bad gelöscht"));
 });
+
+/** Öffnet am Handy das Blatt einer Nachricht über ihren Knopf und gibt ihn zurück. */
+const openSheet = async (id: string) => {
+  screenSize.phone = true;
+  await openPage();
+  const opener = within(row(id)).getAllByRole("button", { name: "Aktionen zur Nachricht" }).at(-1)!;
+  opener.focus();
+  fireEvent.click(opener);
+  await screen.findByRole("dialog", { name: "Aktionen zur Nachricht" });
+  return opener;
+};
+
+it("kehrt aus dem Blatt der Nachricht zu ihrem Knopf zurück", async () => {
+  const opener = await openSheet("m2");
+  fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+  await waitFor(() => expect(document.activeElement).toBe(opener));
+});
+
+it("lässt dem Feld zum Bearbeiten den Fokus, das aus dem Blatt aufgeht", async () => {
+  await openSheet("m2");
+  fireEvent.click(screen.getByRole("button", { name: "Bearbeiten" }));
+  const field = await screen.findByRole("textbox", { name: "Bearbeiten" });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  expect(document.activeElement).toBe(field);
+});
