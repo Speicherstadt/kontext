@@ -1,5 +1,6 @@
 /** Wiedervorlagen in Kontext's SQLite, and the sign-ins that can bring them back. */
 import { and, asc, desc, eq, gt, inArray, lte } from "drizzle-orm";
+import { groupBy } from "../../src/lib/group-by";
 import { lastingId } from "../../src/lib/mail-id";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
@@ -72,12 +73,24 @@ export const createSnoozeStore = (db: Db): SnoozeStore => ({
   // bun:sqlite führt eine Transaktion synchron aus, darum .run().
   put: async (snoozes, userId) =>
     db.transaction((tx) => {
-      for (const snooze of snoozes) {
-        const [before] = takeOut(tx, snooze.accountId, [snooze.emailId]);
-        const [until, createdAt] = [new Date(snooze.until), before?.createdAt ?? new Date()];
-        // Put away from the inbox after it came back: a Wiedervorlage again, no longer a reminder.
-        const row = { ...snooze, until, userId, noReply: snooze.noReply ?? false, createdAt };
-        tx.insert(schema.snoozes).values(row).run();
+      for (const [accountId, mails] of groupBy(snoozes, (snooze) => snooze.accountId)) {
+        const before = takeOut(
+          tx,
+          accountId,
+          mails.map(({ emailId }) => emailId),
+        );
+        const storedAt = new Map(before.map((row) => [lastingId(row.emailId), row.createdAt]));
+        // Dieselbe Mail unter beiden Kennungen: Die letzte Zeit gilt.
+        const latest = new Map(mails.map((snooze) => [lastingId(snooze.emailId), snooze]));
+        const rows = [...latest].map(([id, snooze]) => ({
+          ...snooze,
+          until: new Date(snooze.until),
+          userId,
+          // Put away from the inbox after it came back: a Wiedervorlage again, no longer a reminder.
+          noReply: snooze.noReply ?? false,
+          createdAt: storedAt.get(id) ?? new Date(),
+        }));
+        tx.insert(schema.snoozes).values(rows).run();
       }
     }),
   remove: async (accountId, emailIds) => void takeOut(db, accountId, emailIds),
