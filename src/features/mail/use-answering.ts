@@ -28,16 +28,28 @@ export const useAnswering = (
   latest.current = discard;
   // Nur beim Öffnen: Wer erst später dazukommt, wird selbst gefragt und steht hier nur dabei.
   const settled = useRef(false);
+  // Wer das Formular mit „Zurück“ verlässt, nimmt die Frage mit.
+  const form = useRef(new AbortController());
+  useEffect(() => {
+    form.current = new AbortController();
+    return () => {
+      form.current.abort();
+      settled.current = false;
+    };
+  }, []);
   useEffect(() => {
     if (!answered || settled.current) return;
     settled.current = true;
     if (!replying) return;
     setAsking(true);
+    const { signal } = form.current;
     void confirm({
       title: m.mail_replying_question({ who: replying }),
       text: m.mail_replying_hint(),
       action: m.mail_replying_action(),
+      signal,
     }).then((anyway) => {
+      if (signal.aborted) return;
       setAsking(false);
       if (!anyway) void latest.current();
     });

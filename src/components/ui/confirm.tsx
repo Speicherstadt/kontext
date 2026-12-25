@@ -21,6 +21,8 @@ export type ConfirmOptions = {
   action: string;
   /** Deleting or removing: the button is `danger`. */
   destructive?: boolean;
+  /** Aborted once what asks is gone (left with "Back"): the question goes with it, answered no. */
+  signal?: AbortSignal;
 };
 
 type Confirm = (options: ConfirmOptions) => Promise<boolean>;
@@ -86,6 +88,7 @@ export const ConfirmProvider = ({ children }: { children: ReactNode }) => {
         };
         open.current = next;
         setQuestion(next);
+        options.signal?.addEventListener("abort", () => next.answer(false), { once: true });
       }),
     [],
   );

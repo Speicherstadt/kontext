@@ -114,13 +114,20 @@ export const useReportReading = (reading: Reading | null) => {
 
 /** Nach dem (neuen) Verbinden: der ganze Stand; und der Server kann diesen hier vergessen haben. */
 export const catchUpReaders = async () => {
-  mailReaders.set({});
+  // Bis die Antwort da ist, bleibt stehen, was man weiß; gezählt wird neu, falls der Server neu ist.
+  const known = Object.entries(mailReaders.get());
+  mailReaders.set(Object.fromEntries(known.map(([id, { readers }]) => [id, { seq: 0, readers }])));
   if (own.told !== "null") {
     own.told = "";
     tellSoon();
   }
   const response = await fetch(PATH, { credentials: "same-origin" }).catch(() => null);
-  if (!response?.ok) return;
-  const { accounts } = (await response.json()) as { accounts?: Record<string, MailReaders> };
-  heardReaders(accounts ?? {});
+  const answer: { accounts?: Record<string, MailReaders> } = response?.ok
+    ? await response.json()
+    : {};
+  const accounts = answer.accounts ?? {};
+  // Ein Postfach, das die Antwort nicht nennt, kann man nicht mehr öffnen.
+  const kept = Object.entries(mailReaders.get()).filter(([id]) => accounts[id]);
+  mailReaders.set(Object.fromEntries(kept));
+  heardReaders(accounts);
 };
