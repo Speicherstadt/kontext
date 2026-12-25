@@ -144,3 +144,20 @@ describe("Zweite Stufe einrichten", () => {
     expect(auth.logout).toHaveBeenCalledOnce();
   });
 });
+
+describe("Tastatur und Screenreader", () => {
+  // Der gedrückte Knopf verschwindet; ohne neuen Ort begänne Tab wieder ganz oben, und nichts sagte an,
+  // dass etwas anderes da ist.
+  it("der Fokus geht mit jedem Schritt auf die Überschrift", async () => {
+    show();
+    const onTitle = () => document.activeElement === screen.getByRole("heading", { level: 1 });
+    await screen.findByRole("button", { name: new RegExp(m.second_step_code()) });
+    expect(onTitle()).toBe(false);
+    await click(new RegExp(m.second_step_code()));
+    await waitFor(() => expect(onTitle()).toBe(true));
+    const back = screen.getByRole("button", { name: m.second_step_back() });
+    back.focus();
+    fireEvent.click(back);
+    await waitFor(() => expect(onTitle()).toBe(true));
+  });
+});
