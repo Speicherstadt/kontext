@@ -52,4 +52,34 @@ describe("the company's calendars", () => {
       error: "Kalender: Stalwart-Verwaltung: 503",
     });
   });
+
+  /** Lehnt die Kalender dieser Personen ab; `asked` nennt je Anfrage die Konten, die geändert werden sollten. */
+  const refusing = (refused: string[]) => {
+    const asked: string[][] = [];
+    const calendars = createCalendars((async (calls) => {
+      if (calls[0]?.[0] === "Calendar/set") asked.push(calls.map(([, , id]) => id));
+      return calls.map(([method, , id]) => {
+        if (method === "Calendar/get")
+          return [method, { list: [{ id: "cal", shareWith: null }] }, id];
+        return refused.includes(id)
+          ? [method, { updated: null, notUpdated: { cal: { type: "forbidden" } } }, id]
+          : [method, { updated: { cal: null } }, id];
+      });
+    }) as StalwartRequest);
+    return { calendars, asked };
+  };
+  const error = "Kalender: Stalwart lehnt die Änderung ab (forbidden).";
+
+  it("stops at the first refusal and says that the calendars before it are written", async () => {
+    const { calendars, asked } = refusing(["p20"]);
+    expect(await calendars.showEveryone(people)).toEqual({ ok: false, error, partly: true });
+    expect(asked.map((ids) => ids[0])).toEqual(["p0", "p16"]);
+  });
+
+  it("calls a refusal partial only when another calendar of the request was written", async () => {
+    const some = refusing(["p0"]).calendars;
+    expect(await some.showEveryone(["p0", "p1"])).toEqual({ ok: false, error, partly: true });
+    const none = refusing(["p0", "p1"]).calendars;
+    expect(await none.showEveryone(["p0", "p1"])).toEqual({ ok: false, error });
+  });
 });

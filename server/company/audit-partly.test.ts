@@ -138,6 +138,50 @@ describe("Protokoll: Abbruch nach dem ersten Schritt", () => {
   });
 });
 
+describe("Protokoll: Schritte an Postfach, Verzeichnis und Regeln", () => {
+  const refused = async () => ({ ok: false as const, error: "nein" });
+
+  it("nennt neue Leser, wenn Stalwart nur einen Teil der Ordner annahm", async () => {
+    const { send, entries } = companyWithAudit(CHEF, {
+      mailstore: {
+        listFolders: async () => ({}),
+        updateFolders: async () => ({ ok: false, error: "nein", partly: true }),
+      } as never,
+    });
+    expect((await send("PATCH", "/mailboxes/g", { readerIds: ["1"] })).status).toBe(400);
+    expect(valuesOf(entries[0])).toMatchObject({ partly: true, accessRead: ["Jonas Weber"] });
+  });
+
+  it("nennt nichts, wenn Stalwart schon die Mitglieder ablehnt", async () => {
+    const { send, entries } = companyWithAudit(CHEF, {
+      management: {
+        listAccounts: async () => ACCOUNTS,
+        listDomains: async () => [{ id: "d", name: "firma.de" }],
+        loadRoles: async () => ({ userRoleIds: ["b"], companyRoleId: "f" }),
+        updateAccounts: refused,
+      } as never,
+    });
+    const access = { memberIds: ["2", "3"], readerIds: ["1"] };
+    expect((await send("PATCH", "/mailboxes/g", access)).status).toBe(400);
+    expect(entries).toEqual([]);
+  });
+
+  it("nennt kein Ende von SSO, wenn keine Domain daran hing und das Verzeichnis bleibt", async () => {
+    const { send, entries } = companyWithAudit(
+      CHEF,
+      withSso(([method, args]) => {
+        if (method === "x:Directory/get") return { list: [{ id: "o", "@type": "Oidc" }] };
+        if (method === "x:Domain/get") return { list: [{ id: "d", name: "firma.de" }] };
+        return args.destroy
+          ? { notDestroyed: { o: { type: "forbidden" } } }
+          : { created: { r: { id: "1" } } };
+      }),
+    );
+    expect((await send("DELETE", "/sso")).status).toBe(400);
+    expect(entries).toEqual([]);
+  });
+});
+
 /** Stalwart nahm die Änderung an, lehnte aber einen Teil oder das Neuladen danach ab. */
 const half = async () => ({ ok: false as const, error: "Neuladen: nein", partly: true as const });
 const archive = {
