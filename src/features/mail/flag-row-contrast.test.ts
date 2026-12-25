@@ -35,6 +35,19 @@ describe("Kategorien auf einer Mailzeile", () => {
   }
 });
 
+describe("Die Palette", () => {
+  // Auch die Farben ohne Kategorie, etwa Pink für Bilder in den Anhängen.
+  for (const [theme, t] of Object.entries(themes)) {
+    const hues = Object.keys(t).filter((name) => /^hue-[a-z]+$/.test(name));
+    for (const ground of ["bg", "side", "hover", "subtle"]) {
+      it.each(hues)(`%s-ink hält 4.5:1 auf der Tönung über ${ground} (${theme})`, (hue) => {
+        const back = over(rgb(t[hue]!), rgb(t[ground]!), 0.12);
+        expect(contrast(rgb(t[`${hue}-ink`]!), back)).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+  }
+});
+
 describe("Die Flagge", () => {
   for (const [theme, t] of Object.entries(themes)) {
     for (const ground of ["flag", "flag-strong", "bg", "hover"]) {

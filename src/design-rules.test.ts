@@ -94,9 +94,16 @@ describe("design rules", () => {
   });
 
   it("nehmen Farben aus den Tokens in styles.css, nicht aus Tailwinds Palette", () => {
-    const names =
-      "red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone";
-    const raw = new RegExp(`(?<![\\w-])[a-z]+(?:-[a-z]+)*-(?:${names})-\\d{2,3}(?!\\w)`);
+    // Aus dem installierten Tailwind gelesen, damit auch neue Farben (mauve, taupe …) zählen.
+    const palette = readFileSync("node_modules/tailwindcss/theme.css", "utf8");
+    const names = [...palette.matchAll(/--color-([a-z]+)-500:/g)].map(([, name]) => name);
+    expect(names).toContain("red");
+    const raw = new RegExp(
+      `(?<![\\w-])(?:--color|[a-z]+(?:-[a-z]+)*)-(?:${names.join("|")})-\\d{2,3}(?!\\w)`,
+    );
+    for (const text of ["text-red-600", "bg-(--color-red-500)", "bg-[var(--color-taupe-500)]"]) {
+      expect(text).toMatch(raw);
+    }
     // Auch .ts: Dort stehen Klassen in Tabellen, etwa die der Kategorien.
     const code = readdirSync("src", { recursive: true, encoding: "utf8" })
       .filter((file) => /\.tsx?$/.test(file) && !/\.test\.|^paraglide/.test(file))
