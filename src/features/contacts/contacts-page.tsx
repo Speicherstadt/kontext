@@ -1,16 +1,12 @@
 /** Contacts: the list on the left, the selected contact with mails and appointments on the right. */
-import { Link, useNavigate } from "@tanstack/react-router";
-import { BookUser, Plus, Search } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { TabBar } from "@/components/shell/tab-bar-slot";
-import { Button } from "@/components/ui/button";
 import { Loading, PlaceholderRows } from "@/components/ui/placeholder";
-import { Select } from "@/components/ui/select";
 import { useSearchWords } from "@/components/use-search-words";
 import { useShortcuts } from "@/components/use-shortcuts";
 import {
   type BookRef,
-  bookLabel,
   type Contact,
   contactKey,
   useContacts,
@@ -30,6 +26,7 @@ import { ContactList } from "./contact-list";
 import { contactMenu } from "./contact-menu";
 import { ContactSelectionBar } from "./contact-selection-bar";
 import { ContactViews } from "./contact-views";
+import { ContactsHead } from "./contacts-head";
 import { GroupDetail } from "./group-detail";
 import { GroupEditor } from "./group-editor";
 import { OtherContacts } from "./other-contacts";
@@ -91,96 +88,58 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
           showDetail ? "hidden md:flex" : "flex",
         )}
       >
-        <header className="flex flex-col gap-3 px-4 pt-3 pb-3 md:pt-4">
-          {picking.showBar ? (
-            <ContactSelectionBar
-              picked={picked}
-              allPicked={picked.length === people.length && people.length > 0}
-              onPickAll={picking.pickAll}
-              onClear={picking.clear}
-              cards={contacts}
+        {/* Am Handy scrollt der Kopf mit, am Desktop nur die Zeilen (#604). */}
+        <div className="min-h-0 flex-1 max-md:overflow-y-auto">
+          <div className="flex flex-col md:h-full">
+            <ContactsHead
+              selectionBar={
+                picking.showBar ? (
+                  <ContactSelectionBar
+                    picked={picked}
+                    allPicked={picked.length === people.length && people.length > 0}
+                    onPickAll={picking.pickAll}
+                    onClear={picking.clear}
+                    cards={contacts}
+                    books={books}
+                    onDeleted={listMenu.leaveDeleted}
+                  />
+                ) : null
+              }
+              onPick={people.length && pickable ? picking.start : undefined}
+              onManage={() => setManaging(true)}
               books={books}
-              onDeleted={listMenu.leaveDeleted}
+              book={search.book}
+              text={text}
+              onText={setText}
+              searchRef={searchRef}
             />
-          ) : (
-            <div className="flex items-center justify-between">
-              <h1 className="m-0 text-[30px] leading-tight font-semibold md:text-[18px]">
-                {m.contacts_title()}
-              </h1>
-              <div className="flex gap-1.5">
-                {/* Phones have no hover: picking starts with this (or a long press). */}
-                {people.length && pickable ? (
-                  <button
-                    type="button"
-                    onClick={picking.start}
-                    className="mr-1 self-center text-[14px] font-medium text-accent md:hidden"
-                  >
-                    {m.mail_select_mode()}
-                  </button>
-                ) : null}
-                <Button
-                  variant="outline"
-                  size="iconSm"
-                  aria-label={m.contacts_books()}
-                  title={m.contacts_books()}
-                  onClick={() => setManaging(true)}
-                >
-                  <BookUser size={16} />
-                </Button>
-                <Button
-                  asChild
-                  variant="outline"
-                  size="iconSm"
-                  aria-label={m.contacts_new()}
-                  title={m.contacts_new()}
-                  shortcut="newContact"
-                >
-                  <Link to="/contacts" search={{ id: "new", edit: true, book: search.book }}>
-                    <Plus size={16} />
-                  </Link>
-                </Button>
-              </div>
+            <div className="px-2 pb-3 max-md:mt-3 md:min-h-0 md:flex-1 md:overflow-y-auto">
+              {isPending ? (
+                <Loading>
+                  <PlaceholderRows lines={2} />
+                </Loading>
+              ) : shown.length === 0 && text ? (
+                <p className="px-3 py-4 text-[14px] text-muted">{m.contacts_empty()}</p>
+              ) : (
+                <>
+                  {text.trim() ? null : <ContactViews manage={search.manage} />}
+                  <ContactList
+                    groups={groups}
+                    contacts={people}
+                    selected={selected}
+                    ownAccount={ownAccount}
+                    book={search.book}
+                    searching={Boolean(text.trim())}
+                    picked={picking.selected}
+                    picking={picking.showBar}
+                    onPick={picking.pick}
+                    pickable={pickable}
+                    menuFor={listMenu.menuFor}
+                  />
+                </>
+              )}
             </div>
-          )}
-          <label className="flex h-11 items-center gap-2 rounded-xl bg-subtle px-3 text-muted md:h-9 md:rounded-lg md:border md:border-border md:bg-bg focus-ring-within">
-            <Search size={16} />
-            <input
-              ref={searchRef}
-              type="search"
-              aria-label={m.contacts_search()}
-              placeholder={m.contacts_search()}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              className="min-w-0 flex-1 border-0 bg-transparent text-[16px] text-fg outline-none md:text-[14px]"
-            />
-          </label>
-          {books.length > 1 ? <BookPicker books={books} value={search.book} /> : null}
-        </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
-          {isPending ? (
-            <Loading>
-              <PlaceholderRows lines={2} />
-            </Loading>
-          ) : shown.length === 0 && text ? (
-            <p className="px-3 py-4 text-[14px] text-muted">{m.contacts_empty()}</p>
-          ) : (
-            <>
-              {text.trim() ? null : <ContactViews manage={search.manage} />}
-              <ContactList
-                groups={groups}
-                contacts={people}
-                selected={selected}
-                ownAccount={ownAccount}
-                book={search.book}
-                searching={Boolean(text.trim())}
-                picked={picking.selected}
-                picking={picking.showBar}
-                onPick={picking.pick}
-                pickable={pickable}
-                menuFor={listMenu.menuFor}
-              />
-            </>
-          )}
+          </div>
         </div>
         <TabBar />
       </section>
@@ -290,34 +249,4 @@ const usePicking = (order: string[], scope: string) => {
         anchor: key,
       })),
   };
-};
-
-/** All contacts, or one address book: own ones first, then what colleagues shared. */
-const BookPicker = ({ books, value }: { books: BookRef[]; value: string | undefined }) => {
-  const navigate = useNavigate();
-  const own = books.filter((book) => book.isPersonal);
-  const shared = books.filter((book) => !book.isPersonal);
-  return (
-    <Select
-      aria-label={m.contacts_book()}
-      value={value ?? ""}
-      onValueChange={(book) => navigate({ to: "/contacts", search: { book: book || undefined } })}
-      options={[
-        { value: "", label: m.contacts_all() },
-        {
-          label: m.contacts_books_mine(),
-          options: own.map((book) => ({ value: book.key, label: book.name })),
-        },
-        ...(shared.length > 0
-          ? [
-              {
-                label: m.contacts_books_shared(),
-                options: shared.map((book) => ({ value: book.key, label: bookLabel(book) })),
-              },
-            ]
-          : []),
-      ]}
-      className="h-9 text-[14px]"
-    />
-  );
 };

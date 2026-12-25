@@ -3,9 +3,9 @@
  * one folder (`MessageList`) or from a folder of all accounts (`CombinedList`).
  */
 import { Link, useParams } from "@tanstack/react-router";
-import { measureElement, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
+import type { Virtualizer } from "@tanstack/react-virtual";
 import { Users } from "lucide-react";
-import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import { type ReactNode, type RefObject, useRef } from "react";
 import { flushSync } from "react-dom";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Loading, PlaceholderRows } from "@/components/ui/placeholder";
@@ -25,6 +25,7 @@ import { m } from "@/paraglide/messages";
 import { useFileDrop } from "./eml-import";
 import { ListHeading, UnreadText } from "./list-heading";
 import { isOpen, useListKeys, useListPicks } from "./list-picks";
+import { rowKey, useListScroll } from "./list-scroll";
 import type { DraggedMail } from "./mail-drag";
 import { MessageRow } from "./message-row";
 import { PhoneBar } from "./phone-bar";
@@ -147,6 +148,9 @@ const ListTitle = ({ props, picks }: { props: Props; picks: Picks }) => {
   );
 };
 
+/** Am Handy hat der Kopf keinen eigenen Kasten; den Abstand trägt dann jede Zeile selbst. */
+const PHONE_PART = "max-md:px-4 max-md:pt-3";
+
 type HeaderProps = {
   props: Props;
   picks: Picks;
@@ -165,10 +169,18 @@ const ListHeader = ({ props, picks, showBar, searchRef }: HeaderProps) => {
     />
   );
   return (
-    <header className="flex flex-col gap-3 px-4 pt-3 pb-3 md:pt-4">
+    // Am Handy ohne eigenen Kasten: Die Leiste bleibt so über die ganze Liste oben stehen (#604).
+    <header className="flex flex-col gap-3 px-4 pt-3 pb-3 max-md:contents md:pt-4">
       <PhoneBar accountLabel={props.accountLabel} />
       {/* Die Leiste liegt über Titel und Suche: Die Zeilen bleiben stehen, der nächste Klick trifft. */}
-      <div className="grid *:col-start-1 *:row-start-1">
+      <div
+        className={cn(
+          "grid *:col-start-1 *:row-start-1",
+          PHONE_PART,
+          // 1 px höher: Bei krummer Pixeldichte schiene sonst ein Streifen der Zeilen durch.
+          showBar && "max-md:sticky max-md:-top-px max-md:z-10 max-md:bg-bg",
+        )}
+      >
         <div className={cn("flex min-w-0 flex-col gap-3", showBar && "invisible")}>
           <ListTitle props={props} picks={picks} />
           <SearchBox ref={searchRef} key={search.q ?? ""} initial={search.q} />
@@ -186,15 +198,18 @@ const ListHeader = ({ props, picks, showBar, searchRef }: HeaderProps) => {
           />
         ) : null}
       </div>
-      {listAction ? (
-        <div className="flex items-center justify-between gap-2">
-          {chips}
-          {listAction}
-        </div>
-      ) : (
-        chips
-      )}
-      {props.folderAction}
+      {/* Leer (`filters` ohne Einträge) nehmen die Zeilen keinen Platz ein. */}
+      <div
+        className={cn(
+          "flex empty:hidden",
+          listAction ? "items-center justify-between gap-2" : "flex-col",
+          PHONE_PART,
+        )}
+      >
+        {chips}
+        {listAction}
+      </div>
+      <div className={cn("flex flex-col empty:hidden", PHONE_PART)}>{props.folderAction}</div>
     </header>
   );
 };
@@ -252,7 +267,7 @@ const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor
             data-index={item.index}
             ref={virtualizer.measureElement}
             className="absolute inset-x-0"
-            style={{ transform: `translateY(${item.start}px)` }}
+            style={{ transform: `translateY(${item.start - virtualizer.options.scrollMargin}px)` }}
           >
             {row.section ? (
               <h2 className="m-0 px-3 pt-3 pb-1 text-[12px] font-medium text-muted">
@@ -288,44 +303,6 @@ const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor
   );
 };
 
-const rowKey = (row: Row) => `${row.account?.id ?? ""}/${row.email.id}/${row.section ?? ""}`;
-
-/**
- * A row's height, kept while the list is hidden: on the phone an open mail hides the list
- * (display: none, mail-layout.tsx), and every row then measures 0. Taken as is, the virtualizer
- * shifted the scroll position for the rows above (virtual-core resizeItem), and again when they
- * measured their height back; the list stood elsewhere after the mail. No row is ever 0 high.
- */
-const measureShown: typeof measureElement = (element, entry, instance) => {
-  const size = measureElement(element, entry, instance);
-  if (size > 0) return size;
-  const index = instance.indexFromElement(element);
-  return (
-    instance.itemSizeCache.get(instance.options.getItemKey(index)) ??
-    instance.options.estimateSize(index)
-  );
-};
-
-/** The rows of a long list, rendered only where they show; near the end it asks for more. */
-const useRowsVirtualizer = (rows: Row[], onNearEnd: () => void) => {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const virtualizer = useVirtualizer({
-    count: rows.length,
-    // Heights follow the row, not its place: a heading above ("Wieder vorgelegt") shifts rows.
-    getItemKey: (index) => (rows[index] ? rowKey(rows[index]) : index),
-    getScrollElement: () => scrollRef.current,
-    estimateSize: () => 92,
-    measureElement: measureShown,
-    overscan: 8,
-  });
-  const lastIndex = virtualizer.getVirtualItems().at(-1)?.index ?? -1;
-  const near = lastIndex >= rows.length - 10;
-  useEffect(() => {
-    if (near) onNearEnd();
-  }, [near, onNearEnd]);
-  return { scrollRef, virtualizer };
-};
-
 export const ListFrame = (props: Props) => {
   const { rows, search, isPending, title } = props;
   const fileDrop = useFileDrop(props.onDropFiles);
@@ -342,7 +319,11 @@ export const ListFrame = (props: Props) => {
   // Also with the focus on the box just ticked.
   useShortcuts({ esc: showBar ? picks.clear : undefined }, { onCheckbox: true });
   const searchRef = useRef<SearchBoxHandle>(null);
-  const { scrollRef, virtualizer } = useRowsVirtualizer(rows, props.onNearEnd);
+  const { frameRef, contentRef, listRef, virtualizer } = useListScroll(
+    rows,
+    props.onNearEnd,
+    JSON.stringify([routeAccount, title, search.q, search.unread, search.assigned]),
+  );
   const info = useRowInfo(rows, accountOf, props.folderId);
   const pickOpen = (row: Row) => picks.pick(pickKey(accountOf(row), row.email.id), false);
   const onOpen = (row: Row) => picks.opened(pickKey(accountOf(row), row.email.id));
@@ -359,33 +340,37 @@ export const ListFrame = (props: Props) => {
   useListKeys({ rows, search, isDraft: props.isDraft, virtualizer, onSearch, pickOpen, onOpen });
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <ListHeader props={props} picks={picks} showBar={showBar} searchRef={searchRef} />
-      <DeviceOffer />
-      <div
-        ref={scrollRef}
-        {...fileDrop}
-        className="min-h-0 flex-1 overflow-y-auto rounded-lg px-2 pb-3 data-[drop-over]:bg-hover data-[drop-over]:ring-1 data-[drop-over]:ring-accent data-[drop-over]:ring-inset"
-      >
-        {isPending ? (
-          <Loading>
-            <PlaceholderRows />
-          </Loading>
-        ) : rows.length === 0 ? (
-          <p className="px-3 py-6 text-[14px] text-muted">{props.empty ?? m.mail_empty()}</p>
-        ) : (
-          <ListRows
-            props={props}
-            picks={picks}
-            showBar={showBar}
-            virtualizer={virtualizer}
-            accountOf={accountOf}
-            info={info}
-            menuFor={rowMenu.menuFor}
-          />
-        )}
-        {props.isFetchingMore ? (
-          <p className="px-3 py-2 text-[13px] text-muted">{m.common_loading()}</p>
-        ) : null}
+      <div ref={frameRef} data-list-scroller className="min-h-0 flex-1 max-md:overflow-y-auto">
+        <div ref={contentRef} className="relative flex flex-col md:h-full">
+          <ListHeader props={props} picks={picks} showBar={showBar} searchRef={searchRef} />
+          <DeviceOffer />
+          <div
+            ref={listRef}
+            {...fileDrop}
+            className="rounded-lg px-2 pb-3 max-md:mt-3 md:min-h-0 md:flex-1 md:overflow-y-auto data-[drop-over]:bg-hover data-[drop-over]:ring-1 data-[drop-over]:ring-accent data-[drop-over]:ring-inset"
+          >
+            {isPending ? (
+              <Loading>
+                <PlaceholderRows />
+              </Loading>
+            ) : rows.length === 0 ? (
+              <p className="px-3 py-6 text-[14px] text-muted">{props.empty ?? m.mail_empty()}</p>
+            ) : (
+              <ListRows
+                props={props}
+                picks={picks}
+                showBar={showBar}
+                virtualizer={virtualizer}
+                accountOf={accountOf}
+                info={info}
+                menuFor={rowMenu.menuFor}
+              />
+            )}
+            {props.isFetchingMore ? (
+              <p className="px-3 py-2 text-[13px] text-muted">{m.common_loading()}</p>
+            ) : null}
+          </div>
+        </div>
       </div>
       {rowMenu.dialog}
       <TabBar />
