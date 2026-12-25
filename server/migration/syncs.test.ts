@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import type { Db } from "../db";
-import { createSyncs, folderStates } from "./syncs";
+import { addCounts, createSyncs, folderStates } from "./syncs";
 
 /** Eine Datenbank mit genau dieser einen Zeile: was `update` schreibt, liest das nächste `get`. */
 const dbWith = (state: string) => {
@@ -65,5 +65,26 @@ describe("createSyncs", () => {
       ["constructor", { uidValidity: "4", lastUid: 11 }],
       ["Kunden", { uidValidity: "4", lastUid: 12 }],
     ]);
+  });
+});
+
+describe("addCounts, Kategorien ohne Platz", () => {
+  const zero = { imported: 0, added: 0, failed: 0 };
+  const names = (from: number, to: number) =>
+    Array.from({ length: to - from }, (_, i) => `Name ${from + i}`);
+
+  it("merkt sich höchstens 100 Namen, wie viele ein fremdes Postfach auch schickt", () => {
+    // Die Marken an den Mails bestimmt der alte Anbieter; der Bericht liegt im Konto und wird nach
+    // jeder Seite neu geschrieben.
+    const first = addCounts(zero, { categoriesLeftOut: names(0, 60) });
+    const second = addCounts(first, { categoriesLeftOut: names(30, 5000) });
+    expect(second.categoriesLeftOut).toEqual([...names(0, 100), "…"]);
+    const third = addCounts(second, { categoriesLeftOut: ["NAME 3", "Neu"] });
+    expect(third.categoriesLeftOut).toEqual([...names(0, 100), "…"]);
+  });
+
+  it("nennt genau 100 ohne Auslassung", () => {
+    const { categoriesLeftOut } = addCounts(zero, { categoriesLeftOut: names(0, 100) });
+    expect(categoriesLeftOut).toEqual(names(0, 100));
   });
 });
