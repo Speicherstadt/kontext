@@ -24,19 +24,20 @@ export const useBarFocus = (none: boolean, onLeave: () => void) => {
 };
 
 /**
- * Gibt den Fokus dem ersten dieser Ziele, das im sichtbaren Teil der Liste steht. Eine Zeile
- * außerhalb zöge die Liste zu sich, und wer weitergescrollt hat, verlöre seine Stelle.
+ * Gibt den Fokus dem ersten dieser Ziele, das im sichtbaren Teil der Liste steht, notfalls einem
+ * angeschnittenen. Eine Zeile außerhalb zöge die Liste zu sich, und wer weitergescrollt hat,
+ * verlöre seine Stelle.
  */
 export const focusFirst = (scroller: HTMLElement | null, targets: string[]) => {
   if (!scroller) return;
-  const { top, bottom } = scroller.getBoundingClientRect();
-  const inView = (link: HTMLElement) => {
-    const box = link.getBoundingClientRect();
-    const middle = (box.top + box.bottom) / 2;
-    return middle >= top && middle <= bottom;
-  };
-  targets
+  const view = scroller.getBoundingClientRect();
+  const boxes = targets
     .flatMap((target) => [...scroller.querySelectorAll<HTMLElement>(target)])
-    .find(inView)
-    ?.focus({ preventScroll: true });
+    .map((link) => ({ link, box: link.getBoundingClientRect() }));
+  const found =
+    boxes.find(({ box }) => {
+      const middle = (box.top + box.bottom) / 2;
+      return middle >= view.top && middle <= view.bottom;
+    }) ?? boxes.find(({ box }) => box.bottom > view.top && box.top < view.bottom);
+  found?.link.focus({ preventScroll: true });
 };
