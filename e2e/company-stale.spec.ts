@@ -35,9 +35,11 @@ const createsWhileDown = async (page: Page) => {
   await expect(page.getByRole("button", { name })).toHaveCount(0);
 
   await companyBack();
-  await staleNotice(page).getByRole("button", { name: "Neu laden" }).click();
+  await staleNotice(page).getByRole("button", { name: "Neu laden" }).press("Enter");
   await expect(page.getByRole("button", { name })).toBeVisible();
   await expect(staleNotice(page)).toHaveCount(0);
+  // Der Knopf ist weg: Mit der Tastatur geht es im Inhalt weiter.
+  await expect(page.getByRole("main")).toBeFocused();
 };
 
 /** Annas echtes Passwort bleibt: Die anderen Tests melden sich damit an. */
@@ -56,6 +58,18 @@ const resetsWhileDown = async (page: Page) => {
   await expect(staleNotice(page)).toContainText("502");
   await expect(dialog.getByTestId("new-password")).toBeVisible();
 };
+
+test("Räume: Scheitert nur ihre Liste, steht der Fehler da", async ({ page }) => {
+  const list = "**/api/company/resources";
+  await page.route(list, (route) => route.fulfill({ status: 502, body: "Bad Gateway" }));
+  await login(page);
+  await page.goto("/settings?section=resources");
+  await expect(page.getByRole("status").filter({ hasText: "502" })).toBeVisible();
+  await expect(page.getByText("Noch keine Räume oder Geräte angelegt")).toHaveCount(0);
+  await page.unroute(list);
+  await page.getByRole("button", { name: "Neu laden" }).click();
+  await expect(page.getByRole("button", { name: "Raum oder Gerät anlegen" })).toBeVisible();
+});
 
 test.describe("Firma lädt nach einer Änderung nicht neu", () => {
   test("nach dem Anlegen bleibt das Passwort, „Neu laden“ holt die Liste nach", async ({

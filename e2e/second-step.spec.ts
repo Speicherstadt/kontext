@@ -156,6 +156,7 @@ test.describe("Zweite Stufe in der Firmenverwaltung", () => {
     await own.goto("/settings?section=employees");
     const dialog = await openReset(own, chef);
     await expect(dialog).toContainText("auch hier");
+    await expect(dialog).toContainText("ändern Sie es danach unter Einstellungen");
     await dialog.getByRole("button", { name: "Zurücksetzen", exact: true }).click();
     await expect(own).toHaveURL(/\/login/);
     await signInWith(own, chef.email, chef.password);
