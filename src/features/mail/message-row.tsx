@@ -28,6 +28,7 @@ import { useSwipeSettings } from "@/mail-core/swipe-settings";
 import { m } from "@/paraglide/messages";
 import { useCategoryMap } from "../categories/queries";
 import { useTasks } from "../tasks/queries";
+import { AssignmentChip } from "./assignment";
 import type { Row } from "./list-frame";
 import { type DraggedMail, useStartMailDrag } from "./mail-drag";
 import { MarksLine, PickColumn, TopLine } from "./message-row-parts";
@@ -54,6 +55,8 @@ type Props = {
   answer?: Answer;
   /** In a shared mailbox the answer names the colleague. */
   shared?: boolean;
+  /** Alle Zeilen sind mir zugewiesen („Mir zugewiesen“): Dann trägt keine die Marke dafür. */
+  allMine?: boolean;
   /** The own address it went to, if not the main one (lib/own-addresses.ts `addressBadge`). */
   addressedTo?: string | null;
   /** The first mail from a sender from outside (mail-core/first-contact.ts). */
@@ -145,6 +148,21 @@ const useRowExtras = (email: EmailSummary, accountId: string | undefined) => {
   return { categories, hasTask: Boolean(task), account };
 };
 
+/** Markiert oder ausgewählt: die ganze Zeile getönt, offen oder unter der Maus kräftiger. */
+const rowColors = ({
+  flagged,
+  selected,
+  active,
+}: {
+  flagged: boolean;
+  selected: boolean;
+  active: boolean;
+}) => {
+  if (flagged) return cn("bg-flag hover:bg-flag-strong", (active || selected) && "bg-flag-strong");
+  if (selected) return cn("bg-accent/8 hover:bg-accent/12", active && "bg-accent/12");
+  return cn("hover:bg-hover", active && "bg-subtle");
+};
+
 export const MessageRow = ({
   row,
   active,
@@ -157,6 +175,7 @@ export const MessageRow = ({
   onOpen,
   answer,
   shared = false,
+  allMine = false,
   addressedTo,
   firstContact,
   group,
@@ -203,12 +222,7 @@ export const MessageRow = ({
           // The link's focus ring, around the whole row and inside it: outside the link the row
           // cuts it off, and only its left edge was left, a bar between picture and text.
           "has-[a:focus-visible]:[outline:var(--focus-ring)] has-[a:focus-visible]:-outline-offset-2",
-          // Markiert oder ausgewählt: die ganze Zeile getönt, offen oder unter der Maus kräftiger.
-          flagged
-            ? cn("bg-flag hover:bg-flag-strong", (active || selected) && "bg-flag-strong")
-            : selected
-              ? cn("bg-accent/8 hover:bg-accent/12", active && "bg-accent/12")
-              : cn("hover:bg-hover", active && "bg-subtle"),
+          rowColors({ flagged, selected, active }),
           offset !== 0 && !flagged && "bg-bg",
         )}
         style={offset ? { transform: `translateX(${offset}px)` } : undefined}
@@ -241,7 +255,13 @@ export const MessageRow = ({
             className="flex min-w-0 flex-1 touch-pan-y py-3 pr-3 pl-2 text-left text-fg no-underline outline-none [-webkit-touch-callout:none]"
           >
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <TopLine row={row} who={who} unread={unread} group={group} />
+              <TopLine
+                row={row}
+                who={who}
+                unread={unread}
+                group={group}
+                assignment={shared && !allMine ? <AssignmentChip email={email} compact /> : null}
+              />
               <span className={cn("truncate", unread && "font-semibold")}>
                 <Highlighted text={subject || m.mail_no_subject()} terms={row.highlight} />
               </span>

@@ -8,6 +8,11 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Mail: in the list, open mails assigned to you now stand out: your name behind the sender is a
+  filled teal badge. The assignment always stands behind the sender, where a full row of
+  badges no longer cuts it off; what colleagues have is now grey, like what is done, which says “Done”.
+  The badge over the open mail has the same colors. Under “Assigned to me” no row is marked, as all
+  are yours.
 - Shared mailboxes: reminders of mails open for too long. Under Company → Mailboxes you set per mailbox after how many
   working days (one, two, three or five; off at first) an open mail is overdue. It then carries a small hourglass in
   the list, and the person in charge, or without one every member, is notified once. Weekends, newsletters and

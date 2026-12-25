@@ -18,7 +18,7 @@ const METADATA = [
 
 /**
  * Das Abzeichen eines gemeinsamen Postfachs in „Alle Posteingänge“ (#562): Ein Screenreader liest,
- * welches Postfach es ist, und in voller Zeile neben einer Zuweisung bleibt der Name bis zum @,
+ * welches Postfach es ist, und in voller Zeile bleibt der Name bis zum @,
  * statt bis aufs Symbol zu schrumpfen. Eine Kategorie dahinter kürzt sich dafür mit „…“, statt
  * mitten im Wort abgeschnitten zu werden (am Handy geprüft).
  */
@@ -66,8 +66,8 @@ const mailboxBadge = async (page: Page, narrowList: boolean) => {
 
     const category = row.getByText("Wartet auf Antwort", { exact: true });
     await expect(category).toBeAttached();
-    // In der schmalsten Liste reicht neben „Erster Kontakt“, „info@“ und der Zuweisung der Platz
-    // nicht einmal für „● W…“: Dort schneidet die Zeile weiter ab (docs/mail.md).
+    // In der schmalsten Liste reicht neben „Erster Kontakt“ und „info@“ der Platz nicht
+    // sicher für „● W…“: Dort schneidet die Zeile weiter ab (docs/mail.md).
     if (narrowList) return;
     // Sonst steht die Kategorie ganz in der Zeile, die sie abschneiden würde: gekürzt, nicht
     // angeschnitten.
