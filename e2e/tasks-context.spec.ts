@@ -341,7 +341,7 @@ test.describe("Aufgaben im Kontext", () => {
     await createTask(page, { title: given, assigneeId: maxId, dueDate: berlinDay(1) });
     await expect.poll(pushes).toContainEqual(
       expect.objectContaining({
-        title: "Jonas Weber hat dir eine Aufgabe gegeben",
+        title: "Jonas Weber hat Ihnen eine Aufgabe gegeben",
         body: expect.stringContaining(given),
       }),
     );
@@ -364,7 +364,7 @@ test.describe("Aufgaben im Kontext", () => {
     const bell = max.getByRole("button", { name: /^Benachrichtigungen, \d+ neu$/ });
     await bell.click();
     const popup = max.getByRole("dialog", { name: "Benachrichtigungen" });
-    const fresh = popup.getByRole("region", { name: "Neu für dich" });
+    const fresh = popup.getByRole("region", { name: "Neu für Sie" });
     await expect(fresh.getByRole("link", { name: new RegExp(given) })).toContainText(
       "von Jonas Weber",
     );

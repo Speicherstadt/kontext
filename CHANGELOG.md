@@ -7,6 +7,8 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- The German app now says “Sie” everywhere: settings, encryption, chat, notifications, messages from the server,
+  invitation mails and the public pages. Before, it mixed “du” and “Sie”.
 - Backup: with Object Lock, the nightly run no longer spends hours trying to delete locked files, which
   also blocked “Back up now” meanwhile. `backup.sh` now only removes old snapshots at night and deletes
   their data once a week, on Sunday, without rewriting partly used files

@@ -184,5 +184,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 
 - Oberfläche zweisprachig in `messages/de.json` und `messages/en.json` über Paraglide (`m.*`), geprüft durch
   `src/messages-usage.test.ts`; Datum und Zahlen über `src/lib/locale.ts`.
+- **Anrede „Sie“:** Die deutsche Oberfläche siezt, auch in Meldungen des Servers, Push-Nachrichten, Mails und
+  öffentlichen Seiten, denn Kunden und Partner lesen sie mit. Eine Aufforderung heißt „Wählen Sie …“ oder steht in der
+  Grundform („Datei wählen“), nie „Wähle …“. `src/messages-address.test.ts` meldet einen „du“-Text in
+  `messages/de.json`. Was Personen selbst schreiben (Chat, Mails, Fragen an den Assistenten), bleibt, wie es ist.
 - Screenshots (`bun run screenshots`, `e2e/screenshots.spec.ts`) nur mit den ausgedachten Testdaten „Weber
   Haustechnik“ (`dev/seed-data.ts`, `dev/seed-pim.ts`).

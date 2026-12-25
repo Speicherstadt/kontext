@@ -28,7 +28,7 @@ export const recipientOf = (task: Pick<Task, "assigneeId" | "createdBy">): strin
   task.assigneeId ?? task.createdBy;
 
 export const assignedNotice = (task: Task, by: string): Notice => ({
-  title: by ? `${by} hat dir eine Aufgabe gegeben` : "Neue Aufgabe für dich",
+  title: by ? `${by} hat Ihnen eine Aufgabe gegeben` : "Neue Aufgabe für Sie",
   body: [task.title, dueText(task)].filter(Boolean).join(" · "),
   url: taskUrl(task),
   tag: `task-${task.id}`,

@@ -2,8 +2,8 @@ import { expect, type Page, test } from "@playwright/test";
 import { choose, login } from "./helpers";
 import { giveKey, PASSPHRASE } from "./pgp-key";
 
-const UNLOCKED = "Dein Schlüssel ist entsperrt.";
-const LOCKED = "Dein Schlüssel ist gesperrt.";
+const UNLOCKED = "Ihr Schlüssel ist entsperrt.";
+const LOCKED = "Ihr Schlüssel ist gesperrt.";
 
 const ownCard = (page: Page) => page.getByRole("region", { name: "Mein Schlüssel" });
 

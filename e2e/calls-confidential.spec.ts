@@ -19,7 +19,7 @@ const openConfidential = async (page: Page, name: string, start: boolean) => {
       .filter({ has: page.getByRole("img", { name: "Vertraulich" }) })
       .click();
   }
-  await page.getByLabel("Passphrase deines Schlüssels").fill(PASSPHRASE);
+  await page.getByLabel("Passphrase Ihres Schlüssels").fill(PASSPHRASE);
   await page.getByRole("button", { name: "Entsperren" }).click();
   await expect(page.getByRole("textbox", { name: "Nachricht" })).toBeVisible();
 };

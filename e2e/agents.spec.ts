@@ -33,7 +33,7 @@ const createKey = async (page: Page, name: string, write = false) => {
   await page.goto("/settings?section=agents");
   await expect(page.getByText(/\/mcp$/)).toBeVisible();
   await page.getByLabel("Name des Agenten").fill(name);
-  await page.getByLabel("Dein Passwort").fill(DEV_PASSWORD);
+  await page.getByLabel("Ihr Passwort").fill(DEV_PASSWORD);
   if (write) await page.getByLabel("Darf anlegen und ändern").check();
   await page.getByRole("button", { name: "Schlüssel anlegen" }).click();
   await expect(page.getByText("Der Schlüssel ist nur jetzt zu sehen.")).toBeVisible();
@@ -209,7 +209,7 @@ test.describe("KI-Agenten (MCP)", () => {
     expect((await page.context().request.post("/mcp", { data: {} })).status()).toBe(401);
     await page.goto("/settings?section=agents");
     await page.getByLabel("Name des Agenten").fill("Falsch");
-    await page.getByLabel("Dein Passwort").fill("nicht-das-passwort");
+    await page.getByLabel("Ihr Passwort").fill("nicht-das-passwort");
     await page.getByRole("button", { name: "Schlüssel anlegen" }).click();
     await expect(page.getByRole("alert")).toHaveText("Passwort oder Code falsch.");
   });
@@ -287,7 +287,7 @@ test.describe("KI-Agenten mit Anmeldung (OAuth)", () => {
       page.getByRole("heading", { name: `${name} möchte mit Kontext arbeiten` }),
     ).toBeVisible();
     await page.getByLabel("Darf anlegen und ändern").check();
-    await page.getByLabel("Dein Passwort").fill(DEV_PASSWORD);
+    await page.getByLabel("Ihr Passwort").fill(DEV_PASSWORD);
     await page.getByRole("button", { name: "Erlauben" }).click();
     await page.waitForURL(`${callback}*`);
     const back = new URL(page.url());

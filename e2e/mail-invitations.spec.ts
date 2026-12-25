@@ -78,23 +78,23 @@ test.describe("Einladung in der Mail", () => {
     await expect(
       page.getByRole("status").filter({ hasText: "Antwort an Petra Keller verschickt." }),
     ).toBeVisible();
-    await expect(bar).toContainText("Du hast zugesagt.");
+    await expect(bar).toContainText("Sie haben zugesagt.");
     await expect(bar.getByRole("button", { name: "Zusagen" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
-    await expect(bar.getByRole("link", { name: "Steht in deinem Kalender" })).toBeVisible();
+    await expect(bar.getByRole("link", { name: "Steht in Ihrem Kalender" })).toBeVisible();
     expect(await storedAnswers(INVITEE, uid)).toEqual(["accepted"]);
     await expect.poll(() => sentToPetra(INVITEE)).toContain(`Angenommen: ${title}`);
 
     // Changing the mind: the event stays one, with the new answer.
     await bar.getByRole("button", { name: "Absagen" }).click();
-    await expect(bar).toContainText("Du hast abgesagt.");
+    await expect(bar).toContainText("Sie haben abgesagt.");
     expect(await storedAnswers(INVITEE, uid)).toEqual(["declined"]);
     await expect.poll(() => sentToPetra(INVITEE)).toContain(`Abgelehnt: ${title}`);
 
     // The link opens the event itself in the calendar.
-    await bar.getByRole("link", { name: "Steht in deinem Kalender" }).click();
+    await bar.getByRole("link", { name: "Steht in Ihrem Kalender" }).click();
     await expect(page.getByRole("dialog").getByRole("heading", { name: title })).toBeVisible();
   });
 
@@ -135,7 +135,7 @@ test.describe("Einladung in der Mail am Handy @phone", () => {
     const bar = page.getByRole("region", { name: "Einladung" });
     await expect(bar).toContainText(title);
     await bar.getByRole("button", { name: "Vielleicht" }).click();
-    await expect(bar).toContainText("Du hast mit Vielleicht geantwortet.");
+    await expect(bar).toContainText("Sie haben mit Vielleicht geantwortet.");
     expect(await storedAnswers(INVITEE, uid)).toEqual(["tentative"]);
   });
 });

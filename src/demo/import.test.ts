@@ -14,7 +14,7 @@ const RAW = [
   "--b",
   "Content-Type: text/plain; charset=utf-8",
   "",
-  "Jonas Weber lädt dich ein.",
+  "Jonas Weber lädt Sie ein.",
   "--b",
   'Content-Type: text/calendar; method=REQUEST; name="invite.ics"',
   'Content-Disposition: attachment; filename="invite.ics"',
@@ -49,7 +49,7 @@ describe("Email/import", () => {
     const id = (methodResponses[0]![1].created as Record<string, { id: string }>).m!.id;
     const email = store.emails.get(id)!;
     expect(email.subject).toBe("Einladung: Baubesprechung Hoffmann");
-    expect(email.preview).toBe("Jonas Weber lädt dich ein.");
+    expect(email.preview).toBe("Jonas Weber lädt Sie ein.");
     const [calendar] = email.attachments as { blobId: string; type: string }[];
     expect(calendar!.type).toBe("text/calendar");
 

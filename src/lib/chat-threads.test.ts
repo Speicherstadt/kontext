@@ -45,11 +45,11 @@ describe("reactions and keeping", () => {
   it("names who reacted, oneself first", () => {
     expect(reactionNames({ emoji: "👍", members: ["max"] }, "jonas", nameOf)).toBe("Max");
     expect(reactionNames({ emoji: "👍", members: ["max", "jonas"] }, "jonas", nameOf)).toBe(
-      "Du und Max",
+      "Sie und Max",
     );
     expect(
       reactionNames({ emoji: "👍", members: ["max", "anna", "lea", "jonas"] }, "jonas", nameOf),
-    ).toBe("Du, Max und 2 weitere");
+    ).toBe("Sie, Max und 2 weitere");
   });
 
   it("says the time in days, months or years", () => {

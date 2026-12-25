@@ -75,7 +75,7 @@ describe("eventWhen", () => {
 describe("invitation mail", () => {
   it("shows the event in Kontext's look with the three answers", () => {
     const html = invitationHtml(mail());
-    expect(html).toContain("Jonas Weber lädt dich ein");
+    expect(html).toContain("Jonas Weber lädt Sie ein");
     expect(html).toContain("Abnahme &lt;Bad&gt;");
     expect(html).toContain("Hauptstraße 41");
     expect(html).toContain('href="https://kontext.firma.de/meet/abcdefghijklmnop"');
@@ -122,8 +122,8 @@ describe("invitation mail", () => {
     });
     expect(parsed.to?.[0]).toMatchObject({ address: "markus@hoffmann.test" });
     expect(parsed.messageId).toBe("<m1@weber-haustechnik.test>");
-    expect(parsed.html).toContain("lädt dich ein");
-    expect(parsed.text).toContain("Nimmst du teil?");
+    expect(parsed.html).toContain("lädt Sie ein");
+    expect(parsed.text).toContain("Nehmen Sie teil?");
     const raw = invitationMessage(mail());
     expect(raw).toContain("Content-Type: text/calendar; method=REQUEST; charset=utf-8");
     const file = parsed.attachments.find((part) => part.filename === "invite.ics");

@@ -31,7 +31,7 @@ test.describe("Firmenverwaltung: Sicherheit der Mails", () => {
     // The tests look nothing up on the internet: nothing is set.
     const domain = page.getByRole("region", { name: "weber-haustechnik.test" });
     await expect(domain.getByRole("listitem").filter({ hasText: /^MTA-STS/ })).toContainText(
-      "Andere Mailserver dürfen unverschlüsselt an euch zustellen",
+      "Andere Mailserver dürfen unverschlüsselt an Sie zustellen",
     );
     await expect(domain.getByRole("img", { name: "Fehlt" }).first()).toBeVisible();
     await expect(page.getByRole("list", { name: "Kontext" })).toContainText("nicht über HTTPS");

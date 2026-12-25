@@ -67,10 +67,10 @@ test.describe("Chat: Reaktionen und Antworten", () => {
     await expect(thumbs).toHaveAttribute("aria-pressed", "false");
     await thumbs.click();
     await expect(
-      messageIn(page, text).getByRole("button", { name: /^👍 2: Du und Max/ }),
+      messageIn(page, text).getByRole("button", { name: /^👍 2: Sie und Max/ }),
     ).toBeVisible();
     await messageIn(page, text).getByRole("button", { name: /^👍 2/ }).click();
-    await expect(messageIn(max, text).getByRole("button", { name: /^👍 1: Du$/ })).toBeVisible();
+    await expect(messageIn(max, text).getByRole("button", { name: /^👍 1: Sie$/ })).toBeVisible();
   });
 
   test("Antworten im Thread: nicht im Kanal, unter der Nachricht gezählt", async ({
