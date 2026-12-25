@@ -27,6 +27,7 @@ import {
 } from "./access-api";
 import { useAppPasswords } from "./app-passwords-api";
 import { AppPasswordRow } from "./app-passwords-card";
+import { MailAppPasswordRow, useMailAppPasswords } from "./mail-app-passwords-card";
 
 const deviceName = (device: Device) =>
   device.browser && device.system
@@ -198,6 +199,26 @@ const AppPasswordsList = () => {
   );
 };
 
+/** Was sich mit einem App-Passwort direkt beim Mailserver anmeldet. */
+const MailAppPasswordsList = () => {
+  const { data: list } = useMailAppPasswords();
+  if (!list) return null;
+  return (
+    <SettingsCard title={m.mail_app_passwords_title()} description={m.access_mail_programs_hint()}>
+      {list.length ? (
+        <Rows label={m.mail_app_passwords_list()}>
+          {list.map((entry) => (
+            <MailAppPasswordRow key={entry.id} entry={entry} />
+          ))}
+        </Rows>
+      ) : (
+        <None />
+      )}
+      <Manage section="security" />
+    </SettingsCard>
+  );
+};
+
 const AgentsList = () => {
   const { data: connections = [] } = useConnections();
   return (
@@ -246,6 +267,7 @@ export const AccessSection = () => (
     <p className="m-0 text-[13px] text-muted">{m.access_hint()}</p>
     <DevicesCard />
     <ProgramsCard />
+    <MailAppPasswordsList />
     <AppPasswordsList />
     <AgentsList />
     <ExternalList />

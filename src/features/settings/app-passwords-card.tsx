@@ -54,7 +54,7 @@ export const AppPasswordRow = ({ entry }: { entry: AppPasswordInfo }) => {
 };
 
 /** The password just made, shown this once. */
-const Created = ({
+export const CreatedAppPassword = ({
   name,
   password,
   onDone,
@@ -148,7 +148,7 @@ export const AppPasswordsCard = () => {
         <p className="m-0 text-[13px] text-muted">{m.app_passwords_none()}</p>
       )}
       {created ? (
-        <Created {...created} onDone={() => setCreated(null)} />
+        <CreatedAppPassword {...created} onDone={() => setCreated(null)} />
       ) : (
         <NewAppPasswordForm onCreated={(name, password) => setCreated({ name, password })} />
       )}

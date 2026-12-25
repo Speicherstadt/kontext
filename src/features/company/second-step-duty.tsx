@@ -65,6 +65,7 @@ const effectsOf = (duty: Duty, without: string[]): string[] => [
   ...(duty.agents ? [m.company_duty_agents({ count: duty.agents })] : []),
   ...(duty.appPasswords ? [m.company_duty_app_passwords({ count: duty.appPasswords })] : []),
   m.company_duty_mail_programs(),
+  m.company_duty_passkey_only(),
 ];
 
 const DutyDialog = ({
