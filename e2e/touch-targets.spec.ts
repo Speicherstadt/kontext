@@ -45,6 +45,26 @@ const tapBeside = async (page: Page, target: Locator) => {
   await page.touchscreen.tap(left - 5, top - 5);
 };
 
+/**
+ * Ob jeder Punkt des gezeichneten Elements ihm selbst gilt: Die unsichtbare Fläche eines Nachbarn
+ * darf nicht darüberliegen. Wo sie es tut, nennt es den Nachbarn.
+ */
+const taken = async (target: Locator) => {
+  await target.scrollIntoViewIfNeeded();
+  return target.evaluate((element) => {
+    const { left, top, width, height } = element.getBoundingClientRect();
+    const points = Array.from({ length: Math.floor(width) }, (_, x) =>
+      Array.from({ length: Math.floor(height) }, (_, y) => [left + x + 0.5, top + y + 0.5]),
+    ).flat();
+    const others = points
+      .map(([x, y]) => document.elementFromPoint(x!, y!))
+      .filter((hit) => !element.contains(hit))
+      .map((hit) => hit?.closest("button, a, label")?.getAttribute("aria-label"))
+      .filter((name) => name);
+    return [...new Set(others)];
+  });
+};
+
 const openInbox = async (page: Page) => {
   await login(page);
   await expect(page.getByRole("list", { name: "Posteingang" })).toBeVisible();
@@ -119,6 +139,48 @@ test.describe("Tippziele @phone", () => {
     await expect(field).toHaveValue("In Bearbeitung");
   });
 
+  test("Auswahl: Archivieren und Löschen nehmen den Nachbarn nichts weg", async ({ page }) => {
+    await openInbox(page);
+    await page.getByRole("button", { name: "Auswählen" }).click();
+    await page
+      .getByRole("list", { name: "Posteingang" })
+      .getByRole("checkbox")
+      .first()
+      .check({ force: true });
+    const archive = page.getByRole("button", { name: "Archivieren" });
+    await expect(archive).toBeEnabled();
+    expect(await taken(archive)).toEqual([]);
+    const all = page.getByRole("checkbox", { name: "Alle auswählen" }).locator("xpath=..");
+    expect(await taken(all)).toEqual([]);
+  });
+
+  test("Empfänger: Das × reicht nicht in das Feld und die nächste Adresse", async ({ page }) => {
+    await openInbox(page);
+    await page.goto(`${new URL(page.url()).pathname}?compose=new`);
+    const to = page.getByRole("combobox", { name: "An", exact: true });
+    for (const address of ["a@b.de", "c@d.de"]) {
+      await to.fill(address);
+      await to.press("Enter");
+    }
+    const second = page.getByTitle("c@d.de", { exact: true });
+    await expect(second).toBeVisible();
+    expect(await taken(to)).toEqual([]);
+    expect((await taken(second)).filter((name) => name?.includes("a@b.de"))).toEqual([]);
+  });
+
+  test("Checkbox mit Hinweis: Ein Tipp auf den Hinweis schaltet sie nicht um", async ({ page }) => {
+    await login(page);
+    await page.goto("/calendar?event=new&start=2026-10-28T14:00");
+    const dialog = page.getByRole("dialog", { name: "Neuer Termin" });
+    const box = dialog.getByRole("checkbox", { name: "Privat" });
+    const label = box.locator("xpath=..");
+    const hint = dialog.locator(`[id="${await box.getAttribute("aria-describedby")}"]`);
+    const { left, top } = await drawn(hint);
+    await page.touchscreen.tap(left + 40, top + 2);
+    await expect(box).not.toBeChecked();
+    expect((await drawn(label)).height).toBeGreaterThanOrEqual(TARGET);
+  });
+
   test("Ordner öffnen sich, auch dicht neben ihrem Menü", async ({ page }) => {
     await login(page);
     await page.goto(`${new URL(page.url()).pathname}?folders=true`);
@@ -168,6 +230,19 @@ test.describe("Tippziele am Tablet", () => {
     const search = page.getByRole("combobox", { name: "Suchen", exact: true }).locator("xpath=..");
     expect((await drawn(search)).height).toBe(TARGET);
     expect(await noSidewaysScroll(page)).toEqual([]);
+  });
+});
+
+test.describe("Tippziele am breiten Bildschirm mit Touch", () => {
+  test.use({ viewport: { width: 2200, height: 1100 }, hasTouch: true, isMobile: true });
+
+  test("zeigt die Leiste über der Mail die Namen ganz", async ({ page }) => {
+    await openInbox(page);
+    await page.getByRole("list", { name: "Posteingang" }).getByRole("link").first().click();
+    const archive = page.getByRole("button", { name: "Archivieren" }).first();
+    await expect(archive.getByText("Archivieren")).toBeVisible();
+    const over = await archive.evaluate((element) => element.scrollWidth - element.clientWidth);
+    expect(over).toBeLessThanOrEqual(0);
   });
 });
 
