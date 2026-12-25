@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { updateIdentity } from "../src/jmap/settings";
-import { jmapAs, login, mailsWithSubject, personalAccountId, unique } from "./helpers";
+import { address, jmapAs, login, mailsWithSubject, personalAccountId, unique } from "./helpers";
 
 /** Senden, wenn sich der Entwurf auf dem Server gerade ändert: Die Mail geht genau einmal hinaus. */
 
@@ -104,6 +104,18 @@ test("auch über „Zurück“ im Browser, und nach dem Speichern jede weitere �
   await expect.poll(() => onServer(second)).toEqual(DRAFT);
   // Der alte Stand ist ersetzt, nicht daneben liegen geblieben (die Suche trifft beide Betreffe).
   expect(await onServer(subject)).toHaveLength(1);
+});
+
+test("wer sich gleich nach dem Tippen abmeldet, behält den Entwurf", async ({ page }) => {
+  const subject = unique("Feierabend");
+  await write(page, subject);
+  await page
+    .getByRole("button", { name: address("jonas") })
+    .first()
+    .click();
+  await page.getByRole("menuitem", { name: "Abmelden" }).click();
+  await expect(page).toHaveURL(/\/login/);
+  await expect.poll(() => onServer(subject)).toEqual(DRAFT);
 });
 
 test("Verworfenes taucht nach dem Wechsel nicht wieder als Entwurf auf", async ({ page }) => {
