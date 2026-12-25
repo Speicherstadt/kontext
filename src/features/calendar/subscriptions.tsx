@@ -60,9 +60,58 @@ const SubscriptionLabel = ({ subscription }: { subscription: ShownSubscription }
   </span>
 );
 
+/** Ein Abo mit seinen Knöpfen; Entfernen fragt vorher. */
+const SubscriptionRow = ({
+  subscription,
+  updating,
+  removing,
+  onUpdate,
+  onRemove,
+}: {
+  subscription: ShownSubscription;
+  updating: boolean;
+  removing: boolean;
+  onUpdate: () => void;
+  onRemove: () => void;
+}) => {
+  const confirm = useConfirm();
+  const askRemove = async () => {
+    const yes = await confirm({
+      title: m.calendar_subscription_remove_confirm({ name: subscription.name }),
+      action: m.calendar_subscription_remove(),
+      destructive: true,
+    });
+    if (yes) onRemove();
+  };
+  return (
+    <li className="flex min-h-8 pointer-coarse:min-h-11 items-center gap-2.5">
+      <SubscriptionLabel subscription={subscription} />
+      <Button
+        variant="ghost"
+        size="iconSm"
+        aria-label={`${m.calendar_subscription_update()}: ${subscription.name}`}
+        title={m.calendar_subscription_update()}
+        disabled={updating}
+        onClick={onUpdate}
+      >
+        <RefreshCw size={16} />
+      </Button>
+      <Button
+        variant="ghost"
+        size="iconSm"
+        aria-label={`${m.calendar_subscription_remove()}: ${subscription.name}`}
+        title={m.calendar_subscription_remove()}
+        disabled={removing}
+        onClick={() => void askRemove()}
+      >
+        <Trash2 size={16} />
+      </Button>
+    </li>
+  );
+};
+
 export const Subscriptions = () => {
   const toast = useToast();
-  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const accountId = useCalendarAccountId();
   const { data: subscriptions } = useQuery({
@@ -119,36 +168,14 @@ export const Subscriptions = () => {
           className="m-0 flex list-none flex-col gap-1 p-0"
         >
           {subscriptions.map((subscription) => (
-            <li key={subscription.id} className="flex min-h-8 items-center gap-2.5">
-              <SubscriptionLabel subscription={subscription} />
-              <Button
-                variant="ghost"
-                size="iconSm"
-                aria-label={`${m.calendar_subscription_update()}: ${subscription.name}`}
-                title={m.calendar_subscription_update()}
-                disabled={update.isPending}
-                onClick={() => update.mutate(subscription.id)}
-              >
-                <RefreshCw size={16} />
-              </Button>
-              <Button
-                variant="ghost"
-                size="iconSm"
-                aria-label={`${m.calendar_subscription_remove()}: ${subscription.name}`}
-                title={m.calendar_subscription_remove()}
-                disabled={remove.isPending}
-                onClick={async () => {
-                  const yes = await confirm({
-                    title: m.calendar_subscription_remove_confirm({ name: subscription.name }),
-                    action: m.calendar_subscription_remove(),
-                    destructive: true,
-                  });
-                  if (yes) remove.mutate(subscription.id);
-                }}
-              >
-                <Trash2 size={16} />
-              </Button>
-            </li>
+            <SubscriptionRow
+              key={subscription.id}
+              subscription={subscription}
+              updating={update.isPending}
+              removing={remove.isPending}
+              onUpdate={() => update.mutate(subscription.id)}
+              onRemove={() => remove.mutate(subscription.id)}
+            />
           ))}
         </ul>
       ) : null}

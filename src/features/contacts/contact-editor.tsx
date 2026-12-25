@@ -113,7 +113,7 @@ export const ContactEditor = ({ card, books, preferredBook }: Props) => {
       <button
         type="button"
         onClick={() => cancel()}
-        className="flex items-center gap-1 self-start border-0 bg-transparent p-0 text-[14px] text-muted md:hidden"
+        className="tap-area flex items-center gap-1 self-start border-0 bg-transparent p-0 text-[14px] text-muted md:hidden"
       >
         <ChevronLeft size={20} /> {m.contacts_cancel()}
       </button>

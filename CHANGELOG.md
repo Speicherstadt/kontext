@@ -28,6 +28,9 @@ Versions without an entry are left out.
 - Shared mailboxes: Kontext shows who else has a mail open right now and who is replying, above the mail and as a small
   sign in the list, and asks once before you reply as well. Only people with access to the mailbox see it, nothing
   is stored, and your own mailbox and one released to a deputy are left out (#408).
+- Phone and tablet: buttons, fields, selects, menus and list rows are now at least 44 pixels high for the finger, and
+  small buttons such as sorting, “…” or the close button also react to a tap just beside them. The bin of a
+  checklist item in a task is now visible without a mouse. With a mouse nothing changes (#471).
 - Start: Kontext now opens with a start page that shows on one page what is waiting for you: today's appointments and
   open invitations, new mails from all inboxes, tasks (overdue ones first), mails assigned to you, missed calls and
   unread chats. Each entry opens the mail, appointment, task, call or conversation directly, tasks can be ticked right

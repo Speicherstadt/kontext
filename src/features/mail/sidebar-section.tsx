@@ -53,7 +53,7 @@ export const FoldButton = ({
     aria-expanded={open}
     aria-label={label}
     className={cn(
-      "flex size-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover",
+      "tap-area flex size-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover",
       className,
     )}
   >
@@ -147,6 +147,7 @@ export const SidebarSection = ({
               className={cn(
                 "flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 text-left hover:bg-hover",
                 mailbox ? "h-8 text-[14px]" : "h-7 text-[12px]",
+                "pointer-coarse:h-11",
                 mailbox === "own" ? "font-semibold" : "font-medium",
                 marked ? "bg-subtle text-fg" : mailbox ? "text-fg" : "text-muted",
               )}

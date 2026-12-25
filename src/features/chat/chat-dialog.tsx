@@ -44,7 +44,7 @@ const PersonPicker = ({
   );
   return (
     <div className="flex flex-col gap-2">
-      <label className="flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-muted focus-within:border-muted focus-ring-within">
+      <label className="flex h-9 pointer-coarse:h-11 items-center gap-2 rounded-lg border border-border px-3 text-muted focus-within:border-muted focus-ring-within">
         <Search size={16} aria-hidden="true" />
         <span className="sr-only">{m.chat_find_people()}</span>
         <input
@@ -62,7 +62,7 @@ const PersonPicker = ({
             <label
               key={person.id}
               className={cn(
-                "flex h-11 items-center gap-2.5 rounded-lg px-2 text-[14px] md:h-10",
+                "flex h-10 pointer-coarse:h-11 items-center gap-2.5 rounded-lg px-2 text-[14px]",
                 on ? "bg-subtle" : "hover:bg-hover",
               )}
             >
@@ -152,7 +152,7 @@ export const ChatDialog = ({
                 aria-selected={mode === value}
                 onClick={() => setMode(value)}
                 className={cn(
-                  "h-8 flex-1 rounded-md text-[13px]",
+                  "tap-area h-8 flex-1 rounded-md text-[13px]",
                   mode === value ? "bg-bg font-medium text-fg shadow-sm" : "text-muted",
                 )}
               >

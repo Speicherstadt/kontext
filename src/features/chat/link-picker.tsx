@@ -138,7 +138,7 @@ export const LinkPicker = ({
             aria-selected={kind === value}
             onClick={() => setKind(value)}
             className={cn(
-              "h-8 flex-1 rounded-md text-[13px]",
+              "tap-area h-8 flex-1 rounded-md text-[13px]",
               kind === value ? "bg-bg font-medium text-fg shadow-sm" : "text-muted",
             )}
           >
@@ -157,7 +157,7 @@ export const LinkPicker = ({
         />
       ) : (
         <>
-          <label className="flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-muted focus-within:border-muted focus-ring-within">
+          <label className="flex h-9 pointer-coarse:h-11 items-center gap-2 rounded-lg border border-border px-3 text-muted focus-within:border-muted focus-ring-within">
             <Search size={16} aria-hidden="true" />
             <span className="sr-only">{m.chat_link_search()}</span>
             <input

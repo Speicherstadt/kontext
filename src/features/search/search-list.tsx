@@ -40,7 +40,7 @@ const Option = ({
     onMouseMove={active ? undefined : onHover}
     onClick={onPick}
     className={cn(
-      "flex min-h-11 scroll-my-2 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-1.5 md:min-h-9",
+      "flex min-h-9 pointer-coarse:min-h-11 scroll-my-2 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-1.5",
       active && "bg-hover",
     )}
   >
@@ -105,7 +105,7 @@ export const SearchList = (props: Props) => {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
-      <label className="flex h-11 shrink-0 items-center gap-2 rounded-lg border border-border px-3 text-muted focus-ring-within md:h-9">
+      <label className="flex h-9 pointer-coarse:h-11 shrink-0 items-center gap-2 rounded-lg border border-border px-3 text-muted focus-ring-within">
         <Search size={16} aria-hidden="true" />
         <input
           ref={input}

@@ -41,7 +41,7 @@ const Out = ({ href, children }: { href: string; children: ReactNode }) => (
     href={href}
     target="_blank"
     rel="noreferrer"
-    className="flex items-center gap-1.5 text-[14px] text-fg"
+    className="flex pointer-coarse:min-h-11 items-center gap-1.5 text-[14px] text-fg"
   >
     {children} <ExternalLink size={14} className="text-muted" />
   </a>

@@ -94,7 +94,7 @@ export const SnippetMenu = ({
               type="button"
               aria-label={m.snippets_insert()}
               onMouseDown={(event) => event.preventDefault()}
-              className="flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
+              className="tap-area flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
             >
               <TextQuote size={16} />
             </button>

@@ -295,7 +295,7 @@ export const TaskBoard = ({
                   value={entry}
                   onChange={(e) => setEntry(e.target.value)}
                   onBlur={() => !entry.trim() && setAdding(null)}
-                  className="h-9 w-full rounded-lg border border-border bg-bg px-3 text-[14px] focus:border-muted"
+                  className="h-9 pointer-coarse:h-11 w-full rounded-lg border border-border bg-bg px-3 text-[14px] focus:border-muted"
                 />
               </form>
             ) : (
@@ -305,7 +305,7 @@ export const TaskBoard = ({
                 onClick={() => setAdding(status)}
                 // As tall as the field it opens and with its text in the same place: the column
                 // does not grow or shift when one clicks it.
-                className="flex h-9 w-full items-center gap-1.5 rounded-lg border border-transparent px-3 text-[14px] text-muted hover:bg-hover hover:text-fg"
+                className="tap-area flex h-9 pointer-coarse:h-11 w-full items-center gap-1.5 rounded-lg border border-transparent px-3 text-[14px] text-muted hover:bg-hover hover:text-fg"
               >
                 <Plus size={14} /> {m.tasks_from_mail()}
               </button>

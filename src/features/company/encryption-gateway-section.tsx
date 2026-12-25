@@ -48,7 +48,7 @@ const Row = ({ item, onRemove }: { item: RecipientKey; onRemove: () => void }) =
         type="button"
         aria-label={m.company_gateway_remove({ email: item.email })}
         onClick={onRemove}
-        className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-danger"
+        className="tap-area flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-danger"
       >
         <Trash2 size={16} />
       </button>

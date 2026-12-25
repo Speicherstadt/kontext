@@ -186,7 +186,7 @@ export const ActionSheet = ({
               <button
                 type="button"
                 onClick={() => setAll(false)}
-                className="flex h-10 w-fit items-center gap-1 px-1 text-[14px] text-muted"
+                className="tap-area flex h-10 w-fit items-center gap-1 px-1 text-[14px] text-muted"
               >
                 <ChevronLeft size={20} /> {m.emoji_back()}
               </button>
@@ -204,7 +204,7 @@ export const ActionSheet = ({
                   type="button"
                   aria-label={m.chat_react_with({ emoji })}
                   onClick={choose(() => onReact(emoji))}
-                  className="flex size-10 items-center justify-center rounded-full bg-subtle text-[22px] active:scale-110"
+                  className="tap-area flex size-10 items-center justify-center rounded-full bg-subtle text-[22px] active:scale-110"
                 >
                   {emoji}
                 </button>
@@ -213,7 +213,7 @@ export const ActionSheet = ({
                 type="button"
                 aria-label={m.emoji_more()}
                 onClick={() => setAll(true)}
-                className="flex size-10 items-center justify-center rounded-full bg-subtle text-muted"
+                className="tap-area flex size-10 items-center justify-center rounded-full bg-subtle text-muted"
               >
                 <Plus size={20} />
               </button>

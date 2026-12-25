@@ -20,7 +20,7 @@ const SectionLink = ({ entry, current }: { entry: SettingsEntry; current: boolea
       aria-current={current ? "page" : undefined}
       // Mindesthöhe statt Höhe: Ein langer Name bricht um und schiebt den nächsten Eintrag weiter.
       className={cn(
-        "flex min-h-11 scroll-my-2 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[16px] leading-5 text-fg no-underline hover:bg-hover md:min-h-8 md:text-[14px]",
+        "flex min-h-8 pointer-coarse:min-h-11 scroll-my-2 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[16px] leading-5 text-fg no-underline hover:bg-hover md:text-[14px]",
         current ? "md:bg-subtle md:font-medium" : "md:text-muted",
       )}
     >

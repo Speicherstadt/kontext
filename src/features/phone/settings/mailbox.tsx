@@ -39,7 +39,7 @@ export const MailboxForm = ({
   );
   return (
     <SettingsCard title={m.phone_mailbox()} description={m.phone_mailbox_hint()}>
-      <label className="flex items-center gap-2 text-[14px]">
+      <label className="flex pointer-coarse:min-h-11 items-center gap-2 text-[14px]">
         <Checkbox checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />
         {m.phone_mailbox_enabled()}
       </label>

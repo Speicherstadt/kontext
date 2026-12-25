@@ -141,7 +141,7 @@ const FoldedRow = ({ count, onUnfold }: { count: number; onUnfold: () => void })
   <button
     type="button"
     onClick={onUnfold}
-    className="h-8 w-full rounded-xl border border-dashed border-border text-[13px] text-muted hover:bg-hover hover:text-fg"
+    className="tap-area h-8 w-full rounded-xl border border-dashed border-border text-[13px] text-muted hover:bg-hover hover:text-fg"
   >
     {count === 1 ? m.mail_card_folded_one() : m.mail_card_folded({ count })}
   </button>

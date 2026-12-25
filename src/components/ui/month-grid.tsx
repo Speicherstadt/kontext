@@ -50,7 +50,7 @@ const MonthButton = ({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover"
+      className="tap-area flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover"
     >
       {children}
     </button>
@@ -83,7 +83,7 @@ const Day = ({
     aria-disabled={allowed ? undefined : true}
     onClick={() => allowed && onPick(day)}
     className={cn(
-      "flex h-8 w-full items-center justify-center rounded-md font-mono hover:bg-hover",
+      "flex h-8 pointer-coarse:h-11 w-full items-center justify-center rounded-md font-mono hover:bg-hover",
       // Other months' days as dimmed as WCAG AA's 4.5:1 allows (as in the small month).
       day.slice(0, 7) === month ? "text-fg" : "text-muted dark:text-muted/80",
       today && !chosen && "font-semibold text-accent",

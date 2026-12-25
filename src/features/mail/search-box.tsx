@@ -167,7 +167,7 @@ export const SearchBox = forwardRef<SearchBoxHandle, { initial?: string }>(({ in
   useImperativeHandle(ref, () => ({ focus: () => input.current?.focus() }));
   return (
     <div className="relative">
-      <label className="flex h-11 items-center gap-2 rounded-xl bg-subtle px-3 text-muted md:h-9 md:rounded-lg md:border md:border-border md:bg-transparent focus-ring-within">
+      <label className="flex h-9 pointer-coarse:h-11 items-center gap-2 rounded-xl bg-subtle px-3 text-muted md:rounded-lg md:border md:border-border md:bg-transparent focus-ring-within">
         <Search size={16} />
         <input
           ref={input}
@@ -200,7 +200,7 @@ export const SearchBox = forwardRef<SearchBoxHandle, { initial?: string }>(({ in
               box.setText("");
               input.current?.focus();
             }}
-            className="flex size-6 items-center justify-center rounded-md hover:bg-hover hover:text-fg"
+            className="tap-area flex size-6 items-center justify-center rounded-md hover:bg-hover hover:text-fg"
           >
             <X size={14} />
           </button>
