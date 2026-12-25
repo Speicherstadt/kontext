@@ -1086,6 +1086,7 @@
   "company_sync_status_finished": "Completed",
   "company_sync_counts": "{imported} emails imported",
   "company_sync_added": "{count} into additional folders (labels)",
+  "company_sync_categories_left_out": "Categories without room (at most {max} per mailbox): {names}",
   "company_sync_last": "Last sync: {time}",
   "company_sync_run": "Sync now",
   "company_sync_new_password": "New password",

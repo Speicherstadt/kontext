@@ -32,9 +32,14 @@ export type Outcome = { imported: number; failed: string[] };
 /**
  * Je Mail eines Stapels die neue Email-Id, oder null, wenn Stalwart sie abgelehnt hat; `deferred`:
  * die Mails (als Index), die Stalwart wegen seiner Upload-Grenze nicht angenommen hat – weder
- * importiert noch fehlgeschlagen, sie kommen in einem späteren Lauf wieder.
+ * importiert noch fehlgeschlagen, sie kommen in einem späteren Lauf wieder. `categoriesLeftOut`:
+ * Kategorien, die nicht mehr in das Konto passten (categories.ts); die Mails kommen trotzdem.
  */
-export type MailOutcome = Outcome & { ids: (string | null)[]; deferred: number[] };
+export type MailOutcome = Outcome & {
+  ids: (string | null)[];
+  deferred: number[];
+  categoriesLeftOut?: string[];
+};
 
 export type JmapResponse = Record<string, unknown>;
 

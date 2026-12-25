@@ -16,7 +16,8 @@ export type CategoryStore = {
   ) => Promise<Category[] | null>;
 };
 
-const parse = (value: string): Category[] => {
+/** Eine gespeicherte Liste, auch eine zu lange aus einem früheren Umzug; Unlesbares: die Vorgaben. */
+export const storedCategories = (value: string): Category[] => {
   try {
     const parsed = categoriesSchema.safeParse(JSON.parse(value));
     return parsed.success ? parsed.data : DEFAULT_CATEGORIES;
@@ -32,7 +33,7 @@ export const createCategoryStore = (db: Db): CategoryStore => ({
       .select()
       .from(schema.mailCategories)
       .where(inArray(schema.mailCategories.accountId, accountIds));
-    const stored = new Map(rows.map((row) => [row.accountId, parse(row.categories)]));
+    const stored = new Map(rows.map((row) => [row.accountId, storedCategories(row.categories)]));
     return Object.fromEntries(accountIds.map((id) => [id, stored.get(id) ?? DEFAULT_CATEGORIES]));
   },
   // bun:sqlite führt eine Transaktion synchron aus, darum .get() und .run().
@@ -44,7 +45,7 @@ export const createCategoryStore = (db: Db): CategoryStore => ({
         .from(mailCategories)
         .where(eq(mailCategories.accountId, accountId))
         .get();
-      const next = change(stored ? parse(stored.categories) : DEFAULT_CATEGORIES);
+      const next = change(stored ? storedCategories(stored.categories) : DEFAULT_CATEGORIES);
       if (!next) return null;
       const row = { accountId, categories: JSON.stringify(next), updatedAt: new Date() };
       tx.insert(mailCategories)

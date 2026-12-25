@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
 import { m } from "@/paraglide/messages";
+import { MAX_CATEGORIES } from "../../../server/categories/categories";
 
 /** "lena" + domain: the new account's address; the domain is a choice only with several. */
 export const AddressInput = ({
@@ -297,3 +298,11 @@ export const ConfirmButton = ({
     </div>
   );
 };
+
+/** Kategorien, die beim Übernehmen von Mails nicht mehr in das Postfach passten. */
+export const CategoriesLeftOut = ({ names }: { names: string[] | undefined }) =>
+  names?.length ? (
+    <p className="m-0 text-[13px] text-muted">
+      {m.company_sync_categories_left_out({ max: MAX_CATEGORIES, names: names.join(", ") })}
+    </p>
+  ) : null;

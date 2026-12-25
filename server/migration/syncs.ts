@@ -22,7 +22,16 @@ export type SyncCounts = {
   failed: number;
   contacts?: number;
   events?: number;
+  /** Namen der Kategorien, die nicht mehr in das Postfach passten (categories.ts). */
+  categoriesLeftOut?: string[];
 };
+
+/** Beide Listen, jeder Name einmal, ohne auf Groß- und Kleinschreibung zu achten. */
+const namesOnce = (names: string[], more: string[]): string[] =>
+  [...names, ...more].filter(
+    (name, index, all) =>
+      all.findIndex((other) => other.toLowerCase() === name.toLowerCase()) === index,
+  );
 
 /** Der Stand mit dem, was dazukam; Kontakte und Termine zählt nur der Umzug von Microsoft 365. */
 export const addCounts = (counts: SyncCounts, more: Partial<SyncCounts>): SyncCounts => ({
@@ -31,6 +40,9 @@ export const addCounts = (counts: SyncCounts, more: Partial<SyncCounts>): SyncCo
   added: counts.added + (more.added ?? 0),
   failed: counts.failed + (more.failed ?? 0),
   ...(more.contacts === undefined ? {} : { contacts: (counts.contacts ?? 0) + more.contacts }),
+  ...(more.categoriesLeftOut
+    ? { categoriesLeftOut: namesOnce(counts.categoriesLeftOut ?? [], more.categoriesLeftOut) }
+    : {}),
   ...(more.events === undefined ? {} : { events: (counts.events ?? 0) + more.events }),
 });
 

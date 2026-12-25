@@ -29,12 +29,14 @@ export const categorySchema = z.object({
 });
 export type Category = z.infer<typeof categorySchema>;
 
-/** So viele Kategorien hat ein Postfach höchstens. */
+/**
+ * So viele Kategorien hat ein Postfach höchstens: Darüber kommt keine neue dazu (changes.ts und der
+ * Umzug). Eine schon längere Liste bleibt lesbar, darum prüft `categoriesSchema` die Zahl nicht.
+ */
 export const MAX_CATEGORIES = 30;
 
 export const categoriesSchema = z
   .array(categorySchema)
-  .max(MAX_CATEGORIES)
   .refine((list) => new Set(list.map((c) => c.keyword)).size === list.length, "doppelt");
 
 /** What an account starts with: enough to use a shared mailbox as a task list. */
@@ -46,16 +48,19 @@ export const DEFAULT_CATEGORIES: Category[] = [
 
 const TRANSLITERATION: Record<string, string> = { ä: "ae", ö: "oe", ü: "ue", ß: "ss" };
 
+/** Der Name in einfachen Buchstaben; leer, wenn er keine hat, etwa in kyrillischer Schrift. */
+export const plainName = (name: string): string =>
+  name
+    .toLowerCase()
+    .replace(/[äöüß]/g, (letter) => TRANSLITERATION[letter] ?? letter)
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+
 /** The keyword for a new category: its name in plain letters, unique among `taken`. */
 export const keywordFor = (name: string, taken: string[]): string => {
-  const base =
-    name
-      .toLowerCase()
-      .replace(/[äöüß]/g, (letter) => TRANSLITERATION[letter] ?? letter)
-      .normalize("NFKD")
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 40) || "kategorie";
+  const base = plainName(name) || "kategorie";
   // Unter so vielen Namen, wie vergeben sind, und einem mehr ist immer einer frei.
   const candidates = Array.from({ length: taken.length + 1 }, (_, index) =>
     index ? `${base}-${index + 1}` : base,

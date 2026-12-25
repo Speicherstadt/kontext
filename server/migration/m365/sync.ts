@@ -130,7 +130,11 @@ const importBatch = async (
     batch.map(({ mail }) => mail),
   );
   const unnamed = batch.filter(({ messageId }, i) => !messageId && outcome.ids[i]).length;
-  await save({ imported: outcome.imported - unnamed });
+  const { categoriesLeftOut } = outcome;
+  await save({
+    imported: outcome.imported - unnamed,
+    ...(categoriesLeftOut ? { categoriesLeftOut } : {}),
+  });
   // An der Upload-Grenze hält es an, bevor der Delta-Link des Ordners gespeichert ist: Der
   // nächste Lauf fragt diese Mails wieder ab.
   stopAtQuota(outcome, MOVE_QUOTA_NOTICE);

@@ -1086,6 +1086,7 @@
   "company_sync_status_finished": "Abgeschlossen",
   "company_sync_counts": "{imported} Mails übernommen",
   "company_sync_added": "{count} in weitere Ordner (Labels)",
+  "company_sync_categories_left_out": "Kategorien ohne Platz (höchstens {max} je Postfach): {names}",
   "company_sync_last": "Letzter Abgleich: {time}",
   "company_sync_run": "Jetzt abgleichen",
   "company_sync_new_password": "Neues Passwort",

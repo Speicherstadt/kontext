@@ -6,7 +6,6 @@
  */
 import type { CategoryStore } from "../categories/store";
 import { pagesInTurn } from "../in-turn";
-import { resolveCategories } from "./categories";
 import {
   failures,
   importBatch,
@@ -19,6 +18,7 @@ import {
   type StalwartRequest,
   type StalwartUpload,
 } from "./mail-import";
+import { markCategories } from "./mark-categories";
 
 export type { MailOutcome, MailToImport, Outcome };
 
@@ -69,37 +69,6 @@ export const createImporter = (
   /** Without it, categories of the old mailbox are left out. */
   categoryStore?: CategoryStore,
 ) => {
-  /** The batch's categories as keywords; categories the account lacks are added first. */
-  const withCategories = async (
-    accountId: string,
-    mails: MailToImport[],
-  ): Promise<MailToImport[]> => {
-    const wanted = mails.flatMap((mail) => mail.categories ?? []);
-    if (!categoryStore || !wanted.length) return mails;
-    const existing = (await categoryStore.list([accountId]))[accountId] ?? [];
-    const complete = resolveCategories(existing, wanted).categories.length === existing.length;
-    // Was fehlt, kommt zum Stand beim Speichern, nicht zum eben gelesenen.
-    const categories = complete
-      ? existing
-      : await categoryStore.update(
-          accountId,
-          (current) => resolveCategories(current, wanted).categories,
-        );
-    const { keywords } = resolveCategories(categories ?? existing, wanted);
-    return mails.map((mail) => ({
-      ...mail,
-      keywords: {
-        ...mail.keywords,
-        ...Object.fromEntries(
-          (mail.categories ?? []).flatMap((category) => {
-            const keyword = keywords.get(category.name.trim().toLowerCase());
-            return keyword ? [[keyword, true as const]] : [];
-          }),
-        ),
-      },
-    }));
-  };
-
   /** Some properties (and the id) of all objects a query finds, page by page. */
   const collect = async (
     accountId: string,
@@ -203,10 +172,12 @@ export const createImporter = (
 
   /** One batch of small mails in one request; a large mail alone through the upload. */
   const importMails = async (accountId: string, given: MailToImport[]): Promise<MailOutcome> => {
-    const mails = await withCategories(accountId, given);
-    if (mails.length === 1 && mails[0]!.raw.length > INLINE_LIMIT)
-      return importLarge(request, upload, accountId, mails[0]!);
-    return importBatch(request, accountId, mails);
+    const { mails, leftOut } = await markCategories(categoryStore, accountId, given);
+    const large = mails.length === 1 && mails[0]!.raw.length > INLINE_LIMIT;
+    const outcome = large
+      ? await importLarge(request, upload, accountId, mails[0]!)
+      : await importBatch(request, accountId, mails);
+    return leftOut.length ? { ...outcome, categoriesLeftOut: leftOut } : outcome;
   };
 
   /** Parses files (vCard or iCalendar) in Stalwart; per file the parsed objects. */

@@ -12,7 +12,7 @@ import {
   removeExternalAccount,
 } from "@/external-accounts/api";
 import { useExternalAccounts, useExternalChange } from "@/external-accounts/queries";
-import { Badge, ConfirmButton } from "@/features/company/fields";
+import { Badge, CategoriesLeftOut, ConfirmButton } from "@/features/company/fields";
 import { LOCALE } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 import { PROVIDERS } from "../../../server/migration/providers";
@@ -51,6 +51,7 @@ const AccountRow = ({ account }: { account: ExternalAccount }) => {
           : ""}
         {account.lastRunAt ? ` · ${m.external_last({ time: time(account.lastRunAt) })}` : ""}
       </p>
+      <CategoriesLeftOut names={account.counts.categoriesLeftOut} />
       {account.lastError ? (
         <p className="m-0 text-[13px] text-danger">{account.lastError}</p>
       ) : null}
