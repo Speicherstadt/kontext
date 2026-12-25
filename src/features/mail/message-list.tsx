@@ -16,7 +16,8 @@ import { RESURFACED, useSnoozes } from "../snooze/queries";
 import { EmlImportButton, useEmlImport } from "./eml-import";
 import { canEmpty, EmptyFolder } from "./empty-folder";
 import { FetchNowButton } from "./fetch-now-button";
-import { FilterChips, ListFrame, type Row, SharedMailbox } from "./list-frame";
+import { FilterChips } from "./filter-chips";
+import { ListFrame, type Row, SharedMailbox } from "./list-frame";
 import { useEmailList, useHeldMails, useMailAccounts } from "./queries";
 import { useMailSort } from "./sort-setting";
 
