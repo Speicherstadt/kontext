@@ -59,9 +59,8 @@ const stalwart = (accounts: Record<string, Mail[]>) => {
   const [broken, missing] = [new Set<string>(), new Set<string>()];
   const updated: string[] = [];
   const queries: Args[] = [];
-  const answerTo = (name: string, args: Args, before: Args[]): Args | null => {
+  const answerTo = (name: string, args: Args, last?: Args | null): Args | null => {
     const mails = accounts[args.accountId] ?? [];
-    const last = before.at(-1);
     if (name === "Mailbox/query") return { ids: [args.filter.role] };
     if (name === "Email/query") {
       queries.push(args);
@@ -75,6 +74,8 @@ const stalwart = (accounts: Record<string, Mail[]>) => {
       const start = args.anchor ? found.findIndex(({ id }) => id === args.anchor) + 1 : 0;
       return { ids: found.slice(start, start + args.limit).map(({ id }) => id) };
     }
+    // Eine Rückreferenz auf eine gescheiterte Antwort scheitert auch (RFC 8620 §3.7).
+    if (!args.ids && !args.update && !last) return null;
     if (name === "Thread/get") {
       const emailIds = mails
         .filter(({ threadId }) => last?.list.some((one: Mail) => one.threadId === threadId))
@@ -104,12 +105,13 @@ const stalwart = (accounts: Record<string, Mail[]>) => {
         accounts: Object.fromEntries(Object.keys(accounts).map((id) => [id, {}])),
       });
     const { methodCalls } = JSON.parse(String(init?.body)) as { methodCalls: Call[] };
-    const answers: Args[] = [];
+    const answers: (Args | null)[] = [];
     const methodResponses = methodCalls.flatMap(([name, args, id]) => {
       if (missing.has(name) || missing.has(id)) return [];
-      const given = answerTo(name, args, answers);
-      if (given) answers.push(given);
-      return [broken.has(name) || broken.has(id) || !given ? ["error", {}, id] : [name, given, id]];
+      const isBroken = broken.has(name) || broken.has(id);
+      const given = isBroken ? null : answerTo(name, args, answers.at(-1));
+      answers.push(given);
+      return [given ? [name, given, id] : ["error", {}, id]];
     });
     return Response.json({ methodResponses });
   });

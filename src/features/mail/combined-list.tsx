@@ -62,9 +62,8 @@ export const CombinedList = ({ folder, sources, mailboxes, search, single = fals
   const decorate = useCallback(
     (row: Row): Row => {
       const box = folder.showsFolder ? folderOf(row) : undefined;
-      const key = `${row.account?.id}/${row.email.id}`;
-      const sendKey = mailKey(row.account?.id ?? "", row.email.id);
-      const sendAt = held.get(sendKey) ?? sendTimes.get(sendKey);
+      const key = mailKey(row.account?.id ?? "", row.email.id);
+      const sendAt = held.get(key) ?? sendTimes.get(key);
       return {
         ...row,
         ...(single && row.account ? { account: { ...row.account, label: "" } } : {}),

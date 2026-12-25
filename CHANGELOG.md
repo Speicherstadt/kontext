@@ -7,6 +7,10 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Snooze: a snoozed mail also comes back to the inbox at the chosen time when its conversation was merged with
+  another in the meantime; before, it stayed in “Snoozed” without a notice. “Remind me if there’s no reply” works
+  then, too, the list keeps showing the time, and the time is no longer lost when the mail server fails to answer.
+  Mails whose time had already passed stay in “Snoozed”; move them to the inbox by hand (#735).
 - Schedule send: a scheduled mail no longer stays in “Scheduled” after it went out when its conversation was merged
   with another in the meantime. The list and the mail keep showing the send time, and “Unsend” works. This also
   covers mails already scheduled (#726).

@@ -4,6 +4,7 @@
  * shows it on top ("Wieder vorgelegt") although it arrived long ago.
  */
 import { z } from "zod";
+import { findMerged } from "../merged-mail";
 
 export type Snooze = {
   accountId: string;
@@ -41,38 +42,43 @@ export const validUntil = (until: Date, now: Date): boolean =>
 /** JMAP calls in one account; a method error answers undefined. */
 export type Call = <T>(calls: unknown[]) => Promise<(T | undefined)[]>;
 
-export type WokenMail = { subject: string | null; from: { name: string | null; email: string }[] };
+export type WokenMail = {
+  /** Its id now; a merged conversation gives it a new one (src/lib/mail-id.ts). */
+  id: string;
+  subject: string | null;
+  from: { name: string | null; email: string }[];
+};
+
+const PROPERTIES = ["mailboxIds", "subject", "from"];
 
 /**
  * Brings one mail back to the inbox. Null when there is nothing to bring back: the mail is gone,
- * or no longer in the snoozed folder (someone moved it on, by hand or in another app).
+ * or no longer in the snoozed folder (someone moved it on, by hand or in another app). Throws when
+ * the server left one of these questions open, so its time is kept.
  */
 export const wake = async (call: Call, snooze: Snooze): Promise<WokenMail | null> => {
   const { accountId, emailId } = snooze;
-  const [inbox, snoozed, got] = await call<{
-    ids?: string[];
-    list?: (WokenMail & { mailboxIds: Record<string, boolean> })[];
-  }>([
+  type Found = WokenMail & { mailboxIds: Record<string, boolean> };
+  const [inbox, snoozed, got] = await call<{ ids?: string[]; list?: Found[] }>([
     ["Mailbox/query", { accountId, filter: { role: "inbox" } }, "i"],
     ["Mailbox/query", { accountId, filter: { role: "snoozed" } }, "s"],
-    [
-      "Email/get",
-      { accountId, ids: [emailId], properties: ["mailboxIds", "subject", "from"] },
-      "e",
-    ],
+    ["Email/get", { accountId, ids: [emailId], properties: PROPERTIES }, "e"],
   ]);
   const inboxId = inbox?.ids?.[0];
   const snoozedId = snoozed?.ids?.[0];
-  const mail = got?.list?.[0];
   if (!inboxId) throw new Error("Kein Posteingang");
-  if (!snoozedId || !mail?.mailboxIds[snoozedId]) return null;
+  if (!snoozed?.ids || !got?.list) throw new Error("Postfach nicht lesbar");
+  if (!snoozedId) return null;
+  const mail =
+    got.list[0] ?? (await findMerged<Found>(call, snooze, { inMailbox: snoozedId }, PROPERTIES));
+  if (!mail?.mailboxIds[snoozedId]) return null;
   const [set] = await call<{ notUpdated?: Record<string, { description?: string }> }>([
     [
       "Email/set",
       {
         accountId,
         update: {
-          [emailId]: {
+          [mail.id]: {
             [`mailboxIds/${snoozedId}`]: null,
             [`mailboxIds/${inboxId}`]: true,
             "keywords/$seen": null,
@@ -83,7 +89,7 @@ export const wake = async (call: Call, snooze: Snooze): Promise<WokenMail | null
       "u",
     ],
   ]);
-  const failed = set?.notUpdated?.[emailId];
+  const failed = set?.notUpdated?.[mail.id];
   if (!set || failed) throw new Error(failed?.description ?? "Email/set");
-  return { subject: mail.subject, from: mail.from ?? [] };
+  return { id: mail.id, subject: mail.subject, from: mail.from ?? [] };
 };
