@@ -196,6 +196,17 @@ describe("Startseite", () => {
     within(tile("Neue Mails")).getByText("Angebot");
   });
 
+  it("zeigt sie nur einmal, wenn nur ein anderes gemeinsames Postfach nicht antwortet", () => {
+    const mine = mail("1", "Angebot", { assignee: "me" });
+    const elsewhere = { ...mail("1", "Mahnung", { assignee: "me" }), accountId: "rechnung" };
+    state.current.feed.mails = [mine, elsewhere];
+    state.current.assigned = { ...state.current.assigned, mails: [mine], total: 1, noAnswer: true };
+    render(<StartPage />);
+    expect(screen.getAllByText("Angebot")).toHaveLength(1);
+    within(tile("Mir zugewiesen")).getByText("Angebot");
+    within(tile("Neue Mails")).getByText("Mahnung");
+  });
+
   it("zeigt höchstens fünf je Kachel, zählt aber alle", () => {
     state.current.feed.mails = ["1", "2", "3", "4", "5", "6", "7"].map((id) => mail(id, id));
     state.current.feed.mailState.hasMore = true;
@@ -242,6 +253,22 @@ describe("Startseite", () => {
     fireEvent.click(within(tile("Aufgaben")).getByRole("checkbox"));
     expect(state.current.update).toHaveBeenCalledWith("Pumpe", { status: "done" });
     expect(tile("Aufgaben").contains(document.activeElement)).toBe(true);
+  });
+
+  it("setzt den Fokus nach dem letzten Haken auf „Alles erledigt“, statt ihn zu verlieren", async () => {
+    state.current.tasks.tasks = [task("Pumpe", "2026-12-14")];
+    const { rerender } = render(<StartPage />);
+    fireEvent.click(within(tile("Aufgaben")).getByRole("checkbox"));
+    state.current.tasks.tasks = [];
+    rerender(<StartPage />);
+    const done = screen.getByRole("heading", { name: "Alles erledigt" });
+    await vi.waitFor(() => expect(document.activeElement).toBe(done));
+  });
+
+  it("lässt den Fokus, wo er ist, wenn schon nichts ansteht", async () => {
+    render(<StartPage />);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(document.activeElement).toBe(document.body);
   });
 
   it("zeigt verpasste Anrufe nur mit Telefonie", () => {
