@@ -20,7 +20,14 @@ import { removeTempDir } from "../dev/temp-dir";
 
 const roots: string[] = [];
 
-const setup = (mode: "quadlet" | "compose", composeEnv = "") => {
+const MONDAY = 1;
+const SUNDAY = 7;
+
+/** `weekday` as `date +%u` gives it; `prune` is the stand-in's exit code for `restic prune`. */
+const setup = (
+  mode: "quadlet" | "compose",
+  { composeEnv = "", weekday = MONDAY, prune = 0 } = {},
+) => {
   const root = mkdtempSync(join(tmpdir(), "backup-"));
   roots.push(root);
   const bin = join(root, "bin");
@@ -53,6 +60,7 @@ const setup = (mode: "quadlet" | "compose", composeEnv = "") => {
 esac`,
   );
   script("systemctl", `[ "$1" = is-active ] && exit 3; exit 0`);
+  script("date", `[ "$1" = +%u ] && echo ${weekday} && exit 0\nPATH="\${PATH#*:}" exec date "$@"`);
   // restic: every call into the log; the config snapshot's directory copied as it was then.
   script(
     "restic",
@@ -60,6 +68,7 @@ esac`,
 case "$1" in
   backup) case "$*" in *"--tag config"*) for last; do :; done; cp -a "$last/." "${captured}/" ;; esac ;;
   stats) echo '{"total_size":1024}' ;;
+  prune) exit ${prune} ;;
 esac
 exit 0`,
   );
@@ -146,7 +155,7 @@ describe("backup.sh", () => {
     // backup.sh liest .env mit sh: mehrere Netze stehen in Anführungszeichen (docs/installation.md)
     const proxy =
       'COMPOSE_PROFILES=proxy,documents\nKONTEXT_TRUSTED_PROXIES="10.89.250.0/24 192.0.2.1"\n';
-    const { result, read } = setup("compose", proxy);
+    const { result, read } = setup("compose", { composeEnv: proxy });
     expect(result.stderr).toBe("");
     expect(result.status).toBe(0);
     expect(read("deploy/.env")).toContain('KONTEXT_TRUSTED_PROXIES="10.89.250.0/24 192.0.2.1"');
@@ -157,7 +166,7 @@ describe("backup.sh", () => {
     expect(result.status).toBe(0);
     expect(restic()).toContain(`backup --tag config --host kontext.firma.de ${config}`);
     expect(restic()).toContain(
-      "forget --tag config --keep-within 15d --keep-weekly 8 --keep-monthly 12 --prune",
+      "forget --tag config --keep-within 15d --keep-weekly 8 --keep-monthly 12\n",
     );
     expect(existsSync(config)).toBe(false);
   });
@@ -172,5 +181,35 @@ describe("backup.sh", () => {
       expect(restic()).toContain(`forget --tag ${tag} --keep-within 15d`);
     }
     expect(restic()).not.toContain("--keep-daily");
+  });
+
+  it("only forgets snapshots on a weeknight and deletes no data", () => {
+    const { result, restic } = setup("quadlet");
+    expect(result.status).toBe(0);
+    expect(restic()).not.toContain("prune");
+    expect(restic()).toContain("check --read-data-subset 1%");
+    expect(result.stdout).toContain("backup ok");
+  });
+
+  it("prunes once on Sundays, after forgetting and before the check, without repacking", () => {
+    const { result, restic } = setup("quadlet", { weekday: SUNDAY });
+    expect(result.status).toBe(0);
+    const tidying = restic()
+      .split("\n")
+      .filter((call) => /^(forget|prune|check)/.test(call))
+      .map((call) => (call.startsWith("forget") ? "forget" : call));
+    expect(tidying).toEqual([
+      ...Array(4).fill("forget"),
+      "prune --max-repack-size 0",
+      "check --read-data-subset 1%",
+    ]);
+    expect(restic()).not.toContain("--prune");
+  });
+
+  it("reports a failed prune, still checks the repository and counts the backup as done", () => {
+    const { result, restic } = setup("quadlet", { weekday: SUNDAY, prune: 1 });
+    expect(result.status).toBe(0);
+    expect(restic()).toContain("check --read-data-subset 1%");
+    expect(result.stderr).toContain("backup ok, tidying up failed");
   });
 });

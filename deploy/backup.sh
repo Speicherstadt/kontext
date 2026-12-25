@@ -121,14 +121,25 @@ trap - EXIT
 # eines Snapshots, die Sperre ab dem Upload am Ende), danach 8 Wochen und 12 Monate. --keep-within statt
 # --keep-daily: Sonst entfernt forget an einem Tag mit mehreren Läufen („Jetzt sichern“, Updates)
 # die zusätzlichen Snapshots, während Object Lock (14 Tage) sie noch hält, und restic wiederholt
-# das Löschen minutenlang. Eine noch gesperrte Datei lässt sich nicht löschen, das Aufräumen kann
-# also scheitern: Das wird gemeldet, und die Prüfung darunter läuft trotzdem (set -e würde das
-# Skript sonst vorher beenden).
+# das Löschen minutenlang. Ohne --prune: forget löscht so nur Snapshot-Dateien, deren Sperre
+# abgelaufen ist. Scheitert das Aufräumen, wird das gemeldet, und die Prüfung darunter läuft trotzdem
+# (set -e würde das Skript sonst vorher beenden).
 tidied=ok
 for tag in stalwart kontext schreibzeug config; do
-  restic forget --tag "$tag" --keep-within 15d --keep-weekly 8 --keep-monthly 12 --prune ||
-    tidied=failed
+  restic forget --tag "$tag" --keep-within 15d --keep-weekly 8 --keep-monthly 12 || tidied=failed
 done
+
+# Die Daten dazu nur sonntags löschen, und ohne Umpacken: Umgepackte Packs in data/ sind neu und
+# damit gesperrt, der nächste Lauf will sie aber oft schon wieder ersetzen. Nur --max-repack-size 0
+# verhindert jedes Umpacken: decidePackAction in restic (internal/repository/prune.go, v0.20.0)
+# prüft reachedRepackSize vor allem anderen. --max-unused unlimited reicht nicht, es gilt nicht für
+# Packs mit Verzeichnissen (Trees) und nicht für kleine Packs. Übrig bleiben ganz unbenutzte Packs;
+# die sind älter als die Sperre, außer nach einem abgebrochenen Lauf (lehnt der Speicher das Löschen
+# ab, steht das im Log, prune endet trotzdem mit 0). Der Preis: Ein Pack bleibt ganz liegen, bis
+# nichts darin mehr gebraucht wird.
+if [ "$(date +%u)" = 7 ]; then
+  restic prune --max-repack-size 0 || tidied=failed
+fi
 restic check --read-data-subset 1%
 
 # The repository's size after tidying up, against a limit (BACKUP_WARN_GB, default 8): free tiers

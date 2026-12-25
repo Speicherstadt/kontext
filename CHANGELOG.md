@@ -7,6 +7,11 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Backup: with Object Lock, the nightly run no longer spends hours trying to delete locked files, which
+  also blocked “Back up now” meanwhile. `backup.sh` now only removes old snapshots at night and deletes
+  their data once a week, on Sunday, without rewriting partly used files
+  (`restic prune --max-repack-size 0`). In return the backup can take more storage. The first Sundays after
+  the update can still take longer, until the lock on files left over from before has run out.
 - Company admin: new **Activity log** under *Settings → Company*: who changed what, when and for whom, with a filter
   by person and type and an export as CSV. It holds no passwords, keys or texts, and nobody can change or delete an
   entry. Entries stay for one year; you can choose 3 months to 10 years. It starts with this update; the server
