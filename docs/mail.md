@@ -276,7 +276,9 @@ IMAP and SMTP.
   on) and on the far right “Send” with “Schedule send”, where your eye lands after writing. Discard
   deletes the mail and its draft; it asks first if you wrote something or opened a draft. Leaving the mail in any
   other way, for example for the calendar, saves the draft first; if that fails, the mail stays open and says why.
-  “Send confidentially” keeps no draft. While the
+  Signing out also saves it first, but goes ahead if that fails, and a server that does not answer holds you up for
+  ten seconds at most. A mail you only opened, such as a reply without a word of yours, leaves no draft when you go on
+  at once. “Send confidentially” keeps no draft. While the
   mail is being sent, the whole bar is locked; if sending fails, it is back at once.
 - **Spell check:** The spell checker of the browser or the operating system checks text and subject,
   in the language of the interface (*Settings → Language*); misspelled

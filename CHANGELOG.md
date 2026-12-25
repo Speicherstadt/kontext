@@ -27,7 +27,8 @@ Versions without an entry are left out.
 - Company admin: it now works with more than 500 accounts. Before, everyone beyond the first 500 was missing without
   a notice, an admin among them was refused, and the list of colleagues did not load for anyone.
 - Mail: leaving a mail you are writing, for example for the calendar right after the last word, now saves the draft
-  first. If it cannot be saved, the mail stays open and says why. Before, what you had just typed was lost.
+  first. If it cannot be saved, the mail stays open and says why. Signing out saves it first, too. Before, what you had
+  just typed was lost.
 - Mail: a forwarded text file (.txt, .csv) keeps its character set, so umlauts arrive as they were.
 - Mail: the keyboard shortcuts now also work after a click into the mail you are reading.
 - Mail: when only some of several mails can be archived, deleted or moved, the message says how many stayed, and
