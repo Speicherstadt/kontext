@@ -1,6 +1,6 @@
 import { expect, type Locator, test } from "@playwright/test";
 import { berlinDay } from "./berlin";
-import { login, personalAccountId, unique } from "./helpers";
+import { address, jmapAs, login, personalAccountId, unique } from "./helpers";
 
 /**
  * Kontrastdesigns von Windows (forced-colors) nehmen jedem Element seine Hintergrundfarbe. Was nur
@@ -8,6 +8,11 @@ import { login, personalAccountId, unique } from "./helpers";
  */
 const background = (element: Locator) =>
   element.evaluate((node) => getComputedStyle(node).backgroundColor);
+
+const sharedAccountId = async (mailbox: string) => {
+  const { accounts } = await jmapAs("jonas").getSession();
+  return Object.entries(accounts).find(([, { name }]) => name === address(mailbox))![0];
+};
 
 for (const colorScheme of ["light", "dark"] as const)
   test.describe(`Mit erzwungenen Farben (${colorScheme})`, () => {
@@ -40,11 +45,21 @@ for (const colorScheme of ["light", "dark"] as const)
       expect(on.bar).not.toBe(off.bar);
     });
 
-    test("ist der Punkt an der Glocke und an neuen Einträgen zu sehen", async ({ page }) => {
+    test("ist der Punkt an der Glocke und an neuen Einträgen zu sehen", async ({
+      page,
+      browser,
+    }) => {
+      // Einen Punkt trägt, was jemand anders einem gegeben hat.
+      const jonas = await (await browser.newContext()).newPage();
+      await login(jonas, "jonas");
       const title = unique("Kontrastpunkt");
-      const accountId = await personalAccountId("max");
-      const created = await page.request.post("/api/tasks", {
-        data: { accountId, title, dueDate: berlinDay() },
+      const created = await jonas.request.post("/api/tasks", {
+        data: {
+          accountId: await sharedAccountId("info"),
+          title,
+          dueDate: berlinDay(1),
+          assigneeId: await personalAccountId("max"),
+        },
       });
       expect(created.status()).toBe(201);
       await page.reload();
