@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { createContact, deleteContact, listAddressBooks } from "../src/jmap/contacts";
-import { address, jmapAs, login, mailboxAccountId, personalAccountId, unique } from "./helpers";
+import { address, jmapAs, login, mailboxAccountId, unique } from "./helpers";
 
 /**
  * Logos der Absender. Der Server hat hier kein Internet, darum antwortet der Test an seiner Stelle
@@ -39,14 +39,14 @@ const importMail = async (user: string, domain: string, dmarc: "pass" | "fail") 
   return subject;
 };
 
-/** Ein Kontakt ohne Foto unter der Domain; eine andere Person als der Absender der Mails. */
-const addContact = async (user: string, domain: string) => {
+/** Ein Kontakt ohne Foto im Adressbuch von `mailbox`; eine andere Person als der Absender der Mails. */
+const addContact = async (user: string, mailbox: string, domain: string) => {
   const client = jmapAs(user);
-  const accountId = await personalAccountId(user);
+  const accountId = await mailboxAccountId(user, mailbox);
   const book = (await listAddressBooks(client, accountId)).find((b) => b.isDefault)!;
   const id = await createContact(client, accountId, book.id, {
-    name: { components: [{ kind: "given", value: "Petra" }], isOrdered: true },
-    emails: { e: { "@type": "EmailAddress", address: `petra@${domain}` } },
+    name: { components: [{ kind: "given", value: unique("Logokontakt") }], isOrdered: true },
+    emails: { e: { "@type": "EmailAddress", address: `kontakt@${domain}` } },
   });
   return () => deleteContact(client, accountId, id);
 };
@@ -69,20 +69,25 @@ const rowOf = (page: Page, subject: string) =>
 
 for (const [tag, user] of [
   ["", "jonas"],
-  [" @phone", "max"],
+  [" @phone", "anna"],
 ] as const)
   test(`zeigt das Logo nur neben bestätigten Mails bekannter Domains${tag}`, async ({ page }) => {
     const domain = `lieferant-${Date.now().toString(36)}.test`;
-    const removeContact = await addContact(user, domain);
+    // Im gemeinsamen Postfach zählt der Kontakt, im eigenen Adressbuch, das niemand sonst sieht, nicht.
+    const removers = [
+      await addContact(user, "info", domain),
+      await addContact(user, user, `privat-${domain}`),
+    ];
     try {
       const confirmed = await importMail(user, domain, "pass");
       const forged = await importMail(user, domain, "fail");
       const stranger = await importMail(user, `fremd-${domain}`, "pass");
+      const ownContact = await importMail(user, `privat-${domain}`, "pass");
       await answerLogos(page);
       await login(page, user);
       const logo = `img[src="/api/logos/${domain}?v=1"]`;
       await expect(rowOf(page, confirmed).locator(logo)).toBeVisible();
-      for (const other of [forged, stranger]) {
+      for (const other of [forged, stranger, ownContact]) {
         await expect(rowOf(page, other)).toBeVisible();
         await expect(rowOf(page, other).locator("img")).toHaveCount(0);
       }
@@ -96,6 +101,33 @@ for (const [tag, user] of [
       await rowOf(page, confirmed).getByRole("link").click();
       await expect(page.locator("main").locator(logo).last()).toBeVisible();
     } finally {
-      await removeContact();
+      for (const remove of removers) await remove();
     }
   });
+
+test("die Logos sind aus, bis die Firmenverwaltung sie einschaltet", async ({ page }) => {
+  await login(page);
+  /** Was der echte Server zum Schalter und zu einer Domain sagt. */
+  const state = () =>
+    page.evaluate(async () => {
+      const setting = await (await fetch("/api/company/sender-logos")).json();
+      const image = await fetch("/api/logos/firma.de");
+      return { ...setting, image: image.status };
+    });
+  expect(await state()).toEqual({ enabled: false, image: 404 });
+  await page.goto("/settings?section=company-external");
+  const control = page.getByRole("switch", { name: "Logos der Absender zeigen" });
+  await expect(control).toHaveAttribute("aria-checked", "false");
+  await expect(control).toHaveAccessibleDescription(/fragt der Server die Websites der Absender/);
+  try {
+    await control.click();
+    await expect(control).toHaveAttribute("aria-checked", "true");
+    await expect.poll(async () => (await state()).enabled).toBe(true);
+    await page.reload();
+    await expect(control).toHaveAttribute("aria-checked", "true");
+  } finally {
+    await control.click();
+    await expect(control).toHaveAttribute("aria-checked", "false");
+    await expect.poll(async () => (await state()).enabled).toBe(false);
+  }
+});
