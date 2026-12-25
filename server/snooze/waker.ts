@@ -10,7 +10,7 @@ import { onStalwart } from "../jmap";
 import type { Notice } from "../push/pusher";
 import { remind, type Unanswered } from "./follow-up";
 import { type Call, type Snooze, wake } from "./snooze";
-import type { SnoozeStore } from "./store";
+import type { DueSnooze, SnoozeStore } from "./store";
 
 const USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
 
@@ -42,7 +42,7 @@ export const backNotice = (
 export const noReplyNotice = (
   snooze: Snooze,
   /** Null: say only that a mail is back, not to whom it went. */
-  mail: Unanswered | null,
+  mail: Omit<Unanswered, "id"> | null,
 ): Notice => ({
   title: mail
     ? `Keine Antwort: ${mail.to[0]?.name || mail.to[0]?.email || "Mail"}`
@@ -51,14 +51,17 @@ export const noReplyNotice = (
   ...inboxLink(snooze),
 });
 
-/** Brings one mail back; the notice to send, or null when there was nothing to bring back. */
-const bringBack = async (call: Call, snooze: Snooze, own: boolean): Promise<Notice | null> => {
+/**
+ * Brings one mail back; the notice to send, or null when there was nothing to bring back. The
+ * notice leads to the mail under the id it has now.
+ */
+const bringBack = async (call: Call, snooze: DueSnooze, own: boolean): Promise<Notice | null> => {
   if (snooze.noReply) {
     const mail = await remind(call, snooze);
-    return mail && noReplyNotice(snooze, own ? mail : null);
+    return mail && noReplyNotice({ ...snooze, emailId: mail.id }, own ? mail : null);
   }
   const mail = await wake(call, snooze);
-  return mail && backNotice(snooze, own ? mail : null);
+  return mail && backNotice({ ...snooze, emailId: mail.id }, own ? mail : null);
 };
 
 export const createSnoozeWaker = ({
@@ -96,7 +99,7 @@ export const createSnoozeWaker = ({
     };
   };
 
-  const wakeOne = async (snooze: Snooze & { userId: string }) => {
+  const wakeOne = async (snooze: DueSnooze) => {
     for (const { sessionId, userId } of await store.sessionsFor(snooze.userId)) {
       const call = await callerFor(sessionId, snooze.accountId).catch(() => null);
       if (!call) continue;

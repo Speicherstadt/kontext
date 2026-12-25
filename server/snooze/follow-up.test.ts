@@ -3,7 +3,15 @@ import { describe, expect, it } from "vitest";
 import { answered, remind, type ThreadMail } from "./follow-up";
 import { type Call, RESURFACED } from "./snooze";
 
-const reminder = { accountId: "a", emailId: "m1", until: "", by: "jonas", noReply: true };
+const createdAt = new Date("2026-10-24T10:00:00Z");
+const reminder = {
+  accountId: "a",
+  emailId: "m1",
+  until: "",
+  by: "jonas",
+  noReply: true,
+  createdAt,
+};
 
 type Mail = typeof sent;
 const sent = {
@@ -31,6 +39,7 @@ const account = (mail: Mail | null, others: ThreadMail[]) => {
   const call: Call = async <T>(calls: unknown[]) =>
     (calls as [string, Record<string, unknown>, string][]).map(([name, args, id]) => {
       if (name === "Mailbox/query") return { ids: [(args.filter as { role: string }).role] };
+      if (name === "Email/query") return { ids: [] };
       if (name === "Email/get" && id === "e") return { list: mail ? [mail] : [] };
       if (name === "Thread/get") return { list: mail ? [{ id: "t1", emailIds: ["m1"] }] : [] };
       if (name === "Email/get")
@@ -44,7 +53,11 @@ const account = (mail: Mail | null, others: ThreadMail[]) => {
 describe("remind", () => {
   it("brings a sent mail without answer to the inbox as well, unread and marked", async () => {
     const { call, sets } = account(sent, []);
-    expect(await remind(call, reminder)).toEqual({ subject: "Angebot Heizung", to: sent.to });
+    expect(await remind(call, reminder)).toEqual({
+      id: "m1",
+      subject: "Angebot Heizung",
+      to: sent.to,
+    });
     expect(sets).toEqual([
       {
         m1: { "mailboxIds/inbox": true, "keywords/$seen": null, [`keywords/${RESURFACED}`]: true },

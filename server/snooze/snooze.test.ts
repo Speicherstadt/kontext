@@ -13,10 +13,18 @@ const account = (mailboxIds: Record<string, boolean> | null) => {
         const role = (args.filter as { role: string }).role;
         return { ids: [role === "inbox" ? "inbox" : "snoozed"] };
       }
+      if (name === "Email/query") return { ids: [] };
       if (name === "Email/get") {
         return {
           list: mailboxIds
-            ? [{ mailboxIds, subject: "Angebot", from: [{ name: "Markus", email: "m@x.de" }] }]
+            ? [
+                {
+                  id: "m1",
+                  mailboxIds,
+                  subject: "Angebot",
+                  from: [{ name: "Markus", email: "m@x.de" }],
+                },
+              ]
             : [],
         };
       }
@@ -30,6 +38,7 @@ describe("wake", () => {
   it("moves the mail back to the inbox, unread and marked", async () => {
     const { call, sets } = account({ snoozed: true });
     expect(await wake(call, snooze)).toEqual({
+      id: "m1",
       subject: "Angebot",
       from: [{ name: "Markus", email: "m@x.de" }],
     });

@@ -4,7 +4,14 @@ import type { Env } from "../env";
 import { backNotice, createSnoozeWaker, noReplyNotice } from "./waker";
 
 const env = { STALWART_URL: "http://stalwart" } as Env;
-const due = { accountId: "info", emailId: "m1", until: "", by: "jonas", userId: "u-jonas" };
+const due = {
+  accountId: "info",
+  emailId: "m1",
+  until: "",
+  by: "jonas",
+  userId: "u-jonas",
+  createdAt: new Date("2026-10-24T10:00:00Z"),
+};
 
 /**
  * Stalwart: sessions by token, each seeing some accounts; the mail always in the snoozed folder and

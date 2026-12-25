@@ -2,6 +2,7 @@
 import { AlarmClock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
+import { mailKey } from "@/lib/mail-id";
 import { sendTimeLabel } from "@/lib/schedule";
 import { m } from "@/paraglide/messages";
 import { useSnoozeActions, useSnoozes } from "./queries";
@@ -16,7 +17,7 @@ export const SnoozeNotice = ({
   /** Who only reads the mailbox sees the time, but cannot fetch the mail back. */
   canChange: boolean;
 }) => {
-  const until = useSnoozes(accountId).get(emailId);
+  const until = useSnoozes(accountId).get(mailKey(accountId, emailId));
   const { bringBack } = useSnoozeActions();
   const toast = useToast();
   if (!until) return null;

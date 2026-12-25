@@ -6,8 +6,8 @@
  */
 import { z } from "zod";
 import { copyOrigin } from "../../src/lib/copy-mark";
-import { isStalwartId, lastingId } from "../../src/lib/mail-id";
 import type { UserJmap } from "../external/user-jmap";
+import { findMerged } from "../merged-mail";
 
 export type ScheduledMail = {
   accountId: string;
@@ -54,8 +54,6 @@ type Email = {
 
 type Answer = {
   ids?: string[];
-  /** Die Grenze des Servers, wenn sie kleiner ist als die verlangte (RFC 8620 §5.5). */
-  limit?: number;
   list?: Email[];
   notUpdated?: Record<string, { description?: string }>;
 };
@@ -67,39 +65,6 @@ type Answer = {
 const FILING_MS = 5 * 60_000;
 
 const PROPERTIES = ["mailboxIds", "keywords"];
-
-/** So viele Mails auf einmal; Stalwart gibt höchstens 500 her (`maxObjectsInGet`). */
-const PAGE = 100;
-
-/**
- * Sucht eine Mail in „Geplant“, die es unter ihrer gemerkten Kennung nicht mehr gibt: Hat Stalwart
- * ihre Unterhaltung mit einer anderen zusammengelegt, hat sie eine neue (src/lib/mail-id.ts). Weiter
- * geht es ab der letzten Mail (`anchor`), nicht ab einer Stelle: Wandert dazwischen eine Mail
- * hinaus, würde sonst eine übersprungen. Wirft bei einem Fehler, damit die Zeit gemerkt bleibt.
- */
-const findMerged = async (
-  call: Call,
-  mail: MailRef,
-  scheduledId: string,
-  anchor?: string,
-): Promise<Email | undefined> => {
-  const { accountId, emailId } = mail;
-  if (!isStalwartId(emailId)) return undefined;
-  const filter = { inMailbox: scheduledId };
-  const from = anchor && { anchor, anchorOffset: 1 };
-  const ids = { resultOf: "q", name: "Email/query", path: "/ids" };
-  const [page, got] = await call<Answer>(
-    [
-      ["Email/query", { accountId, filter, limit: PAGE, ...from }, "q"],
-      ["Email/get", { accountId, "#ids": ids, properties: PROPERTIES }, "e"],
-    ],
-    USING,
-  );
-  if (!page?.ids || !got?.list) throw new Error("„Geplant“ nicht lesbar");
-  const found = got.list.find(({ id }) => lastingId(id) === lastingId(emailId));
-  const isLast = page.ids.length < (page.limit ?? PAGE);
-  return found || isLast ? found : findMerged(call, mail, scheduledId, page.ids.at(-1));
-};
 
 /**
  * Was aus dem Versand dieser Mail wurde: `none`, wenn es keinen gibt (bei einer Kopie), null, wenn
@@ -158,7 +123,9 @@ export const release = async (call: Call, mail: ScheduledMail, now: Date): Promi
   if (!scheduled?.ids || !got?.list) return "denied";
   const scheduledId = scheduled.ids[0];
   const merged =
-    scheduledId && !got.list.length ? await findMerged(call, mail, scheduledId) : undefined;
+    scheduledId && !got.list.length
+      ? await findMerged<Email>(call, mail, { inMailbox: scheduledId }, PROPERTIES)
+      : undefined;
   const email = got.list[0] ?? merged;
   // Zurückgeholt, gelöscht oder von Hand verschoben – oder noch nicht abgelegt.
   if (!scheduledId || !email?.mailboxIds[scheduledId])

@@ -1985,7 +1985,7 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
   conversation and the mail (`crates/types/src/id.rs` in 1.3.2), and only the mail's part lasts, so server
   and app compare that part, always within one account (`src/lib/mail-id.ts`); ids of any other form count
   only as a whole. If the server does not find the mail under the stored id, it looks for it in Scheduled
-  (`findMerged` in `server/scheduled/scheduled.ts`); if that fails, it keeps the time and tries again.
+  (`findMerged` in `server/merged-mail.ts`); if that fails, it keeps the time and tries again.
   “Unsend” and deleting then need a second call to move the mail; if the tab closes before it, the server
   puts the mail among the drafts at the send time. After deleting, your own copy goes to Trash only then,
   too.
@@ -2048,7 +2048,14 @@ A mail “out of the way until …”: the button with the alarm clock above the
   `kontext.resurfaced`, and the person who snoozed it gets a notification – if it came back via a
   colleague's session, without sender and subject (they might have lost access to the mailbox in
   the meantime). No background job uses expired sessions.
-  If someone has moved the mail elsewhere in the meantime, it stays where it is.
+  If someone has moved the mail elsewhere in the meantime, it stays where it is, and its time is
+  forgotten. An error or a missing answer from Stalwart is not taken for that: the time stays, and the
+  server tries again a minute later.
+- **Merged conversation:** if Stalwart merges the conversation with another, the mail gets a new id, as
+  [described for scheduled mails](#geplant), while the time is stored under the old one. The server then looks
+  for the mail in Snoozed by the part of the id that lasts and brings it back under the new id, which the
+  notification links to as well. The list and the open mail find the time the same way; a new time and
+  “Bring back now” replace or remove the old entry (`server/snooze/store.ts`).
 - **Several at once:** the bar above selected mails offers the alarm clock if every mail is in a
   folder it may leave (not drafts, Scheduled, Sent or a read-only folder; `snoozeTargets` in
   `src/lib/selection.ts`) – otherwise not at all, rather than snoozing only some. One call per
@@ -2071,7 +2078,11 @@ A mail “out of the way until …”: the button with the alarm clock above the
   so an answer that keeps the subject is in it; an `Email/query` with a `header` filter would leave
   the matching to the server. Without an answer the mail gets the inbox as a second folder, unread
   and with `kontext.resurfaced`, and a notification as above. If the mail was taken back or moved
-  out of Sent, nothing happens; while it still waits in Scheduled, the server tries again. A reminder before a scheduled send time is refused; through another
+  out of Sent, nothing happens; while it still waits in Scheduled, the server tries again.
+  If its conversation was merged with another, the server looks for it only among the mails that arrived
+  within an hour of storing the reminder, as Sent can be very large: the app stores the reminder right
+  after creating the mail, also for a scheduled one, and neither filing nor merging changes `receivedAt`.
+  A reminder before a scheduled send time is refused; through another
   mailbox (Gmail, GMX, …) there is none, as Kontext does not learn which mail in Sent it became;
   nor with a shared mailbox's address that goes out through the own account (`groupViaOwn`), as
   the answer lands in the shared mailbox (`followUpRefused` in `composer-send.ts`).
