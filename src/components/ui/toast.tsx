@@ -1,7 +1,8 @@
 /**
  * Kleine Meldungen unten („Mail gesendet“), ohne Bibliothek. Eine kann etwas anbieten: `undo`
  * („Rückgängig“) auch mit `z` und Strg+Z, solange sie steht (use-undo-keys.ts), jede andere `action`
- * nur als Schaltfläche. Damit läuft sie nicht ab, solange Maus oder Fokus darauf sind (WCAG 2.2.1).
+ * nur als Schaltfläche. Damit läuft sie nicht ab, solange Maus oder Fokus darauf sind (WCAG 2.2.1),
+ * außer mit eigener Frist (`duration`).
  */
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { ctrlKeyName } from "@/components/ui/kbd";
@@ -17,6 +18,8 @@ type Toast = {
   text: string;
   tone: Tone;
   duration: number;
+  /** Läuft auch unter Maus oder Fokus ab. */
+  fixed: boolean;
   action?: Action;
   undoable: boolean;
   onGone?: () => void;
@@ -29,7 +32,7 @@ type Options = {
   undo?: () => unknown;
   /** Etwas anderes als „Rückgängig“. */
   action?: Action;
-  /** Wie lange sie steht, in ms, wenn nicht so lange wie üblich. */
+  /** Die Frist der Aktion in ms, statt der üblichen; danach ginge sie nicht mehr. */
   duration?: number;
   /** Sie ist weg, ohne dass jemand ihre Aktion wollte: abgelaufen oder von neueren verdrängt. */
   onGone?: () => void;
@@ -82,7 +85,8 @@ const createToasts = () => {
     const id = Date.now() + Math.random();
     const crowded = crowdedOut(store.get());
     if (crowded) expire(crowded.id);
-    const toast = { id, text, tone, duration, action, undoable: Boolean(undo), onGone };
+    const fixed = options.duration !== undefined;
+    const toast = { id, text, tone, duration, fixed, action, undoable: Boolean(undo), onGone };
     store.set([...store.get(), toast]);
     return () => void remove(id);
   };
@@ -156,7 +160,7 @@ const ActionHint = ({ undoable }: { undoable: boolean }) => (
 
 const Notice = ({ toast, toasts }: { toast: Toast; toasts: Toasts }) => {
   const { id, action } = toast;
-  useExpiry(toast, isHeld(toast), toasts.expire);
+  useExpiry(toast, isHeld(toast) && !toast.fixed, toasts.expire);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Maus und Fokus halten sie nur auf, zu bedienen ist die Schaltfläche.
     <div

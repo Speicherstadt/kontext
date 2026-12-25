@@ -119,7 +119,7 @@ if you have moved on to another one:
   the one before. When the message is gone, there is nothing left to take back.
 - In a text field, the keys belong to the field. While a dialog, a menu or a list of choices is open, they rest.
 - The message stays for 10 seconds, and as long as the mouse is on it or the focus is in it. After sending, it
-  stays as long as you set under “Undo send”.
+  stays exactly as long as you set under “Undo send”, because the mail then leaves.
 - Other buttons, such as “Unsend” after “Schedule send”, have no key.
 
 ## Use as email app { #als-mailprogramm-verwenden }

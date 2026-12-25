@@ -141,7 +141,7 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Die Rolle ist `alertdialog`, damit Screenreader sie als Warnung ansagen. Eine Frage an Ort und
   Stelle, die den Knopf ersetzt, bis man antwortet, bleibt `ConfirmButton` (`src/features/company/fields.tsx`).
 - **Meldungen (`src/components/ui/toast.tsx`):** ohne Aktion 4 s, mit Aktion 10 s und nicht, solange Maus oder Fokus
-  darauf sind. „Rückgängig“ immer über `undo`, nie als `action`: Dazu gehören `z` und Strg+Z und die Ansage für
+  darauf sind; mit eigener Frist (`duration`, „Senden rückgängig“) genau so lange. „Rückgängig“ immer über `undo`, nie als `action`: Dazu gehören `z` und Strg+Z und die Ansage für
   Screenreader (`sr-only`, die Meldung sieht mit und ohne gleich aus). Andere Aktionen haben keine Taste. Höchstens
   drei zugleich; eine neue verdrängt zuerst eine ohne Aktion.
 - **Tooltips & Kürzel:** `Button` zeigt `title` über die eigene `Tooltip`-Komponente statt Browser-Tooltip, optional mit
