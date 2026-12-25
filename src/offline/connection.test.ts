@@ -90,6 +90,26 @@ describe("watchConnection", () => {
     expect(readingOffline.get()).toBe(false);
   });
 
+  it("ist das Netz schon wieder da, bevor das Gerät geantwortet hat, bleibt sie nicht hängen", async () => {
+    const { deps } = setup();
+    deps.copy.read.mockImplementationOnce(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      return [];
+    });
+    online("offline");
+    online("online");
+    await vi.advanceTimersByTimeAsync(600);
+    expect(readingOffline.get()).toBe(false);
+  });
+
+  it("liest ohne Netz auch dann nichts Neues, wenn der Speicher des Geräts nie antwortet", async () => {
+    const { deps } = setup();
+    deps.copy.read.mockReturnValueOnce(new Promise(() => {}));
+    online("offline");
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(readingOffline.get()).toBe(true);
+  });
+
   it("endet die Sitzung, solange das Netz weg war, meldet es das", async () => {
     const { server, deps } = setup();
     online("offline");
@@ -136,6 +156,21 @@ describe("guardedFetch", () => {
     await expect(read).resolves.toBe("OfflineError");
     expect(written).not.toHaveBeenCalled();
   });
+
+  it.each(["x:AccountPassword/set", "x:Passkey/set", "MDN/send", "Blob/upload"])(
+    "hält auch %s für eine Änderung",
+    async (method) => {
+      const failed = vi.fn();
+      const send = guardedFetch(
+        () => new Promise(() => {}),
+        () => undefined,
+      );
+      void send("/jmap", { method: "POST", body: `[["${method}",{},"0"]]` }).catch(failed);
+      readingOffline.set(true);
+      await settle();
+      expect(failed).not.toHaveBeenCalled();
+    },
+  );
 
   it("meldet einen Ausfall, aber keinen Abbruch und kein 5xx", async () => {
     const failed = vi.fn();

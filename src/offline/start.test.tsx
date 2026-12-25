@@ -20,6 +20,8 @@ vi.mock("@/features/pgp/kept-unlocked", () => ({
   lockKept: async () => {},
   forgetKept: async () => {},
 }));
+const goToSetup = vi.hoisted(() => vi.fn());
+vi.mock("@/features/second-step/go-to-setup", () => ({ goToSetup }));
 
 const auth: { current: Auth | null; use: () => Auth | null } = { current: null, use: () => null };
 const reload = vi.fn();
@@ -73,14 +75,15 @@ const SESSION = {
 };
 
 /** Was ein früherer Start mit Netz auf dem Gerät gelassen hat. */
-const keep = (minutes = 0) => {
+const keep = (minutes = 0, duty: object = { from: null, locked: false, secondStep: null }) => {
   const now = Date.now();
   const changes = [
     changeOf(["session"], SESSION, now),
     changeOf(["company", "idle-logout"], minutes, now),
+    changeOf(["second-step"], duty, now),
     changeOf(["me", "mailboxes"], [{ id: "in", role: "inbox" }], now),
     changeOf(["me", "email", "m1"], { id: "m1", mailboxIds: { in: true }, subject: "Lohn" }, now),
-  ] as Change[];
+  ].filter((change): change is Change => change !== null);
   const index = { version: 1, session: "s1", at: now, entries: [] };
   void memory.current.store.update(() => planSave(index, changes, now));
   localStorage.setItem("kontext.session", "s1");
@@ -134,6 +137,25 @@ describe("Start der installierten App", () => {
     expect(await load()).toBe("Anmeldung");
   });
 
+  it("wartet ohne Kopie auf einen langsamen Server, statt zur Anmeldung zu schicken", async () => {
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+      url.includes("get-session")
+        ? new Promise<Response>((resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+            setTimeout(() => resolve(Response.json({ session: { id: "s1" }, user: {} })), 6_000);
+          })
+        : noNet(),
+    );
+    expect(await load()).toBe("Mail: fehlt");
+  });
+
+  it("startet auch, wenn der Speicher des Geräts nie antwortet", async () => {
+    vi.spyOn(memory.current.store, "read").mockReturnValue(new Promise(() => {}));
+    localStorage.setItem("kontext.session", "s1");
+    serve(noNet);
+    expect(await load()).toBe("Anmeldung");
+  });
+
   it("zeigt im Browser-Tab nichts davon", async () => {
     keep();
     vi.stubGlobal("matchMedia", () => ({ matches: false }));
@@ -148,6 +170,14 @@ describe("Start der installierten App", () => {
     expect(await load()).toBe("Anmeldung");
     expect(isEmpty()).toBe(true);
     expect(localStorage.getItem("kontext.sign-out-open")).toBe("s1");
+  });
+
+  it("auch, wenn das Leeren hängt", async () => {
+    keep(15);
+    localStorage.setItem("kontext.lastActive", String(Date.now() - 16 * 60_000));
+    vi.spyOn(memory.current.store, "update").mockReturnValue(new Promise(() => {}));
+    serve(noNet);
+    expect(await load()).toBe("Anmeldung");
   });
 
   it("bleibt innerhalb dieser Zeit angemeldet", async () => {
@@ -184,7 +214,61 @@ describe("Start der installierten App", () => {
   });
 });
 
+describe("Pflicht zur zweiten Stufe", () => {
+  const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
+
+  it("leert das Gerät, sobald der Server die Sitzung sperrt, bevor es zur Einrichtung geht", async () => {
+    keep();
+    const locked = { error: "gesperrt", code: "second-step-required" };
+    serve(signedInAs("s1"), async () => Response.json(locked, { status: 403 }));
+    const atSetup = vi.fn();
+    goToSetup.mockImplementation(() => atSetup(isEmpty()));
+    await load();
+    await auth.current?.client?.getSession().catch(() => undefined);
+    await vi.waitFor(() => expect(atSetup).toHaveBeenCalled());
+    expect(atSetup).toHaveBeenCalledWith(true);
+    // Und wer danach das Netz trennt, sieht nichts.
+    cleanup();
+    serve(noNet);
+    expect(await load()).toBe("Anmeldung");
+  });
+
+  it.each([
+    ["der Stichtag ohne Netz verging", { from: inHours(-1), locked: false, secondStep: null }],
+    ["sie schon gesperrt war", { from: inHours(-1), locked: true, secondStep: null }],
+  ])("zeigt nichts mehr, wenn %s", async (_name, duty) => {
+    keep(0, duty);
+    serve(noNet);
+    expect(await load()).toBe("Anmeldung");
+    expect(isEmpty()).toBe(true);
+  });
+
+  it.each([
+    ["vor dem Stichtag", { from: inHours(1), locked: false, secondStep: null }],
+    ["mit zweiter Stufe angemeldet", { from: inHours(-1), locked: false, secondStep: "code" }],
+  ])("liest %s weiter ohne Netz", async (_name, duty) => {
+    keep(0, duty);
+    serve(noNet);
+    expect(await load()).toBe("Mail: Lohn");
+  });
+});
+
 describe("während die App offen ist", () => {
+  it("gehört das Gerät nach einer neuen Anmeldung gleich der neuen Sitzung", async () => {
+    keep();
+    serve(noNet);
+    await load();
+    // Das Netz ist wieder da, bemerkt hat die App es noch nicht.
+    vi.stubGlobal("fetch", async (url: string) =>
+      url.includes("sign-in/stalwart")
+        ? Response.json({ status: "ok", session: "s2" })
+        : Promise.reject(new TypeError("Failed to fetch")),
+    );
+    await act(async () => void (await auth.current?.login("jonas@x.test", "pw", "123456")));
+    await vi.waitFor(() => expect(memory.current.state.index?.session).toBe("s2"));
+    expect(isEmpty()).toBe(true);
+  });
+
   it("leert ein 401 das Gerät", async () => {
     keep();
     serve(signedInAs("s1"), async () => new Response("", { status: 401 }));

@@ -172,6 +172,25 @@ describe("planSave", () => {
     expect(keysOf(index).some((key) => key.startsWith(start))).toBe(false);
   });
 
+  it("auch die Zeilen einer Unterhaltung aus einem Ordner, der nicht mehr geteilt ist", () => {
+    const boxes = (...ids: string[]) =>
+      change(
+        ["info", "mailboxes"],
+        ids.map((id) => ({ id })),
+      );
+    const other = mail("m2", { mailboxIds: { private: true }, preview: "Kündigung" });
+    const before = save([
+      ...basics(),
+      boxes("open", "private"),
+      change(["info", "email", "m1"], mail("m1", { mailboxIds: { open: true } })),
+      change(["info", "thread", "t-m1"], [mail("m1", { mailboxIds: { open: true } }), other]),
+    ]).index;
+    expect(keysOf(before)).toContain('["info","thread","t-m1"]');
+    const { index } = save([boxes("open")], before);
+    expect(keysOf(index)).toContain('["info","email","m1"]');
+    expect(keysOf(index)).not.toContain('["info","thread","t-m1"]');
+  });
+
   it("ein Kalender, in dem man nichts mehr lesen darf, zählt als weg", () => {
     const list = [{ id: "c1", myRights: { mayReadItems: false } }];
     const { index } = save([change(["info", "calendars"], list)], filled());

@@ -34,6 +34,15 @@ describe("keepOnDevice", () => {
     expect(saved[0]![0]!.value).toBe(JSON.stringify(BOXES));
   });
 
+  it("schreibt auch, was schon geladen war, bevor der Speicher bereit war", async () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(["session"], { accounts: { me: {} } });
+    const save = vi.fn(async (_session: string, _changes: Change[]) => undefined);
+    keepOnDevice(queryClient, "s1", { save });
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(save.mock.calls[0]?.[1].map(({ meta }) => meta.kind)).toEqual(["session"]);
+  });
+
   it("schreibt sofort, wenn die App in den Hintergrund geht", () => {
     const { queryClient, save } = setup();
     queryClient.setQueryData(["me", "mailboxes"], BOXES);

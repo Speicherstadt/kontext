@@ -121,6 +121,15 @@ describe("Kopie auf dem Gerät", () => {
     expect(await copy.read()).toHaveLength(4);
   });
 
+  it("was ein hängendes Leeren liegen ließ, kommt mit der nächsten Bestätigung nicht zurück", async () => {
+    const { copy, store, open, state } = await filled();
+    vi.spyOn(store, "update").mockReturnValueOnce(new Promise(() => {}));
+    void copy.forget();
+    await open().claim();
+    expect(state.values.size).toBe(0);
+    expect(await open().read()).toBeNull();
+  });
+
   it("nach zu langer Zeit ohne Server ist sie leer", async () => {
     const { copy, state, clock } = await filled();
     clock.now = NOW + LIMITS.days * DAY + 1;
