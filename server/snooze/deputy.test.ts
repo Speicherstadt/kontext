@@ -182,6 +182,14 @@ describe("Wiedervorlage, wenn eine Vertretung angemeldet ist", () => {
     }
   });
 
+  it("nennt den Fehler der nächsten Anmeldung im Log, obwohl sie selbst nichts entscheidet", async () => {
+    const people = { max: blind, anna: { broken: ["Email/set"] } };
+    const { tick, isKept } = await setUp(people, mailIn("snoozed"));
+    await tick();
+    expect(await isKept()).toBe(true);
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith("Wiedervorlage m1: Email/set");
+  });
+
   it("kommt mit ihr zurück, wenn sie den Ordner sieht", async () => {
     const mail = mailIn("snoozed");
     const { tick, notify, isKept } = await setUp({ max: {} }, mail);
