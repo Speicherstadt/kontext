@@ -7,6 +7,7 @@ import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useClient } from "@/auth/auth";
 import { createMailbox, listMailboxes, moveEmails } from "@/jmap/mail";
+import { mailKey } from "@/lib/mail-id";
 import { findRole } from "@/lib/mailboxes";
 import { mailboxesKey, patchCachedEmails } from "@/mail-core/accounts";
 import { useWaiting } from "@/mail-core/scheduled-mails";
@@ -47,13 +48,13 @@ const snoozesQuery = (accountId: string) => ({
   enabled: Boolean(accountId),
 });
 
-/** When each mail of the account comes back, by mail id. */
+/** When each mail of the account comes back, by `mailKey`. */
 export const useSnoozes = (accountId: string): Map<string, string> => {
   const { data } = useQuery(snoozesQuery(accountId));
-  return new Map((data ?? []).map((snooze) => [snooze.emailId, snooze.until]));
+  return new Map((data ?? []).map((snooze) => [mailKey(accountId, snooze.emailId), snooze.until]));
 };
 
-/** When each mail of these accounts comes back, by account and mail id („Alle Wiedervorlagen“). */
+/** When each mail of these accounts comes back, by `mailKey` („Alle Wiedervorlagen“). */
 export const useSnoozesOf = (accountIds: string[]): Map<string, string> => {
   // `combine` gibt dieselben Daten zurück, solange sich keine Abfrage ändert: Die Liste sortiert
   // dann nicht bei jedem Zeichnen neu.
@@ -65,7 +66,10 @@ export const useSnoozesOf = (accountIds: string[]): Map<string, string> => {
         key
           .split(",")
           .flatMap((accountId, index) =>
-            (lists[index] ?? []).map((snooze) => [`${accountId}/${snooze.emailId}`, snooze.until]),
+            (lists[index] ?? []).map((snooze) => [
+              mailKey(accountId, snooze.emailId),
+              snooze.until,
+            ]),
           ),
       ),
     [lists, key],

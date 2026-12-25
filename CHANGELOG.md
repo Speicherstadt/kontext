@@ -7,6 +7,10 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Snooze: a snoozed mail also comes back to the inbox at the chosen time when its conversation was merged with
+  another in the meantime; before, it stayed in “Snoozed” without a notice. “Remind me if there’s no reply” works
+  then, too, the list keeps showing the time, and the time is no longer lost when the mail server fails to answer.
+  Mails whose time had already passed stay in “Snoozed”; move them to the inbox by hand (#735).
 - Company admin: new **Activity log** under *Settings → Company*: who changed what, when and for whom, with a filter
   by person and type and an export as CSV. It holds no passwords, keys or texts, and nobody can change or delete an
   entry. Entries stay for one year; you can choose 3 months to 10 years. It starts with this update; the server

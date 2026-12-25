@@ -81,7 +81,8 @@ describe("Stalwart unter seiner Adresse im Server", () => {
 
   it("beim Zurückholen zurückgestellter Mails", async () => {
     const urls = stalwart();
-    const due = { accountId: "info", emailId: "m1", until: "", by: "jonas", userId: "u-jonas" };
+    const owner = { by: "jonas", userId: "u-jonas", createdAt: new Date() };
+    const due = { accountId: "info", emailId: "m1", until: "", ...owner };
     const waker = createSnoozeWaker({
       env,
       grants,

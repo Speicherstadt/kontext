@@ -23,7 +23,7 @@ vi.mock("./queries", () => ({
   useMailAccounts: () => [],
 }));
 vi.mock("../scheduled/queries", () => ({ useSendTimes: () => stub.times }));
-vi.mock("../snooze/queries", () => ({ RESURFACED: "x", useSnoozes: () => new Map() }));
+vi.mock("../snooze/queries", () => ({ RESURFACED: "x", useSnoozes: () => stub.times }));
 vi.mock("@/account/queries", () => ({ usePersonalAccountId: () => "jonas" }));
 vi.mock("@/mail-core/own-addresses", () => ({ useOwnAddresses: () => ({ label: () => "" }) }));
 vi.mock("@/mail-core/thread-view", () => ({ useThreadView: () => false }));
@@ -62,4 +62,14 @@ it("„Gesendet“ und „Geplant“ nennen sonst die Zeit des Versands", () => 
       ["buaaaaar", submitted],
       ["buaaaaas", undefined],
     ]);
+});
+
+it("„Wiedervorlage“ nennt die gemerkte Zeit auch nach dem Zusammenlegen (#735)", () => {
+  stub.times = new Map([["info/r", stored]]);
+  const mailbox = { id: "z", name: "z", role: "snoozed", unreadEmails: 0 } as unknown as Mailbox;
+  render(<MessageList accountId="info" mailbox={mailbox} search={{} as never} />);
+  expect(stub.rows.map(({ email, snoozedUntil }) => [email.id, snoozedUntil])).toEqual([
+    ["buaaaaar", stored],
+    ["buaaaaas", undefined],
+  ]);
 });

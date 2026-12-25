@@ -66,7 +66,12 @@ const useFolderRows = (
       return bySendTime(listed.map((row) => ({ ...row, sendAt: sendAtOf(row) })));
     }
     if (isSnoozed)
-      return bySnooze(listed.map((row) => ({ ...row, snoozedUntil: snoozes.get(row.email.id) })));
+      return bySnooze(
+        listed.map((row) => ({
+          ...row,
+          snoozedUntil: snoozes.get(mailKey(accountId, row.email.id)),
+        })),
+      );
     const backRows: Row[] = isInbox
       ? (back.data?.pages.flatMap((page) => page.emails.map((email) => ({ email }))) ?? [])
       : [];

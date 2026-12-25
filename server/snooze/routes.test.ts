@@ -40,9 +40,10 @@ describe("/api/snoozes", () => {
     expect(
       (await send("PUT", "/", { accountId: "info", emailIds: ["m1", "m2"], until })).status,
     ).toBe(200);
+    const createdAt = expect.any(Date);
     expect(rows).toEqual([
-      { accountId: "info", emailId: "m1", until, by: "jonas", userId: "user-s-jonas" },
-      { accountId: "info", emailId: "m2", until, by: "jonas", userId: "user-s-jonas" },
+      { accountId: "info", emailId: "m1", until, by: "jonas", userId: "user-s-jonas", createdAt },
+      { accountId: "info", emailId: "m2", until, by: "jonas", userId: "user-s-jonas", createdAt },
     ]);
 
     who = max;
@@ -103,6 +104,7 @@ describe("/api/snoozes", () => {
         by: "jonas",
         noReply: true,
         userId: "user-s-jonas",
+        createdAt: expect.any(Date),
       },
     ]);
   });
