@@ -8,6 +8,7 @@ import { useSave } from "@/account/queries";
 import { useClient } from "@/auth/auth";
 import { SettingsCard } from "@/components/settings-card";
 import { Button } from "@/components/ui/button";
+import { DialogActions } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { useErrorToast } from "@/components/use-error-toast";
 import { ConfirmButton } from "@/features/company/fields";
@@ -51,7 +52,13 @@ export const MailAppPasswordRow = ({ entry }: { entry: MailAppPassword }) => {
   );
 };
 
-const NewForm = ({ onCreated }: { onCreated: (name: string, password: string) => void }) => {
+const NewForm = ({
+  onCreated,
+  onCancel,
+}: {
+  onCreated: (name: string, password: string) => void;
+  onCancel: () => void;
+}) => {
   const client = useClient();
   const queryClient = useQueryClient();
   const create = useMutation({
@@ -77,6 +84,7 @@ const NewForm = ({ onCreated }: { onCreated: (name: string, password: string) =>
           placeholder={m.mail_app_passwords_name_placeholder()}
           maxLength={60}
           required
+          autoFocus
         />
       </Label>
       {create.isError ? (
@@ -84,15 +92,21 @@ const NewForm = ({ onCreated }: { onCreated: (name: string, password: string) =>
           {create.error.message}
         </p>
       ) : null}
-      <Button type="submit" className="self-start" disabled={create.isPending}>
-        {m.app_passwords_create()}
-      </Button>
+      <DialogActions>
+        <Button variant="ghost" onClick={onCancel}>
+          {m.contacts_cancel()}
+        </Button>
+        <Button type="submit" variant="primary" disabled={create.isPending}>
+          {m.app_passwords_create()}
+        </Button>
+      </DialogActions>
     </form>
   );
 };
 
 export const MailAppPasswordsCard = () => {
   const { data: list, isError } = useMailAppPasswords();
+  const [adding, setAdding] = useState(false);
   const [created, setCreated] = useState<{ name: string; password: string } | null>(null);
   // Der Rolle am Mailserver kann das Recht dazu fehlen.
   if (isError) return null;
@@ -112,8 +126,18 @@ export const MailAppPasswordsCard = () => {
       )}
       {created ? (
         <CreatedAppPassword {...created} onDone={() => setCreated(null)} />
+      ) : adding ? (
+        <NewForm
+          onCreated={(name, password) => {
+            setAdding(false);
+            setCreated({ name, password });
+          }}
+          onCancel={() => setAdding(false)}
+        />
       ) : (
-        <NewForm onCreated={(name, password) => setCreated({ name, password })} />
+        <Button className="self-start" onClick={() => setAdding(true)}>
+          {m.mail_app_passwords_add()}
+        </Button>
       )}
     </SettingsCard>
   );

@@ -2018,6 +2018,7 @@
   "mail_app_passwords_title": "Mailprogramme und Handys",
   "mail_app_passwords_hint": "Outlook, Apple Mail, Thunderbird und Handys fragen keinen Code ab. Legen Sie für jedes Gerät ein App-Passwort an und tragen Sie es dort statt Ihres Passworts ein. Geht ein Gerät verloren, widerrufen Sie nur dieses eine.",
   "mail_app_passwords_list": "App-Passwörter für Mailprogramme",
+  "mail_app_passwords_add": "App-Passwort anlegen",
   "mail_app_passwords_name_placeholder": "z. B. Outlook im Büro",
   "mail_unsubscribe": "Abbestellen",
   "mail_unsubscribed": "Abbestellt",

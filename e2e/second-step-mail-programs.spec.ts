@@ -51,6 +51,7 @@ test.describe("Mailprogramme mit der Pflicht zur zweiten Stufe", () => {
     // Der Hinweis führt dorthin, wo es das App-Passwort gibt.
     await own.getByRole("link", { name: "App-Passwort anlegen" }).click();
     const card = own.getByRole("region", { name: "Mailprogramme und Handys" });
+    await card.getByRole("button", { name: "App-Passwort anlegen" }).click();
     await card.getByLabel("Name").fill("Outlook");
     await card.getByRole("button", { name: "App-Passwort erstellen" }).click();
     const app = (await card.getByTestId("app-password").textContent())?.match(/app_\w+/)?.[0] ?? "";

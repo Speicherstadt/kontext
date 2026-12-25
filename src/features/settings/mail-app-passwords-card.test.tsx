@@ -32,6 +32,7 @@ describe("App-Passwörter für Mailprogramme", () => {
   it("zeigt das neue Passwort einmal", async () => {
     mocks.create.mockResolvedValue("app_geheim");
     show();
+    fireEvent.click(await screen.findByRole("button", { name: m.mail_app_passwords_add() }));
     fireEvent.change(await screen.findByLabelText(m.app_passwords_name()), {
       target: { value: " Outlook " },
     });
@@ -45,6 +46,7 @@ describe("App-Passwörter für Mailprogramme", () => {
   it("sagt, warum keins entstand", async () => {
     mocks.create.mockRejectedValue(new Error("Limit erreicht"));
     show();
+    fireEvent.click(await screen.findByRole("button", { name: m.mail_app_passwords_add() }));
     fireEvent.change(await screen.findByLabelText(m.app_passwords_name()), {
       target: { value: "Outlook" },
     });

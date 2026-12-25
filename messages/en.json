@@ -2018,6 +2018,7 @@
   "mail_app_passwords_title": "Mail programs and phones",
   "mail_app_passwords_hint": "Outlook, Apple Mail, Thunderbird and phones do not ask for a code. Create an app password for each device and enter it there instead of your password. If a device is lost, revoke only that one.",
   "mail_app_passwords_list": "App passwords for mail programs",
+  "mail_app_passwords_add": "Add app password",
   "mail_app_passwords_name_placeholder": "e.g. Outlook at the office",
   "mail_unsubscribe": "Unsubscribe",
   "mail_unsubscribed": "Unsubscribed",
