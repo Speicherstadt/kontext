@@ -41,7 +41,7 @@ const MailRow = ({ mail, photo }: { mail: StartMail; photo: string | undefined }
         </RowIcon>
         <RowText>
           <TopLine row={{ email }} who={name} unread={unread} />
-          <span className="flex min-w-0 items-center gap-1.5">
+          <span className="flex min-w-0 items-center gap-1.5 overflow-hidden">
             {encryptedPreview(email.preview, email["header:Content-Type"]) ? (
               <LockKeyhole
                 size={12}
@@ -50,8 +50,8 @@ const MailRow = ({ mail, photo }: { mail: StartMail; photo: string | undefined }
                 className="shrink-0 text-accent-ink"
               />
             ) : null}
-            {/* Der Betreff behält die halbe Zeile, davor kürzen sich die Abzeichen. */}
-            <span className={cn("min-w-1/2 flex-1 truncate", unread && "font-semibold")}>
+            {/* Der Betreff behält fast die halbe Zeile, davor kürzen sich die Abzeichen. */}
+            <span className={cn("min-w-[45%] flex-1 truncate", unread && "font-semibold")}>
               {subject || m.mail_no_subject()}
             </span>
             {label ? <MailboxBadge label={mailboxShort(label)} title={label} /> : null}
