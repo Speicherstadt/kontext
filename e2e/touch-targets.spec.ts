@@ -65,18 +65,19 @@ const noSidewaysScroll = (page: Page) =>
 test.describe("Tippziele @phone", () => {
   test("kleine Knöpfe im Kopf der Mailliste lassen sich daneben antippen", async ({ page }) => {
     await openInbox(page);
-    const search = page.getByRole("button", { name: "Alles durchsuchen" });
-    expect((await drawn(search)).height).toBe(32);
-    await tapBeside(page, search);
-    await expect(page.getByRole("dialog", { name: "Alles durchsuchen" })).toBeVisible();
-    await page.keyboard.press("Escape");
-
     const sort = page.getByRole("button", { name: /^Sortierung/ });
     await tapBeside(page, sort);
     await expect(page.getByRole("menu")).toBeVisible();
     // Zeilen im Menü sind wirklich so hoch.
     expect((await drawn(page.getByRole("menuitemradio").first())).height).toBe(TARGET);
     expect(await noSidewaysScroll(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toBeHidden();
+
+    const search = page.getByRole("button", { name: "Alles durchsuchen" });
+    expect((await drawn(search)).height).toBe(32);
+    await tapBeside(page, search);
+    await expect(page.getByRole("dialog", { name: "Alles durchsuchen" })).toBeVisible();
   });
 
   test("Dialog: das X lässt sich daneben antippen, Felder und Knöpfe sind 44 px hoch", async ({
@@ -141,10 +142,12 @@ test.describe("Tippziele @phone", () => {
           element,
           "::after",
         );
-        return { backgroundColor, borderTopWidth, outlineStyle };
+        // Ob Weiß oder Schwarz dahinter steht, entscheidet das Farbschema; die Deckkraft zählt.
+        const invisible = backgroundColor.endsWith(", 0)");
+        return { invisible, borderTopWidth, outlineStyle };
       });
       expect(after).toEqual({
-        backgroundColor: "rgba(0, 0, 0, 0)",
+        invisible: true,
         borderTopWidth: "0px",
         outlineStyle: "none",
       });
