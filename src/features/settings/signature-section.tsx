@@ -1,25 +1,34 @@
 /** Sender name, default „Antwort an“ and signature per address the user sends from (own address, info@, …). */
 import { type FormEvent, useState } from "react";
-import { usePersonalAccountId, usePersonalIdentities, useSave } from "@/account/queries";
-import { useClient } from "@/auth/auth";
+import { usePersonalIdentities } from "@/account/queries";
 import { useSession } from "@/auth/session";
 import { SettingsCard } from "@/components/settings-card";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, Label } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
-import { updateIdentity } from "@/jmap/settings";
-import type { EmailAddress, Identity } from "@/jmap/types";
+import type { Identity } from "@/jmap/types";
 import { formatAddressInput, parseAddresses } from "@/lib/addresses";
-import { textToHtml } from "@/lib/html";
-import { SignatureInput } from "@/mail-core/signature/signature-input";
-import { useSignature } from "@/mail-core/signature/use-signature";
+import { EMPTY_BOOK } from "@/lib/signature-book";
+import { NO_COMPANY } from "@/mail-core/signature/choice";
+import {
+  isSettled,
+  signatureError,
+  useCompanySignatures,
+  useSignatureBook,
+} from "@/mail-core/signature/use-signatures";
 import { m } from "@/paraglide/messages";
+import { MoreSignatures } from "./more-signatures";
+import { AddressSignatures, type CardProps, useAddressSignature } from "./signature-address";
 
 export const SignatureSection = () => {
   const { data: identities = [], isPending } = usePersonalIdentities();
   const { data: session } = useSession();
-  if (isPending) return <p className="text-[14px] text-muted">{m.common_loading()}</p>;
+  const book = useSignatureBook();
+  const company = useCompanySignatures();
+  // Erst mit den weiteren Signaturen steht fest, was eine Adresse zeigt.
+  if (isPending || !isSettled(book) || !isSettled(company))
+    return <p className="text-[14px] text-muted">{m.common_loading()}</p>;
   // The own address first, then shared ones like info@.
   const own = (identity: Identity) =>
     identity.email.toLowerCase() === session?.username.toLowerCase();
@@ -29,32 +38,30 @@ export const SignatureSection = () => {
   return (
     <>
       {sorted.map((identity) => (
-        <IdentityCard key={identity.id} identity={identity} />
+        <IdentityCard
+          key={identity.id}
+          identity={identity}
+          book={book.data ?? EMPTY_BOOK}
+          company={company.data ?? NO_COMPANY}
+        />
       ))}
+      <MoreSignatures
+        identities={sorted}
+        book={book.data ?? EMPTY_BOOK}
+        company={company.data ?? NO_COMPANY}
+        error={book.data ? null : book.error}
+        onRetry={() => void book.refetch()}
+      />
     </>
   );
 };
 
-const IdentityCard = ({ identity }: { identity: Identity }) => {
-  const client = useClient();
+const IdentityCard = (props: CardProps) => {
+  const { identity } = props;
   const toast = useToast();
-  const accountId = usePersonalAccountId();
   const [name, setName] = useState(identity.name);
   const [replyTo, setReplyTo] = useState(formatAddressInput(identity.replyTo ?? []));
-  const signature = useSignature(
-    identity.htmlSignature || (identity.textSignature ? textToHtml(identity.textSignature) : ""),
-    `${m.settings_signature()} ${identity.email}`,
-  );
-
-  const save = useSave(
-    (patch: {
-      name: string;
-      htmlSignature: string;
-      textSignature: string;
-      replyTo: EmailAddress[] | null;
-    }) => updateIdentity(client, accountId!, identity.id, patch),
-    [[accountId, "identities"]],
-  );
+  const { defaults, finish, save } = useAddressSignature(props);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -63,18 +70,15 @@ const IdentityCard = ({ identity }: { identity: Identity }) => {
       toast.show(m.settings_reply_to_invalid({ addresses: answers.invalid.join(", ") }), "error");
       return;
     }
-    const finished = await signature.finish();
-    if (!finished) return;
     try {
-      await save.mutateAsync({
+      const saved = await save.mutateAsync({
         name: name.trim(),
-        htmlSignature: finished.html,
-        textSignature: finished.text,
         replyTo: answers.addresses.length ? answers.addresses : null,
       });
-      toast.show(m.settings_saved());
+      if (saved)
+        toast.show([m.settings_saved(), ...(saved.kept ? [m.signatures_kept()] : [])].join(". "));
     } catch (error) {
-      toast.show(m.common_error({ message: (error as Error).message }), "error");
+      toast.show(signatureError(error), "error");
     }
   };
 
@@ -94,10 +98,7 @@ const IdentityCard = ({ identity }: { identity: Identity }) => {
             placeholder={identity.email}
           />
         </Field>
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[13px] text-muted">{m.settings_signature()}</span>
-          <SignatureInput signature={signature} />
-        </div>
+        <AddressSignatures identity={identity} defaults={defaults} finish={finish} />
         <Button type="submit" variant="primary" className="self-start" disabled={save.isPending}>
           {m.contacts_save()}
         </Button>

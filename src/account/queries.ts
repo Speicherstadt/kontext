@@ -43,7 +43,7 @@ export const usePersonalIdentities = () => {
 };
 
 /** Runs a save and refreshes what it touched; the caller shows the result. */
-export const useSave = <T>(save: (value: T) => Promise<unknown>, keys: unknown[][]) => {
+export const useSave = <T, R>(save: (value: T) => Promise<R>, keys: unknown[][]) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: save,

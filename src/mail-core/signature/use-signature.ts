@@ -5,7 +5,7 @@
 import type { Node } from "@tiptap/pm/model";
 import type { EditorState } from "@tiptap/pm/state";
 import { type Editor, useEditor } from "@tiptap/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
 import { copiedPicture, forWhitePaper } from "@/lib/copied-mail";
@@ -212,6 +212,13 @@ export const useSignature = (start: string, label: string) => {
   );
   const written = () => (!editor || editor.isEmpty ? "" : editor.getHTML());
 
+  // Wie sie geöffnet wurde: Der Editor schreibt manches anders, als es gespeichert ist.
+  const opened = useRef<unknown>(null);
+  if (editor && opened.current === null) opened.current = fromHtml ? current() : written();
+  const untouched = () =>
+    mode === (fromHtml ? "html" : "editor") &&
+    (fromHtml ? current() : written()) === opened.current;
+
   const switchTo = async (next: SignatureMode) => {
     if (next === mode || !editor) return;
     await settled();
@@ -236,6 +243,8 @@ export const useSignature = (start: string, label: string) => {
   /** Die Signatur zum Speichern, oder null: zu groß, oder die Person fügt fehlende Bilder noch ein. */
   const finish = async (): Promise<{ html: string; text: string } | null> => {
     await settled();
+    // Unverändert bleibt sie Zeichen für Zeichen; an ihr erkennt Kontext, welche gewählt ist.
+    if (untouched()) return { html: start, text: htmlToText(start) };
     const missing = gapLabels(mode === "html" ? unfoldForEditing(current()) : written());
     const unfolded = mode === "html" ? unfoldPictures(current()) : withoutGaps(written());
     const html = mode === "html" && unfolded.trim() ? markedSignature(unfolded) : unfolded;

@@ -43,7 +43,8 @@ export type SenderSignatures = {
 export const signatureOf = (identity: Identity | undefined): string =>
   identity?.htmlSignature || (identity?.textSignature ? textToHtml(identity.textSignature) : "");
 
-const filled = (
+/** Die Vorlagen der Firma, ausgefüllt für diesen Absender. */
+export const companyOptions = (
   { templates, details }: CompanySignatures,
   { name, email }: Identity,
 ): SignatureOption[] => {
@@ -67,7 +68,7 @@ export const senderSignatures = (
   const defaults = defaultsOf(book, address);
   const stored: SignatureOption[] = [
     ...book.signatures.map((signature) => ({ ...signature, kind: "own" as const })),
-    ...filled(company, identity),
+    ...companyOptions(company, identity),
   ];
   const same = stored.filter((option) => option.html === html);
   const match = same.find(({ id }) => id === defaults.new) ?? same[0];

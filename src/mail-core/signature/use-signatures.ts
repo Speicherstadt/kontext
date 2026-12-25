@@ -39,21 +39,33 @@ export const useSignatureBook = () => {
 const loadCompany = async (): Promise<CompanySignatures> => {
   const response = await fetch("/api/signature-details/templates", { credentials: "same-origin" });
   const json = response.headers.get("content-type")?.includes("application/json");
-  return response.ok && json ? response.json() : NO_COMPANY;
+  if (!response.ok || !json) return NO_COMPANY;
+  const company = (await response.json()) as CompanySignatures;
+  // Die einzige Vorlage hat meist keinen Namen.
+  const templates = company.templates.map((template) => ({
+    ...template,
+    name: template.name || m.company_signature(),
+  }));
+  return { ...company, templates };
 };
 
 export const useCompanySignatures = () =>
   useQuery({ queryKey: COMPANY_KEY, queryFn: loadCompany, staleTime: 60_000, retry: 1 });
 
 /** Nach einem Fehler oder ohne Netz geht es mit der Signatur aus der Identität weiter. */
-const settled = ({ isPending, fetchStatus }: { isPending: boolean; fetchStatus: string }) =>
-  !isPending || fetchStatus === "paused";
+export const isSettled = ({
+  isPending,
+  fetchStatus,
+}: {
+  isPending: boolean;
+  fetchStatus: string;
+}) => !isPending || fetchStatus === "paused";
 
 /** Ein weiteres Postfach (Gmail) schreibt mit der Signatur und den Standards der Adresse `login`. */
 export const useSignatures = (identities: Identity[], login: string): Signatures => {
   const book = useSignatureBook();
   const company = useCompanySignatures();
-  const ready = settled(book) && settled(company);
+  const ready = isSettled(book) && isSettled(company);
   return useMemo(
     () =>
       signaturesOf(
