@@ -90,10 +90,14 @@ describe("Shift-Klick in der Mailliste", () => {
   });
 });
 
-const List = ({ open, onOpen }: { open: string; onOpen?: (row: Row) => void }) => {
+type ListProps = { open: string; from?: string; onOpen?: (row: Row) => void };
+
+/** `from`: die zuletzt gewählte oder geöffnete Mail, von der es weitergeht. */
+const List = ({ open, from = open, onOpen }: ListProps) => {
   const scroller = { current: null as HTMLDivElement | null };
   useListKeys({
     rows,
+    from: rows.findIndex(({ email }) => email.id === from),
     search: { email: open },
     isDraft: false,
     virtualizer: {
@@ -134,7 +138,7 @@ describe("j und k in der Mailliste", () => {
   });
 
   it("gehen von der angekreuzten Mail aus, solange der Fokus auf ihrem Kästchen steht", () => {
-    render(<List open="2" />);
+    render(<List open="2" from="4" />);
     const box = screen.getByRole("checkbox", { name: "Kästchen 4" });
     box.focus();
     fireEvent.keyDown(box, { key: "j" });

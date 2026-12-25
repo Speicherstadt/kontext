@@ -11,6 +11,7 @@ import {
   pickKey,
   rowClick,
   singleAccount,
+  snoozeInBar,
   snoozeTargets,
   toggleKey,
 } from "./selection";
@@ -116,12 +117,21 @@ describe("snoozeTargets", () => {
     expect(snoozeTargets(sent, mailboxes)).toBeNull();
     const readOnly = groupsOf([{ accountId: "info", email: email("b", ["ro"]) }]);
     expect(snoozeTargets(readOnly, mailboxes)).toBeNull();
+    expect(snoozeTargets([], mailboxes)).toBeNull();
   });
 
-  it("lets the open folder decide while nothing is picked", () => {
-    expect(snoozeTargets([], mailboxes, { accountId: "own", id: "in" })).toEqual([]);
-    expect(snoozeTargets([], mailboxes, { accountId: "own", id: "sent" })).toBeNull();
-    expect(snoozeTargets([], mailboxes, { accountId: "info", id: "ro" })).toBeNull();
-    expect(snoozeTargets([], mailboxes)).toEqual([]);
+  it("lets the open folder decide whether the bar has the button, picked or not", () => {
+    const [inbox] = mailboxes.own!;
+    expect(snoozeInBar(null, inbox)).toEqual([]);
+    expect(snoozeInBar(null, { role: "sent" })).toBeNull();
+    expect(
+      snoozeInBar(
+        null,
+        mailboxes.info!.find(({ id }) => id === "ro"),
+      ),
+    ).toBeNull();
+    const target = [{ accountId: "own", ids: ["a"], from: "in" }];
+    expect(snoozeInBar(target, inbox)).toBe(target);
+    expect(snoozeInBar(target, undefined)).toBe(target);
   });
 });

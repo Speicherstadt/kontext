@@ -65,9 +65,10 @@ export const ContactRow = ({ card, active, ownAccount, book, group, picking, men
       className={cn(
         "group flex rounded-[10px]",
         active && "bg-bg shadow-[0_0_0_1px_var(--border)]",
-        // Ausgewählt wie in der Mailliste: getönt, offen oder unter der Maus kräftiger.
+        // Ausgewählt wie in der Mailliste: getönt, offen oder unter der Maus kräftiger; `/12` wäre
+        // auf dem Grau dieser Spalte für die Firma zu dunkel.
         picking?.selected
-          ? cn("bg-accent/8 hover:bg-accent/12", active && "bg-accent/12")
+          ? cn("bg-accent/8 hover:bg-accent/10", active && "bg-accent/10")
           : "hover:bg-hover",
       )}
     >

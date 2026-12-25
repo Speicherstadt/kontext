@@ -325,7 +325,7 @@ export const ListFrame = (props: Props) => {
     flushSync(picks.clear);
     searchRef.current?.focus();
   };
-  useListKeys({ rows, search, isDraft: props.isDraft, virtualizer, onSearch, pickOpen, onOpen });
+  useListKeys({ ...props, from: picks.start, virtualizer, onSearch, pickOpen, onOpen });
   return (
     <div className="flex h-full min-h-0 flex-col">
       <ListHeader props={props} picks={picks} showBar={showBar} searchRef={searchRef} />

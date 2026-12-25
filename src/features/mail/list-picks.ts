@@ -69,6 +69,8 @@ export const useListPicks = (
   return {
     selected,
     picked,
+    /** Die Zeile der zuletzt gewählten oder geöffneten Mail, wie beim Bereich mit Shift. */
+    start: order.indexOf(rangeStart(order, picks.anchor, open) ?? ""),
     clear,
     pick,
     opened,
@@ -90,15 +92,10 @@ const focusRow = (list: HTMLElement | null, index: number) => {
     list.querySelector<HTMLElement>(`[data-index="${index}"] a`)?.focus({ preventScroll: true });
 };
 
-/** Die Zeile, auf deren Kästchen der Fokus steht; sonst -1. */
-const checkedRow = (list: HTMLElement | null) => {
-  const focus = document.activeElement;
-  const row = focus?.matches("input") && list?.contains(focus) && focus.closest("[data-index]");
-  return row ? Number(row.getAttribute("data-index")) : -1;
-};
-
 type Keys = {
   rows: Row[];
+  /** Die Zeile, von der j und k ausgehen (`start` aus useListPicks); -1, wenn es keine gibt. */
+  from: number;
   search: MailSearch;
   isDraft: boolean;
   virtualizer: Virtualizer<HTMLDivElement, Element>;
@@ -110,6 +107,7 @@ type Keys = {
 /** c: a new mail, /: the search, j / k: the next or previous mail, x: the open mail into the selection. */
 export const useListKeys = ({
   rows,
+  from,
   search,
   isDraft,
   virtualizer,
@@ -119,9 +117,7 @@ export const useListKeys = ({
 }: Keys) => {
   const navigate = useNavigate();
   const step = (by: 1 | -1) => {
-    const ticked = checkedRow(virtualizer.scrollElement);
-    const current = ticked === -1 ? rows.findIndex((row) => isOpen(row, search)) : ticked;
-    const next = rows[current === -1 ? 0 : current + by];
+    const next = rows[from === -1 ? 0 : from + by];
     if (!next) return;
     onOpen(next);
     virtualizer.scrollToIndex(rows.indexOf(next), { align: "auto" });
@@ -144,6 +140,6 @@ export const useListKeys = ({
       if (open) pickOpen(open);
     },
   });
-  // j und k auch direkt nach dem Ankreuzen, dann von der angekreuzten Mail aus.
+  // Auch direkt nach dem Ankreuzen, wenn der Fokus noch auf dem Kästchen steht.
   useShortcuts({ "/": onSearch, j: () => step(1), k: () => step(-1) }, { onCheckbox: true });
 };

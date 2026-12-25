@@ -22,7 +22,10 @@ vi.mock("../snooze/snooze-menu", () => ({
 }));
 vi.mock("./queries", () => ({
   useAllMailboxes: () => ({
-    jonas: [{ id: "b", role: "sent" }],
+    jonas: [
+      { id: "b", role: "sent" },
+      { id: "g", role: "scheduled" },
+    ],
     info: [{ id: "b", role: "inbox" }],
   }),
   useMailAccounts: () => [{ id: "jonas", name: "jonas", isPersonal: true }],
@@ -37,18 +40,23 @@ vi.stubGlobal(
 );
 afterEach(cleanup);
 
-const sent = {
-  id: "1",
-  keywords: {},
-  mailboxIds: { b: true },
-  from: [],
-} as unknown as EmailSummary;
+const mailIn = (folder: string) =>
+  ({ id: "1", keywords: {}, mailboxIds: { [folder]: true }, from: [] }) as unknown as EmailSummary;
 const snooze = (route: Record<string, string>, count: 0 | 1, folderId?: string) => {
   params.current = route;
   const f = () => undefined;
   render(
     <SelectionBar
-      picked={count ? [{ accountId: "jonas", email: sent }] : []}
+      picked={
+        count
+          ? [
+              {
+                accountId: "jonas",
+                email: mailIn(route.mailboxId === "scheduled" || folderId === "g" ? "g" : "b"),
+              },
+            ]
+          : []
+      }
       allPicked={false}
       onPickAll={f}
       onClear={f}
@@ -79,4 +87,17 @@ it.each([0, 1] as const)(
 
 it.each([0, 1] as const)("fehlt in „Alle Gesendet“ von Anfang an: %s gewählt", (count) => {
   expect(snooze({ accountId: "all", mailboxId: "sent" }, count)).toBeNull();
+});
+
+it.each([
+  ["Geplant", { accountId: "jonas", mailboxId: "g" }, "g"],
+  ["Alle Geplanten", { accountId: "all", mailboxId: "scheduled" }, undefined],
+])("in „%s“ bleibt der erste Knopf mit der ersten Mail derselbe", (_, route, folderId) => {
+  const names = ([0, 1] as const).map((count) => {
+    snooze(route, count, folderId);
+    const all = screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"));
+    cleanup();
+    return all.filter((name) => name !== "Auswahl aufheben")[0];
+  });
+  expect(names).toEqual(["Löschen", "Löschen"]);
 });

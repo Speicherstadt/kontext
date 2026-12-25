@@ -116,8 +116,15 @@ export const singleAccount = (picked: Picked[]): string | null => {
 /** Folders whose mails cannot be put on Wiedervorlage: they do not come back to an inbox. */
 const NOT_SNOOZABLE = new Set(["drafts", "scheduled", "sent"]);
 
-/** Ob es in einem Ordner dieser Rolle „Wiedervorlage“ gibt; auch für Sammelordner wie „Alle Gesendet“. */
-export const isSnoozable = (role: string | null | undefined) => !NOT_SNOOZABLE.has(role ?? "");
+type SnoozeTarget = { accountId: string; ids: string[]; from: string };
+
+/** Was über den offenen Ordner zu wissen ist; bei einem Sammelordner nur seine Rolle. */
+export type OpenFolder = { role: string | null; myRights?: Mailbox["myRights"] };
+
+const allowsSnooze = (folder: OpenFolder | undefined) =>
+  folder !== undefined &&
+  !NOT_SNOOZABLE.has(folder.role ?? "") &&
+  folder.myRights?.mayRemoveItems !== false;
 
 /**
  * Ob eine der gewählten Mails in „Geplant“ liegt: Von dort führt nur „Nicht senden“ oder das Löschen
@@ -134,22 +141,16 @@ export const anyScheduled = (
 /**
  * The picked mails to put on Wiedervorlage, per account and folder, or null when one of the
  * folders does not allow it (drafts, scheduled, sent, or a shared folder only to read): then the whole
- * selection is left alone rather than only a part of it. Ohne Auswahl entscheidet der offene Ordner:
- * Der Knopf steht dann schon da, und die daneben rücken bei der ersten Mail nicht weiter.
+ * selection is left alone rather than only a part of it.
  */
 export const snoozeTargets = (
   groups: Group[],
   mailboxes: Record<string, Mailbox[] | undefined>,
-  folder?: { accountId: string; id: string },
-): { accountId: string; ids: string[]; from: string }[] | null => {
-  const allows = (accountId: string, id: string) => {
-    const found = mailboxes[accountId]?.find((mailbox) => mailbox.id === id);
-    return (
-      found !== undefined && isSnoozable(found.role) && found.myRights?.mayRemoveItems !== false
-    );
-  };
-  if (!groups.length) return !folder || allows(folder.accountId, folder.id) ? [] : null;
-  return groups.every(({ accountId, from }) => allows(accountId, from))
+): SnoozeTarget[] | null => {
+  const allowed = groups.every(({ accountId, from }) =>
+    allowsSnooze(mailboxes[accountId]?.find((mailbox) => mailbox.id === from)),
+  );
+  return allowed && groups.length
     ? groups.map(({ accountId, from, emails }) => ({
         accountId,
         from,
@@ -157,3 +158,12 @@ export const snoozeTargets = (
       }))
     : null;
 };
+
+/**
+ * „Wiedervorlage“ in der Auswahlleiste: Der offene Ordner entscheidet, ob der Knopf da ist, nicht die
+ * Auswahl; ohne Ziele ist er nur deaktiviert. Sonst rückten die Knöpfe daneben mit der ersten Mail.
+ */
+export const snoozeInBar = (
+  targets: SnoozeTarget[] | null,
+  folder: OpenFolder | undefined,
+): SnoozeTarget[] | null => (!folder ? targets : allowsSnooze(folder) ? (targets ?? []) : null);

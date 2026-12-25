@@ -93,13 +93,13 @@ describe("useSelectionActions", () => {
         useSelectionActions({
           picked: [],
           folderId,
-          folderAccount: "jonas",
+          place: { accountId: "jonas", mailboxId: folderId },
           inJunk: false,
           onClear: vi.fn(),
         }),
       ).result.current.toSnooze;
     expect(snooze("in")).toEqual([]);
-    expect(snooze()).toEqual([]);
+    expect(snooze("inbox")).toBeNull(); // Ordner noch nicht geladen
     expect(snooze("plan")).toBeNull();
   });
 });
