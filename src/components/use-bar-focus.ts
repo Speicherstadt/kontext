@@ -24,15 +24,28 @@ export const useBarFocus = (none: boolean, onLeave: () => void) => {
 };
 
 /**
+ * Der sichtbare Teil der Liste. Am Handy scrollt ein Rahmen samt Kopf (`data-list-scroller`): Dort
+ * ist die Liste höher als das Bild, und so viel wie `scroll-padding` verdeckt oben die Auswahlleiste.
+ */
+const shownPart = (list: HTMLElement) => {
+  const { top, bottom } = list.getBoundingClientRect();
+  const frame = list.closest("[data-list-scroller]");
+  if (!frame) return { top, bottom };
+  const box = frame.getBoundingClientRect();
+  const covered = Number.parseFloat(getComputedStyle(frame).scrollPaddingTop) || 0;
+  return { top: Math.max(top, box.top + covered), bottom: Math.min(bottom, box.bottom) };
+};
+
+/**
  * Gibt den Fokus dem ersten dieser Ziele, das im sichtbaren Teil der Liste steht, notfalls einem
  * angeschnittenen. Eine Zeile außerhalb zöge die Liste zu sich, und wer weitergescrollt hat,
  * verlöre seine Stelle.
  */
-export const focusFirst = (scroller: HTMLElement | null, targets: string[]) => {
-  if (!scroller) return;
-  const view = scroller.getBoundingClientRect();
+export const focusFirst = (list: HTMLElement | null, targets: string[]) => {
+  if (!list) return;
+  const view = shownPart(list);
   const boxes = targets
-    .flatMap((target) => [...scroller.querySelectorAll<HTMLElement>(target)])
+    .flatMap((target) => [...list.querySelectorAll<HTMLElement>(target)])
     .map((link) => ({ link, box: link.getBoundingClientRect() }));
   const found =
     boxes.find(({ box }) => {
