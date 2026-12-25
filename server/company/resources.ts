@@ -10,6 +10,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Domain, Result } from "./accounts";
 import { bad, bodyOf, type Env, type Loaded, noted, notFound, userOf } from "./context";
+import { everyAccount } from "./every-account";
 import { firstError, type Invocation, resultOf, type SetResult } from "./management";
 
 type Request = (methodCalls: Invocation[]) => Promise<Invocation[]>;
@@ -188,10 +189,10 @@ const RESOURCE_PROPERTIES = [
 
 export const createResources = (request: Request) => {
   const list = async (domains: Domain[]): Promise<Resource[]> => {
-    const [response] = await request([
-      ["x:Account/get", { ids: null, properties: RESOURCE_PROPERTIES }, "r"],
-    ]);
-    const accounts = (response![1].list as RawResourceAccount[]) ?? [];
+    const accounts = await everyAccount<RawResourceAccount>(request, {
+      filter: { "@type": "Resource" },
+      properties: RESOURCE_PROPERTIES,
+    });
     return accounts
       .filter((account) => account["@type"] === "Resource")
       .map((account) => toResource(account, domains))

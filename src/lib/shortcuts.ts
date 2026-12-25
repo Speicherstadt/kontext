@@ -130,6 +130,26 @@ export const SHORTCUTS: { group: ShortcutGroup; keys: string[]; action: Shortcut
   { group: "contacts", keys: ["Esc"], action: "clearSelection" },
 ];
 
+/** Die einzelnen Tasten daraus; mit den Pfeilen scrollt man in einer Mail. */
+const SINGLE_KEYS = new Set(
+  SHORTCUTS.flatMap(({ keys }) => keys)
+    .filter((key) => !/[+←→]/.test(key))
+    .map((key) => (key === "Esc" ? "esc" : key)),
+);
+
+/**
+ * Eine Taste, auf die die App hört, von einem Menschen gedrückt: ein Kürzel oder Strg+Z und Strg+P
+ * (Cmd). Für den Frame einer Mail (components/use-forwarded-keys.ts); alles andere bleibt dort.
+ */
+export const isAppKey = (
+  event: Parameters<typeof shortcutKey>[0] & { isTrusted: boolean },
+): boolean => {
+  if (!event.isTrusted) return false;
+  const single = shortcutKey(event);
+  if (single) return SINGLE_KEYS.has(single);
+  return !event.altKey && ["z", "p"].includes(event.key.toLowerCase());
+};
+
 /** Apple devices (macOS, iOS, iPadOS) take ⌘ where others take Ctrl ("Strg"). */
 export const isApple = (platform: string): boolean => /Mac|iPhone|iPad|iPod/.test(platform);
 

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { isApple, isSearchKey, isTyping, SHORTCUTS, shortcutCaps, shortcutKey } from "./shortcuts";
+import {
+  isAppKey,
+  isApple,
+  isSearchKey,
+  isTyping,
+  SHORTCUTS,
+  shortcutCaps,
+  shortcutKey,
+} from "./shortcuts";
 
 describe("shortcuts", () => {
   it("ignores keys while typing", () => {
@@ -21,6 +29,20 @@ describe("shortcuts", () => {
     expect(shortcutKey({ ...base, key: "r", metaKey: true })).toBeNull();
     expect(shortcutKey({ ...base, key: "Escape" })).toBe("esc");
     expect(shortcutKey({ ...base, key: "ArrowLeft" })).toBe("left");
+  });
+  it("takes from a mail's frame only the keys the app acts on, and only as pressed by a person", () => {
+    const base = { isTrusted: true, ctrlKey: false, metaKey: false, altKey: false };
+    for (const key of ["j", "e", "#", "U", "?", "Escape", "z"])
+      expect(isAppKey({ ...base, key })).toBe(true);
+    expect(isAppKey({ ...base, key: "z", ctrlKey: true })).toBe(true);
+    expect(isAppKey({ ...base, key: "P", metaKey: true })).toBe(true);
+    // Scrollen, Links öffnen, Kopieren, Weitergehen: das macht der Browser in der Mail.
+    for (const key of [" ", "Enter", "Tab", "PageDown", "ArrowDown", "Strg+Enter"])
+      expect(isAppKey({ ...base, key })).toBe(false);
+    for (const key of ["c", "a", "Enter"])
+      expect(isAppKey({ ...base, key, ctrlKey: true })).toBe(false);
+    expect(isAppKey({ ...base, key: "e", altKey: true })).toBe(false);
+    expect(isAppKey({ ...base, key: "e", isTrusted: false })).toBe(false);
   });
   it("names an action's keys as caps", () => {
     const pc = { apple: false, ctrl: "Strg" };

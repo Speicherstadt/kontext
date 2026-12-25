@@ -216,10 +216,7 @@ const Entry = ({ entry }: { entry: AuditEntry }) => {
   // Eine Einstellung für mehrere („Wer klingelt“) hat kein eigenes Konto, nur „Für: …“.
   const target = details.some(({ field }) => field === "people") ? undefined : targets[0];
   return (
-    <li
-      tabIndex={-1}
-      className="flex flex-col gap-1 px-4 py-3 text-[13px] outline-none focus-visible:bg-hover"
-    >
+    <li tabIndex={-1} className="flex flex-col gap-1 px-4 py-3 text-[13px]">
       <span className="flex flex-col gap-x-4 sm:flex-row sm:items-baseline sm:justify-between">
         <span className="text-[14px] font-medium">{actionText(action)}</span>
         <time dateTime={at} className="shrink-0 text-[12px] text-muted tabular-nums">

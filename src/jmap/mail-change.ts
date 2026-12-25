@@ -6,17 +6,22 @@ import {
   type Assignments,
   assignmentPatch,
 } from "@/lib/assignment";
+import type { MailMove } from "@/lib/undo-move";
 import { assertSetOk, type JmapClient } from "./client";
 import type { EmailSummary } from "./types";
 
-const updateEmails = async (
+type Updated = Record<string, unknown> & {
+  notUpdated?: Record<string, { type: string; description?: string }> | null;
+};
+
+const setEmails = (
   client: JmapClient,
   accountId: string,
   ids: string[],
   patch: Record<string, unknown>,
   assignments: Assignments = {},
-): Promise<void> => {
-  const result = await client.call("Email/set", {
+) =>
+  client.call<Updated>("Email/set", {
     accountId,
     update: Object.fromEntries(
       ids.map((id) => {
@@ -25,8 +30,9 @@ const updateEmails = async (
       }),
     ),
   });
-  assertSetOk(result, "Email/set");
-};
+
+const updateEmails = async (...change: Parameters<typeof setEmails>): Promise<void> =>
+  assertSetOk(await setEmails(...change), "Email/set");
 
 export const setKeyword = (
   client: JmapClient,
@@ -75,6 +81,35 @@ export const moveEmails = (
     movePatch(fromMailboxId, toMailboxId, keywords),
     assignments,
   );
+
+/**
+ * Verschiebt Mails und antwortet mit dem, was ging, für „Rückgängig“: `Email/set` führt jede Mail für
+ * sich aus (RFC 8620 §5.3), etwa eine inzwischen gelöschte hält die übrigen nicht auf. Ging keine,
+ * wirft es.
+ */
+export const moveWhatGoes = async (client: JmapClient, move: MailMove): Promise<MailMove> => {
+  const { accountId, ids, from, to, keywords, assignments } = move;
+  const patch = movePatch(from, to, keywords);
+  const result = await setEmails(client, accountId, ids, patch, assignments);
+  const failed = result.notUpdated ?? {};
+  const [first] = Object.values(failed);
+  const moved = ids.filter((id) => !failed[id]);
+  if (!moved.length || !first) {
+    assertSetOk(result, "Email/set");
+    return { ...move, refused: undefined };
+  }
+  const reason = first.description ?? first.type;
+  return {
+    ...move,
+    ids: moved,
+    ...(assignments && {
+      assignments: Object.fromEntries(
+        Object.entries(assignments).filter(([id]) => moved.includes(id)),
+      ),
+    }),
+    refused: { count: ids.length - moved.length, total: ids.length, reason },
+  };
+};
 
 type Whereabouts = Pick<EmailSummary, "id" | "mailboxIds" | "metadata">;
 

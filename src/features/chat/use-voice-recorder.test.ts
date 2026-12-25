@@ -12,13 +12,26 @@ const getUserMedia = vi.fn<() => Promise<MediaStream>>();
 const track = { stop: vi.fn() };
 const stream = { getTracks: () => [track] } as unknown as MediaStream;
 
-/** Ein MediaRecorder, der nur mitschreibt, ob er läuft. */
-function FakeRecorder(this: { state: string; mimeType: string; start: () => void }) {
+type Recorder = {
+  state: string;
+  mimeType: string;
+  start: () => void;
+  stop: () => void;
+  onstop?: (() => void) | null;
+};
+const recorders: Recorder[] = [];
+
+/** Ein MediaRecorder, der nur mitschreibt, ob er läuft; „stop“ meldet erst der Test. */
+function FakeRecorder(this: Recorder) {
   this.state = "inactive";
   this.mimeType = "audio/webm";
   this.start = () => {
     this.state = "recording";
   };
+  this.stop = () => {
+    this.state = "inactive";
+  };
+  recorders.push(this);
 }
 FakeRecorder.isTypeSupported = () => true;
 
@@ -46,6 +59,7 @@ const pending = () => {
 };
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -101,5 +115,33 @@ describe("useVoiceRecorder: start", () => {
     await started;
     expect(audio.letGo).toHaveBeenCalledOnce();
     expect(onError).not.toHaveBeenCalled();
+  });
+});
+
+describe("useVoiceRecorder: die Zeit", () => {
+  const recorded = async () => {
+    vi.useFakeTimers();
+    getUserMedia.mockResolvedValue(stream);
+    const { result } = renderHook(() => useVoiceRecorder({ onError: vi.fn() }));
+    await act(() => result.current.start());
+    act(() => vi.advanceTimersByTime(2000));
+    expect(result.current.seconds).toBe(2);
+    return { result, recorder: recorders.at(-1)! };
+  };
+
+  it("steht, wenn die Aufnahme von selbst endet, etwa ohne Mikrofon", async () => {
+    const { result, recorder } = await recorded();
+    // Alle Spuren zu Ende: Der Browser hält die Aufnahme an und meldet „stop“.
+    recorder.state = "inactive";
+    recorder.onstop?.();
+    act(() => vi.advanceTimersByTime(5000));
+    expect(result.current.seconds).toBe(2);
+  });
+
+  it("steht gleich mit dem Beenden, auch bevor der Browser „stop“ meldet", async () => {
+    const { result } = await recorded();
+    act(() => void result.current.stop());
+    act(() => vi.advanceTimersByTime(5000));
+    expect(result.current.seconds).toBe(2);
   });
 });

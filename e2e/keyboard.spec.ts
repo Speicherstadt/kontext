@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { inboxSubjects, login, unique } from "./helpers";
+import { addMail, inboxSubjects, login, unique } from "./helpers";
 
 /**
  * Keyboard only, as someone works without a mouse: past the rail to the content, through dialogs
@@ -69,6 +69,25 @@ test.describe("Mit der Tastatur", () => {
         (links) => links.filter((link) => link.getAttribute("tabindex") !== "-1").length,
       );
     expect(stops).toBe(1);
+  });
+
+  test("die Tasten gelten auch, wenn der Fokus in der gelesenen Mail steht", async ({ page }) => {
+    const subject = unique("In der Mail gelesen");
+    await addMail("jonas", "jonas", subject);
+    await page.goto("/mail");
+    await page.getByRole("link", { name: subject }).first().click();
+    const body = page.locator("iframe").first().contentFrame().locator("body");
+    const list = page.getByRole("region", { name: "Nachrichtenliste" });
+    await body.click();
+    await page.keyboard.press("?");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    await body.click();
+    await page.keyboard.press("e");
+    await expect(page.getByRole("status").filter({ hasText: "Archiviert" })).toBeVisible();
+    await expect(list.getByRole("link", { name: subject })).toHaveCount(0);
   });
 
   test("Strg+Enter sendet die Mail", async ({ page }) => {

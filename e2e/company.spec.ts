@@ -191,7 +191,9 @@ test.describe("Firmenverwaltung", () => {
       const { selfId } = await (await page.request.get("/api/company")).json();
       const refused = await page.request.post(`/api/company/employees/${selfId}/password`);
       expect(refused.status()).toBe(400);
-      await dialog.getByRole("link", { name: "Passwort ändern" }).click();
+      const change = dialog.getByRole("link", { name: "Passwort ändern" });
+      expect((await change.boundingBox())!.height).toBeGreaterThanOrEqual(36);
+      await change.click();
       await expect(page.getByRole("heading", { name: "Passwort und Sicherheit" })).toBeVisible();
       await expect(page.getByLabel("Aktuelles Passwort").first()).toBeVisible();
       await expect(page.getByRole("dialog")).toHaveCount(0);

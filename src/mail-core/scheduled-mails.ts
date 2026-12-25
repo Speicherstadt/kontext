@@ -7,7 +7,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useClient } from "@/auth/auth";
 import { useMe } from "@/directory/queries";
-import { destroyEmails, getWhereabouts, listMailboxes, moveEmails } from "@/jmap/mail";
+import { destroyEmails, getWhereabouts, listMailboxes, moveWhatGoes } from "@/jmap/mail";
 import { movePatch } from "@/jmap/mail-change";
 import { stopSending } from "@/jmap/scheduled";
 import { removeSentCopies } from "@/jmap/sent-copy";
@@ -63,8 +63,7 @@ const useToTrash = () => {
       await destroyEmails(client, accountId, ids);
       return undefined;
     }
-    await moveEmails(client, accountId, ids, from, trash.id);
-    return { accountId, ids, from, to: trash.id };
+    return moveWhatGoes(client, { accountId, ids, from, to: trash.id });
   };
 };
 
@@ -90,10 +89,13 @@ const useRemoveWaiting = () => {
     const drafts = findRole(mailboxes, "drafts");
     const patch = trash && movePatch(scheduledId, trash.id);
     const { stopped, late, unchanged } = await stopSending(client, accountId, ids, patch);
-    if (unchanged.length) await toTrash({ accountId, ids: unchanged }, scheduledId, mailboxes);
+    const rest = unchanged.length
+      ? await toTrash({ accountId, ids: unchanged }, scheduledId, mailboxes)
+      : undefined;
     await removeCopies(accountId, stopped);
     // Was schon raus ist, bleibt; der Server bringt es nach „Gesendet“.
     if (late.length) throw new Error(m.mail_unsend_too_late());
+    if (rest?.refused) throw new Error(m.mail_moved_partly(rest.refused));
     if (!trash || !drafts || !stopped.length) return undefined;
     const move = { accountId, ids: stopped, from: drafts.id, to: trash.id };
     return { ...move, keywords: { $draft: null }, unsent: true };

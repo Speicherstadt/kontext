@@ -1,13 +1,13 @@
 /** Writing mails on top of the JMAP client (RFC 8621): send, save drafts, read drafts and originals. */
 
 import { envelopeIdOf, type Hold, submissionEnvelope } from "@/lib/envelope";
-import { bodyStructureOf } from "@/lib/mail-structure";
+import { bodyStructureOf, type StructureFile } from "@/lib/mail-structure";
 import { replyReferences } from "@/lib/references";
 import { assertSetOk, assertSetOrGone, CAPABILITIES, type JmapClient } from "./client";
 import { assertAccepted } from "./refused";
 import type { BodyPart, EmailAddress, EmailSummary, Identity } from "./types";
 
-export type OutgoingAttachment = { blobId: string; name: string; type: string; size: number };
+export type OutgoingAttachment = StructureFile & { size: number };
 /** An image in the text, which the HTML shows as `cid:` (lib/inline-images.ts). */
 export type OutgoingImage = OutgoingAttachment & { cid: string };
 

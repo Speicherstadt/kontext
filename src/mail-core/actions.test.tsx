@@ -102,6 +102,32 @@ describe("moving", () => {
   });
 });
 
+describe("moving several mails, one of them deleted elsewhere since", () => {
+  const gone = { id: "weg" } as EmailSummary;
+  const toArchive = { accountId: "jonas", mailboxId: "jonas-Archiv" };
+
+  it("answers with the mails that moved, so they can be taken back, and with the one that did not", async () => {
+    const { actions, mail, seeded } = setup();
+    const both = [mail as unknown as EmailSummary, gone];
+    const move = await act(() => actions().moveTo("jonas", both, "jonas-inbox", toArchive));
+    expect(move).toMatchObject({ ids: [mail.id], refused: { count: 1, total: 2 } });
+    await act(() => actions().undoMove(move!));
+    expect(seeded.emails.get(mail.id)!.mailboxIds).toEqual({ "jonas-inbox": true });
+  });
+
+  it("does the same for deleting into the trash", async () => {
+    const { actions, mail } = setup();
+    const move = await act(() => actions().remove("jonas", [mail.id, gone.id], "jonas-inbox"));
+    expect(move).toMatchObject({ ids: [mail.id], refused: { count: 1, total: 2 } });
+  });
+
+  it("still fails when none moved", async () => {
+    const { actions } = setup();
+    const moving = act(() => actions().moveTo("jonas", [gone], "jonas-inbox", toArchive));
+    await expect(moving).rejects.toThrow("notFound");
+  });
+});
+
 describe("in „Geplant“", () => {
   const plan = () => {
     const { actions, mail, seeded } = setup();

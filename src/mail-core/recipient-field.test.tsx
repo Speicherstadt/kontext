@@ -1,4 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { type FormEvent, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EmailAddress } from "@/jmap/types";
 import type { Suggestion } from "@/lib/groups";
@@ -15,6 +17,14 @@ const suggestions: Suggestion[] = [
   petra,
   richter,
 ];
+
+/** Keeps its value itself, so a removed chip really goes away. */
+const TwoRecipients = ({ boxed }: { boxed?: boolean }) => {
+  const [value, setValue] = useState<EmailAddress[]>([petra, richter]);
+  return (
+    <RecipientField label="An" value={value} onChange={setValue} suggestions={[]} boxed={boxed} />
+  );
+};
 
 const setup = (value: EmailAddress[] = []) => {
   const onChange = vi.fn();
@@ -36,6 +46,83 @@ describe("RecipientField", () => {
       fireEvent.mouseDown(option);
     });
     expect(onChange).toHaveBeenCalledWith([petra]);
+  });
+
+  describe("removing an address with its ×", () => {
+    const remove = (detail: number) => {
+      render(<TwoRecipients />);
+      const button = screen.getByRole("button", { name: /petra@keller\.test/ });
+      button.focus();
+      fireEvent.click(button, { detail });
+      expect(screen.queryByRole("button", { name: /petra@keller\.test/ })).toBeNull();
+    };
+    const pointer = (coarse: boolean) =>
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: coarse && query === "(pointer: coarse)",
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }));
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("goes on in the field, with the mouse and the keyboard", () => {
+      pointer(false);
+      remove(1);
+      expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "An" }));
+    });
+
+    it("does not open the on-screen keyboard after a tap", () => {
+      pointer(true);
+      remove(1);
+      expect(document.activeElement).not.toBe(screen.getByRole("combobox", { name: "An" }));
+    });
+
+    it("goes on in the field with a keyboard on a tablet", () => {
+      pointer(true);
+      remove(0);
+      expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "An" }));
+    });
+  });
+
+  describe("Enter in the empty field of a dialog", () => {
+    const inForm = (boxed: boolean) => {
+      const submit = vi.fn((event: FormEvent) => event.preventDefault());
+      render(
+        <form onSubmit={submit}>
+          <TwoRecipients boxed={boxed} />
+          <button type="submit">Speichern</button>
+        </form>,
+      );
+      return submit;
+    };
+
+    it.each(["{Enter}{Enter}", "{Enter>3/}"])(
+      "does not save after removing an address: %s",
+      async (keys) => {
+        const submit = inForm(true);
+        screen.getByRole("button", { name: /petra@keller\.test/ }).focus();
+        await userEvent.keyboard(keys);
+        expect(screen.queryByRole("button", { name: /petra@keller\.test/ })).toBeNull();
+        expect(submit).not.toHaveBeenCalled();
+      },
+    );
+
+    it("does not save after typing an address", async () => {
+      const submit = inForm(true);
+      await userEvent.type(
+        screen.getByRole("combobox", { name: "An" }),
+        "neu@keller.test{Enter}{Enter}",
+      );
+      expect(screen.getByRole("button", { name: /neu@keller\.test/ })).toBeTruthy();
+      expect(submit).not.toHaveBeenCalled();
+    });
+
+    it("stays unused in the composer, which goes on to the next field with it", () => {
+      inForm(false);
+      // fireEvent returns false once the default is prevented.
+      expect(
+        fireEvent.keyDown(screen.getByRole("combobox", { name: "An" }), { key: "Enter" }),
+      ).toBe(true);
+    });
   });
 
   it("adds all members when a group is picked", () => {

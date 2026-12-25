@@ -102,4 +102,17 @@ describe("useOfferUndo", () => {
     expect(said([move])).not.toContain("erledigt");
     expect(said([move, done])).toContain("Archiviert und erledigt");
   });
+
+  it("nennt, was nicht ging, und bietet „Rückgängig“ für den Rest an", async () => {
+    const move: MailMove = { accountId: "a7", ids: ["m3"], from: "inbox", to: "archive" };
+    render(
+      <ToastProvider>
+        <Archive moves={[{ ...move, refused: { count: 2, total: 3, reason: "notFound" } }]} />
+      </ToastProvider>,
+    );
+    act(() => screen.getByRole("button", { name: "archivieren" }).click());
+    expect(screen.getByRole("alert").textContent).toContain("2 von 3 Mails");
+    await act(async () => screen.getByRole("button", { name: "Rückgängig" }).click());
+    expect(undoMove.mock.calls[0]?.[0]).toMatchObject({ ids: ["m3"] });
+  });
 });

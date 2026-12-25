@@ -19,6 +19,7 @@ vi.mock("@/auth/auth", () => ({ useClient: () => signedIn.client }));
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<typeof import("@tanstack/react-router")>()),
+  useBlocker: () => undefined,
   useNavigate: () => navigate,
 }));
 

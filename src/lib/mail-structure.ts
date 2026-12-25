@@ -6,8 +6,28 @@
  * the tree is given whole. Pure.
  */
 
-export type StructureFile = { blobId: string; name: string; type: string };
+/** `charset`: der Zeichensatz eines Textes, wie ihn seine Mail nannte (`charsetOf`). */
+export type StructureFile = { blobId: string; name: string; type: string; charset?: string };
 export type StructureImage = StructureFile & { cid: string };
+
+/**
+ * Der Zeichensatz, den ein Textanhang beim Weiterleiten behält; ohne ihn rät das Mailprogramm der
+ * Empfänger, und Umlaute werden falsch. „us-ascii“ steht für „nicht genannt“ (RFC 8621 §4.1.4) und
+ * bliebe bei einer UTF-8-Datei falsch. Er kommt aus einer fremden Mail: nur die Zeichen eines Namens.
+ */
+export const charsetOf = ({
+  type,
+  charset,
+}: {
+  type: string;
+  charset?: string | null;
+}): { charset?: string } =>
+  /^text\//i.test(type) &&
+  charset &&
+  /^[\w.:+-]{1,40}$/.test(charset) &&
+  charset.toLowerCase() !== "us-ascii"
+    ? { charset }
+    : {};
 
 /** The parts `bodyValues` holds: "text" and "html". */
 export const bodyStructureOf = (files: StructureFile[], images: StructureImage[] = []) => {
@@ -38,10 +58,11 @@ export const bodyStructureOf = (files: StructureFile[], images: StructureImage[]
         type: "multipart/mixed",
         subParts: [
           alternative,
-          ...files.map(({ blobId, name, type }) => ({
+          ...files.map(({ blobId, name, type, charset }) => ({
             blobId,
             name,
             type,
+            ...(charset && { charset }),
             disposition: "attachment",
           })),
         ],
