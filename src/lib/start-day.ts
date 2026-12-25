@@ -72,6 +72,13 @@ export const mailsBesideAssigned = (mails: InboxMail[], me: string): InboxMail[]
     return assignee !== me || done;
   });
 
+/** Ohne die Mails, die schon woanders auf der Seite stehen. */
+export const mailsBeside = (mails: InboxMail[], shown: InboxMail[]): InboxMail[] => {
+  const keyOf = ({ accountId, email }: InboxMail) => `${accountId}/${email.id}`;
+  const there = new Set(shown.map(keyOf));
+  return mails.filter((mail) => !there.has(keyOf(mail)));
+};
+
 /** Wie viele seit dem letzten Besuch (ms) kamen; ohne früheren Besuch (0) ist das keine Angabe. */
 export const newSince = (mails: InboxMail[], visit: number): number =>
   visit ? mails.filter(({ email }) => Date.parse(email.receivedAt) > visit).length : 0;
