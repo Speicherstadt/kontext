@@ -8,6 +8,10 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Installed app: read without a network. The inbox, the mails you opened in the last seven days, appointments from
+  yesterday to two weeks ahead and contacts stay readable; a line at the top says from when they are. Changes need the
+  network, and once it is back everything refreshes by itself. Encrypted mails, attachments and chat are not kept.
+  Every sign-out, also after inactivity, deletes the copy from the device; in a browser tab nothing is kept (#421).
 - Mail and contacts on the phone: everything above the list (title, search, filters) now scrolls away with it, so
   more of the list fits on the screen; at the very top it is back. While you are selecting, the bar with the actions
   stays at the top. Opening a mail right after scrolling and going back no longer shows an empty list (#604).

@@ -1160,8 +1160,29 @@ the manifest is in `vite.config.ts`, the service worker in `src/sw/service-worke
   still has the old one in the service worker –, the server's version is shown below, and the app checks immediately
   for the new one, so that “Reload” appears right away (`src/features/settings/version-row.tsx`).
 - **What is cached:** only the app itself (HTML, scripts, styles, fonts, icons). Mail,
-  calendar and sign-in (`/jmap`, `/api`) never go through a cache. Without a network the app starts
-  and says “No connection”; new data arrives as soon as the device is back online.
+  calendar and sign-in (`/jmap`, `/api`) never go through the service worker's cache. What the installed
+  app keeps for reading is in IndexedDB, see the next point; a browser tab keeps nothing.
+- **Reading without a network** (installed app only, `isInstalled` in `src/pwa/install.ts`; #421):
+    - *What:* selected answers from the query cache, by an allowlist of query keys
+      (`src/lib/offline-copy.ts`). A new query is not kept unless it is added there. It holds the
+      session, folders, address books and calendars, the first page (50 rows) of the inboxes, opened mails
+      with their conversation, events from yesterday to two weeks ahead (`calendar/device-events.ts`) and
+      contacts without photos. An encrypted mail is never kept, only its row in the list as the server sends it.
+      Limits: 100 opened mails, 7 days, 500,000 characters per mail, 25 million in total.
+    - *Whose:* the copy belongs to one session id (`src/auth/device-copy.ts`) and is started only after the
+      server confirmed that session. Every write checks this in the same IndexedDB transaction
+      (`src/lib/offline-store.ts`), so a second window cannot write back what sign-out deleted. A 401, sign-out,
+      the inactivity limit, another account and any read or write error delete it. If deleting no longer
+      finishes, the copy is already unreadable and the next start, also in a browser tab, deletes it. A
+      missing network or a 5xx deletes nothing. Accounts, folders, calendars and address books
+      no longer shared take their content with them as soon as the server's new list arrives.
+    - *Starting:* if the server does not answer within five seconds, the app opens from the copy
+      (`src/offline/device.ts`). The inactivity limit is part of the copy; if it has passed, the app signs
+      out instead, and the server learns of it on the next start with a network.
+    - *While reading:* requests and mutations are refused at once (`src/offline/connection.ts`, `mutationCache`
+      in `src/main.tsx`), so no view shows a change that did not happen. The app asks for the session every
+      15 seconds and on the browser's `online` event; then it reloads the session first and
+      invalidates every query. `navigator.storage.persist()` asks the browser not to clear the copy.
 - **Small over mobile data.** The first load needs about 150 kB of script (Brotli); each page loads
   its part only when it is needed. Large libraries only come with their task:
   OpenPGP.js and node-forge with an encrypted or signed mail, tiptap with
@@ -3295,12 +3316,12 @@ so a new sign-in stays, also one that came back from the company's identity prov
 browser refuses `localStorage`, a later start asks the server as usual.
 
 “Sign out” and signing out after inactivity also clear at once what the browser kept of the account
-(`src/auth/account-data.ts`): recent searches, ignored contact suggestions, what the bell has shown,
+(`src/auth/account-data.ts`): the copy for reading without a network, recent searches, ignored contact suggestions, what the bell has shown,
 folded mailboxes and folders, and files shared with Kontext but not sent yet. They also end this
 browser's push subscription and close the notifications shown; the next sign-in subscribes again. Sending an
 open sign-out again clears all this once more, as another tab may have kept something in between; a file just
 shared that this page opens after the sign-in stays. A session
-that ended elsewhere or expired leaves all this. Settings such as theme, language, sorting and hidden Birthdays and Tasks due stay, and so
+that ended elsewhere or expired leaves all this, except the copy for reading without a network, which goes too. Settings such as theme, language, sorting and hidden Birthdays and Tasks due stay, and so
 does who has seen the [tour](app.md#einfuhrung-beim-ersten-start). The browser's cache of attachments, files
 and photos goes with the server's answer
 ([`Clear-Site-Data: "cache"`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Clear-Site-Data):

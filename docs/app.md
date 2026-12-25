@@ -64,8 +64,13 @@ in the tab bar at the bottom. “Next” and “Back” page through, “Skip”
 - Once installed, Kontext has its own window and icon, the number of unread mails on the icon
   (all inboxes together) and shortcuts for New mail, Calendar and Contacts. You stay
   signed in until you sign out.
-- **Without a network** the app still starts and says “No connection”; new mails and changes
-  come through as soon as the device is back online.
+- **Without a network** the installed app still lets you read: the inbox, the mails you opened in
+  the last seven days, appointments from yesterday to two weeks ahead, and contacts. A line at the
+  top says “No connection” and from when the data is. Changes, writing and attachments need the
+  network; as soon as it is back, everything refreshes by itself. Not kept: encrypted mails,
+  attachments, chat, tasks and other folders. Signing out, also after inactivity, deletes the copy
+  from the device, and so does a week without contact to the server. In a browser tab nothing is
+  kept; there the app only says “No connection”.
 
 ## Notifications { #benachrichtigungen }
 
