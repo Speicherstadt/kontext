@@ -22,7 +22,8 @@ import { type Db, schema } from "./db";
 import type { Env } from "./env";
 import { attemptOf, createLoginFailures, type FailureLimit, loginKey } from "./failures";
 import { providerPlugins } from "./oidc/provider";
-import { type NameOf, openSession } from "./open-session";
+import { type GrantOrigin, type NameOf, openSession } from "./open-session";
+import { provenSecondStep, type SecondStep } from "./second-step";
 import { type SsoSignInDeps, ssoSignIn } from "./sso/sign-in";
 import {
   type Credentials,
@@ -73,13 +74,14 @@ export const createGrants = (
   revoke = revokeAtStalwart,
   provider?: ProviderGrants,
 ) => {
-  const save = async (sessionId: string, tokens: StalwartTokens, issuer?: string) => {
+  const save = async (sessionId: string, tokens: StalwartTokens, origin: GrantOrigin = {}) => {
     const row = {
       sessionId,
       accessToken: await sealer.seal(tokens.accessToken),
       refreshToken: await sealer.seal(tokens.refreshToken),
       accessExpiresAt: tokens.accessExpiresAt,
-      issuer: issuer ?? null,
+      issuer: origin.issuer ?? null,
+      secondStep: origin.secondStep ?? null,
       updatedAt: new Date(),
     };
     await db
@@ -110,7 +112,7 @@ export const createGrants = (
       await db.delete(schema.stalwartGrant).where(eq(schema.stalwartGrant.sessionId, sessionId));
       return null;
     }
-    await save(sessionId, renewed.tokens, row.issuer ?? undefined);
+    await save(sessionId, renewed.tokens, { issuer: row.issuer, secondStep: row.secondStep });
     return renewed.tokens.accessToken;
   };
 
@@ -141,7 +143,16 @@ export const createGrants = (
     await db.delete(schema.stalwartGrant).where(eq(schema.stalwartGrant.sessionId, sessionId));
   };
 
-  return { save, accessToken, end, forget };
+  /** The second step the session signed in with; null when none is proven. */
+  const secondStep = async (sessionId: string): Promise<SecondStep | null> => {
+    const [row] = await db
+      .select({ secondStep: schema.stalwartGrant.secondStep })
+      .from(schema.stalwartGrant)
+      .where(eq(schema.stalwartGrant.sessionId, sessionId));
+    return row?.secondStep ?? null;
+  };
+
+  return { save, accessToken, end, forget, secondStep };
 };
 
 export type Grants = ReturnType<typeof createGrants>;
@@ -211,7 +222,8 @@ const stalwartSignIn = (
               message: "Zu viele Fehlversuche. Bitte in einer Viertelstunde erneut versuchen.",
             });
           }
-          const result = await loginAtStalwart(stalwartUrl, credentialsOf(ctx.body));
+          const credentials = credentialsOf(ctx.body);
+          const result = await loginAtStalwart(stalwartUrl, credentials);
           // No verdict on the password: counts against nobody.
           if (result.status === "unavailable") {
             throw new APIError("SERVICE_UNAVAILABLE", {
@@ -227,7 +239,10 @@ const stalwartSignIn = (
           // password alone between wrong codes would let them be guessed without end.
           if (result.status === "mfa") return ctx.json({ status: "mfa" as const });
           if (login) failures.cleared(login);
-          const opened = await openSession(ctx, { stalwartUrl, grants, nameOf }, result.tokens);
+          const { tokens } = result;
+          const opened = await openSession(ctx, { stalwartUrl, grants, nameOf }, tokens, {
+            secondStep: await provenSecondStep(stalwartUrl, credentials, tokens.accessToken),
+          });
           return ctx.json({ status: "ok" as const, ...opened });
         },
       ),

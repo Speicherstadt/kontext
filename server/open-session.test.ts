@@ -14,6 +14,10 @@ it("nennt die Adresse und die Kennung der neuen Sitzung, nicht ihren Zugang", as
   const ctx = { context: { internalAdapter } } as unknown as Parameters<typeof openSession>[0];
   const tokens = { accessToken: "a", refreshToken: "r", accessExpiresAt: new Date() };
   const deps = { stalwartUrl: "", grants: { save }, nameOf: async () => "Anna" };
-  expect(await openSession(ctx, deps, tokens)).toEqual({ email: "anna@firma.test", session: "s1" });
-  expect(save).toHaveBeenCalledWith("s1", tokens, undefined);
+  const origin = { secondStep: "code" as const };
+  expect(await openSession(ctx, deps, tokens, origin)).toEqual({
+    email: "anna@firma.test",
+    session: "s1",
+  });
+  expect(save).toHaveBeenCalledWith("s1", tokens, origin);
 });
