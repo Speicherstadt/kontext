@@ -24,6 +24,8 @@ export type Picking = {
   selected: boolean;
   /** Picks or drops the contact; with Shift, the range up to the last one picked. */
   onPick: (shift: boolean) => void;
+  /** Auch beim schon offenen Kontakt: Dort beginnt dann der nächste Bereich. */
+  onOpen?: () => void;
 };
 
 type Props = {
@@ -53,7 +55,7 @@ export const ContactRow = ({ card, active, ownAccount, book, group, picking, men
       picking: picking.on,
       touch: phone || finger,
     });
-    if (does === "open") return;
+    if (does === "open") return picking.onOpen?.();
     event.preventDefault();
     picking.onPick(does === "range");
   };
@@ -61,9 +63,12 @@ export const ContactRow = ({ card, active, ownAccount, book, group, picking, men
     <li
       data-person={group ? undefined : contactKey(card)}
       className={cn(
-        "group flex rounded-[10px] hover:bg-hover",
+        "group flex rounded-[10px]",
         active && "bg-bg shadow-[0_0_0_1px_var(--border)]",
-        picking?.selected && "bg-accent/8",
+        // Ausgewählt wie in der Mailliste: getönt, offen oder unter der Maus kräftiger.
+        picking?.selected
+          ? cn("bg-accent/8 hover:bg-accent/12", active && "bg-accent/12")
+          : "hover:bg-hover",
       )}
     >
       {picking ? (

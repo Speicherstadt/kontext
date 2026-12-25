@@ -172,6 +172,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
                 picked={picking.selected}
                 picking={picking.showBar}
                 onPick={picking.pick}
+                onOpen={picking.opened}
                 pickable={pickable}
                 menuFor={listMenu.menuFor}
               />
@@ -291,6 +292,7 @@ const usePicking = (order: string[], scope: string, open: string | undefined) =>
           "a",
         ]),
     },
+    opened: (key: string) => setPicks((current) => ({ ...current, anchor: { key, open: key } })),
     pick: (key: string, shift: boolean) =>
       setPicks((current) => ({
         keys: shift

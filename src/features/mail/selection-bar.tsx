@@ -33,7 +33,7 @@ import {
 import { useBarFocus } from "@/components/use-bar-focus";
 import { rootFontSize, useWidth } from "@/components/use-width";
 import { fitting } from "@/lib/fitting";
-import type { Picked } from "@/lib/selection";
+import { isSnoozable, type Picked } from "@/lib/selection";
 import { m } from "@/paraglide/messages";
 import { useCategories } from "../categories/queries";
 import { SnoozeMenu } from "../snooze/snooze-menu";
@@ -304,8 +304,12 @@ type Props = {
 
 export const SelectionBar = (props: Props) => {
   const { picked, folderId, inJunk, isDraft, onClear } = props;
-  const folderAccount = useParams({ strict: false }).accountId;
-  const a = useSelectionActions({ picked, folderId, folderAccount, inJunk, onClear });
+  const { accountId: folderAccount, mailboxId } = useParams({ strict: false });
+  const actions = useSelectionActions({ picked, folderId, folderAccount, inJunk, onClear });
+  // Sammelordner und Suche mischen Ordner: Dort bleibt „Wiedervorlage“ stehen und ist nur
+  // deaktiviert, wenn eine Mail sie nicht erlaubt; sonst rückten die Knöpfe daneben nach.
+  const mixed = isSnoozable(mailboxId) ? (actions.toSnooze ?? []) : null;
+  const a = { ...actions, toSnooze: folderId ? actions.toSnooze : mixed };
   const bar = useBarFocus(picked.length === 0, props.onLeave);
   return (
     <div ref={bar} data-selection-bar="" className="flex min-w-0 flex-col justify-center gap-1">

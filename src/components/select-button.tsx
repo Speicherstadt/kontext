@@ -18,7 +18,7 @@ export const SelectButton = ({
     aria-label={m.mail_select_mode()}
     onClick={onStart}
     className={cn(
-      "hidden h-9 shrink-0 items-center justify-center self-center text-[14px] font-medium text-accent max-md:flex pointer-coarse:flex md:relative md:-mr-1.5 md:w-7 md:before:absolute md:before:-inset-x-1 md:before:inset-y-0",
+      "hidden h-9 shrink-0 items-center justify-center self-center text-[14px] font-medium text-accent max-md:flex pointer-coarse:flex md:relative md:-mr-1.5 md:w-7 md:before:absolute md:before:-inset-x-1 md:before:-inset-y-1 md:rounded-lg",
       className,
     )}
   >

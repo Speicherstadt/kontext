@@ -15,7 +15,7 @@ Versions without an entry are left out.
   are yours.
 - Contacts: on tablets, too, “Select” above the list starts a selection, and a tap on a row then selects it.
   Shift-click selects from the contact that is open, as in the mail list (#752).
-- Mail: `j` and `k` also work right after ticking a mail, and the buttons above a selection no longer move with the
+- Mail: `j` and `k` also work right after ticking a mail and go on from there, and the buttons above a selection no longer move with the
   first mail you pick (#752).
 - Shared mailboxes: reminders of mails open for too long. Under Company → Mailboxes you set per mailbox after how many
   working days (one, two, three or five; off at first) an open mail is overdue. It then carries a small hourglass in

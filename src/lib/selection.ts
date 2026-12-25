@@ -116,6 +116,9 @@ export const singleAccount = (picked: Picked[]): string | null => {
 /** Folders whose mails cannot be put on Wiedervorlage: they do not come back to an inbox. */
 const NOT_SNOOZABLE = new Set(["drafts", "scheduled", "sent"]);
 
+/** Ob es in einem Ordner dieser Rolle „Wiedervorlage“ gibt; auch für Sammelordner wie „Alle Gesendet“. */
+export const isSnoozable = (role: string | null | undefined) => !NOT_SNOOZABLE.has(role ?? "");
+
 /**
  * Ob eine der gewählten Mails in „Geplant“ liegt: Von dort führt nur „Nicht senden“ oder das Löschen
  * weg, sonst ginge sie aus einem anderen Ordner raus (mail-core/actions.ts).
@@ -142,9 +145,7 @@ export const snoozeTargets = (
   const allows = (accountId: string, id: string) => {
     const found = mailboxes[accountId]?.find((mailbox) => mailbox.id === id);
     return (
-      found !== undefined &&
-      !NOT_SNOOZABLE.has(found.role ?? "") &&
-      found.myRights?.mayRemoveItems !== false
+      found !== undefined && isSnoozable(found.role) && found.myRights?.mayRemoveItems !== false
     );
   };
   if (!groups.length) return !folder || allows(folder.accountId, folder.id) ? [] : null;
