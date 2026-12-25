@@ -57,7 +57,8 @@ IMAP and SMTP.
   reminded. [More](architecture.md#offene-mails)
 - **Internal notes:** in a shared mailbox, “Internal note” above a mail keeps something for the team at the mail
   itself (“goodwill until Friday, agreed on the phone”). Every member sees it with name and time; you change and
-  delete only your own. A conversation shows the notes of all its mails, and in the list a small note sign says that
+  delete only your own. If you changed the same note in another window meanwhile, Kontext shows that text and asks
+  before it overwrites it. A conversation shows the notes of all its mails, and in the list a small note sign says that
   there is one. A note is plain text of up to 2,000 characters and stays inside: it is not part of a reply, a
   forwarded or printed mail, a mail saved as a file or an exported mailbox, and AI agents do not get it. The
   search does not find mails by their notes. If you move a mail to another mailbox, its notes go with it, and
