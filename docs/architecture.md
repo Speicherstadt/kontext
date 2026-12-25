@@ -1176,8 +1176,11 @@ the manifest is in `vite.config.ts`, the service worker in `src/sw/service-worke
       finishes, the copy is already unreadable and the next start, also in a browser tab, deletes it. A
       missing network or a 5xx deletes nothing. Accounts, folders, calendars and address books
       no longer shared take their content with them as soon as the server's new list arrives.
+    - *Required second step:* the copy ends with the lock. The answer `second-step-required` (403 or 503) deletes it before
+      the app goes to `/second-step`. The deadline is part of the copy, so a session without a second step
+      also cannot be read past it without a network. A deadline set after the last contact is not known there.
     - *Starting:* if the server does not answer within five seconds, the app opens from the copy
-      (`src/offline/device.ts`). The inactivity limit is part of the copy; if it has passed, the app signs
+      (`src/offline/device.ts`); without a copy it keeps waiting for the server. The inactivity limit is part of the copy; if it has passed, the app signs
       out instead, and the server learns of it on the next start with a network.
     - *While reading:* requests and mutations are refused at once (`src/offline/connection.ts`, `mutationCache`
       in `src/main.tsx`), so no view shows a change that did not happen. The app asks for the session every

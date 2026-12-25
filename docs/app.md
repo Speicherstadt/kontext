@@ -68,8 +68,9 @@ in the tab bar at the bottom. “Next” and “Back” page through, “Skip”
   the last seven days, appointments from yesterday to two weeks ahead, and contacts. A line at the
   top says “No connection” and from when the data is. Changes, writing and attachments need the
   network; as soon as it is back, everything refreshes by itself. Not kept: encrypted mails,
-  attachments, chat, tasks and other folders. Signing out, also after inactivity, deletes the copy
-  from the device, and so does a week without contact to the server. In a browser tab nothing is
+  attachments, chat, tasks, most settings and other folders. Signing out, also after inactivity, deletes the copy
+  from the device, and so do a week without contact to the server and the date from which your company requires a
+  second step, if you signed in without one. In a browser tab nothing is
   kept; there the app only says “No connection”.
 
 ## Notifications { #benachrichtigungen }

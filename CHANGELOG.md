@@ -11,7 +11,8 @@ Versions without an entry are left out.
 - Installed app: read without a network. The inbox, the mails you opened in the last seven days, appointments from
   yesterday to two weeks ahead and contacts stay readable; a line at the top says from when they are. Changes need the
   network, and once it is back everything refreshes by itself. Encrypted mails, attachments and chat are not kept.
-  Every sign-out, also after inactivity, deletes the copy from the device; in a browser tab nothing is kept (#421).
+  Every sign-out, also after inactivity, deletes the copy from the device, and so does being locked for lack of a
+  required second step; in a browser tab nothing is kept (#421).
 - Security: a website behind a subscribed calendar can no longer stop the Kontext server with an invalid answer.
   Kontext also recognizes more internal network addresses and does not fetch anything from them. Please update.
 - Mail and contacts on the phone: everything above the list (title, search, filters) now scrolls away with it, so
