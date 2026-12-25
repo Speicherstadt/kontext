@@ -27,6 +27,7 @@ import { AssignmentChip } from "./assignment";
 import { ExternalMark } from "./external-mark";
 import { FirstContactMark } from "./first-contact-mark";
 import type { Row } from "./list-frame";
+import { NotesMark } from "./notes";
 import type { Answer, Group } from "./use-thread-info";
 
 /**
@@ -265,6 +266,7 @@ export const MarksLine = ({
   readers,
   answer,
   shared,
+  noted = false,
   addressedTo,
   firstContact,
   hasTask,
@@ -276,6 +278,8 @@ export const MarksLine = ({
   readers?: ReactNode;
   answer?: Answer;
   shared: boolean;
+  /** It has an internal note (notes.tsx). */
+  noted?: boolean;
   addressedTo?: string | null;
   firstContact?: boolean;
   hasTask: boolean;
@@ -310,6 +314,7 @@ export const MarksLine = ({
       </span>
     ) : null}
     {shared ? <AssignmentChip email={row.email} compact /> : null}
+    {noted ? <NotesMark /> : null}
     <CategoryChips categories={categories} max={2} />
     <Preview row={row} openedPreview={openedPreview} />
   </span>

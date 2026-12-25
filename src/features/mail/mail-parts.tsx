@@ -43,6 +43,7 @@ import { InvitationBar } from "./invitation-bar";
 import { MailBody } from "./mail-body";
 import { SenderWarnings } from "./message-details";
 import { AddressedBadge } from "./message-row-parts";
+import { MailNotes } from "./notes";
 import { type useEmail, useMailAccounts } from "./queries";
 import { ReadersNote } from "./readers";
 import { ReceiptRequest, ReceiptsReceived } from "./receipts";
@@ -285,13 +286,14 @@ export const SharedMailboxNote = ({ accountId, email }: { accountId: string; ema
   ) : null;
 };
 
-/** What the team did with the mail: assigned, tasks, discussed in the chat, categories. */
+/** What the team did with the mail: assigned, notes, tasks, discussed in the chat, categories. */
 export const MailMeta = ({ accountId, email }: { accountId: string; email: Detail }) => {
   const account = useMailAccounts().find((candidate) => candidate.id === accountId);
   const categories = categoriesOn(email.keywords, useCategories(accountId));
   return (
     <>
       {account && !account.isPersonal ? <AssignmentChip email={email} /> : null}
+      <MailNotes accountId={accountId} email={email} />
       <MailTasks email={email} />
       <DiscussedNotice emailId={email.id} threadId={email.threadId ?? null} />
       {categories.length ? (

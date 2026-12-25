@@ -8,6 +8,9 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Shared mailboxes: internal notes. “Internal note” above a mail keeps a text for the team at the mail, with name and
+  time, for all members of the mailbox; you change and delete your own. A conversation shows the notes of all its
+  mails, the list a small sign. Notes are never part of a reply, a forwarded, printed or exported mail (#409).
 - Shared mailboxes: Kontext shows who else has a mail open right now and who is replying, above the mail and as a small
   sign in the list, and asks once before you reply as well. Only people with access to the mailbox see it, nothing
   is stored, and your own mailbox and one released to a deputy are left out (#408).

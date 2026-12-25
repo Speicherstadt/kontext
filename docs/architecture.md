@@ -199,6 +199,35 @@ gives every signed-in user the members of the mailboxes they are a member of the
 disabled accounts (`server/company/mailbox-members.ts`). If the response is missing, e.g. without company admin, the
 menu offers all people in the company.
 
+### Internal notes { #interne-notizen }
+
+Internal notes are stored like the [assignment](#mails-zuweisen), as shared JMAP Object Metadata on the mail
+(`src/lib/mail-notes.ts`): author (principal id), time, time of the last change, text. The following was tried on
+Stalwart 1.3.2:
+
+- **One namespace per note** (`<id>.notes.kontext.firsttris.github.io`). A namespace can only be patched once it
+  exists, so with one for all notes the first two written at the same moment overwrote each other, although
+  Stalwart had confirmed both (8 of 20 attempts). With one namespace each, no confirmed note was lost,
+  and an assignment and a note do not touch each other. Of several writes to the same mail at the same moment
+  Stalwart turns some away (`forbidden`, “Another process modified this message”); Kontext repeats those
+  (`src/jmap/mail-notes.ts`). As JMAP has no wildcard for namespaces, the app asks for all shared metadata of a mail.
+- **Limits:** 8 KiB per namespace, 128 namespaces and 64 KiB per mail. Kontext allows 2,000 characters per note, so
+  about 15 of the longest or well over 100 short ones fit; beyond that Stalwart refuses and the app says so.
+- **Moving and copying:** within the mailbox the notes stay on the mail. `Email/copy` into another account takes the
+  shared metadata along, so notes and assignment go with a mail moved from info@ to rechnung@ or into your own mailbox,
+  where they can still be read. They are also in the backup.
+- **Export:** the file of a mail (`.eml`, mbox, IMAP, forwarding as an attachment) does not contain metadata.
+  Replying, forwarding and printing build on the mail's text and headers only, and the tools for AI agents
+  hand on neither the assignment nor notes (`server/mcp/format.ts`).
+- **Search:** the full text index does not contain metadata, and Stalwart offers only exact comparison for it
+  (`metadataText` is “unsupported”).
+
+**Who wrote it** is what the app stored, not something Stalwart vouches for: it does not record who set a metadata
+value, and everyone who may write in the mailbox may write all of it. Kontext offers changing and deleting only for
+your own notes, but a member with another JMAP program could change a note or write one under a colleague's name. So a note is
+as trustworthy as the members of the mailbox, and no proof of who said what. Notes are shown as
+text only, never as HTML. Writing needs `maySetMetadata` in every folder of the mail, as for the assignment.
+
 ### Moving between mailboxes { #verschieben-zwischen-postfachern }
 
 “Move to …” shows the folders of all mailboxes, grouped by mailbox, the mail's own

@@ -44,6 +44,13 @@ IMAP and SMTP.
   is still waiting for you or for the team. Archiving a mail assigned to you ticks it off as “Done”;
   “Undo” takes back both. If you make a task from it and archive it along the way, it stays open,
   since the work is not done yet. [More](architecture.md#mails-zuweisen)
+- **Internal notes:** in a shared mailbox, “Internal note” above a mail keeps something for the team at the mail
+  itself (“goodwill until Friday, agreed on the phone”). Every member sees it with name and time; you change and
+  delete only your own. A conversation shows the notes of all its mails, and in the list a small note sign says that
+  there is one. A note is plain text of up to 2,000 characters and stays inside: it is not part of a reply, a
+  forwarded or printed mail, a mail saved as a file or an exported mailbox, and AI agents do not get it. The
+  search does not find mails by their notes. If you move a mail to another mailbox, its notes go with it, and
+  the members there can read them. [More](architecture.md#interne-notizen)
 - **Who is at this mail right now:** while a colleague has a mail of a shared mailbox open, it says above the
   mail “Anna Weber is reading this too”, and “Anna Weber is replying” while they write a reply; in the list
   the mail carries a small eye or pen, with the name on hover. If you reply all the same, Kontext asks once.

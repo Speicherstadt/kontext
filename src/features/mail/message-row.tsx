@@ -17,6 +17,7 @@ import type { EmailSummary } from "@/jmap/types";
 import { categoriesOn } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 import { displayName, formatAddressList } from "@/lib/format";
+import { notesOf } from "@/lib/mail-notes";
 import type { PhotoKey } from "@/lib/photo";
 import { rowFace } from "@/lib/row-face";
 import { rowClick } from "@/lib/selection";
@@ -250,6 +251,7 @@ export const MessageRow = ({
                 }
                 answer={answer}
                 shared={shared}
+                noted={group ? group.noted : notesOf(email).length > 0}
                 addressedTo={addressedTo}
                 firstContact={firstContact}
                 hasTask={hasTask}

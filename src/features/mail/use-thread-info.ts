@@ -10,6 +10,7 @@ import type { EmailSummary } from "@/jmap/types";
 import { answeredBy, aroundMail, personOf } from "@/lib/conversation";
 import { displayName } from "@/lib/format";
 import { groupBy } from "@/lib/group-by";
+import { notesOf } from "@/lib/mail-notes";
 import { findRole } from "@/lib/mailboxes";
 import { pickKey } from "@/lib/selection";
 import type { Row } from "./list-frame";
@@ -27,6 +28,8 @@ export type Group = {
   unread: boolean;
   unreadIds: string[];
   latest?: EmailSummary;
+  /** Any of its mails has an internal note. */
+  noted?: boolean;
 };
 
 export const useThreadInfo = (rows: Row[], accountOf: (row: Row) => string, grouped: boolean) => {
@@ -73,6 +76,7 @@ export const useThreadInfo = (rows: Row[], accountOf: (row: Row) => string, grou
         unread: unreadIds.length > 0,
         unreadIds,
         latest: all.at(-1),
+        noted: all.some((mail) => notesOf(mail).length > 0),
       });
     }
   });
