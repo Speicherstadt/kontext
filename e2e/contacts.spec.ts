@@ -18,6 +18,19 @@ const contactsOnSeedDay = async (page: Page) => {
   await page.getByRole("link", { name: "Kontakte" }).first().click();
 };
 
+test.describe("Kontakte auswählen am Tablet", () => {
+  test.use({ viewport: { width: 1024, height: 1366 }, hasTouch: true, isMobile: true });
+
+  test("ohne Maus steht „Auswählen“ über der Liste", async ({ page }) => {
+    await contactsOnSeedDay(page);
+    await page.getByRole("button", { name: "Auswählen", exact: true }).tap();
+    // Ein Tipp auf die Zeile wählt aus, statt den Kontakt zu öffnen.
+    await page.getByRole("link", { name: /Markus Hoffmann/ }).tap();
+    await expect(page.getByText("1 ausgewählt")).toBeVisible();
+    await expect(page).not.toHaveURL(/[?&]id=/);
+  });
+});
+
 test.describe("Kontakte", () => {
   test.beforeEach(async ({ page }) => {
     await contactsOnSeedDay(page);

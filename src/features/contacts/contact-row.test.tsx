@@ -51,3 +51,20 @@ describe("ContactRow's box to pick it (#390)", () => {
     expect(screen.getByRole("menu")).toBeTruthy();
   });
 });
+
+it("am Tablet wählt beim Auswählen ein Tipp auf die Zeile, statt den Kontakt zu öffnen", () => {
+  // `useMediaQuery` sagt hier zu allem ja: breit wie ein Tablet und mit dem Finger bedient.
+  const onPick = vi.fn();
+  render(
+    <ContactRow
+      card={ada}
+      active={false}
+      ownAccount="a"
+      book={undefined}
+      group={false}
+      picking={{ on: true, selected: false, onPick }}
+    />,
+  );
+  fireEvent.click(screen.getByRole("link"));
+  expect(onPick).toHaveBeenCalledExactlyOnceWith(false);
+});

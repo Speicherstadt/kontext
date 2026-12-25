@@ -27,6 +27,7 @@ vi.mock("./message-row", () => ({
     </>
   ),
 }));
+vi.mock("../snooze/snooze-menu", () => ({ SnoozeMenu: () => null }));
 vi.mock("./selection-actions", () => ({
   useSelectionActions: () => ({ targets: [], accountId: null }),
 }));

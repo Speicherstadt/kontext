@@ -21,6 +21,7 @@ type Props = {
   picked: Set<string>;
   picking: boolean;
   onPick: (key: string, shift: boolean) => void;
+  onOpen: (key: string) => void;
   /** No boxes while a contact or group is edited: the editor's member boxes carry the names too. */
   pickable: boolean;
   /** Das Rechtsklick-Menü einer Person; Gruppen und Zeilen beim Bearbeiten haben keins. */
@@ -37,6 +38,7 @@ export const ContactList = ({
   picked,
   picking,
   onPick,
+  onOpen,
   pickable,
   menuFor,
 }: Props) => {
@@ -56,6 +58,7 @@ export const ContactList = ({
               on: picking,
               selected: picked.has(contactKey(card)),
               onPick: (shift) => onPick(contactKey(card), shift),
+              onOpen: () => onOpen(contactKey(card)),
             }
       }
     />

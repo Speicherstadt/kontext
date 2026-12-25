@@ -5,6 +5,7 @@
  * does not fit goes behind "…" (lib/fitting.ts).
  */
 
+import { useParams } from "@tanstack/react-router";
 import {
   Archive,
   Flag,
@@ -307,7 +308,8 @@ type Props = {
 
 export const SelectionBar = (props: Props) => {
   const { picked, folderId, inJunk, isDraft, onClear } = props;
-  const a = useSelectionActions({ picked, folderId, inJunk, onClear });
+  const place = useParams({ strict: false });
+  const a = useSelectionActions({ picked, folderId, place, inJunk, onClear });
   const bar = useBarFocus(picked.length === 0, props.onLeave);
   return (
     <div

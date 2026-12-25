@@ -25,6 +25,10 @@ Versions without an entry are left out.
   badges no longer cuts it off; what colleagues have is now grey, like what is done, which says “Done”.
   The badge over the open mail has the same colors. Under “Assigned to me” no row is marked, as all
   are yours.
+- Contacts: on tablets, too, “Select” above the list starts a selection, and a tap on a row then selects it.
+  Shift-click selects from the contact that is open, as in the mail list (#752).
+- Mail: `j` and `k` also work right after ticking a mail and go on from there, and in a folder the buttons above a selection no
+  longer move with the first mail you pick (#752).
 - Shared mailboxes: reminders of mails open for too long. Under Company → Mailboxes you set per mailbox after how many
   working days (one, two, three or five; off at first) an open mail is overdue. It then carries a small hourglass in
   the list, and the person in charge, or without one every member, is notified once. Weekends, newsletters and
