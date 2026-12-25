@@ -7,7 +7,11 @@ import { address, jmapAs, login, personalAccountId, unique } from "./helpers";
  * aus Fläche besteht, muss dann in Systemfarben dastehen. docs/accessibility.md.
  */
 const background = (element: Locator) =>
-  element.evaluate((node) => getComputedStyle(node).backgroundColor);
+  element.evaluate(async (node) => {
+    // Mitten im Übergang hätte ein Schalter noch die Farbe von vorher.
+    await Promise.allSettled(node.getAnimations().map(({ finished }) => finished));
+    return getComputedStyle(node).backgroundColor;
+  });
 
 /** Ob ein Element diese Farbe wirklich zeigt: Chromium meldet sie auch, wenn es noch die alte malt. */
 const paints = async (element: Locator, color: string) => {
