@@ -57,6 +57,28 @@ test.describe("Suche über alles", () => {
     await openWithKey(page);
   });
 
+  test("behält beim Schreiben den Entwurf, wenn man einen Treffer öffnet", async ({ page }) => {
+    const subject = unique("Entwurf vor der Suche");
+    await login(page);
+    await page.goto("/mail?compose=new");
+    await page.getByRole("textbox", { name: "Ihre Nachricht …" }).click();
+    await page.keyboard.type("Angefangen");
+    // Gleich weiter, bevor der Entwurf von selbst gespeichert ist.
+    await page.getByRole("textbox", { name: "Betreff" }).fill(subject);
+    await openWithKey(page);
+    await page.keyboard.type("petra keller");
+    await expect(group(page, "Kontakte").getByRole("option", { selected: true })).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "Petra Keller" })).toBeVisible();
+    await page
+      .getByRole("navigation", { name: "Apps" })
+      .getByRole("link", { name: /^Mail/ })
+      .click();
+    await page.getByRole("link", { name: "Entwürfe" }).first().click();
+    await page.getByRole("list", { name: "Entwürfe" }).getByText(subject).click();
+    await expect(page.getByRole("textbox", { name: "Ihre Nachricht …" })).toHaveText(/Angefangen/);
+  });
+
   test("öffnet Kontakt, Mail, Termin, Aufgabe, Einstellung und Bereich", async ({ page }) => {
     const word = `Fundstelle${Date.now() % 1_000_000}`;
     await addMail("jonas", "jonas", `Betreff ${word}`);

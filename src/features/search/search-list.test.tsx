@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { User } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { overwriteGetLocale } from "@/paraglide/runtime";
 import type { Group, Hit } from "./hit";
 import { SearchList } from "./search-list";
 
@@ -87,6 +88,18 @@ describe("SearchList", () => {
     expect(field().getAttribute("aria-expanded")).toBe("false");
     rerender(list({ groups: [] }));
     expect(screen.getByRole("status").textContent).toBe("Keine Treffer");
+  });
+
+  it("zählt auf Englisch einen Treffer in der Einzahl", () => {
+    overwriteGetLocale(() => "en");
+    try {
+      const { rerender } = render(list({ groups: [mails] }));
+      expect(screen.getByRole("status").textContent).toBe("1 result");
+      rerender(list({ groups: [contacts] }));
+      expect(screen.getByRole("status").textContent).toBe("2 results");
+    } finally {
+      overwriteGetLocale(() => "de"); // wie in test-setup.ts
+    }
   });
 
   it("nennt die Bereiche ohne Antwort und zeigt die Treffer der anderen", () => {

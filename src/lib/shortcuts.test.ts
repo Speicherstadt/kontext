@@ -53,6 +53,10 @@ describe("shortcuts", () => {
     expect(isSearchKey(base, false)).toBe(false);
     expect(isSearchKey({ ...base, ctrlKey: true, shiftKey: true }, false)).toBe(false);
     expect(isSearchKey({ ...base, ctrlKey: true, altKey: true }, false)).toBe(false);
+    // Füllt Chrome ein Feld selbst aus, schickt es ein keydown ohne Taste.
+    const autofill = new Event("keydown") as KeyboardEvent;
+    expect(isSearchKey(autofill, false)).toBe(false);
+    expect(isSearchKey(autofill, true)).toBe(false);
   });
   it("has no key twice in one group", () => {
     for (const group of ["general", "mail", "calendar", "contacts"]) {
