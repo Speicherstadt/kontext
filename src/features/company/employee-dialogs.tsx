@@ -162,15 +162,13 @@ const ManagedNotice = ({ managed }: { managed: Managed }) =>
 
 /** Statt „Passwort zurücksetzen“ beim eigenen Konto: Das meldete ab, bevor das neue zu sehen ist. */
 const OwnPassword = () => (
-  <div className="flex flex-col gap-1 text-[13px]">
+  <div className="flex flex-col gap-2 text-[13px]">
     <p className="m-0 text-muted">{m.company_password_own()}</p>
-    <Link
-      to="/settings"
-      search={{ section: "security" }}
-      className="self-start font-medium text-accent-ink"
-    >
-      {m.settings_password_change()}
-    </Link>
+    <Button asChild className="self-start">
+      <Link to="/settings" search={{ section: "security" }}>
+        {m.settings_password_change()}
+      </Link>
+    </Button>
   </div>
 );
 

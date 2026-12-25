@@ -198,7 +198,7 @@ const MoreMenu = ({
           <span className="relative">
             <MoreHorizontal size={16} />
             {active ? (
-              <span className="absolute -top-1 -right-1 size-1.5 rounded-full bg-current" />
+              <span className="absolute -top-1 -right-1 size-1.5 rounded-full bg-current forced-colors:bg-[CanvasText]" />
             ) : null}
           </span>
         </Button>
