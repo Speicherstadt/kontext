@@ -2,12 +2,14 @@
  * The middle column's frame: title, search, filter and the virtualized rows. The data comes from
  * one folder (`MessageList`) or from a folder of all accounts (`CombinedList`).
  */
-import { Link, useParams } from "@tanstack/react-router";
+import { useParams } from "@tanstack/react-router";
 import { measureElement, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { Users } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import { flushSync } from "react-dom";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Loading, PlaceholderRows } from "@/components/ui/placeholder";
+import { useShortcuts } from "@/components/use-shortcuts";
 import type { MailSearch } from "@/features/mail/search-params";
 import { DeviceOffer } from "@/features/notifications/device-offer";
 import { usePhotoOf } from "@/features/photos/queries";
@@ -21,6 +23,7 @@ import { useBadgeAddresses } from "@/mail-core/own-addresses";
 import { useThreadView } from "@/mail-core/thread-view";
 import { m } from "@/paraglide/messages";
 import { useFileDrop } from "./eml-import";
+import { FilterChips } from "./filter-chips";
 import { isOpen, useListKeys, useListPicks } from "./list-picks";
 import type { DraggedMail } from "./mail-drag";
 import { MessageRow } from "./message-row";
@@ -100,53 +103,13 @@ type Props = {
   sortable?: boolean;
 };
 
-/** "Alle / Ungelesen" and the like: each chip sets part of the search. */
-export const FilterChips = ({
-  options,
-}: {
-  options: { label: string; on: boolean; set: Partial<MailSearch> }[];
-}) => (
-  // One line each ("Mir zugewiesen" broke in two); a narrow list scrolls the chips instead.
-  <nav
-    aria-label="Filter"
-    className="flex min-w-0 max-w-full gap-1 self-start overflow-x-auto rounded-[10px] bg-subtle p-1 [scrollbar-width:none]"
-  >
-    {options.map((option) => (
-      <Link
-        key={option.label}
-        to="."
-        search={(prev) => ({ ...prev, ...option.set })}
-        aria-current={option.on ? "page" : undefined}
-        className={cn(
-          "flex h-7 shrink-0 items-center whitespace-nowrap rounded-md px-3 text-[13px] no-underline",
-          option.on ? "bg-bg text-fg shadow-sm" : "text-muted",
-        )}
-      >
-        {option.label}
-      </Link>
-    ))}
-  </nav>
-);
-
 type Picks = ReturnType<typeof useListPicks>;
 
-/** Title, counts, sorting and "Auswählen" – or the selection bar while mails are picked. */
-const ListTitle = ({ props, picks, showBar }: { props: Props; picks: Picks; showBar: boolean }) => {
+/** Titel, Zahlen, Sortieren und „Auswählen“; `min-h-7`, damit die Leiste auch bei großer Schrift passt. */
+const ListTitle = ({ props, picks }: { props: Props; picks: Picks }) => {
   const { rows, title, subtitle, unread, sortable = true } = props;
-  if (showBar)
-    return (
-      <SelectionBar
-        picked={picks.picked}
-        allPicked={picks.picked.length === rows.length && rows.length > 0}
-        onPickAll={picks.pickAll}
-        onClear={picks.clear}
-        folderId={props.folderId}
-        inJunk={props.inJunk ?? false}
-        isDraft={props.isDraft}
-      />
-    );
   return (
-    <div className="flex items-baseline justify-between gap-2">
+    <div className="flex min-h-7 items-baseline justify-between gap-2">
       <h1 className="m-0 truncate text-[30px] leading-tight font-semibold md:text-[18px]">
         {title}
         {subtitle ? (
@@ -173,7 +136,7 @@ type HeaderProps = {
 };
 
 const ListHeader = ({ props, picks, showBar, searchRef }: HeaderProps) => {
-  const { search, filters, listAction } = props;
+  const { rows, search, filters, listAction } = props;
   const chips = filters ?? (
     <FilterChips
       options={[
@@ -185,8 +148,25 @@ const ListHeader = ({ props, picks, showBar, searchRef }: HeaderProps) => {
   return (
     <header className="flex flex-col gap-3 px-4 pt-3 pb-3 md:pt-4">
       <PhoneBar accountLabel={props.accountLabel} />
-      <ListTitle props={props} picks={picks} showBar={showBar} />
-      <SearchBox ref={searchRef} key={search.q ?? ""} initial={search.q} />
+      {/* Die Leiste liegt über Titel und Suche: Die Zeilen bleiben stehen, der nächste Klick trifft. */}
+      <div className="grid *:col-start-1 *:row-start-1">
+        <div className={cn("flex min-w-0 flex-col gap-3", showBar && "invisible")}>
+          <ListTitle props={props} picks={picks} />
+          <SearchBox ref={searchRef} key={search.q ?? ""} initial={search.q} />
+        </div>
+        {showBar ? (
+          <SelectionBar
+            picked={picks.picked}
+            allPicked={picks.picked.length === rows.length && rows.length > 0}
+            onPickAll={picks.pickAll}
+            onClear={picks.clear}
+            folderId={props.folderId}
+            inJunk={props.inJunk ?? false}
+            isDraft={props.isDraft}
+            query={search.q}
+          />
+        ) : null}
+      </div>
       {listAction ? (
         <div className="flex items-center justify-between gap-2">
           {chips}
@@ -341,6 +321,8 @@ export const ListFrame = (props: Props) => {
     search.email && pickKey(search.account ?? routeAccount, search.email),
   );
   const showBar = picks.selecting || picks.picked.length > 0;
+  // Also with the focus on the box just ticked.
+  useShortcuts({ esc: showBar ? picks.clear : undefined }, { onCheckbox: true });
   const searchRef = useRef<SearchBoxHandle>(null);
   const { scrollRef, virtualizer } = useRowsVirtualizer(rows, props.onNearEnd);
   const info = useRowInfo(rows, accountOf, props.folderId);
@@ -351,7 +333,12 @@ export const ListFrame = (props: Props) => {
     inJunk: props.inJunk ?? false,
     isDraft: props.isDraft,
   });
-  useListKeys({ rows, search, isDraft: props.isDraft, virtualizer, searchRef, pickOpen, onOpen });
+  const onSearch = () => {
+    // Die Leiste verdeckt das Suchfeld; erst ohne sie nimmt es den Fokus an.
+    flushSync(picks.clear);
+    searchRef.current?.focus();
+  };
+  useListKeys({ rows, search, isDraft: props.isDraft, virtualizer, onSearch, pickOpen, onOpen });
   return (
     <div className="flex h-full min-h-0 flex-col">
       <ListHeader props={props} picks={picks} showBar={showBar} searchRef={searchRef} />

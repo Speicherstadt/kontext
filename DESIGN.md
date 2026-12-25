@@ -74,6 +74,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Unterkante eines Termins, `grabbing` beim Verschieben. Während gezogen wird, setzt das Raster den Zeiger für alles
   darin (`draggingClass` in `use-drag.ts`): Der Zeiger fährt dabei über Stunden und andere Termine mit eigenem
   Zeiger, der gezogene Termin selbst ist ausgeblendet.
+- **Ziehen im Zeitraster:** nur mit der Maus, Touch und Stift scrollen. `Escape` oder ein Abbruch durch den Browser
+  verwerfen es, ohne zu speichern, zu öffnen oder anderes zu schließen (`use-grid-drag.ts`, für Aufziehen,
+  Verschieben und Länge).
 
 ## Bausteine
 
@@ -127,6 +130,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Punkt trägt, sobald darin etwas an ist, und es im Namen nennt. „Anhängen“ und „Vertraulich“ tragen ihren Namen nur, wo alles in eine Zeile passt (`NAMED`).
   Bei Touch (`pointer-coarse`) reicht die Trefferfläche der Knöpfe 4 px über den Rand hinaus, also 44 px bei
   unverändert 36 px Höhe; mit 8 px Abstand überlappt nichts.
+  Verschwindet das „…“ eines offenen Menüs, weil sich die Breite ändert, schließt das Menü. Verschwindet die Auswahl für
+  Empfänger ohne Schlüssel, geht der Fokus auf „…“, nicht auf „Senden“: Ein zweites Enter schickte die Mail sonst ab.
 - **Rückfragen (`src/components/ui/confirm.tsx`):** Rückfragen sind ein Dialog der App, nie `window.confirm`: Das Fenster
   des Browsers passt nicht zum Aussehen, zur Sprache der Knöpfe und zum Dunkelmodus, und manche Umgebungen unterdrücken
   es. `const confirm = useConfirm()` in der Komponente, im Handler `await confirm({ title, text?, action, destructive? })`

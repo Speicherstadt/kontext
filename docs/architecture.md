@@ -184,9 +184,12 @@ does not give it, which is why the menu is missing there.
 
 Archiving ticks off the open mails assigned to whoever archives them (`finishedByArchiving` in
 `src/lib/assignment.ts`), in the same `Email/set` as the move, so both happen or neither. Mails
-assigned to colleagues stay open, and so does everything in the trash or in Spam. Stalwart wants
-`maySetMetadata` in every folder involved (`crates/jmap/src/email/set.rs`); without it, the mail is
-only archived. “Undo” opens the assignment again, unless someone changed it since.
+assigned to colleagues stay open; deleting a mail or marking it as spam leaves its assignment as it
+is. Moving a mail into the Archive folder by “Move to …” or by dragging counts as archiving.
+Archiving it while making a task from it does not tick it off (`keepAssigned`): the work is still to
+be done. Stalwart wants `maySetMetadata` in every folder involved and otherwise refuses the move as
+well (`crates/jmap/src/email/set.rs`), so without it Kontext only archives the mail. “Undo” opens
+the assignment again, unless someone changed it since.
 
 The menu offers only the members of the mailbox, plus whoever currently has the mail. JMAP does not name
 the members of a group (the principal has none, `crates/jmap-proto/src/object/principal.rs`),
@@ -482,7 +485,7 @@ the notice afterwards (and `z`, Ctrl+Z outside text fields) does the same in rev
 are removed and removed ones set – so after spam, `$notjunk` as with “Not spam”.
 Other folders of a mail stay untouched, and a mail that has since been moved elsewhere
 or permanently deleted stays where it is (`stillMoved`, after an `Email/get` of its
-`mailboxIds`). Permanent deletion (in trash and spam) and moving to another
+`mailboxIds` and its assignment, which “Undo” [opens again](#mails-zuweisen)). Permanent deletion (in trash and spam) and moving to another
 mailbox (a copy with new ids) cannot be undone.
 
 “Report as phishing” creates a mail to the address from the company admin (`company_setting`
@@ -648,6 +651,13 @@ with its own API key and allows only what the company admin needs.
   written each embedded picture becomes a file of its own with a Content-ID. Unlike an attachment, which is uploaded at
   once, it stays in the browser until the draft is saved or the mail is sent, and goes out as an inline
   part (`cid:`), encrypted mails included.
+- **The signature follows the sender** (`src/features/mail/composer-signature.ts`): a signature written in the editor
+  stands in the mail in a `<div data-signature-text>` (`src/mail-core/signature/text.ts`), one from HTML in its closed block.
+  Both marks go into drafts, so the composer finds the signature again. When the sender changes, it compares the marked
+  block with the signature it put there: unchanged, it is replaced; changed by hand, only after a question; missing
+  although the sender had one, it was deleted and nothing is inserted. A draft from before the mark keeps its
+  signature. Stalwart gives the account of a shared mailbox identities of its own, usually without a signature; then the one of
+  the own identity with the same address applies (`withOwnSignature` in `src/lib/compose.ts`, as for “Reply to”).
 - **“External” hint:** The switch is in `company_setting`, the partner domains in the
   table `partner_domain`, the trusted domains in `trusted_domain` (`server/company/external-hint.ts`).
   `GET /api/company/external-hint` may be read by every signed-in user – the app needs your own domains for it
@@ -1009,7 +1019,8 @@ without sitting twice in two folders as with Gmail's labels.
 - **Renaming** keeps the keyword, so the mails keep their category. Removing only hides
   it; the keyword stays on the mails.
 - **Shared mailboxes:** categories on a mail in info@ are seen by all members. This turns
-  info@ into a small task list (“In Bearbeitung” → “Erledigt”).
+  info@ into a small task list (“In Bearbeitung” → “Erledigt”). A change to the list itself
+  [reaches the others without a reload](#geteilte-daten).
 - **Set** in the mail's “Category” menu (several in a row, the menu stays open);
   **find** via the sidebar, which searches `in:info@ kategorie:"…"`, or with
   `kategorie:`/`label:` in search; **automatically** via a rule (“Set category”: Sieve
@@ -1663,8 +1674,9 @@ flowchart LR
 
 Every open app keeps a connection `/api/live` (server-sent events, `server/live/`). The server
 only remembers who is connected (`hub.ts`) and sends each event to those who may see it: new
-messages, “is typing …”, read markers, changed channels, who is online, changed task boards, calls
-and phone calls. Stalwart still reports mail itself (JMAP Push).
+messages, “is typing …”, read markers, changed channels, who is online, changed task boards, calls,
+phone calls and changed [shared data](#geteilte-daten). Stalwart still reports mail itself (JMAP Push), except in accounts that are only
+shared ([Deputy](#vertretung)).
 
 - A comment every 25 seconds so that proxies do not close the quiet connection; Caddy does not
   compress the two streams (`deploy/Caddyfile`), otherwise events would arrive late.
@@ -1677,7 +1689,26 @@ and phone calls. Stalwart still reports mail itself (JMAP Push).
   wait until the first has its answer.
 - After 15 minutes the server ends the connection, and the browser reopens it right away – with the
   current permissions from the JMAP session. The app also reopens it when its accounts change.
-  After an interruption the app reloads chat and tasks so that nothing is missing.
+  After an interruption the app reloads chat, tasks and shared data so that nothing is missing.
+
+### Shared data { #geteilte-daten }
+
+Categories, snippets and snooze times of a mailbox and the profile photos are in Kontext's own storage,
+so Stalwart reports nothing when they change. The server does (`server/live/shared-data.ts`):
+
+- It wraps the stores, not the routes, so changes the server makes itself are reported too, such as
+  categories brought along by a migration or a snoozed mail that is back.
+- The event names the kind and the mailbox (`{"type":"categories","accountId":"…"}`), for photos only the
+  kind, never the content. The app then fetches exactly this data through the usual routes with their
+  permissions, also in the person's other tabs.
+- Only those who can open the mailbox hear it; photos go to everyone signed in. Because a connection lives
+  for minutes, `publishChecked` (`hub.ts`) asks for the access again before each of these events, at most
+  half a minute old as for every request. Whoever has lost the mailbox gets nothing. If the access cannot be
+  determined (signed out, Stalwart unreachable), the server ends the connection instead; the app reconnects
+  and catches up.
+- The app fetches this data once more each time it connects, including the first time, because something may
+  have changed between loading the page and connecting.
+- Open forms keep what was typed. A snippet that a colleague deletes while you edit it keeps its form.
 
 ## Printing { #drucken }
 
@@ -1719,9 +1750,10 @@ in Gmail: list and reading pane are side by side, and the selection stays. On ph
 tablets, which cannot hover, selecting starts with “Select” beside the title or a long press on a
 mail; while it is active, a tap on the row selects instead of opening the mail (`rowClick` in
 `src/lib/selection.ts`, `src/components/use-long-press.ts`). While something is selected, a bar
-replaces the list's title: archive, delete, snooze, spam, read/unread, flag, tasks, forward as
-attachment, category, move. The bar stays on one line: what has no room goes behind “More actions”
-(`src/lib/fitting.ts`), next to replying when one mail is selected.
+lies over the list's title and search, so the rows do not move; it repeats the search term, and `/`
+clears the selection before it focuses the search. Its actions: archive, delete, snooze, spam,
+read/unread, flag, tasks, forward as attachment, category, move. They stay on one line: what has no
+room goes behind “More actions” (`src/lib/fitting.ts`), next to replying when one mail is selected.
 
 From `md` on, the list's right edge can be dragged between 320 and 640 px, or moved with the arrow
 keys; a double-click brings back the default (`src/components/shell/list-column.tsx`). The width is
@@ -1863,8 +1895,8 @@ there (`undoStatus: "canceled"`, RFC 8621 §7). It then takes the recipients fro
   ahead), tomorrow at 8 am, Monday at 8 am (on Mondays before 8 am: today at 8 am, never more than
   the 7 days the server holds), or a time of your choice. Until then the mail sits in the
   folder [Scheduled](#geplant), with the time in the list and “Unsend” in the mail.
-- **Taking it back:** first the sending is stopped, then the mail goes back to the drafts and opens
-  for editing – a mail that did go out never sits in the drafts.
+- **Taking it back:** one call stops the sending and, only if that worked, puts the mail back among the
+  drafts (`onSuccessUpdateEmail`, RFC 8621 §7.5); then it opens for editing.
 - **Refused:** If Stalwart refuses every recipient already at `RCPT TO` (an address in its own
   domain that does not exist, or its rate limit: by default 25 mails per hour from one sender
   domain to the same address), `EmailSubmission/set` still succeeds: Stalwart queues nothing and
@@ -1893,17 +1925,25 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
   If nobody suitable is signed in, the mail goes out on time but stays in Scheduled until the next
   sign-in. A time without a mail in the folder expires five minutes after the send time (the app
   stores the time first and files the mail second, and the send time can pass in between).
-- **Stopped but still there:** if a submission was cancelled and the mail stayed in Scheduled (the tab
-  closed before it was moved), the server puts it among the drafts at the send time, not into Sent: `release` in
-  `server/scheduled/scheduled.ts` tells `final` from `canceled`.
-  Stalwart forgets submissions three days after the send time (`expungeSubmissionsAfter`,
-  `crates/email/src/message/delete.rs`); if no one is signed in until then, a cancelled mail counts as sent.
+- **Stopped but still there:** closing the tab right after “Unsend” or deleting does not leave the mail in
+  Scheduled (`cancelSubmissions` in `src/jmap/submissions.ts`). It can stay if another program cancels the
+  submission, or if the tab closes where a second call is needed: for your own copy and in a mailbox
+  without Trash. At the send time the server puts the mail among the drafts and the copy into Trash, not
+  into Sent: `release` in `server/scheduled/scheduled.ts` tells `final` from `canceled`. Stalwart forgets
+  submissions three days after the send time (`expungeSubmissionsAfter`,
+  `crates/email/src/message/delete.rs`); if no one is signed in until then, such a mail or copy counts
+  as sent.
+- **Merged conversation:** if Stalwart merges the conversation with another after scheduling, the mail gets
+  a new id, while the submission and the stored time keep the old one. Deleting then needs a second call
+  too; if the tab closes before it, the mail stays in Scheduled until you delete it. If the mail goes out,
+  the server does not find it either and it stays in Scheduled; deleting it answers that it is too late
+  until Stalwart has forgotten the submission.
 - **Time:** `GET /api/scheduled` gives it to everyone who can see the Scheduled folder, including deputies
   and read-only access. “Unsend” is only offered to members, as Stalwart shows only them the submission;
   the notice in the mail tells the others why. If Kontext does not deliver the times, members see
   those of the submissions.
-- **Deleting** stops the sending first (`stopSending` in `src/jmap/scheduled.ts`), and “Undo” then
-  brings the mail back as a draft and says so. If the sending cannot be stopped, or the mail is
+- **Deleting** stops the sending and moves the mail to Trash in the same call (`stopSending` in
+  `src/jmap/scheduled.ts`), and “Undo” then brings the mail back as a draft and says so. If the sending cannot be stopped, or the mail is
   already out, it stays. Archive, move, spam and snooze are not offered there: the mail would go out
   from another folder without showing it. `src/mail-core/scheduled-mails.ts` asks the server where the
   mails lie before the app moves, snoozes or deletes them, as a scheduled reply can also be opened from the inbox's
@@ -1926,7 +1966,8 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
 
 Canned replies are stored in Kontext's SQLite (`snippets`, `server/snippets/`), per account: your
 own only for yourself, those of a shared mailbox for everyone who works in it – anyone who may do
-more than read the mailbox may create and edit them. They are managed under Settings → Snippets;
+more than read the mailbox may create and edit them, and the others see it
+[without a reload](#geteilte-daten). They are managed under Settings → Snippets;
 in the compose window, “Insert snippet” (at the end of the formatting bar) offers your own and
 those of the sending mailbox. The text goes in at the cursor. `src/lib/snippet-fill.ts` (pure, with
 tests) fills the placeholders: `{Vorname}` and `{Name}` from the first recipient, `{Datum}`
@@ -1947,7 +1988,8 @@ A mail “out of the way until …”: the button with the alarm clock above the
   `\Snoozed`, so also visible in Thunderbird); Kontext creates it the first time. There every mail
   shows “Back …”, the next one first, and inside the mail “Bring back now”.
 - **Time:** JMAP has no snooze; the times are stored in Kontext's SQLite (`snoozes`,
-  `server/snooze/`), per account – in info@ the team sees when a mail comes back. The time is saved
+  `server/snooze/`), per account – in info@ the team sees when a mail comes back, also when
+  only the time changes ([shared data](#geteilte-daten)). The time is saved
   first, then the mail is moved; a time without a mail in the folder expires.
 - **Back:** every minute the server brings back what is due (`waker.ts`), with the token of the
   newest session of whoever snoozed the mail – if they are signed out, with that of a colleague
@@ -2259,7 +2301,8 @@ Keyboard shortcuts are single keys as in Gmail and are listed in `src/lib/shortc
 input field or a dialog has focus, no key does anything. A checkbox counts as an input field, except
 for the keys of the calendar, of the contacts (not while editing) and of the app bar (`onCheckbox` in
 `src/components/use-shortcuts.ts`): closing the context menu of a calendar or a task leaves the focus
-on its checkbox.
+on its checkbox. The same goes for Esc in mail and contacts: it first clears the selection; the open mail
+closes only with the next press (`last`), not while the key is held.
 
 ## Notifications { #benachrichtigungen }
 
@@ -2375,7 +2418,8 @@ initials. Two sources:
   lists the photos with their version (the file's modification time) for everyone signed in; the app loads
   `/api/photos/<id>?v=<Version>`, which the browser may keep permanently. Everyone can change and delete only
   their own. It shows up in chat, in calls, on tasks, in the employee list, when sharing and next to mail from
-  colleagues (found via the account ID or the email address, `src/lib/photo.ts`).
+  colleagues (found via the account ID or the email address, `src/lib/photo.ts`). A new photo reaches
+  the open apps [without a reload](#geteilte-daten).
 - **Photos in contacts.** JSContact keeps them in `media` with `kind: "photo"` (RFC 9553 §2.6.4). Stalwart
   only accepts `uri` there, no `blobId` (`crates/jmap/src/contact/set.rs`), so the app writes the photo into
   the card as a `data:` URI; via CardDAV it reaches the phone as `PHOTO`. The app only shows photos embedded
@@ -2508,6 +2552,23 @@ stays open.
 Stalwart pushes nothing when someone joins or leaves a shared mailbox (a group). The app learns it from
 the answer to its next JMAP request, else when Stalwart's stream notices it at its next ping and ends
 (`PING_SECONDS` in `src/jmap/push.ts`) and the app connects anew, so within a minute.
+
+Nor does Stalwart push what happens inside an account that is only shared: it subscribes a person to the own
+account and those of their groups (`member_ids` in `crates/common/src/auth/access_token.rs`, checked against
+1.3.2). For the others the app asks (`src/features/live/use-shared-accounts.ts`), so new mails, events and
+contacts there show after up to 30 seconds:
+
+- It asks only for the states of mails, folders, events, calendars, contacts and address books
+  (`…/get` with `ids: []`, `src/jmap/shared-states.ts`) and loads an account again only when one changed.
+- An account counts as only shared if it lacks a capability the own account has: Stalwart leaves out sending,
+  rules and quota for accounts one is no member of (`crates/jmap/src/api/session.rs`). Without such an account
+  there is no request.
+- It asks every 30 seconds while the tab shows, and at once on coming back to it if the last answer is older
+  than 5 seconds. A hidden tab rests.
+- Many accounts go in requests of at most 16 calls, one after the other. A kind the account does not share or
+  the person may not use is not asked for again until the session changes, and an account taken back leaves with
+  the session.
+- After a failure the app waits 30 seconds, then twice as long each time, up to 5 minutes.
 
 “Share” sets exactly the chosen level; someone who already had more gets the chosen one.
 “Who has access” lists every colleague with read or write rights on one of the objects, including from the

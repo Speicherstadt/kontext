@@ -119,6 +119,8 @@ const useAssignMutation = () => {
   });
 };
 
+type ArchiveOptions = { keepAssigned?: boolean };
+
 /**
  * Answers with the move it made, so it can be taken back (`reverseMove`). Into the archive, it also
  * ticks off what is assigned to me, unless the move says itself what to write.
@@ -129,12 +131,11 @@ const useMoveMutation = () => {
   const queryClient = useQueryClient();
   const me = useMe();
   return useMutation({
-    mutationFn: async (move: MailMove): Promise<MailMove> => {
+    mutationFn: async ({ assignments: given, ...move }: MailMove): Promise<MailMove> => {
       const { accountId, ids, from, to, keywords } = move;
       const { mails, mailboxes } = await assertMovable(accountId, ids);
       const archiving = accountId !== me && findRole(mailboxes, "archive")?.id === to;
-      const assignments =
-        move.assignments ?? (archiving ? finishedByArchiving(mails, mailboxes, to, me) : {});
+      const assignments = given ?? (archiving ? finishedByArchiving(mails, mailboxes, to, me) : {});
       await moveEmails(client, accountId, ids, from, to, keywords, assignments);
       return Object.keys(assignments).length ? { ...move, assignments } : move;
     },
@@ -216,8 +217,22 @@ export const useMailActions = () => {
       // Auch zurück ins Archiv hakt nichts ab: Umgedreht wird nur, was die Verschiebung schrieb.
       if (way.ids.length) await move.mutateAsync({ ...way, assignments: way.assignments ?? {} });
     },
-    archive: async (accountId: string, ids: string[], from: string) =>
-      move.mutateAsync({ accountId, ids, from, to: await archiveMailboxId(accountId) }),
+    /** `keepAssigned`: Was mir zugewiesen ist, bleibt offen, etwa weil daraus eine Aufgabe wurde. */
+    archive: async (
+      accountId: string,
+      ids: string[],
+      from: string,
+      { keepAssigned = false }: ArchiveOptions = {},
+    ) => {
+      const to = await archiveMailboxId(accountId);
+      return move.mutateAsync({
+        accountId,
+        ids,
+        from,
+        to,
+        ...(keepAssigned && { assignments: {} }),
+      });
+    },
     /** Into the archive and read, in one step (read receipts filed away). */
     archiveRead: async (accountId: string, ids: string[], from: string) =>
       move.mutateAsync({
@@ -241,7 +256,7 @@ export const useMailActions = () => {
     },
     /**
      * Moves to the trash (answering with the move); in the trash it deletes for good. Aus „Geplant“
-     * stoppt es zuerst den Versand; „Rückgängig“ bringt die Mail dann zu den Entwürfen.
+     * stoppt es den Versand gleich mit; „Rückgängig“ bringt die Mail dann zu den Entwürfen.
      */
     remove: (accountId: string, ids: string[], from: string) =>
       remove.mutateAsync({ accountId, ids, from }),
@@ -261,7 +276,8 @@ export const useEmailActions = (accountId: string) => {
     assign: (id: string, next: Assignment) => actions.assign(accountId, id, next),
     moveTo: (emails: EmailSummary[], from: string, target: MoveTarget) =>
       actions.moveTo(accountId, emails, from, target),
-    archive: (ids: string[], from: string) => actions.archive(accountId, ids, from),
+    archive: (ids: string[], from: string, options?: ArchiveOptions) =>
+      actions.archive(accountId, ids, from, options),
     markSpam: (ids: string[], from: string, spam: boolean) =>
       actions.markSpam(accountId, ids, from, spam),
     remove: (ids: string[], from: string) => actions.remove(accountId, ids, from),

@@ -52,7 +52,8 @@ const PickHeader = ({
   allPicked,
   onPickAll,
   onClear,
-}: Pick<Props, "picked" | "allPicked" | "onPickAll" | "onClear">) => (
+  query,
+}: Pick<Props, "picked" | "allPicked" | "onPickAll" | "onClear" | "query">) => (
   <div className="flex items-center gap-1">
     <label className="flex size-8 items-center justify-center rounded-lg hover:bg-hover">
       <Checkbox
@@ -64,8 +65,11 @@ const PickHeader = ({
         onChange={allPicked ? onClear : onPickAll}
       />
     </label>
-    <span className="min-w-0 flex-1 truncate text-[14px] font-medium" aria-live="polite">
+    <span className="shrink-0 text-[14px] font-medium" aria-live="polite">
       {picked.length === 1 ? m.mail_selected_one() : m.mail_selected({ count: picked.length })}
+    </span>
+    <span className="min-w-0 flex-1 truncate text-[14px] text-muted">
+      {query ? `· ${query}` : null}
     </span>
     <IconButton label={m.mail_selection_clear()} onClick={onClear}>
       <X size={16} />
@@ -290,13 +294,15 @@ type Props = {
   inJunk: boolean;
   /** Drafts are finished, not answered. */
   isDraft: boolean;
+  /** Der Suchbegriff der Liste: Die Leiste verdeckt sein Feld. */
+  query?: string;
 };
 
 export const SelectionBar = (props: Props) => {
   const { picked, folderId, inJunk, isDraft, onClear } = props;
   const a = useSelectionActions({ picked, folderId, inJunk, onClear });
   return (
-    <div className="flex flex-col gap-1">
+    <div data-selection-bar="" className="flex min-w-0 flex-col justify-center gap-1">
       <PickHeader {...props} />
       <ActionRow
         a={a}
@@ -309,7 +315,7 @@ export const SelectionBar = (props: Props) => {
         <TaskDialog
           starts={a.tasks}
           onClose={() => a.setTasks(null)}
-          onArchive={a.archiveAndClear}
+          onArchive={a.archiveForTask}
         />
       ) : null}
     </div>

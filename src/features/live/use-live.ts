@@ -1,10 +1,11 @@
 /**
  * The live connection to Kontext's server (/api/live, Server-Sent Events): chat messages, typing,
- * read marks, presence, changed tasks and calls reach the open views at once. The browser reconnects by
- * itself; after a reconnect everything live is fetched again, in case something was missed, and the
- * calls also after the first connect, as the page may have fetched them before the server listened.
+ * read marks, presence, changed tasks, calls and shared data (categories, snippets, Wiedervorlagen,
+ * photos) reach the open views at once. The browser reconnects by itself; after a reconnect everything
+ * live is fetched again, in case something was missed, and calls and shared data also after the first
+ * connect, as the page may have fetched them before the server listened.
  */
-import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, type QueryFilters, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useSession } from "@/auth/session";
 import {
@@ -23,17 +24,29 @@ import type { Message } from "@/lib/chat";
 import type { LiveEvent } from "../../../server/live/hub";
 
 const TASKS_KEY = ["tasks"];
+/** Shared data asked for as a whole, by the event that tells of it; Wiedervorlagen go by account. */
+const WHOLE = { categories: ["categories"], snippets: ["snippets"], photos: ["photos"] };
+/** Everything the shared-data events tell of (server/live/shared-data.ts). */
+const SHARED_DATA: QueryFilters = {
+  predicate: ({ queryKey }) => String(queryKey[0]) in WHOLE || queryKey[1] === "snoozes",
+};
 /** When the server refused the connection (signed out, restarting): try again after this. */
 const RETRY_MS = 10_000;
 
 /**
  * Fetched anew, from now on. A running fetch is cancelled first: without data yet, TanStack
- * Query would join it, and its answer may be older than what is known now.
+ * Query would join it, and its answer may be older than what is known now. Data being saved (a
+ * mutation under the same key) shows what was entered and is fetched anew once saved, not before.
  */
-const fetchAnew = (queryClient: QueryClient, key: readonly unknown[]) =>
-  void queryClient
-    .cancelQueries({ queryKey: key })
-    .then(() => queryClient.invalidateQueries({ queryKey: key }));
+const fetchAnew = (queryClient: QueryClient, queries: QueryFilters) => {
+  const settled: QueryFilters = {
+    ...queries,
+    predicate: (query) =>
+      (queries.predicate?.(query) ?? true) &&
+      queryClient.isMutating({ mutationKey: query.queryKey }) === 0,
+  };
+  void queryClient.cancelQueries(settled).then(() => queryClient.invalidateQueries(settled));
+};
 
 /**
  * A change for a list that is being fetched: the fetch may have been answered before the change
@@ -42,7 +55,9 @@ const fetchAnew = (queryClient: QueryClient, key: readonly unknown[]) =>
 const changeLoaded = (queryClient: QueryClient, key: readonly unknown[], change: () => void) => {
   const loading = queryClient.getQueryData(key) === undefined;
   if (!loading) change();
-  if (loading || queryClient.isFetching({ queryKey: key }) > 0) fetchAnew(queryClient, key);
+  if (loading || queryClient.isFetching({ queryKey: key }) > 0) {
+    fetchAnew(queryClient, { queryKey: key });
+  }
 };
 
 export const applyLiveEvent = (queryClient: QueryClient, me: string, event: LiveEvent) => {
@@ -80,6 +95,14 @@ export const applyLiveEvent = (queryClient: QueryClient, me: string, event: Live
     case "tasks":
       void queryClient.invalidateQueries({ queryKey: TASKS_KEY });
       return;
+    case "categories":
+    case "snippets":
+    case "photos":
+      fetchAnew(queryClient, { queryKey: WHOLE[event.type] });
+      return;
+    case "snoozes":
+      fetchAnew(queryClient, { queryKey: [event.accountId, "snoozes"] });
+      return;
     case "call":
       setCall(queryClient, event.channelId, event.call);
       return;
@@ -103,6 +126,10 @@ const EVENT_TYPES: LiveEvent["type"][] = [
   "channels",
   "presence",
   "tasks",
+  "categories",
+  "snippets",
+  "snoozes",
+  "photos",
   "call",
   "call-declined",
   "phone",
@@ -133,10 +160,11 @@ export const useLive = (me: string, onMessage?: (message: Message) => void) => {
     const connect = () => {
       source = new EventSource("/api/live", { withCredentials: true });
       source.onopen = () => {
-        // What rang before the server listened for this page is not in its events: the calls are
-        // fetched once more now that it does.
-        fetchAnew(queryClient, CALLS_KEY);
-        fetchAnew(queryClient, PHONE_KEY);
+        // What happened before the server listened for this page is not in its events: calls and
+        // shared data are fetched once more now that it does.
+        fetchAnew(queryClient, { queryKey: CALLS_KEY });
+        fetchAnew(queryClient, { queryKey: PHONE_KEY });
+        fetchAnew(queryClient, SHARED_DATA);
         connected.current = true;
         if (!lost) return;
         lost = false;

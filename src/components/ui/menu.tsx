@@ -12,7 +12,17 @@ import { OnlyClose } from "./only-close";
 export const MenuRoot = ({ modal = false, ...props }: ComponentProps<typeof Menu.Root>) => (
   <Menu.Root modal={modal} {...props} />
 );
-export const MenuTrigger = Menu.Trigger;
+
+/** Strg+Enter (Cmd+Enter) gehört dem Formular ringsum, das damit sendet; Radix öffnete auch das Menü. */
+export const MenuTrigger = ({ onKeyDown, ...props }: ComponentProps<typeof Menu.Trigger>) => (
+  <Menu.Trigger
+    onKeyDown={(event) => {
+      onKeyDown?.(event);
+      if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) event.preventDefault();
+    }}
+    {...props}
+  />
+);
 
 const contentClass =
   "z-50 max-h-[70dvh] min-w-52 overflow-y-auto rounded-xl border border-border bg-bg p-1 text-[14px] shadow-lg";

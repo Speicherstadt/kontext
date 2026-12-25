@@ -79,7 +79,7 @@ afterEach(cleanup);
 describe("Zuweisung in der Zeile", () => {
   it("tönt den Rand und nennt mich hinter dem Absender", () => {
     expect(renderRow(assignedTo("jonas")).tinted).toBe(true);
-    expect(screen.getByRole("link").textContent).toMatch(/^Thomas LangJonas/);
+    expect(screen.getByRole("link").textContent).toMatch(/^Ungelesen, Thomas LangJonas/);
   });
 
   it("nennt Kollegen ohne getönten Rand", () => {

@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EmailSummary } from "@/jmap/types";
 import type { Row } from "./list-frame";
-import { MarksLine } from "./message-row-parts";
+import { MarksLine, TopLine } from "./message-row-parts";
 
 vi.mock("@/mail-core/external-hint", () => ({
   useInsideDomains: () => null,
@@ -75,5 +75,24 @@ describe("MarksLine's badges for a screen reader (#562)", () => {
   it("names the own address a mail went to", () => {
     renderLine({ email }, "jonas@weber-solar.test");
     expect(linkName()).toContain("Ging an jonas@weber-solar.test");
+  });
+});
+
+describe("TopLine for a screen reader (#706)", () => {
+  const renderTop = (unread: boolean) =>
+    render(
+      <a href="/mail">
+        <TopLine row={{ email }} who="Anna Weber" unread={unread} />
+      </a>,
+    );
+
+  it("says „Ungelesen“ before the sender of an unread mail", () => {
+    renderTop(true);
+    expect(linkName()).toMatch(/^Ungelesen, ?Anna Weber/);
+  });
+
+  it("adds nothing to a read mail", () => {
+    renderTop(false);
+    expect(linkName()).toMatch(/^Anna Weber/);
   });
 });

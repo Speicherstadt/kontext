@@ -44,9 +44,20 @@ export const setAssignment = (
   assignment: Assignment,
 ) => updateEmails(client, accountId, [id], assignmentPatch(assignment));
 
+/** The patch that moves a mail; `keywords` are set (true) or removed (null) with it. */
+export const movePatch = (
+  fromMailboxId: string,
+  toMailboxId: string,
+  keywords: Record<string, true | null> = {},
+): Record<string, true | null> => ({
+  [`mailboxIds/${fromMailboxId}`]: null,
+  [`mailboxIds/${toMailboxId}`]: true,
+  ...Object.fromEntries(Object.entries(keywords).map(([key, on]) => [`keywords/${key}`, on])),
+});
+
 /**
- * Moves mails to another folder; `keywords` are set (true) or removed (null) and `assignments`
- * written in the same call, so both happen or neither.
+ * Moves mails to another folder, with `keywords` and `assignments` in the same call, so all of it
+ * happens or nothing.
  */
 export const moveEmails = (
   client: JmapClient,
@@ -61,19 +72,15 @@ export const moveEmails = (
     client,
     accountId,
     ids,
-    {
-      [`mailboxIds/${fromMailboxId}`]: null,
-      [`mailboxIds/${toMailboxId}`]: true,
-      ...Object.fromEntries(Object.entries(keywords).map(([key, on]) => [`keywords/${key}`, on])),
-    },
+    movePatch(fromMailboxId, toMailboxId, keywords),
     assignments,
   );
 
 type Whereabouts = Pick<EmailSummary, "id" | "mailboxIds" | "metadata">;
 
 /**
- * Which folders the mails lie in now, and who has them; a mail deleted since is missing from the answer (a standard
- * /get, RFC 8620 §5.1: unknown ids go into `notFound`).
+ * Which folders the mails lie in now, and who has them; a mail deleted since is missing from the
+ * answer (a standard /get, RFC 8620 §5.1: unknown ids go into `notFound`).
  */
 export const getWhereabouts = async (
   client: JmapClient,

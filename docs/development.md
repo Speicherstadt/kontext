@@ -256,6 +256,16 @@ over. You sign in with one click as Jonas, Anna, Sandra or Max.
 | Dependencies    | `bun audit`           | known vulnerabilities; in CI on every push and nightly                                                      |
 | Screenshots     | `bun run screenshots` | the images in `docs/screenshots/` and for the install dialog in `public/screenshots/`                       |
 
+**Windows:** run the tests in WSL, like everything else here; the suite is not tested natively on
+Windows, where many tests in `deploy/`, `box/` and `server/` fail. Never run it natively in a
+checkout that holds uncommitted or unpushed work: with Bun 1.4 on Windows, `rm("", { recursive:
+true })` deletes the contents of the current directory
+([oven-sh/bun#47420](https://github.com/oven-sh/bun/issues/47420)), and a test cleanup did exactly
+that. Tests therefore delete recursively only through `removeTempDir` (`dev/temp-dir.ts`), which
+refuses everything that is not a full path inside the temp directory; `dev/cleanup-rule.test.ts`
+fails on any other recursive removal in a test (the one exception: Playwright's
+`e2e/backup.spec.ts` clears its server's directory under `.dev/`).
+
 Before the first `bun run e2e` (or `bun run screenshots`), download Playwright's Chromium once:
 `bunx playwright install chromium`. If you already have a Chromium, point to it instead with
 `PW_CHROMIUM_PATH=/pfad/zu/chromium` (`playwright.config.ts`); a full Chromium works too, started

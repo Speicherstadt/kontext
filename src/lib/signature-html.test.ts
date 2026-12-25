@@ -79,6 +79,11 @@ describe("the mark of an HTML signature", () => {
     );
   });
 
+  it("goes the same way for a signature written in the editor", () => {
+    const quoted = '<div data-signature-text=""><p>Anna</p></div>';
+    expect(withoutSignatureMarks(quoted)).toBe("<div><p>Anna</p></div>");
+  });
+
   it("makes no attribute that runs out of a foreign one when it takes the marks out", () => {
     const quoted = '<div title="a" data-signature-htmlonclick="alert(1)">A</div>';
     const left = new DOMParser().parseFromString(withoutSignatureMarks(quoted), "text/html");

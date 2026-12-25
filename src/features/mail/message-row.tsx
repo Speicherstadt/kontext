@@ -148,6 +148,30 @@ const useRowExtras = (email: EmailSummary, accountId: string | undefined) => {
   return { categories, hasTask: Boolean(task) };
 };
 
+/** Am Rand einer Mail, die mir zugewiesen ist. */
+const MineTint = () => (
+  // Hinter dem Bild, endet vor dem Text: Der steht weiter auf der Farbe der Zeile.
+  <span
+    aria-hidden="true"
+    className="absolute inset-y-0 left-0 w-12 rounded-l-[10px] bg-linear-to-r from-mine/40 to-transparent"
+  />
+);
+
+/** Markiert oder ausgewählt: die ganze Zeile getönt, offen oder unter der Maus kräftiger. */
+const rowColors = ({
+  flagged,
+  selected,
+  active,
+}: {
+  flagged: boolean;
+  selected: boolean;
+  active: boolean;
+}) => {
+  if (flagged) return cn("bg-flag hover:bg-flag-strong", (active || selected) && "bg-flag-strong");
+  if (selected) return cn("bg-accent/8 hover:bg-accent/12", active && "bg-accent/12");
+  return cn("hover:bg-hover", active && "bg-subtle");
+};
+
 export const MessageRow = ({
   row,
   active,
@@ -208,23 +232,12 @@ export const MessageRow = ({
           // The link's focus ring, around the whole row and inside it: outside the link the row
           // cuts it off, and only its left edge was left, a bar between picture and text.
           "has-[a:focus-visible]:[outline:var(--focus-ring)] has-[a:focus-visible]:-outline-offset-2",
-          // Markiert oder ausgewählt: die ganze Zeile getönt, offen oder unter der Maus kräftiger.
-          flagged
-            ? cn("bg-flag hover:bg-flag-strong", (active || selected) && "bg-flag-strong")
-            : selected
-              ? cn("bg-accent/8 hover:bg-accent/12", active && "bg-accent/12")
-              : cn("hover:bg-hover", active && "bg-subtle"),
+          rowColors({ flagged, selected, active }),
           offset !== 0 && !flagged && "bg-bg",
         )}
         style={offset ? { transform: `translateX(${offset}px)` } : undefined}
       >
-        {marksAssignment && isMine(email, me) ? (
-          // Hinter dem Bild, endet vor dem Text: Der steht weiter auf der Farbe der Zeile.
-          <span
-            aria-hidden="true"
-            className="absolute inset-y-0 left-0 w-12 rounded-l-[10px] bg-linear-to-r from-mine/40 to-transparent"
-          />
-        ) : null}
+        {marksAssignment && isMine(email, me) ? <MineTint /> : null}
         <PickColumn
           boxShown={boxShown}
           selected={selected}

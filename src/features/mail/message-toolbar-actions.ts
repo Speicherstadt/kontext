@@ -92,10 +92,10 @@ export const useMailActions = (accountId: string, mailbox: Mailbox, email: Email
             offerUndo(inJunk ? m.mail_spam_unmarked() : m.mail_spam_marked(), [move]);
           }, true)
       : undefined;
-  const archive =
+  const archiveWith = (keepAssigned: boolean) =>
     mailbox.role !== "archive" && !isScheduled
       ? removable(async () =>
-          offerUndo(m.mail_archived(), [await actions.archive(ids, mailbox.id)]),
+          offerUndo(m.mail_archived(), [await actions.archive(ids, mailbox.id, { keepAssigned })]),
         )
       : undefined;
   const trash = removable(async () =>
@@ -122,7 +122,9 @@ export const useMailActions = (accountId: string, mailbox: Mailbox, email: Email
     canFlag,
     inJunk,
     toggleSpam,
-    archive,
+    archive: archiveWith(false),
+    /** Nach dem Anlegen einer Aufgabe: Getan ist die Arbeit erst mit ihr. */
+    archiveForTask: archiveWith(true),
     remove,
     markUnread,
     toggleFlag,

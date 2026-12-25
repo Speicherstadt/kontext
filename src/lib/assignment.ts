@@ -68,7 +68,7 @@ export const assignablePeople = <P extends { id: string }>(
     ? people.filter((person) => memberIds.includes(person.id) || person.id === assignee)
     : people;
 
-/** Who has which mail, by mail id: what a move writes along with the folder. */
+/** Wer welche Mail hat, nach Mail-Id: was ein Verschieben mit dem Ordner zusammen schreibt. */
 export type Assignments = Record<string, Assignment>;
 
 /**

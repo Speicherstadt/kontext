@@ -19,7 +19,7 @@ const send = async <T>(method: string, path: string, body?: unknown): Promise<T>
   return result;
 };
 
-/** By account id; a colleague's change shows up when the window is focused again. */
+/** By account id; a colleague's change comes over the live connection (live/use-live.ts). */
 export const useCategoryMap = (): Record<string, Category[]> =>
   useQuery({
     queryKey: KEY,
@@ -33,6 +33,8 @@ export const useCategories = (accountId: string | undefined): Category[] =>
 export const useSaveCategories = (accountId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
+    // While it runs, the live connection leaves the list alone (live/use-live.ts).
+    mutationKey: KEY,
     mutationFn: (categories: Category[]) =>
       send<{ ok: true }>("PUT", `/${encodeURIComponent(accountId)}`, { categories }),
     onMutate: (categories) =>
@@ -40,6 +42,7 @@ export const useSaveCategories = (accountId: string) => {
         ...map,
         [accountId]: categories,
       })),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: KEY }),
+    // Not awaited: the saving ends here, so a change heard while this fetch runs is not left out.
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: KEY }),
   });
 };

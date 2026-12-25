@@ -38,11 +38,6 @@ export const createLiveRoutes = ({
         queue.push(event);
         wake?.();
       };
-      const unsubscribe = hub.subscribe(viewer, send);
-      // Who is online, unless the hub just told it (it does when this person came online).
-      if (!queue.some((event) => event.type === "presence")) {
-        queue.push({ type: "presence", online: hub.online() });
-      }
       // let: lebt über die Ereignisse des Stroms; Abbruch, Höchstalter und Schreibfehler setzen es
       // zurück und beenden damit die Schleife.
       let open = true;
@@ -50,6 +45,19 @@ export const createLiveRoutes = ({
         open = false;
         wake?.();
       };
+      // Signed out, or Stalwart did not answer: the event is not sent. The connection ends, so the
+      // app connects anew and catches up, or is refused. Known access without the mailbox ends
+      // nothing: that would tell that something happened there.
+      const viewerNow = async () => {
+        const now = await viewerOf(c.req.raw).catch(() => null);
+        if (!now) close();
+        return now;
+      };
+      const unsubscribe = hub.subscribe(viewer, send, viewerNow);
+      // Who is online, unless the hub just told it (it does when this person came online).
+      if (!queue.some((event) => event.type === "presence")) {
+        queue.push({ type: "presence", online: hub.online() });
+      }
       stream.onAbort(close);
       const ending = setTimeout(close, maxAgeMs);
       const beat = setInterval(() => void stream.write(": ping\n\n").catch(close), heartbeatMs);

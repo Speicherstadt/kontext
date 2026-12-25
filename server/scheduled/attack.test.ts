@@ -119,14 +119,17 @@ describe("Angriff: das Schlüsselwort der Kopie von einer Vertretung mit „Lese
   it("hindert Jonas nicht, den Versand durch Löschen zu stoppen", async () => {
     const canceled: string[] = [];
     const client = {
-      call: async (name: string, args: Args) => {
+      call: async (name: string) => {
         if (name === "Email/get")
           return { list: [{ keywords: { [copyMark("fremd", "y")]: true } }] };
         if (name === "EmailSubmission/query") return { ids: ["s1"] };
         if (name === "EmailSubmission/get")
           return { list: [{ id: "s1", emailId: "m1", undoStatus: "pending" }] };
-        canceled.push(...Object.keys(args.update));
         return {};
+      },
+      request: async (calls: [string, Args, string][]) => {
+        canceled.push(...Object.keys(calls[0]![1].update));
+        return [["EmailSubmission/set", {}, "c"]];
       },
     } as unknown as JmapClient;
     await stopSending(client, "jonas", ["m1"]).catch(() => undefined);

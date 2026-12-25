@@ -43,8 +43,9 @@ IMAP and SMTP.
   in the list, there behind the sender (“Anna”, with a tick once it is done). Your own open ones stand
   out in teal, with a tint at the row's edge. The filters “Assigned to me” and “Open” show what is
   still waiting for you or for the team; under “Assigned to me” no row is marked, as all are yours.
-  Archiving a mail assigned to you ticks it off as “Done”;
-  “Undo” takes back both. [More](architecture.md#mails-zuweisen)
+  Archiving a mail assigned to you ticks it off as “Done”; “Undo” takes back both. If you make a task
+  from it and archive it along the way, it stays open, since the work is not done yet.
+  [More](architecture.md#mails-zuweisen)
 - **All inboxes** in one list: your own mailbox and the shared ones together. Next to it, the
   same over all mailboxes: **All assigned to me** (your open mails from info@, rechnung@ and the
   like, with their number), **All flagged** (with their number), **All snoozed** (what comes
@@ -191,7 +192,8 @@ IMAP and SMTP.
   keyboard focus is there or mails are selected. The actions stay on one line; in a narrow list the
   last ones are under “More actions” (the three dots). Shift-click selects everything from the mail
   you last opened or selected. Selected mails are tinted blue, the
-  open one more strongly; flagged ones stay orange.
+  open one more strongly; flagged ones stay orange. `Esc` clears the selection before it closes the
+  open mail.
 - **Width of the list:** drag the line between the list and the open mail; a double-click brings
   back the default. With the keyboard, Tab to the line and use ← and →. The width is kept per device.
 - **Right-click on a mail** in the list opens its menu, also with the context-menu key or
@@ -396,7 +398,8 @@ IMAP and SMTP.
 - **Send confidentially** and **PGP/S/MIME**: see [Encryption](encryption.md).
 - **Attach from Documents**, **save** attachments **to Documents**: see [Documents](documents.md).
 - **On the phone, and in a narrow window**, “New mail” only shows send, schedule send, attach and
-  discard in the bar; send confidentially, sign and “Save as draft” are under “More actions”, too. The
+  discard in the bar; send confidentially, sign and “Save as draft” (not while “Send confidentially”
+  is on) are under “More actions”, too. The
   three dots take the warning color if “Send confidentially” is on but does not work – the reason is
   then shown below the bar. In between, “Save as draft” shows only its icon. The time of a reminder and
   how long a confidential link stays are above the bar where they do not fit into it.
@@ -418,6 +421,7 @@ IMAP and SMTP.
   flag them (Stalwart does not separate that); “Edit” also files mails, deletes them and changes
   events and contacts. The deputy cannot send on your behalf or create folders; folders created
   later are not included (simply share again), except Scheduled.
+  What arrives or changes in what you shared shows in her open app within 30 seconds, without reloading.
   “Who has access” shows every colleague who may read or change any of it, including what was shared individually
   via “Share”. “Revoke all” takes all of that away from her at once; only that she,
   like everyone, sees when you are busy remains. [More](architecture.md#vertretung)
@@ -426,7 +430,11 @@ IMAP and SMTP.
 
 - **Signature** under *Settings → Signature*: for every address you send from (your own,
   info@ …), sender name, the default for “Reply to” and a signature with formatting. A new mail gets the signature of the
-  sender address, a reply gets it above the quote.
+  sender address, a reply gets it above the quote. In a shared mailbox, your signature for its address applies
+  too, unless the mailbox has one of its own.
+    - **Changing the sender:** if you choose another address under “From”, its signature takes the place of the
+      previous one, also in a draft you open again; the rest of the text stays. If you changed the signature in this mail
+      by hand, Kontext asks before it replaces it. One you deleted does not come back.
     - **Logo and pictures:** “Insert picture” in the bar, or paste or drop one. It appears at most 240
       pixels wide at first, and Kontext shrinks a large photo to match. Click a picture and choose “Edit picture” for its
       alternative text, width and link. Pictures go out inside the mail, so the recipient sees
@@ -446,7 +454,8 @@ IMAP and SMTP.
       menu is closed again (Esc). In the preview a click replaces any other picture the same way. In the
       HTML source, Ctrl+V or “Insert picture” puts a new one where the cursor is.
     - While you write a mail, a signature from HTML is one closed block that “Remove signature” takes out as a
-      whole; one written in the editor can still be changed in the mail.
+      whole; one written in the editor can still be changed in the mail. Text copied from another mail never counts as
+      your signature.
 - **Company signature:** If the company administration creates one and applies it for everyone, it replaces
   the signatures of all employees, including ones they changed themselves.
 
@@ -523,7 +532,8 @@ IMAP and SMTP.
   link text under the pointer and may cover the others. With too little room even there, as beside a
   wide button, it sits right above the link and covers the text there instead, or, where the link wraps
   over many lines, above the one under the pointer. Only a tall part, such as a large
-  picture, stays partly covered. A link reached with Tab scrolls so that it stays above the line. A
+  picture, stays partly covered. Pictures, buttons and larger text in a link count at their full
+  height, hidden content does not. A link reached with Tab scrolls so that it stays above the line. A
   link whose text is a web address on another
   domain (`news.firma.de` and `shop.firma.de` count as one, as do `www.firma.co.uk` and
   `login.firma.co.uk`, determined from the Public Suffix List's ICANN and private sections plus

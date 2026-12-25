@@ -1,4 +1,5 @@
-/** Text snippets from Kontext's server (/api/snippets), for all accounts one can open. */
+/** Text snippets from Kontext's server (/api/snippets), for all accounts one can open; a colleague's
+ * change comes over the live connection (live/use-live.ts). */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Snippet } from "../../../server/snippets/snippets";
 

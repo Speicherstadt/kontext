@@ -7,9 +7,31 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Mail: archiving a mail from a shared mailbox that is assigned to you also ticks it off as “Done”, so
+  it leaves “All assigned to me”; “Undo” takes back both. What is assigned to colleagues stays open, and
+  so does a mail you archive while making a task from it.
+- Shared mailboxes: categories and snippets that someone adds, changes or deletes in info@, and a new time for a
+  snoozed mail, now show for the others without a reload. So do new profile photos (#660).
+- Settings: a snippet that a colleague deletes while you edit it keeps its form, and a failed save now says so
+  (#660).
+- Mail: the signature follows the sender (#663). Choosing another address under “From” puts in its
+  signature, also in a reply and in a draft opened again. Kontext asks before it replaces a signature you
+  changed in the mail, and one you deleted stays away. In a shared mailbox, new mails, replies and
+  forwards now carry your signature for its address if the mailbox has none of its own. Drafts saved
+  before this version keep the signature they have.
+- Mail: the list no longer jumps down when the first mail is selected; the actions take the place of the
+  title and the search.
 - Mail: “Send confidentially” to your own address now sends the mail: it arrives encrypted in your
   inbox and in “Sent”. Before, Kontext said it was sent and the text was gone; next to other
   recipients, your own address was dropped silently (#616).
+- Mail: the line that shows where a link leads also keeps clear of a picture or button that the mail
+  places away from the link's text, and no longer moves aside for hidden content. A link with
+  thousands of parts no longer freezes the page (#676).
+- Checkboxes: the border of an empty one is easier to see, and with forced colors (contrast themes on
+  Windows) ticked ones show their tick, and open tasks in the calendar no longer look done.
+- Mail: screen readers now say “Unread” before the sender of an unread mail in the list, and the blue dot
+  stays visible with forced colors (contrast themes on Windows).
+- Mail and contacts: Esc clears the selection; only the next Esc closes the open mail.
 - Mail: Shift-click in the list now includes the open mail as the start of the range, and no longer
   leaves a black bar between picture and text; the focus ring goes around the whole row.
 - Mail: the checkbox in the list appears only when the mouse is over the sender's picture, no longer
@@ -17,6 +39,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   cannot hover, now have “Select” beside the title, and a tap on the row then selects the mail.
 - Mail: selected mails stay blue under the mouse, the open one a little stronger; flagged ones stay
   orange. `j` and `k` take the keyboard focus along, so Enter no longer goes back to the mail before.
+- Calendar: Escape cancels moving an event or changing its length, and nothing is saved when the browser
+  breaks off the drag; until now the event was saved at its last position. A pen now scrolls the grid
+  like a finger instead of moving events, and dragging is smoother (#687).
 - Signatures: your own and the company signature take a finished signature as HTML (“Editor / HTML”, or
   load the file) with layout tables and fonts, and logos and pictures with alternative text, width and
   link. Pictures go out inside the mail. A signature from HTML is one closed block in the mail (#653).
@@ -34,6 +59,8 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   stayed visible after the access was gone. The same goes for single calendars and address books.
   Shared mailboxes come and go without reloading too, within a minute at the latest. A mail you are
   writing there, or with its address, stays open and is saved in your own mailbox (#654).
+- Deputy: new mails, events and contacts in what a colleague shares with you now appear without
+  reloading, within 30 seconds while Kontext is in view and right away when you come back to it (#661).
 - Mail: if a draft cannot be saved, “Close” now says so and keeps the mail open instead of losing
   it (#654).
 - With Kontext open in several tabs, the second one now also hears of new mail and changes right
@@ -56,6 +83,11 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   there’s no reply” are now under “More actions” (the three dots) in every window width, as on the
   phone. Attach and “Send confidentially” show their short names where there is room. On touch
   screens the buttons of the bar are easier to hit (44 px).
+- Mail: with “Send confidentially” on, “Save as draft” is no longer in the “…” menu of narrow windows,
+  where it only gave an error. The open menu closes when the window width changes the bar, instead of
+  jumping to the corner. After choosing how recipients without a key get the mail, the keyboard goes
+  on at “…” instead of at the top of the page, and after a key search without a result at “Find key”.
+  Ctrl+Enter on “…” or “Schedule send” sends the mail without also opening the menu.
 - **Upgrade** Quadlet: Caddy, LiveKit, LiveKit SIP and Redis run hardened like Kontext and Stalwart
   (no capabilities except Caddy's for ports 80/443, LiveKit and Redis without root, read-only, no new
   privileges, a memory limit), in `deploy/compose.yaml` and the Quadlet files. Copy the new lines into

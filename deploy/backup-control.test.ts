@@ -17,6 +17,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { removeTempDir } from "../dev/temp-dir";
 
 const roots: string[] = [];
 
@@ -101,7 +102,7 @@ esac`,
 };
 
 afterEach(() => {
-  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+  for (const root of roots.splice(0)) removeTempDir(root);
 });
 
 describe("backup-control.sh", () => {
@@ -239,7 +240,7 @@ describe("backup-control.sh", () => {
     run("install");
     const outside = join(root, "outside");
     mkdirSync(outside);
-    rmSync(control, { recursive: true });
+    removeTempDir(control);
     spawnSync("ln", ["-s", outside, control]);
     expect(run("status").status).not.toBe(0);
     expect(existsSync(join(outside, "status.json"))).toBe(false);

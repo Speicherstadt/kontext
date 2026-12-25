@@ -16,7 +16,7 @@ vi.mock("./selection-actions", () => ({
     targets: [],
     toSnooze: [{ accountId: "a1", ids: picked.map(({ email }) => email.id), from: "inbox" }],
     taskStarts: () => picked.map(({ email }) => ({ title: email.subject ?? "", accountId: "a1" })),
-    archiveAndClear: folderId
+    archiveForTask: folderId
       ? async () => archived(picked.map(({ email }) => email.id))
       : undefined,
   }),

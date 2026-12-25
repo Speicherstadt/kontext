@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   addMail,
   address,
@@ -100,6 +100,49 @@ test.describe("Mehrere Mails auswählen", () => {
     await expect(page.getByText("2 ausgewählt")).toBeVisible();
   });
 
+  test("die Liste springt beim Auswählen nicht (#704)", async ({ page }) => {
+    const subjects = [unique("Ruhe A"), unique("Ruhe B")];
+    for (const subject of subjects) await addMail("jonas", "jonas", subject);
+    await login(page);
+    const [below, above] = subjects.map((subject) => box(page, subject)) as [Locator, Locator];
+    await expect(above).toBeVisible();
+    const middle = async (of: Locator) => {
+      const at = (await of.boundingBox())!;
+      return [at.x + at.width / 2, at.y + at.height / 2] as const;
+    };
+    // Beide Stellen vor dem ersten Klick gemerkt, wie jemand, der zügig ankreuzt.
+    const [first, second] = [await middle(above), await middle(below)];
+    await page.mouse.click(...first);
+    await expect(page.getByText("1 ausgewählt")).toBeVisible();
+    await page.mouse.click(...second);
+    await expect(page.getByText("2 ausgewählt")).toBeVisible();
+    expect(await middle(below)).toEqual(second);
+    await page.getByRole("button", { name: "Auswahl aufheben" }).click();
+    await expect(page.getByText("2 ausgewählt")).toBeHidden();
+    expect(await middle(below)).toEqual(second);
+  });
+
+  test("„/“ bei einer Auswahl sucht, statt die Mail mit dem Suchwort zu archivieren (#704)", async ({
+    page,
+  }) => {
+    const subject = unique("Suchtaste");
+    await addMail("jonas", "jonas", subject);
+    await login(page);
+    const list = page.getByRole("list", { name: "Posteingang" });
+    await list.getByText(subject).click();
+    await expect(page.getByRole("heading", { name: subject })).toBeVisible();
+    await page.keyboard.press("x");
+    await expect(page.getByText("1 ausgewählt")).toBeVisible();
+    // Das Suchwort enthält „e“ (Archivieren).
+    await page.keyboard.press("/");
+    await page.keyboard.type("heizung");
+    await expect(page.getByRole("combobox", { name: "Suchen", exact: true })).toHaveValue(
+      "heizung",
+    );
+    await expect(page.getByText("1 ausgewählt")).toBeHidden();
+    await expect(list.getByText(subject)).toBeVisible();
+  });
+
   test("Shift-Klick in die Spalte neben dem Kästchen wählt einen Bereich", async ({ page }) => {
     const subjects = [
       unique("Spalte Bereich A"),
@@ -171,6 +214,37 @@ test.describe("Mehrere Mails auswählen", () => {
     expect(open).not.toBe(picked);
     await list.getByText(subjects[0]!).hover();
     expect(await tint(subjects[0]!)).toBe(open);
+  });
+
+  test("Esc hebt zuerst die Auswahl auf, dann schließt es die Mail (#707)", async ({ page }) => {
+    const subjects = [unique("Esc A"), unique("Esc B")];
+    for (const subject of subjects) await addMail("jonas", "jonas", subject);
+    await login(page);
+    await page.getByRole("link").filter({ hasText: subjects[0]! }).click();
+    await expect(page).toHaveURL(/email=/);
+    await box(page, subjects[1]!).click();
+    await expect(page.getByText("1 ausgewählt")).toBeVisible();
+    // Der Fokus steht noch auf dem Kästchen.
+    await page.keyboard.press("Escape");
+    await expect(page.getByText("1 ausgewählt")).toBeHidden();
+    await expect(page).toHaveURL(/email=/);
+    await page.keyboard.press("Escape");
+    await expect(page).not.toHaveURL(/email=/);
+
+    // Ein offenes Menü schließt zuerst nur sich.
+    await page.getByRole("link").filter({ hasText: subjects[0]! }).click();
+    await expect(page).toHaveURL(/email=/);
+    await box(page, subjects[1]!).click();
+    await page.getByRole("link").filter({ hasText: subjects[1]! }).click({ button: "right" });
+    await expect(page.getByRole("menu")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toBeHidden();
+    await expect(page.getByText("1 ausgewählt")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByText("1 ausgewählt")).toBeHidden();
+    await expect(page).toHaveURL(/email=/);
+    await page.keyboard.press("Escape");
+    await expect(page).not.toHaveURL(/email=/);
   });
 
   test("x nimmt die offene Mail in die Auswahl", async ({ page }) => {
@@ -542,6 +616,26 @@ test.describe("Wischen am Handy @phone", () => {
       .poll(async () => (await stateOf("max", "max", [subject]))[subject]?.folder)
       .toBe("trash");
   });
+});
+
+test.describe("Kästchen mit erzwungenen Farben (#705)", () => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`angehakt und teils gewählt zeichnet das System (${colorScheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme, forcedColors: "active" });
+      const subject = unique("Kontrastmodus");
+      await addMail("jonas", "jonas", subject);
+      await addMail("jonas", "jonas", unique("Kontrastmodus"));
+      await login(page);
+      await box(page, subject).check();
+      const all = page.getByRole("checkbox", { name: "Alle auswählen" });
+      await expect(all).toHaveJSProperty("indeterminate", true);
+      // Das System zeichnet sie; ein eigener Haken stünde in der falschen Farbe darauf.
+      for (const drawn of [box(page, subject), all]) {
+        await expect(drawn).toHaveCSS("appearance", "auto");
+        await expect(drawn).toHaveCSS("background-image", "none");
+      }
+    });
+  }
 });
 
 test.describe("Mails auswählen am Tablet", () => {

@@ -1,15 +1,19 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { removeTempDir } from "../../dev/temp-dir";
 import { listItems } from "./pst";
 
-let dir = "";
-afterEach(() => rm(dir, { recursive: true, force: true }));
+const dirs: string[] = [];
+afterEach(() => {
+  for (const dir of dirs.splice(0)) removeTempDir(dir);
+});
 
 describe("listItems", () => {
   it("finds mails, contacts and appointments by folder, in order", async () => {
-    dir = await mkdtemp(join(tmpdir(), "pst-"));
+    const dir = await mkdtemp(join(tmpdir(), "pst-"));
+    dirs.push(dir);
     const inbox = join(dir, "Persönliche Ordner", "Posteingang");
     await mkdir(inbox, { recursive: true });
     await mkdir(join(dir, "Persönliche Ordner", "Kontakte"), { recursive: true });
@@ -27,7 +31,8 @@ describe("listItems", () => {
   });
 
   it("lässt Dateien weg, deren Endung nicht in der Tabelle steht", async () => {
-    dir = await mkdtemp(join(tmpdir(), "pst-"));
+    const dir = await mkdtemp(join(tmpdir(), "pst-"));
+    dirs.push(dir);
     // Was jedes Objekt erbt, ist keine Endung eines Elements.
     for (const name of ["1.eml", "2.constructor", "3.__proto__", "4.tostring", "5.txt"])
       await writeFile(join(dir, name), "x");

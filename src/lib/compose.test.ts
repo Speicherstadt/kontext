@@ -12,6 +12,7 @@ import {
   subjectFileName,
   switchReplyTo,
   withOwnReplyTo,
+  withOwnSignature,
 } from "./compose";
 
 const original: EmailDetail = {
@@ -341,5 +342,41 @@ describe("withOwnReplyTo", () => {
   });
   it("leaves it alone without a default", () => {
     expect(withOwnReplyTo([shared], [jonas])).toEqual([shared]);
+  });
+});
+
+describe("withOwnSignature", () => {
+  const signed = (id: string, email: string, htmlSignature: string, textSignature = "") => ({
+    ...jonas,
+    id,
+    email,
+    htmlSignature,
+    textSignature,
+  });
+  const shared = signed("b", "info@weber.test", "");
+  it("gives a shared mailbox's identity the own signature for its address", () => {
+    const own = [
+      signed("a", "jonas@weber.test", "<p>Jonas</p>"),
+      signed("d", "INFO@weber.test", "<p>Info</p>", "Info"),
+    ];
+    expect(withOwnSignature([shared], own)).toEqual([
+      { ...shared, htmlSignature: "<p>Info</p>", textSignature: "Info" },
+    ]);
+  });
+  it("also a signature of plain text only", () => {
+    const own = [signed("d", "info@weber.test", "", "Info")];
+    expect(withOwnSignature([shared], own)[0]!.textSignature).toBe("Info");
+  });
+  it.each([
+    ["<p>Team</p>", ""],
+    ["", "Team"],
+  ])("keeps the signature the shared identity has itself", (html, text) => {
+    const team = signed("b", "info@weber.test", html, text);
+    const own = [signed("d", "info@weber.test", "<p>Info</p>", "Info")];
+    expect(withOwnSignature([team], own)).toEqual([team]);
+  });
+  it("leaves it alone without one for the address", () => {
+    const own = [signed("a", "jonas@weber.test", "<p>Jonas</p>")];
+    expect(withOwnSignature([shared], own)).toEqual([shared]);
   });
 });

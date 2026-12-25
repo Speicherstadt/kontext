@@ -130,7 +130,7 @@ const RowTasks = ({
     inJunk: where.inJunk,
     onClear,
   });
-  return <TaskDialog starts={request.starts} onClose={onClose} onArchive={a.archiveAndClear} />;
+  return <TaskDialog starts={request.starts} onClose={onClose} onArchive={a.archiveForTask} />;
 };
 
 const RowMenu = ({ picked, folderId, inJunk, isDraft, onClear, onDialog }: MenuProps) => {

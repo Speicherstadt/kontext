@@ -76,20 +76,31 @@ const SnippetForm = ({
   );
 };
 
-const Row = ({ snippet }: { snippet: Snippet }) => {
+const Row = ({
+  snippet,
+  editing,
+  onEditing,
+}: {
+  snippet: Snippet;
+  editing: boolean;
+  onEditing: (editing: boolean) => void;
+}) => {
   const actions = useSnippetActions();
   const toast = useToast();
   const confirm = useConfirm();
-  const [editing, setEditing] = useState(false);
   if (editing) {
     return (
       <li className="rounded-xl border border-border p-3">
         <SnippetForm
           start={snippet}
-          onCancel={() => setEditing(false)}
+          onCancel={() => onEditing(false)}
           onSave={async (draft) => {
-            await actions.update.mutateAsync({ id: snippet.id, ...draft });
-            setEditing(false);
+            try {
+              await actions.update.mutateAsync({ id: snippet.id, ...draft });
+              onEditing(false);
+            } catch (error) {
+              toast.show(m.common_error({ message: (error as Error).message }), "error");
+            }
           }}
         />
       </li>
@@ -107,7 +118,7 @@ const Row = ({ snippet }: { snippet: Snippet }) => {
         variant="ghost"
         size="iconSm"
         aria-label={m.snippets_edit({ title: snippet.title })}
-        onClick={() => setEditing(true)}
+        onClick={() => onEditing(true)}
       >
         <Pencil size={16} />
       </Button>
@@ -146,12 +157,28 @@ const Mailbox = ({
   const actions = useSnippetActions();
   const toast = useToast();
   const [adding, setAdding] = useState(false);
+  // As they were when their form opened: one a colleague deletes meanwhile keeps its form, so what
+  // was typed is not lost.
+  const [edited, setEdited] = useState<Snippet[]>([]);
+  const isEdited = ({ id }: Snippet) => edited.some((snippet) => snippet.id === id);
+  const gone = edited.filter(({ id }) => !snippets.some((snippet) => snippet.id === id));
+  const rows = [...snippets, ...gone];
+  const setEditing = (snippet: Snippet, editing: boolean) =>
+    setEdited((current) => [
+      ...current.filter(({ id }) => id !== snippet.id),
+      ...(editing ? [snippet] : []),
+    ]);
   return (
     <SettingsCard title={title} description={hint}>
-      {snippets.length ? (
+      {rows.length ? (
         <ul aria-label={title} className="m-0 flex list-none flex-col gap-2 p-0">
-          {snippets.map((snippet) => (
-            <Row key={snippet.id} snippet={snippet} />
+          {rows.map((snippet) => (
+            <Row
+              key={snippet.id}
+              snippet={snippet}
+              editing={isEdited(snippet)}
+              onEditing={(editing) => setEditing(snippet, editing)}
+            />
           ))}
         </ul>
       ) : null}

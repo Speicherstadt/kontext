@@ -28,7 +28,7 @@ import { createScheduledRoutes } from "../scheduled/routes";
 import { createScheduledStore } from "../scheduled/store";
 import type { createSessionInfo } from "../session-info";
 import { createSnippetRoutes } from "../snippets/routes";
-import { createSnippetStore } from "../snippets/store";
+import type { SnippetStore } from "../snippets/store";
 import { createSnoozeRoutes } from "../snooze/routes";
 import type { SnoozeStore } from "../snooze/store";
 import { createSnoozeWaker } from "../snooze/waker";
@@ -68,6 +68,7 @@ export const mountMailHelpers = (
     env: Env;
     db: Db;
     grants: Grants;
+    snippets: SnippetStore;
     snoozes: SnoozeStore;
     pusher: Pusher;
     session: Session;
@@ -75,7 +76,7 @@ export const mountMailHelpers = (
 ) => {
   const { env, db, grants, snoozes } = deps;
   const { accountsOf, infoOf } = deps.session;
-  app.route("/api/snippets", createSnippetRoutes({ store: createSnippetStore(db), accountsOf }));
+  app.route("/api/snippets", createSnippetRoutes({ store: deps.snippets, accountsOf }));
   const waker = createSnoozeWaker({ env, grants, store: snoozes, notify: deps.pusher.notify });
   setInterval(() => void waker.tick(), env.SNOOZE_TICK_MS).unref();
   app.route("/api/snoozes", createSnoozeRoutes({ store: snoozes, infoOf }));
