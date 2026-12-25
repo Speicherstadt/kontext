@@ -13,6 +13,7 @@ import { Route as Contacts } from "./_app/contacts";
 import { Route as MailIndex } from "./_app/mail.index";
 import { Route as Secure } from "./_app/secure";
 import { Route as Settings } from "./_app/settings";
+import { Route as Tasks } from "./_app/tasks";
 import { Route as Login } from "./login";
 import { Route as Rsvp } from "./rsvp";
 
@@ -104,6 +105,15 @@ describe("settings", () => {
 
   it("keeps the valid values", () => {
     expect(parse(Settings, "?section=profile&account=true")).toEqual({ section: "profile" });
+  });
+});
+
+describe("der Suchtext aus der Suche über alles", () => {
+  it("gilt im Kalender, in den Kontakten und in den Aufgaben, wenn er Text ist", () => {
+    for (const route of [Calendar, Contacts, Tasks]) {
+      expect(parse(route, "?q=hoffmann%20angebot")).toEqual({ q: "hoffmann angebot" });
+      expect(parse(route, "?q=true")).toEqual({});
+    }
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isApple, isTyping, SHORTCUTS, shortcutCaps, shortcutKey } from "./shortcuts";
+import { isApple, isSearchKey, isTyping, SHORTCUTS, shortcutCaps, shortcutKey } from "./shortcuts";
 
 describe("shortcuts", () => {
   it("ignores keys while typing", () => {
@@ -42,6 +42,17 @@ describe("shortcuts", () => {
     expect(isApple("iPhone")).toBe(true);
     expect(isApple("Win32")).toBe(false);
     expect(isApple("Linux x86_64")).toBe(false);
+  });
+  it("erkennt Strg+K, auf Apple-Geräten nur Cmd+K", () => {
+    const base = { key: "k", ctrlKey: false, metaKey: false, altKey: false, shiftKey: false };
+    expect(isSearchKey({ ...base, ctrlKey: true }, false)).toBe(true);
+    expect(isSearchKey({ ...base, key: "K", ctrlKey: true }, false)).toBe(true);
+    expect(isSearchKey({ ...base, metaKey: true }, true)).toBe(true);
+    // Strg+K löscht auf dem Mac in jedem Textfeld bis zum Zeilenende.
+    expect(isSearchKey({ ...base, ctrlKey: true }, true)).toBe(false);
+    expect(isSearchKey(base, false)).toBe(false);
+    expect(isSearchKey({ ...base, ctrlKey: true, shiftKey: true }, false)).toBe(false);
+    expect(isSearchKey({ ...base, ctrlKey: true, altKey: true }, false)).toBe(false);
   });
   it("has no key twice in one group", () => {
     for (const group of ["general", "mail", "calendar", "contacts"]) {
