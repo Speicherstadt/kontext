@@ -44,9 +44,15 @@ const neighbours = (
   return [...others.filter(isAfter), ...others.filter((element) => !isAfter(element)).reverse()];
 };
 
+/** Was `element` umgibt, von innen nach außen. */
+const around = (element: Element | null): Element[] => {
+  const parent = element?.parentElement;
+  return parent ? [parent, ...around(parent)] : [];
+};
+
 /**
  * Die Nachbarn der offenen Einträge in ihrer Liste. Steht einer dort allein (der einzige Kontakt
- * unter „H“), die auf der Seite.
+ * unter „H“), die nächsten um die Liste herum.
  */
 const openedNeighbours = () =>
   Array.from(document.querySelectorAll<HTMLElement>("[aria-current='page'], [aria-current='true']"))
@@ -54,26 +60,31 @@ const openedNeighbours = () =>
     // Der letzte ist der innerste: Die Ansicht der Seitenleiste steht vor dem Eintrag ihrer Liste.
     .reverse()
     .flatMap((entry) => {
-      const inList = neighbours(entry, entry.closest(LIST));
-      return inList.length > 0 ? inList : neighbours(entry, document.body);
+      const list = entry.closest(LIST);
+      const places = [list, ...around(list)].map((place) => neighbours(entry, place));
+      return places.find((found) => found.length > 0) ?? [];
     });
 
 /**
  * Was den Fokus statt `owner` nehmen kann, wenn es ihn nicht mehr gibt, das beste zuerst: seine
- * Nachbarn in der Liste, dann die im Dialog oder im Inhalt der Seite. Danach, was der Liste auf der
- * Seite folgt (die nächste Gruppe der Aufgaben); steht `owner` in keiner („…“ über dem offenen
- * Kanal), zählt stattdessen der offene Eintrag. Auch Verborgenes zählt mit: Die übrigen Knöpfe der
- * Zeile gehen mit ihr, und am Handy erscheint die Liste erst, wenn der Eintrag schließt. Nichts in
- * einem Bereich, der den Fokus selbst weitergibt.
+ * Nachbarn in der Liste, dann von ihr aus nach außen, was ihr am nächsten steht (die nächste Gruppe
+ * der Aufgaben vor der Ansicht daneben). Steht `owner` in keiner Liste („…“ über dem offenen Kanal),
+ * die im Dialog oder im Inhalt der Seite, dann die des offenen Eintrags, dann alles auf der Seite.
+ * Auch Verborgenes zählt mit: Die übrigen Knöpfe der Zeile gehen mit ihr, und am Handy erscheint die
+ * Liste erst, wenn der Eintrag schließt. Nichts in einem Bereich, der den Fokus selbst weitergibt.
  */
 export const standInsFor = (owner: HTMLElement): HTMLElement[] => {
   if (owner.closest(OWN_FOCUS)) return [];
   const list = owner.closest(LIST);
+  if (list)
+    return [
+      ...neighbours(owner, list),
+      ...neighbours(owner, list, CHECKBOX),
+      ...around(list).flatMap((place) => neighbours(owner, place)),
+    ];
   return [
-    ...neighbours(owner, list),
-    ...neighbours(owner, list, CHECKBOX),
     ...neighbours(owner, owner.closest(`${DIALOG}, main`)),
-    ...(list ? [] : openedNeighbours()),
+    ...openedNeighbours(),
     ...neighbours(owner, document.body),
   ];
 };

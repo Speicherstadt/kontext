@@ -6,13 +6,14 @@ import { ConfirmProvider, useConfirm } from "./confirm";
 
 afterEach(cleanup);
 
-const GROUPS = { Heute: ["Baubesprechung"], Woche: ["Angebot", "Abfluss"] };
+const GROUPS = { Heute: ["Baubesprechung"], Woche: ["Angebot", "Abfluss"], Ohne: ["Zaun"] };
 /** Der Server hat gelöscht. */
 let gone = () => {};
 
 /**
  * Wie Aufgaben (nach Fälligkeit) und Kontakte (nach Buchstaben): die Ansichten in der Seitenleiste,
- * die Gruppen und daneben der offene Eintrag. Ohne offenen Eintrag löscht ein Knopf in der Zeile.
+ * die Gruppen und daneben der offene Eintrag. Ohne `opened` löscht ein Knopf in der Zeile, und
+ * daneben ist ein anderer Eintrag offen.
  */
 const Page = ({ opened }: { opened?: string }) => {
   const [deleted, setDeleted] = useState<string[]>([]);
@@ -34,31 +35,34 @@ const Page = ({ opened }: { opened?: string }) => {
         </a>
         <a href="#heute">Ansicht Heute</a>
       </nav>
-      {Object.entries(GROUPS).map(([group, names]) => {
-        const left = names.filter((name) => !deleted.includes(name));
-        return left.length ? (
-          <ul key={group} aria-label={group}>
-            {left.map((name) => (
-              <li key={name}>
-                <a href={`#${name}`} aria-current={name === opened ? "true" : undefined}>
-                  {name}
-                </a>
-                {opened ? null : (
-                  <button type="button" onClick={() => remove(name)}>
-                    {name} löschen
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : null;
-      })}
+      <section>
+        {Object.entries(GROUPS).map(([group, names]) => {
+          const left = names.filter((name) => !deleted.includes(name));
+          return left.length ? (
+            <ul key={group} aria-label={group}>
+              {left.map((name) => (
+                <li key={name}>
+                  <a href={`#${name}`} aria-current={name === opened ? "true" : undefined}>
+                    {name}
+                  </a>
+                  {opened ? null : (
+                    <button type="button" onClick={() => remove(name)}>
+                      {name} löschen
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : null;
+        })}
+      </section>
       <main>
         {opened && !deleted.includes(opened) ? (
           <button type="button" onClick={() => remove(opened)}>
             {opened} löschen
           </button>
         ) : null}
+        {opened ? null : <button type="button">Anderen Eintrag bearbeiten</button>}
       </main>
     </>
   );
@@ -91,4 +95,8 @@ it("geht vom offenen einzigen Eintrag einer Gruppe in die nächste, nicht in die
 
 it("geht vom offenen Eintrag zum nächsten seiner Gruppe, nicht zur markierten Ansicht", async () => {
   expect(await focusAfterRemoving("Angebot", "Angebot")).toBe("Abfluss");
+});
+
+it("geht nach dem einzigen Eintrag der letzten Gruppe zum vorigen, nicht in die Ansicht daneben", async () => {
+  expect(await focusAfterRemoving("Zaun")).toBe("Abfluss löschen");
 });

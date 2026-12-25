@@ -168,7 +168,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Knopf des Menüs, nach einem Rechtsklick-Menü zum Bedienelement der Zeile (bei einem Kalender die Checkbox).
   Ist er mit dem Gelöschten weg, geht der Fokus von selbst zum nächsten, sonst zum vorigen Link oder Knopf der
   Liste (`src/lib/focus.ts`), in einer Liste nur aus Checkboxen ebenso zur nächsten oder vorigen Checkbox. Bleibt
-  die Liste leer, geht er zum Rest der Ansicht oder zur nächsten Gruppe (Aufgaben, Kontakte). Steht der Auslöser in
+  die Liste leer, geht er zu dem, was ihr am nächsten steht, etwa der nächsten Gruppe (Aufgaben, Kontakte), nach der
+  letzten der vorigen. Steht der Auslöser in
   keiner Liste („…“ über dem offenen Kanal), kommt erst der Rest seiner Ansicht, dann die Liste, deren offener Eintrag
   `aria-current` trägt. Ein Blatt, das sich mit der Auswahl schließt, nennt seinen Knopf mit `data-opener`; ein
   Bereich, der den Fokus beim Schließen selbst weitergibt (Schreiben einer Mail), trägt `data-own-focus`. Der Dialog

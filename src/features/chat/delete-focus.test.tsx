@@ -122,9 +122,12 @@ const message = (id: string, minute: number): Message => ({
 });
 
 /** Der Server: die Kanäle, im offenen drei Nachrichten; er antwortet erst nach einer Weile. */
-const startServer = (names = ["ausbau", "bad", "carport"]) => {
+const startServer = (names = ["ausbau", "bad", "carport"], direct: string[] = []) => {
   const state = {
-    channels: names.map(channel),
+    channels: [
+      ...names.map(channel),
+      ...direct.map((name) => ({ ...channel(name), kind: "direct" as const })),
+    ],
     messages: [message("m1", 1), message("m2", 2), message("m3", 3)],
   };
   const answer = (method: string, path: string) => {
@@ -326,4 +329,19 @@ it("lässt dem Feld zum Bearbeiten den Fokus, das aus dem Blatt aufgeht", async 
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   await new Promise((resolve) => setTimeout(resolve, 30));
   expect(document.activeElement).toBe(field);
+});
+
+it("nennt den Kanal auch nach dem Verlassen mit „#“", async () => {
+  await openPage();
+  toast.mockClear();
+  await choose(screen.getByRole("button", { name: "Mehr zum Kanal" }), "Kanal verlassen");
+  await waitFor(() => expect(toast).toHaveBeenCalledWith("# bad verlassen."));
+});
+
+it("geht nach dem Löschen des einzigen Kanals zum ersten Direktchat", async () => {
+  startServer(["bad"], ["Anna", "Berta", "Clara"]);
+  await openPage();
+  await choose(screen.getByRole("button", { name: "Mehr zum Kanal" }), "Kanal löschen");
+  await waitFor(() => expect(screen.queryByRole("link", { name: /bad/ })).toBeNull());
+  expect(document.activeElement?.getAttribute("href")).toBe("#Anna");
 });
