@@ -181,6 +181,10 @@ anyway. Server updates are installed by the operator
   passkey can be renamed and deleted; deleting signs out all sessions. The
   mail server stores the passkeys next to the password. Mail programs and phones keep signing in
   with a password or app password. [More](architecture.md#passkeys)
+- **If your company requires a second step** ([Company admin](company.md#zweite-stufe-pflicht)), a notice across the
+  top names the date and leads to the page where you set up a code or a passkey. From that date, Kontext shows only
+  this page until you have signed in with one of them. AI agents and app passwords marked “Created
+  without a second step” have to be created again.
 - **Access** (*Settings → Access*): who and what accesses your account, in one
   place. The signed-in browsers (“Firefox on Windows”, “Safari on iPhone”) with “signed in”,
   “last active” and IP address; your own is marked as “This device”. Each other one can be

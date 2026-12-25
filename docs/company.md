@@ -20,7 +20,7 @@ Stalwart's admin interface and without IT skills.
   set up, and above it for how many (blocked people do not count). People who sign in with the
   [company account](#sso) show “Via company account” and are counted separately: whether it asks for a
   second step is up to the provider. Set up does not mean required: with only a passkey, the password alone
-  still signs in, in Kontext and in mail programs.
+  still signs in, in Kontext and in mail programs, unless you [require it](#zweite-stufe-pflicht).
 - **Lost phone:** [Reset second step](#zweite-stufe-zurucksetzen) on the person's entry.
 - **Stalwart Community or Enterprise:** Kontext runs with both. Under *Employees* you see
   which edition the server has; Kontext detects an Enterprise license by itself
@@ -173,6 +173,35 @@ Stalwart's admin interface and without IT skills.
   [setup command](installation.md#einrichtungsbefehl) grants. With the Community edition
   neither exists.
 
+### Require a second step { #zweite-stufe-pflicht }
+
+Under *Employees*, **Second step for everyone → Require** makes a code or a passkey mandatory from a deadline. One of
+the two is enough, and signing in with the [company account](#sso) counts as well. The dialog says first who has
+none yet and what stops working. You can only turn it on while signed in with a second step yourself; otherwise you
+would lock yourself out.
+
+- **Until the deadline**, people signed in without a second step see a notice across the top with the date and the
+  way to set it up. Closed, it comes back the next day. AI agents and app passwords that will stop working are
+  marked in the settings.
+- **From the deadline**, Kontext shows everyone signed in with just a password only the page to set up a code or a
+  passkey. They then sign in with it once and carry on. This also applies to new people the first time they sign in, and to
+  a page that is still open. A call or download that is already running finishes.
+- **AI agents and app passwords from Kontext** created without a second step stop working and have to be created
+  again. The main password no longer works for [tasks over CalDAV](tasks.md); use an app password.
+- **Mail programs and phones are not covered.** Whoever signs in directly at the mail server (IMAP, SMTP, calendar,
+  contacts, Exchange) still gets in with the password alone, except where the person has set up a code: the mail server then
+  refuses the password alone.
+- **If a second step goes away**, for example because someone turns their code off or you reset it, it no longer
+  counts for the devices signed in with it: Kontext asks for a new one within a few minutes.
+- **Someone who only has a stolen password** could set up a second step before the person does. Kontext cannot
+  prevent that, but reports it: every setup on this page is in the [activity log](#protokoll) and goes to the person as a mail,
+  from the deadline also to everyone in Company admin. If it was not the person, reset the password
+  and then the second step. To keep the risk small, choose a short deadline and ask those who are left to set it up before it.
+- **With an external directory** (LDAP or SQL) checking the passwords, it cannot be turned on: the mail server
+  then offers neither codes nor passkeys.
+- **If nobody gets in anymore**, the person looking after the server
+  [turns it off there](installation.md#zweite-stufe-notausgang).
+
 ### Reset second step after a lost phone { #zweite-stufe-zurucksetzen }
 
 **Reset second step** on the person's entry removes the sign-in with code and all passkeys. It is there as soon
@@ -185,7 +214,7 @@ as either is set up, but not for people who sign in with the company account. Af
 | Other programs signed in directly with the mail server via OAuth | signed out if a passkey was removed; otherwise they stay signed in |
 | App passwords from the mail server (Stalwart) | keep working |
 | Mail programs with the password | the password alone is enough, also where a code blocked it before |
-| Signing in to Kontext | with the password alone, until the person sets up a second step again |
+| Signing in to Kontext | with the password alone, until the person sets up a second step again; if it is [required](#zweite-stufe-pflicht), only to set it up |
 
 - **Reset the password too** if someone could know it, or it is saved on the lost device (mail program, browser).
   App passwords from the mail server outlast that as well; they can only be revoked in Stalwart itself, not in
@@ -211,7 +240,7 @@ only what is on the page, ready for Excel. Only people who may use Company admin
 - **What is not:** passwords, codes, keys and tokens, the text of signatures, rules and replies, or anything about
   who read which mail. A new password only shows as “New password issued”.
 - **What does not appear:** changes that were refused; what people change for themselves (their own password,
-  their own deleted items); and changes made outside Kontext, in Stalwart's own interface or by an identity
+  their own deleted items; a second step set up on the page for it does appear); and changes made outside Kontext, in Stalwart's own interface or by an identity
   provider over SCIM.
 - An entry marked **Only partly done** means that a later step failed after the first had taken effect: after such
   an offboarding the person is locked out, but the mailbox may not have been handed over yet.

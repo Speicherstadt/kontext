@@ -73,6 +73,11 @@ Versions without an entry are left out.
   (`restic prune --max-repack-size 0`). In return the backup can take more storage; the size shown and
   the warning from 8 GB on now count everything stored. The first Sundays after the update can still
   take longer, until the lock on files left over from before has run out.
+- Company admin: **require a second step** (code or passkey) for everyone from a deadline, under *Employees*. The dialog
+  says first who has none yet, which AI agents and app passwords stop working, and that mail programs signing in
+  directly at the mail server are not covered. Until then, those affected see a notice; from the deadline, Kontext
+  opens only the page to set it up. Signing in with the company account counts. If nobody gets in anymore,
+  `server/second-step-off.ts` turns it off on the server (#422).
 - Company admin: the employee list shows for each person whether a code, a passkey, both or no second step is set
   up, or that they sign in via the company account, and above it for how many (#422).
 - Company admin: **Reset second step** replaces “Reset code sign-in”. After a lost phone it removes the code and all
