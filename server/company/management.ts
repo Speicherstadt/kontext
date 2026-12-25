@@ -7,6 +7,7 @@ import { chunk } from "../../src/lib/chunk";
 import { DEFAULT_CALLS_PER_REQUEST } from "../account-rights";
 import { foldInTurn } from "../in-turn";
 import type { Domain, Result, Roles, StalwartAccount } from "./accounts";
+import { everyAccount } from "./every-account";
 import type { IndexQueueEntry } from "./search-index";
 
 const USING = ["urn:ietf:params:jmap:core", "urn:stalwart:jmap"];
@@ -148,8 +149,10 @@ export const createManagement = (request: StalwartRequest) => {
     (await request([[method, args, "0"]]))[0]![1] as T;
 
   /** Alle Konten oder nur die genannten. */
-  const listAccounts = async (ids: string[] | null = null): Promise<StalwartAccount[]> =>
-    (await call<{ list: StalwartAccount[] }>("x:Account/get", { ids })).list;
+  const listAccounts = async (ids?: string[]): Promise<StalwartAccount[]> =>
+    ids
+      ? (await call<{ list: StalwartAccount[] }>("x:Account/get", { ids })).list
+      : everyAccount<StalwartAccount>(request);
 
   const listDomains = async (): Promise<Domain[]> =>
     (await call<{ list: Domain[] }>("x:Domain/get", { ids: null, properties: ["name"] })).list;
