@@ -219,4 +219,13 @@ test.describe("Suche über alles am Handy @phone", () => {
     await dialog(page).getByRole("button", { name: "Schließen" }).click();
     await expect(more).toBeFocused();
   });
+
+  test("lässt „Neue Mail“ auch auf 320 px ganz im Rand @phone", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await login(page);
+    const compose = page.getByRole("link", { name: "Neue Mail" });
+    await expect(compose).toBeVisible();
+    const box = await compose.boundingBox();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(320 - 16);
+  });
 });
