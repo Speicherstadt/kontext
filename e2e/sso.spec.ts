@@ -28,6 +28,44 @@ const view = {
   scimKey: null,
 };
 
+/**
+ * Ein Tausch des SCIM-Tokens, bei dem Stalwart das alte erst beim zweiten Versuch löscht; das neue
+ * steht trotzdem da, und der Hinweis verschwindet, sobald nur noch ein Token gilt.
+ */
+const renewsAtSecondTry = async (page: Page) => {
+  await page.route("**/api/company/sso", (route) =>
+    route.fulfill({ json: { ...view, scimKey: { createdAt: "2026-11-01T10:00:00Z" } } }),
+  );
+  const answers = [
+    { secret: "API_scim_erstes", canDelete: true, oldKept: "Keine Antwort" },
+    { secret: "API_scim_zweites", canDelete: true, oldKept: null },
+  ];
+  await page.route("**/api/company/sso/scim-token", (route) =>
+    route.fulfill({ json: answers.shift() }),
+  );
+  await page.goto("/settings?section=company-sso");
+  const card = page.getByRole("region", { name: "Konten über SCIM" });
+  const renew = async () => {
+    await card.getByRole("button", { name: "Neues Token" }).click();
+    await card.getByRole("button", { name: "Ja, weiter" }).click();
+  };
+  await renew();
+  await expect(page.getByTestId("scim-token")).toHaveText("API_scim_erstes");
+  await expect(card.getByRole("alert")).toContainText("Das alte Token gilt vermutlich weiter");
+  await expect(card.getByRole("alert")).toContainText("Keine Antwort");
+  await expectNoSidewaysScroll(page);
+  await renew();
+  await expect(page.getByTestId("scim-token")).toHaveText("API_scim_zweites");
+  await expect(card.getByRole("alert")).toHaveCount(0);
+};
+
+const expectNoSidewaysScroll = async (page: Page) => {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+};
+
 /** Kontext answers as if Stalwart had a license and the provider were set up. */
 const asEnterprise = async (page: Page) => {
   await page.route("**/api/company/edition", (route) =>
@@ -37,7 +75,7 @@ const asEnterprise = async (page: Page) => {
     route.request().method() === "GET" ? route.fulfill({ json: view }) : route.fallback(),
   );
   await page.route("**/api/company/sso/scim-token", (route) =>
-    route.fulfill({ json: { secret: "API_scim_einmal", canDelete: false } }),
+    route.fulfill({ json: { secret: "API_scim_einmal", canDelete: false, oldKept: null } }),
   );
 };
 
@@ -81,6 +119,12 @@ test.describe("Anmeldung über Firmenkonto", () => {
     await expect(dialog.getByRole("button", { name: "Passwort zurücksetzen" })).toHaveCount(0);
   });
 
+  test("warnt nach dem Tausch, wenn das alte SCIM-Token weiter gilt", async ({ page }) => {
+    await asEnterprise(page);
+    await login(page);
+    await renewsAtSecondTry(page);
+  });
+
   test("die Anmeldeseite führt zum Firmenkonto statt nach dem Passwort zu fragen", async ({
     page,
   }) => {
@@ -108,9 +152,12 @@ test.describe("Anmeldung über Firmenkonto am Handy @phone", () => {
     await page.goto("/settings?section=company-sso");
     await expect(page.getByRole("region", { name: "Anbieter" })).toBeVisible();
     await expect(page.getByTestId("scim-url")).toBeVisible();
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
+  });
+
+  test("warnt nach dem Tausch, wenn das alte SCIM-Token weiter gilt @phone", async ({ page }) => {
+    await asEnterprise(page);
+    await login(page);
+    await renewsAtSecondTry(page);
   });
 });

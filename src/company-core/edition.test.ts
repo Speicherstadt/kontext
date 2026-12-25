@@ -10,4 +10,9 @@ describe("getEdition", () => {
     vi.stubGlobal("fetch", async () => new Response("", { status: 404 }));
     expect(await getEdition()).toBe("unknown");
   });
+
+  it("fails when the server does not answer, so a known edition stays", async () => {
+    vi.stubGlobal("fetch", async () => new Response("", { status: 502 }));
+    await expect(getEdition()).rejects.toThrow("502");
+  });
 });

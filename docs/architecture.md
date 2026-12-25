@@ -771,7 +771,9 @@ readable after the account is gone. Rows are only added; the one thing that dele
 - **What counts as done:** a refused change leaves no entry. Routes with several steps call `noted` or `applied`
   (`context.ts`) once Stalwart has taken one; if a later step fails, the entry is still written, with the detail
   `partly`. It lists what was intended, because Kontext cannot tell how far Stalwart got. If Stalwart's answer to
-  the first step is lost, there is no entry, although Stalwart may have carried it out.
+  the first step is lost, there is no entry, although Stalwart may have carried it out. A new SCIM token is `partly`
+  although the answer is 200: it carries the only copy of the new token, and `oldKept` says why the old one may
+  still work.
 - **If writing the entry fails** (disk full), the change and its answer stay as they are: Stalwart already has the
   change, and the answer may hold a password that is shown only once. An error would only make the admin repeat it.
   The complete entry goes to the server's output instead (`Protokoll nicht geschrieben`).

@@ -11,6 +11,12 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   by person and type and an export as CSV. It holds no passwords, keys or texts, and nobody can change or delete an
   entry. Entries stay for one year; you can choose 3 months to 10 years. It starts with this update; the server
   creates the table itself on its first start (#423).
+- Company admin: when you create a new SCIM token and Stalwart does not confirm that the old one is deleted, Kontext
+  now shows the new token together with a warning that the old one probably still works, and what to do. The
+  activity log marks the change as “Only partly done”. The new token also stays visible when the page cannot
+  refresh afterwards; a note then says that the rest may be out of date.
+- Company admin: a change that was saved no longer shows an error only because Kontext could not refresh the
+  session afterwards.
 - Schedule send: a scheduled mail no longer stays in “Scheduled” after it went out when its conversation was merged
   with another in the meantime. The list and the mail keep showing the send time, and “Unsend” works. This also
   covers mails already scheduled (#726).

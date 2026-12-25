@@ -178,6 +178,7 @@ only what is on the page, ready for Excel. Only people who may use Company admin
   provider over SCIM.
 - An entry marked **Only partly done** means that a later step failed after the first had taken effect: after such
   an offboarding the person is locked out, but the mailbox may not have been handed over yet.
+  After a new SCIM token it means that the old one probably still works.
 - **Retention:** one year at first; under the list you can choose 3 months to 10 years. Kontext deletes older
   entries by itself, right away when you shorten the time. There is no “forever”, because entries name people.
   Changing the retention is an entry too.
@@ -228,7 +229,9 @@ steps for Entra ID are in the [installation guide](installation.md#sso-entra-id)
   the password field disappears and **Continue with company account** leads to the provider and back.
 - **Accounts over SCIM:** The provider creates the accounts itself, changes names and addresses and
   blocks people who have left. The card shows the **SCIM endpoint** (`https://<Kontext>/scim/v2`) and
-  generates the **token** for it, which is shown only once; a new one replaces the old one. In the
+  generates the **token** for it, which is shown only once; a new one replaces the old one. If Stalwart does not
+  confirm that the old one is deleted, the card shows the new token with a warning that the old one probably still
+  works: create a new token once more, or delete the old ones in Stalwart, in the account `kontext-server@`. In the
   employee list these accounts carry the **SCIM** tag; name, addresses and block cannot be changed there,
   because the next sync would reset them. For accounts with a company account
   “Reset password” is missing. Deleting over SCIM works because the setup command gives the role
