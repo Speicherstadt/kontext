@@ -39,7 +39,7 @@ const DOTS: Record<string, string> = {
   done: "bg-hue-green",
 };
 /** Columns a team added take these in turn. */
-const OWN_DOTS = ["bg-hue-violet", "bg-hue-teal", "bg-hue-pink", "bg-hue-orange", "bg-hue-red"];
+const OWN_DOTS = ["bg-hue-violet", "bg-hue-orange", "bg-hue-pink", "bg-hue-teal", "bg-hue-red"];
 
 type Drop = { status: TaskStatus; index: number };
 
