@@ -1799,7 +1799,9 @@ tablets, which cannot hover, selecting starts with “Select” beside the title
 mail; while it is active, a tap on the row selects instead of opening the mail (`rowClick` in
 `src/lib/selection.ts`, `src/components/use-long-press.ts`). While something is selected, a bar
 lies over the list's title and search, so the rows do not move; it repeats the search term, and `/`
-clears the selection before it focuses the search. Its actions: archive, delete, snooze, spam,
+clears the selection before it focuses the search. On the phone the list's header scrolls with the
+rows (`src/features/mail/list-scroll.ts`), and only this bar stays at the top; the same goes for
+Contacts. Its actions: archive, delete, snooze, spam,
 read/unread, flag, tasks, forward as attachment, category, move. They stay on one line: what has no
 room goes behind “More actions” (`src/lib/fitting.ts`), next to replying when one mail is selected.
 

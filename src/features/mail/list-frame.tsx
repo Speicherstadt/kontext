@@ -178,7 +178,8 @@ const ListHeader = ({ props, picks, showBar, searchRef }: HeaderProps) => {
           "grid *:col-start-1 *:row-start-1",
           PHONE_PART,
           // 1 px höher: Bei krummer Pixeldichte schiene sonst ein Streifen der Zeilen durch.
-          showBar && "max-md:sticky max-md:-top-px max-md:z-10 max-md:bg-bg",
+          showBar &&
+            "max-md:sticky max-md:-top-px max-md:z-10 max-md:bg-bg max-md:shadow-[0_1px_0_var(--border)]",
         )}
       >
         <div className={cn("flex min-w-0 flex-col gap-3", showBar && "invisible")}>
@@ -210,6 +211,8 @@ const ListHeader = ({ props, picks, showBar, searchRef }: HeaderProps) => {
         {listAction}
       </div>
       <div className={cn("flex flex-col empty:hidden", PHONE_PART)}>{props.folderAction}</div>
+      {/* Der Abstand nach unten, den am Handy der Kasten nicht trägt. */}
+      <div className="h-3 md:hidden" />
     </header>
   );
 };
@@ -322,7 +325,7 @@ export const ListFrame = (props: Props) => {
   const { frameRef, contentRef, listRef, virtualizer } = useListScroll(
     rows,
     props.onNearEnd,
-    JSON.stringify([routeAccount, title, search.q, search.unread, search.assigned]),
+    JSON.stringify([routeAccount, props.folderId, title, search.q, search.unread, search.assigned]),
   );
   const info = useRowInfo(rows, accountOf, props.folderId);
   const pickOpen = (row: Row) => picks.pick(pickKey(accountOf(row), row.email.id), false);
@@ -340,14 +343,22 @@ export const ListFrame = (props: Props) => {
   useListKeys({ rows, search, isDraft: props.isDraft, virtualizer, onSearch, pickOpen, onOpen });
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div ref={frameRef} data-list-scroller className="min-h-0 flex-1 max-md:overflow-y-auto">
-        <div ref={contentRef} className="relative flex flex-col md:h-full">
+      <div
+        ref={frameRef}
+        data-list-scroller
+        className={cn(
+          "min-h-0 flex-1 max-md:overflow-y-auto",
+          // Was den Fokus bekommt, rückt unter die stehende Leiste statt dahinter.
+          showBar && "max-md:scroll-pt-28",
+        )}
+      >
+        <div ref={contentRef} className="relative flex flex-col max-md:min-h-full md:h-full">
           <ListHeader props={props} picks={picks} showBar={showBar} searchRef={searchRef} />
           <DeviceOffer />
           <div
             ref={listRef}
             {...fileDrop}
-            className="rounded-lg px-2 pb-3 max-md:mt-3 md:min-h-0 md:flex-1 md:overflow-y-auto data-[drop-over]:bg-hover data-[drop-over]:ring-1 data-[drop-over]:ring-accent data-[drop-over]:ring-inset"
+            className="flex-1 rounded-lg px-2 pb-3 md:min-h-0 md:overflow-y-auto data-[drop-over]:bg-hover data-[drop-over]:ring-1 data-[drop-over]:ring-accent data-[drop-over]:ring-inset"
           >
             {isPending ? (
               <Loading>

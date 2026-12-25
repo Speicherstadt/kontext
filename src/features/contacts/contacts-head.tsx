@@ -67,7 +67,8 @@ export const ContactsHead = ({
       className={cn(
         "grid *:col-start-1 *:row-start-1 *:min-w-0 max-md:px-4 max-md:pt-3",
         // 1 px höher: Bei krummer Pixeldichte schiene sonst ein Streifen der Zeilen durch.
-        selectionBar && "max-md:sticky max-md:-top-px max-md:z-10 max-md:bg-bg",
+        selectionBar &&
+          "max-md:sticky max-md:-top-px max-md:z-10 max-md:bg-bg max-md:shadow-[0_1px_0_var(--border)]",
       )}
     >
       {/* Die Leiste liegt über dem Titel: Die Zeilen bleiben stehen. */}

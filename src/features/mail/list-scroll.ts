@@ -2,7 +2,7 @@
  * Was die Mail-Liste scrollt (list-frame.tsx): am Desktop nur die Zeilen, am Handy der ganze Rahmen
  * samt Kopf, damit die Mails die Höhe bekommen (#604).
  */
-import { measureElement, useVirtualizer } from "@tanstack/react-virtual";
+import { measureElement, observeElementOffset, useVirtualizer } from "@tanstack/react-virtual";
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMediaQuery } from "@/components/use-media-query";
 import type { Row } from "./list-frame";
@@ -24,6 +24,17 @@ const measureShown: typeof measureElement = (element, entry, instance) => {
     instance.options.estimateSize(index)
   );
 };
+
+/**
+ * Die Stelle der Liste, ohne sie zu lesen, solange eine offene Mail die Liste verdeckt: Dann ist
+ * `scrollTop` 0. Meldet der Browser das Ende des Scrollens erst nach dem Öffnen, zeigte die Liste
+ * nach „Zurück“ sonst die Zeilen vom Anfang, weit über der Stelle, an der sie steht: leer.
+ */
+const observeShownOffset: typeof observeElementOffset = (instance, onOffset) =>
+  observeElementOffset(instance, (offset, scrolling) => {
+    const hidden = instance.scrollElement?.clientHeight === 0;
+    onOffset(hidden ? (instance.scrollOffset ?? offset) : offset, scrolling && !hidden);
+  });
 
 /**
  * Wie weit unter dem Anfang des Rahmens die Zeilen beginnen: am Handy um den Kopf darüber. `content`
@@ -51,6 +62,28 @@ const useOffset = (
 };
 
 /**
+ * Beginnt oben, sobald eine andere Liste zu sehen ist als zuletzt. Eine offene Mail verdeckt die
+ * Liste und kann aus einem anderen Ordner stammen (Suche über alles, Benachrichtigung): Erst wenn
+ * dessen Liste wirklich erscheint, zählt der Wechsel. Wer vorher zurückgeht, steht, wo er war.
+ */
+const useStartAtTop = (frame: RefObject<HTMLElement | null>, listKey: string, phone: boolean) => {
+  const shown = useRef(listKey);
+  useLayoutEffect(() => {
+    const element = frame.current;
+    if (!element || !phone) return;
+    const check = () => {
+      if (element.offsetHeight === 0 || shown.current === listKey) return;
+      shown.current = listKey;
+      element.scrollTo(0, 0);
+    };
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [frame, listKey, phone]);
+};
+
+/**
  * The rows of a long list, rendered only where they show; near the end it asks for more. `listKey`
  * nennt die Liste: Eine andere beginnt am Handy oben, sonst fehlte ihr Titel im Bild.
  */
@@ -58,7 +91,9 @@ export const useListScroll = (rows: Row[], onNearEnd: () => void, listKey: strin
   const frameRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const phone = useMediaQuery("(max-width: 767px)");
+  // In rem wie `md` von Tailwind: Bei größerer Schrift im Browser hielte sich die Liste sonst in einem
+  // schmalen Fenster für den Desktop, und alle Zeilen würden gezeichnet und nachgeladen.
+  const phone = useMediaQuery("(width < 48rem)");
   const virtualizer = useVirtualizer({
     count: rows.length,
     // Heights follow the row, not its place: a heading above ("Wieder vorgelegt") shifts rows.
@@ -67,6 +102,7 @@ export const useListScroll = (rows: Row[], onNearEnd: () => void, listKey: strin
     scrollMargin: useOffset(contentRef, listRef, phone),
     estimateSize: () => 92,
     measureElement: measureShown,
+    observeElementOffset: observeShownOffset,
     overscan: 8,
   });
   const lastIndex = virtualizer.getVirtualItems().at(-1)?.index ?? -1;
@@ -74,10 +110,6 @@ export const useListScroll = (rows: Row[], onNearEnd: () => void, listKey: strin
   useEffect(() => {
     if (near) onNearEnd();
   }, [near, onNearEnd]);
-  // Am Desktop scrollt der Rahmen nicht, dort bewirkt es nichts.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `listKey` löst es aus
-  useLayoutEffect(() => {
-    frameRef.current?.scrollTo?.(0, 0);
-  }, [listKey]);
+  useStartAtTop(frameRef, listKey, phone);
   return { frameRef, contentRef, listRef, virtualizer };
 };

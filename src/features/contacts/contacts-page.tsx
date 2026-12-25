@@ -89,7 +89,13 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
         )}
       >
         {/* Am Handy scrollt der Kopf mit, am Desktop nur die Zeilen (#604). */}
-        <div className="min-h-0 flex-1 max-md:overflow-y-auto">
+        <div
+          className={cn(
+            "min-h-0 flex-1 max-md:overflow-y-auto",
+            // Was den Fokus bekommt, rückt unter die stehende Leiste statt dahinter.
+            picking.showBar && "max-md:scroll-pt-14",
+          )}
+        >
           <div className="flex flex-col md:h-full">
             <ContactsHead
               selectionBar={

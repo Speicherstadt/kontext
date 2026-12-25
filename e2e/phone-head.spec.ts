@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { login } from "./helpers";
+import { addMail, address, login, removeMails, unique } from "./helpers";
 
 /** Der Bereich, der eine Liste scrollt: am Handy samt Kopf, am Desktop nur die Zeilen (#604). */
 const scrollerOf = async (list: Locator) =>
@@ -27,6 +27,41 @@ const openInbox = async (page: Page) => {
   const list = page.getByRole("list", { name: "Posteingang" });
   await expect(list.getByRole("listitem").first()).toBeVisible();
   return list;
+};
+
+/** Rückwärts durch die Liste: Was den Fokus hat, liegt nie ganz hinter der Auswahl-Leiste. */
+const focusStaysVisible = async (page: Page) => {
+  const start = await page.evaluate(() => {
+    // Der Anfang: das unterste Kästchen im Bild.
+    const boxes = [...document.querySelectorAll<HTMLElement>("li input[type=checkbox]")];
+    boxes.findLast((at) => at.getBoundingClientRect().bottom < innerHeight - 80)?.focus();
+    return document.activeElement?.tagName;
+  });
+  expect(start).toBe("INPUT");
+  for (let step = 0; step < 24; step++) {
+    await page.keyboard.press("Shift+Tab");
+    const covered = await page.evaluate(() => {
+      const element = document.activeElement!;
+      const { left, top, width, height } = element.getBoundingClientRect();
+      const at = document.elementFromPoint(left + width / 2, top + height / 2);
+      const row = element.closest("li");
+      const seen =
+        element.contains(at) || at?.contains(element) || (row && row === at?.closest("li"));
+      return seen ? "" : `${element.tagName} ${element.textContent} bei ${top}`;
+    });
+    expect(covered).toBe("");
+  }
+};
+
+/** Ein Posteingang, länger als die Liste auf einmal zeichnet. */
+const withManyMails = async (run: () => Promise<void>) => {
+  const subjects = Array.from({ length: 40 }, (_, index) => unique(`Lange Liste ${index}`));
+  await Promise.all(subjects.map((subject) => addMail("max", "max", subject)));
+  try {
+    await run();
+  } finally {
+    await removeMails("max", "max", subjects);
+  }
 };
 
 const mailHead = (page: Page) => [
@@ -74,6 +109,7 @@ test.describe("Kopf der Mail-Liste am Handy @phone", () => {
     await expect(page.getByRole("button", { name: "Archivieren" })).toBeInViewport({ ratio: 1 });
     expect((await line.boundingBox())!.y).toBe(before.y);
     await scroller.evaluate((element) => element.scrollBy(0, 100));
+    await focusStaysVisible(page);
     // Bedienbar, nicht unter den Zeilen.
     await page.getByRole("button", { name: "Auswahl aufheben" }).click();
     await expect(page.getByText("1 ausgewählt")).toBeHidden();
@@ -112,6 +148,97 @@ test.describe("Kopf der Mail-Liste am Handy @phone", () => {
       ratio: 1,
     });
   });
+
+  test("eine Mail aus einem anderen Ordner verschiebt die Liste nicht", async ({ page }) => {
+    const subject = unique("Treffer anderswo");
+    await addMail("jonas", "info", subject);
+    try {
+      const list = await openInbox(page);
+      const scroller = await scrollDown(page, list, 300);
+      const before = await scroller.evaluate((element) => element.scrollTop);
+      expect(before).toBeGreaterThan(200);
+      const open = async () => {
+        // Per Skript gedrückt: Ein Klick rollte den Knopf erst ins Bild und damit die Liste nach oben.
+        await page
+          .getByRole("button", { name: "Alles durchsuchen" })
+          .evaluate((button: HTMLElement) => button.click());
+        await page.getByRole("combobox", { name: "Alles durchsuchen" }).fill(subject);
+        await page.getByRole("dialog").getByRole("option", { name: subject }).first().click();
+        await expect(page.getByRole("heading", { name: subject })).toBeVisible();
+      };
+      await open();
+      await page.goBack();
+      await expect(list).toBeVisible();
+      expect(await scroller.evaluate((element) => element.scrollTop)).toBe(before);
+
+      // „Zurück“ in der Mail führt in deren Ordner: Er beginnt oben, mit seinem Titel.
+      await open();
+      await page.getByRole("button", { name: "Zurück" }).click();
+      // Auch er heißt „Posteingang“; das Postfach steht in der Kontozeile.
+      await expect(page.getByRole("link", { name: address("info") })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
+      expect(await scroller.evaluate((element) => element.scrollTop)).toBe(0);
+    } finally {
+      await removeMails("jonas", "info", [subject]);
+    }
+  });
+
+  test("die Hinweiskarte steht mit gleichem Abstand zwischen Filter und Mails", async ({
+    page,
+  }) => {
+    // Wie Chrome auf Android, wenn sich die App installieren lässt.
+    await login(page, "jonas", { offers: true });
+    const list = page.getByRole("list", { name: "Posteingang" });
+    await expect(list.getByRole("listitem").first()).toBeVisible();
+    await page.evaluate(() => {
+      const offer = Object.assign(new Event("beforeinstallprompt", { cancelable: true }), {
+        prompt: async () => undefined,
+        userChoice: Promise.resolve({ outcome: "dismissed" }),
+      });
+      window.dispatchEvent(offer);
+    });
+    await expect(page.getByRole("button", { name: "Installieren" })).toBeVisible();
+    const gaps = await list.evaluate((element) => {
+      const rows = element.parentElement!;
+      const card = rows.previousElementSibling!.getBoundingClientRect();
+      const filters = document
+        .querySelector("[data-list-scroller] header > div:nth-last-child(1 of :has(a))")!
+        .getBoundingClientRect();
+      return [card.top - filters.bottom, rows.getBoundingClientRect().top - card.bottom];
+    });
+    expect(gaps.map(Math.round)).toEqual([12, 12]);
+  });
+
+  test("zeigt nach „Zurück“ die Mails, auch wenn gleich nach dem Scrollen eine geöffnet wird", async ({
+    page,
+  }) => {
+    await withManyMails(async () => {
+      await login(page, "max");
+      const list = page.getByRole("list", { name: "Posteingang" });
+      await expect(list.getByRole("listitem").first()).toBeVisible();
+      const scroller = await scrollDown(page, list, 2000);
+      // Ohne Pause: Das Ende des Scrollens meldet der Browser erst, wenn die Mail offen ist.
+      await scroller.evaluate((element) => {
+        element.scrollBy(0, 100);
+        const { left, top, width, height } = element.getBoundingClientRect();
+        const at = document.elementFromPoint(left + width / 2, top + height / 2);
+        at?.closest("li")?.querySelector("a")?.click();
+      });
+      await expect(list).toBeHidden();
+      await page.waitForTimeout(500);
+      await page.getByRole("button", { name: "Zurück" }).click();
+      await expect(list).toBeVisible();
+      await expect(list.getByRole("link").filter({ visible: true }).first()).toBeVisible();
+      const covered = () =>
+        scroller.evaluate((element) => {
+          const { left, top, width, height } = element.getBoundingClientRect();
+          const at = document.elementFromPoint(left + width / 2, top + height / 2);
+          return Boolean(at?.closest("li"));
+        });
+      await page.waitForTimeout(300);
+      expect(await covered()).toBe(true);
+    });
+  });
 });
 
 test.describe("Kopf der Mail-Liste im dunklen Design @phone", () => {
@@ -119,6 +246,23 @@ test.describe("Kopf der Mail-Liste im dunklen Design @phone", () => {
 
   test("scrollt auch dunkel mit", async ({ page }) => {
     await headScrollsAway(page);
+  });
+});
+
+test("zeichnet bei großer Browser-Schrift im schmalen Fenster nur die sichtbaren Mails", async ({
+  page,
+}) => {
+  await withManyMails(async () => {
+    // 900 px sind mit 20 px Schrift schmaler als `md` (48rem): die Ansicht wie am Handy.
+    await page.setViewportSize({ width: 900, height: 700 });
+    const client = await page.context().newCDPSession(page);
+    await client.send("Page.setFontSizes", { fontSizes: { standard: 20 } });
+    await login(page, "max");
+    const list = page.getByRole("list", { name: "Posteingang" });
+    await expect(list.getByRole("listitem").first()).toBeVisible();
+    await expect(page.locator("[data-list-scroller]")).toHaveCSS("overflow-y", "auto");
+    await page.waitForTimeout(500);
+    expect(await list.getByRole("listitem").count()).toBeLessThan(30);
   });
 });
 
@@ -161,6 +305,7 @@ test.describe("Kopf der Kontakte am Handy @phone", () => {
     expect((await row.boundingBox())!.y).toBe(before);
     await scrollDown(page, row, 300);
     await expect(page.getByText("0 ausgewählt")).toBeInViewport({ ratio: 1 });
+    await focusStaysVisible(page);
     await page.getByRole("button", { name: "Auswahl aufheben" }).click();
     await expect(page.getByText("0 ausgewählt")).toBeHidden();
   });
