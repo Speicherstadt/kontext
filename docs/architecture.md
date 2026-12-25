@@ -1881,6 +1881,8 @@ lies over the list's title and search, so the rows do not move; it repeats the s
 clears the selection before it focuses the search. Its actions: archive, delete, snooze, spam,
 read/unread, flag, tasks, forward as attachment, category, move. They stay on one line: what has no
 room goes behind “More actions” (`src/lib/fitting.ts`), next to replying when one mail is selected.
+On the phone the list's header scrolls with the rows (`src/features/mail/list-scroll.ts`), and only
+this bar stays at the top; the same goes for the bar in Contacts.
 
 From `md` on, the list's right edge can be dragged between 320 and 640 px, or moved with the arrow
 keys; a double-click brings back the default (`src/components/shell/list-column.tsx`). The width is
