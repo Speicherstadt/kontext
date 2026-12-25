@@ -7,6 +7,10 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Company admin: new **Activity log** under *Settings → Company*: who changed what, when and for whom, with a filter
+  by person and type and an export as CSV. It holds no passwords, keys or texts, and nobody can change or delete an
+  entry. Entries stay for one year; you can choose 3 months to 10 years. It starts with this update; the server
+  creates the table itself on its first start (#423).
 - Shared mailboxes: saving the categories of info@ no longer undoes what a colleague added, changed or removed
   while your dialog was open. If you both change the same category, the last change counts (#728).
 - Migration: an old mailbox with many categories no longer replaces your own with the three default ones. Kontext
