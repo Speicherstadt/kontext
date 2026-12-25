@@ -5,9 +5,11 @@
 import { DatabaseSync } from "node:sqlite";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { STALWART_ADMIN } from "../dev/config";
+import { provenSecondStep } from "../server/second-step";
+import { loginAtStalwart } from "../server/stalwart";
 import { totp } from "../src/lib/totp";
 import { signInWith } from "./company-helpers";
-import { login } from "./helpers";
+import { login, STALWART } from "./helpers";
 import { addPasskey, signInWithPasskey, withAuthenticator } from "./passkey-helpers";
 import { createPerson, type Person, turnOnCode } from "./second-step-helpers";
 
@@ -99,6 +101,22 @@ test.describe("Vermerk der zweiten Stufe", () => {
     expect(grantOf(session)?.access_token).not.toBe(before?.access_token);
     expect(Number(grantOf(session)?.access_expires_at)).toBeGreaterThan(Date.now());
     expect(markOf(session)).toBe("code");
+  });
+
+  test("ein erfundener Code zählt nicht, wenn die Person ihren gerade einrichtet", async ({
+    page,
+  }) => {
+    await login(page, "jonas");
+    const person = await createPerson(page, "Wanda Wettlauf");
+    const invented = { email: person.email, password: person.password, code: INVENTED };
+    const early = await loginAtStalwart(STALWART, invented);
+    if (early.status !== "ok") throw new Error(`Anmeldung: ${early.status}`);
+    const secret = await turnOnCode(person);
+
+    const { accessToken } = early.tokens;
+    expect(await provenSecondStep(STALWART, invented, accessToken)).toBeNull();
+    const real = { ...invented, code: await totp(secret) };
+    expect(await provenSecondStep(STALWART, real, accessToken)).toBe("code");
   });
 
   test("eine stellvertretende Anmeldung trägt nicht den Code der Person", async ({

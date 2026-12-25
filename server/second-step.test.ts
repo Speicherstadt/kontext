@@ -74,10 +74,15 @@ const passwordAnswer = (otpUrl: string | null): Answer => {
 };
 
 /** Nimmt jede Anmeldung an, wie Stalwart ein richtiges Passwort bei einem Konto ohne Code. */
-const fakeStalwart = (accountPassword: Answer) => {
+const fakeStalwart = (
+  accountPassword: Answer,
+  again: () => Response | Promise<Response> | null = () => null,
+) => {
   const asked: { url: string; authorization: string | null; body: string }[] = [];
   const answer = (path: string, body: string): Response | Promise<Response> => {
     if (path === "/api/auth") {
+      const other = again();
+      if (other) return other;
       const state = new URLSearchParams(JSON.parse(body).query).get("state");
       const location = `https://kontext.invalid/oauth?code=c&state=${state}`;
       return Response.json({ type: "authenticated", location });
@@ -189,6 +194,21 @@ describe("der Vermerk einer Anmeldung", () => {
     expect(marks()).toEqual([null]);
   });
 
+  // Sonst trüge die Sitzung eines gestohlenen Passworts den Code, den die Person gerade einrichtet.
+  it("bleibt leer, wenn der Code erst zwischen Anmeldung und Nachfrage eingerichtet wird", async () => {
+    let turnedOn = false;
+    fakeStalwart(
+      () => {
+        turnedOn = true;
+        return CODE_SET();
+      },
+      () => (turnedOn ? Response.json({ type: "failure" }) : null),
+    );
+    const { signIn, marks } = setup();
+    expect((await signIn(withCode)).status).toBe(200);
+    expect(marks()).toEqual([null]);
+  });
+
   it("bleibt leer nur mit Passwort, ohne Stalwart noch einmal zu fragen", async () => {
     const stalwart = fakeStalwart(CODE_SET);
     const { signIn, marks } = setup();
@@ -248,22 +268,33 @@ describe("der Vermerk einer Anmeldung", () => {
     for (const secret of [...SECRETS, EMAIL]) expect(logged).not.toContain(secret);
   });
 
-  it("wartet nicht ohne Ende auf Stalwart", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
-      const controller = new AbortController();
-      setTimeout(() => controller.abort(new DOMException("zu lange", "TimeoutError")), ms);
-      return controller.signal;
-    });
-    fakeStalwart(() => new Promise<never>(() => {}));
-    const { signIn, marks } = setup();
-    const response = signIn(withCode);
-    await vi.waitFor(() => expect(timeout).toHaveBeenCalled());
-    await vi.advanceTimersByTimeAsync(10_000);
-    expect((await response).status).toBe(200);
-    expect(marks()).toEqual([null]);
-    timeout.mockRestore();
-  });
+  const hangs = () => new Promise<never>(() => {});
+  it.each(["der Frage nach dem Code", "der zweiten Prüfung"])(
+    "wartet nicht ohne Ende bei %s",
+    async (at) => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+        const controller = new AbortController();
+        setTimeout(() => controller.abort(new DOMException("zu lange", "TimeoutError")), ms);
+        return controller.signal;
+      });
+      let asked = false;
+      fakeStalwart(
+        () => {
+          asked = true;
+          return at === "der zweiten Prüfung" ? CODE_SET() : hangs();
+        },
+        () => (asked ? hangs() : null),
+      );
+      const { signIn, marks } = setup();
+      const response = signIn(withCode);
+      await vi.waitFor(() => expect(timeout).toHaveBeenCalled());
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect((await response).status).toBe(200);
+      expect(marks()).toEqual([null]);
+      timeout.mockRestore();
+    },
+  );
 });
 
 describe("der Vermerk am gespeicherten Zugang", () => {
