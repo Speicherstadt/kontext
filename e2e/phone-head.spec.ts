@@ -286,7 +286,10 @@ test.describe("Kopf der Mail-Liste am Handy @phone", () => {
 
   test("eine Mail aus einem anderen Ordner verschiebt die Liste nicht", async ({ page }) => {
     const subject = unique("Treffer anderswo");
-    await addMail("jonas", "info", subject);
+    // Dazu so viele, dass auch dieser Ordner länger ist als das Handy: Dessen noch nie gemessene
+    // Zeilen zogen die Liste sonst an die alte Stelle zurück.
+    const more = Array.from({ length: 14 }, (_, index) => unique(`Füllung ${index}`));
+    await Promise.all([subject, ...more].map((each) => addMail("jonas", "info", each)));
     try {
       const list = await openInbox(page);
       const scroller = await scrollDown(page, list, 300);
@@ -314,7 +317,7 @@ test.describe("Kopf der Mail-Liste am Handy @phone", () => {
       await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
       expect(await scroller.evaluate((element) => element.scrollTop)).toBe(0);
     } finally {
-      await removeMails("jonas", "info", [subject]);
+      await removeMails("jonas", "info", [subject, ...more]);
     }
   });
 
