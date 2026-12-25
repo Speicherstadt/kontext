@@ -413,7 +413,7 @@
    Rahmen in der Systemfarbe dafür, abgelesen an dem, was auch Screenreader hören. Der Rahmen liegt
    innen, der Fokusring außen; steht beides an einem Element, ist er doppelt. Ohne Layer, damit
    `outline-none` ihn nicht wegnimmt. Ohne Rahmen bleiben die offene Seite in einem Menü (dort zählt,
-   was die Eingabetaste auslöst) und heute im Kalenderblatt (dort der gewählte Tag). Eine offene Mail
+   was die Eingabetaste auslöst) und heute im Kalender, wenn ein anderer Tag gewählt ist. Eine offene Mail
    trägt ihn an der Karte, nicht um die Knöpfe darunter (mail-card.tsx). */
 @media (forced-colors: active) {
   :is(
@@ -421,10 +421,12 @@
       [aria-current="false"],
       [role^="menuitem"],
       td > *,
+      :has(> [aria-current="page"]) > [aria-current="date"],
       li:has(> div:first-child)
     ),
     li[aria-current="true"] > div:first-child,
     [aria-pressed="true"],
+    [data-on],
     [aria-selected="true"]:not([data-highlighted="false"]),
     [data-highlighted]:not([data-highlighted="false"]),
     label:has(> input.sr-only:checked)
@@ -438,6 +440,10 @@
     &.outline-none:focus-visible:not([data-highlighted]) {
       outline-offset: -6px;
     }
+  }
+  /* Eine zugeklappte Mail ist ein Knopf so groß wie die Karte: Sein Fokusring rückt in ihren Rahmen. */
+  li[aria-current="true"] > div:first-child > button:focus-visible {
+    outline-offset: -6px;
   }
   /* Halb durchsichtig wäre der Text nicht mehr in einer Farbe des Designs. Nicht der Regler der
      Sprachnachricht: Er liegt unsichtbar über der gezeichneten Leiste. */

@@ -77,7 +77,8 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   and dark. With forced colors (contrast themes on Windows) the system draws the checkboxes;
   switches and the dots for something new show in system colors. Whatever is selected, open or
   highlighted (menus, lists, filters, navigation) has a frame in the system's highlight color;
-  disabled controls take the system's color for that (`src/styles.css`, `e2e/forced-colors.spec.ts`).
+  the size and color menus of the editor do not show the current choice yet. Disabled controls take
+  the system's color for disabled text (`src/styles.css`, `e2e/forced-colors.spec.ts`).
 - **Reduced motion:** If “Reduce motion” is on in the system settings, sheets,
   hints and dialogs appear without animation.
 - **Light and dark** follow the device or the choice under *Settings → Appearance*.

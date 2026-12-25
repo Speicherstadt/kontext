@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { berlinDay } from "./berlin";
-import { address, jmapAs, login, personalAccountId, unique } from "./helpers";
+import { address, formatWith, jmapAs, login, personalAccountId, unique } from "./helpers";
 
 /**
  * Kontrastdesigns von Windows (forced-colors) nehmen jedem Element seine Hintergrundfarbe. Was nur
@@ -166,6 +166,29 @@ for (const colorScheme of ["light", "dark"] as const)
       const today = sheet.locator(`[data-day="${berlinDay(0)}"]`);
       await expect(today).toHaveAttribute("aria-current", "date");
       await expectPlain(today);
+    });
+
+    test("ist im kleinen Monat der gewählte Tag gerahmt, nicht heute", async ({ page }) => {
+      const chosen = berlinDay(berlinDay(0).endsWith("-01") ? 1 : -1);
+      await page.goto(`/calendar?date=${chosen}`);
+      await expectFramed(page, page.locator(`[data-mini-day="${chosen}"]`));
+      await expectPlain(page.locator(`[data-mini-day="${berlinDay(0)}"]`));
+    });
+
+    test("ist an einer gesetzten Schriftgröße im Editor auch der Fokus zu sehen", async ({
+      page,
+    }) => {
+      await page.getByRole("link", { name: /^Mail/ }).first().click();
+      await page.getByRole("link", { name: "Neue Mail", exact: true }).first().click();
+      await page.getByRole("textbox", { name: "Ihre Nachricht …" }).click();
+      await formatWith(page, "Schriftgröße", "Groß", "menuitemradio");
+      const size = page.getByRole("button", { name: "Schriftgröße" });
+      await expectFramed(page, size);
+      // Escape im Menü gibt den Fokus an den Knopf zurück.
+      await size.click();
+      await page.keyboard.press("Escape");
+      await expect(size).toBeFocused();
+      await expect(size).toHaveCSS("outline-style", "double");
     });
 
     test("ist ein deaktivierter Knopf in der Systemfarbe dafür, nicht halb durchsichtig", async ({
