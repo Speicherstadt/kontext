@@ -11,7 +11,8 @@ import { m } from "@/paraglide/messages";
 /**
  * Says `text` and offers to take back the moves that were made. Without any (deleted for good,
  * copied into another mailbox) it says nothing, as before. Aus „Geplant“ gelöscht, nennt es den
- * gestoppten Versand, und „Rückgängig“ sagt, dass die Mail nun ein Entwurf ist.
+ * gestoppten Versand, und „Rückgängig“ sagt, dass die Mail nun ein Entwurf ist. Hat das Archivieren
+ * eine Zuweisung abgehakt, sagt es das dazu.
  */
 export const useOfferUndo = () => {
   const toast = useToast();
@@ -20,7 +21,9 @@ export const useOfferUndo = () => {
     const done = moves.filter((move): move is MailMove => Boolean(move));
     if (!done.length) return;
     const unsent = done.some((move) => move.unsent);
-    toast.show(unsent ? m.mail_scheduled_trashed() : text, "info", {
+    const finished = done.some((move) => move.assignments);
+    const said = finished ? m.mail_archived_done() : text;
+    toast.show(unsent ? m.mail_scheduled_trashed() : said, "info", {
       undo: async () => {
         await Promise.all(done.map(undoMove));
         if (unsent) toast.show(m.mail_unsent());

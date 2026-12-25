@@ -3,12 +3,17 @@
  * went back to where they were, and each keyword the move set or removed is turned the other way
  * ($junk set → removed, $notjunk removed → set, as "Kein Spam" does).
  */
+import type { EmailSummary } from "@/model/jmap";
+import { type Assignments, assignmentOf } from "./assignment";
+
 export type MailMove = {
   accountId: string;
   ids: string[];
   from: string;
   to: string;
   keywords?: Record<string, true | null>;
+  /** Beim Archivieren abgehakt (lib/assignment.ts `finishedByArchiving`); zurück wieder offen. */
+  assignments?: Assignments;
   /** Aus „Geplant“ gelöscht: Der Versand ist gestoppt, zurück geht es nur als Entwurf. */
   unsent?: boolean;
 };
@@ -20,16 +25,34 @@ export const reverseMove = (move: MailMove): MailMove => ({
   keywords: move.keywords
     ? Object.fromEntries(Object.entries(move.keywords).map(([key, on]) => [key, on ? null : true]))
     : undefined,
+  assignments: move.assignments
+    ? Object.fromEntries(
+        Object.entries(move.assignments).map(([id, was]) => [id, { ...was, done: !was.done }]),
+      )
+    : undefined,
 });
 
 /**
  * The move narrowed to the mails that still lie where it put them: one moved on or deleted since
- * (a second notice, Wiedervorlage) stays where it is, instead of turning up in two folders.
+ * (a second notice, Wiedervorlage) stays where it is, instead of turning up in two folders. So does
+ * an assignment someone changed since.
  */
 export const stillMoved = (
   move: MailMove,
-  current: { id: string; mailboxIds: Record<string, boolean> }[],
-): MailMove => ({
-  ...move,
-  ids: current.filter((mail) => mail.mailboxIds[move.to]).map((mail) => mail.id),
-});
+  current: Pick<EmailSummary, "id" | "mailboxIds" | "metadata">[],
+): MailMove => {
+  const there = current.filter((mail) => mail.mailboxIds[move.to]);
+  const { assignments } = move;
+  const unchanged = there.filter((mail) => {
+    const now = assignmentOf(mail);
+    const written = assignments?.[mail.id];
+    return written && now.assignee === written.assignee && now.done === written.done;
+  });
+  return {
+    ...move,
+    ids: there.map((mail) => mail.id),
+    ...(assignments
+      ? { assignments: Object.fromEntries(unchanged.map(({ id }) => [id, assignments[id]!])) }
+      : {}),
+  };
+};

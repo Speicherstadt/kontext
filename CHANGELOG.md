@@ -11,10 +11,12 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   what the message at the bottom offers, for example a task ticked off in the calendar or a snoozed mail, while
   the message is there. In mail, they no longer reach back after the message is gone. Messages with a button
   stay for 10 seconds, and as long as the mouse or the keyboard focus is on them (after sending, exactly as long
-  as set under “Undo send”); screen readers hear the key.
-  A deleted appointment waits just as long (#682).
+  as set under “Undo send”); screen readers hear the key. A deleted appointment waits just as long (#682).
 - Mail: “Undo” after removing the signature no longer adds it a second time when Ctrl+Z in the text had already
   brought it back (#682).
+- Mail: archiving a mail from a shared mailbox that is assigned to you also ticks it off as “Done”, so
+  it leaves “All assigned to me”; “Undo” takes back both. What is assigned to colleagues stays open, and
+  so does a mail you archive while making a task from it.
 - Shared mailboxes: categories and snippets that someone adds, changes or deletes in info@, and a new time for a
   snoozed mail, now show for the others without a reload. So do new profile photos (#660).
 - Settings: a snippet that a colleague deletes while you edit it keeps its form, and a failed save now says so

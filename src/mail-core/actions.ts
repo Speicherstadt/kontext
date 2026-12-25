@@ -4,10 +4,11 @@
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useClient } from "@/auth/auth";
+import { useMe } from "@/directory/queries";
 import {
   copyEmails,
   createMailbox,
-  getMailboxIds,
+  getWhereabouts,
   JUNK_KEYWORDS,
   listMailboxes,
   moveEmails,
@@ -15,7 +16,7 @@ import {
   setKeyword,
 } from "@/jmap/mail";
 import type { EmailDetail, EmailSummary, Mailbox } from "@/jmap/types";
-import { type Assignment, withAssignment } from "@/lib/assignment";
+import { type Assignment, finishedByArchiving, withAssignment } from "@/lib/assignment";
 import { findRole } from "@/lib/mailboxes";
 import { type MailMove, reverseMove, stillMoved } from "@/lib/undo-move";
 import { adjustUnreadCounts, mailboxesKey, patchCachedEmails } from "@/mail-core/accounts";
@@ -118,17 +119,25 @@ const useAssignMutation = () => {
   });
 };
 
-/** Answers with the move it made, so it can be taken back (`reverseMove`). */
+type ArchiveOptions = { keepAssigned?: boolean };
+
+/**
+ * Answers with the move it made, so it can be taken back (`reverseMove`). Into the archive, it also
+ * ticks off what is assigned to me, unless the move says itself what to write.
+ */
 const useMoveMutation = () => {
   const client = useClient();
   const { assertMovable } = useWaiting();
   const queryClient = useQueryClient();
+  const me = useMe();
   return useMutation({
-    mutationFn: async (done: MailMove) => {
-      const { accountId, ids, from, to, keywords } = done;
-      await assertMovable(accountId, ids);
-      await moveEmails(client, accountId, ids, from, to, keywords);
-      return done;
+    mutationFn: async ({ assignments: given, ...move }: MailMove): Promise<MailMove> => {
+      const { accountId, ids, from, to, keywords } = move;
+      const { mails, mailboxes } = await assertMovable(accountId, ids);
+      const archiving = accountId !== me && findRole(mailboxes, "archive")?.id === to;
+      const assignments = given ?? (archiving ? finishedByArchiving(mails, mailboxes, to, me) : {});
+      await moveEmails(client, accountId, ids, from, to, keywords, assignments);
+      return Object.keys(assignments).length ? { ...move, assignments } : move;
     },
     onMutate: ({ accountId, ids }) => patchCachedEmails(queryClient, accountId, ids, () => null),
     // Not awaited: mutateAsync would wait for every list to load again, and the notice with
@@ -203,11 +212,27 @@ export const useMailActions = () => {
      * (src/lib/undo-move.ts); the others were moved on or deleted since and stay.
      */
     undoMove: async (done: MailMove) => {
-      const back = stillMoved(done, await getMailboxIds(client, done.accountId, done.ids));
-      if (back.ids.length) await move.mutateAsync(reverseMove(back));
+      const back = stillMoved(done, await getWhereabouts(client, done.accountId, done.ids));
+      const way = reverseMove(back);
+      // Auch zurück ins Archiv hakt nichts ab: Umgedreht wird nur, was die Verschiebung schrieb.
+      if (way.ids.length) await move.mutateAsync({ ...way, assignments: way.assignments ?? {} });
     },
-    archive: async (accountId: string, ids: string[], from: string) =>
-      move.mutateAsync({ accountId, ids, from, to: await archiveMailboxId(accountId) }),
+    /** `keepAssigned`: Was mir zugewiesen ist, bleibt offen, etwa weil daraus eine Aufgabe wurde. */
+    archive: async (
+      accountId: string,
+      ids: string[],
+      from: string,
+      { keepAssigned = false }: ArchiveOptions = {},
+    ) => {
+      const to = await archiveMailboxId(accountId);
+      return move.mutateAsync({
+        accountId,
+        ids,
+        from,
+        to,
+        ...(keepAssigned && { assignments: {} }),
+      });
+    },
     /** Into the archive and read, in one step (read receipts filed away). */
     archiveRead: async (accountId: string, ids: string[], from: string) =>
       move.mutateAsync({
@@ -251,7 +276,8 @@ export const useEmailActions = (accountId: string) => {
     assign: (id: string, next: Assignment) => actions.assign(accountId, id, next),
     moveTo: (emails: EmailSummary[], from: string, target: MoveTarget) =>
       actions.moveTo(accountId, emails, from, target),
-    archive: (ids: string[], from: string) => actions.archive(accountId, ids, from),
+    archive: (ids: string[], from: string, options?: ArchiveOptions) =>
+      actions.archive(accountId, ids, from, options),
     markSpam: (ids: string[], from: string, spam: boolean) =>
       actions.markSpam(accountId, ids, from, spam),
     remove: (ids: string[], from: string) => actions.remove(accountId, ids, from),
