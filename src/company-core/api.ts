@@ -10,6 +10,8 @@ import type {
   Employee,
   SharedMailbox,
 } from "../../server/company/accounts";
+import type { AuditFilter, AuditPage } from "../../server/company/audit-actions";
+import type { AuditSetup } from "../../server/company/audit-routes";
 import type { BackupSettings, BackupView } from "../../server/company/backup-schema";
 import type { DeletedAccount, DeletedAccountsView } from "../../server/company/deleted-accounts";
 import type { GatewayView, NewKey } from "../../server/company/encryption-gateway";
@@ -221,6 +223,23 @@ export const getChatRetention = () => send<{ days: number }>("GET", "/chat-reten
 
 export const saveChatRetention = (days: number) =>
   send<{ days: number; removed: number }>("PUT", "/chat-retention", { days });
+
+const auditQuery = (filter: AuditFilter, limit: number, before: number | null) =>
+  new URLSearchParams({
+    limit: String(limit),
+    ...(filter.person ? { person: filter.person } : {}),
+    ...(filter.area ? { area: filter.area } : {}),
+    ...(before ? { before: String(before) } : {}),
+  });
+
+/** Eine Seite des Protokolls, die neuesten Einträge zuerst; `before` ist das `next` der Seite davor. */
+export const listAudit = (filter: AuditFilter, before: number | null, limit = 50) =>
+  send<AuditPage>("GET", `/audit?${auditQuery(filter, limit, before)}`);
+
+export const getAuditSetup = () => send<AuditSetup>("GET", "/audit/setup");
+
+export const saveAuditRetention = (days: number) =>
+  send<{ days: number; removed: number }>("PUT", "/audit/retention", { days });
 
 export const saveSignature = (template: SignatureTemplate & { apply: boolean }) =>
   send<{ updated: number }>("PUT", "/signature", template);

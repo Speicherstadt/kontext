@@ -1,9 +1,9 @@
 /**
- * The Firmenverwaltung's own data: settings, signature details, subscribed calendars, moves
+ * The Firmenverwaltung's own data: settings, its log, signature details, subscribed calendars, moves
  * from other mailboxes and the shared mailboxes' folders in Dokumente.
  */
 
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { timestamps } from "./columns";
 
 /** Settings of the Firmenverwaltung that Stalwart has no place for, e.g. the company signature. */
@@ -12,6 +12,29 @@ export const companySetting = sqliteTable("company_setting", {
   value: text("value").notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });
+
+/**
+ * Das Protokoll der Firmenverwaltung (server/company/audit.ts): je Änderung eine Zeile, nur angefügt. Namen und
+ * Adressen stehen als Kopie darin, ohne Verweis auf ein Konto: Sie bleiben lesbar, wenn es gelöscht ist.
+ */
+export const auditLog = sqliteTable(
+  "audit_log",
+  {
+    /** Zählt nur aufwärts (AUTOINCREMENT): Eine Nummer kommt nie ein zweites Mal vor. */
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    actorId: text("actor_id").notNull(),
+    actorName: text("actor_name").notNull(),
+    actorEmail: text("actor_email").notNull(),
+    /** „art.handlung“ (server/company/audit-actions.ts). */
+    action: text("action").notNull(),
+    /** JSON: die betroffenen Konten mit id, name und email. */
+    targets: text("targets").notNull(),
+    /** JSON: was sich geändert hat, ohne Geheimnisse und Inhalte. */
+    details: text("details").notNull(),
+  },
+  (table) => [index("audit_log_created_at").on(table.createdAt)],
+);
 
 /**
  * A partner's mail domain: its addresses count as inside the company for the hint „Extern“

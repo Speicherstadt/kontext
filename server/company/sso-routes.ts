@@ -16,7 +16,8 @@ import {
 } from "../sso/oidc";
 import { ssoRedirectUri } from "../sso/sign-in";
 import type { SsoStore } from "../sso/store";
-import { bad, bodyOf, type Env } from "./context";
+import type { Result } from "./accounts";
+import { bad, bodyOf, type Ctx, type Env, noted } from "./context";
 import type { EditionCheck } from "./edition";
 import type { DirectorySettings, StalwartSso, StalwartSsoView } from "./sso";
 
@@ -143,8 +144,10 @@ export const ssoRoutes = (deps: SsoDeps, edition?: EditionCheck) => {
   const isEnterprise = async () => (edition ? (await edition()) === "enterprise" : false);
   const view = async () => readView(deps, await isEnterprise());
 
-  const answer = async (result: { ok: true } | { ok: false; error: string }) =>
-    result.ok ? Response.json(await view()) : bad(result.error);
+  const answer = async (c: Ctx, done: Promise<Result<null>>) => {
+    const result = noted(c, await done);
+    return result.ok ? Response.json(await view()) : bad(result.error);
+  };
 
   app.get("/", async (c) => c.json(await view()));
 
@@ -163,16 +166,19 @@ export const ssoRoutes = (deps: SsoDeps, edition?: EditionCheck) => {
       return bad("Der Schlüssel des Kontext-Servers darf Stalwarts Verzeichnisse nicht lesen.");
     const client = clientOf(body, await deps.store.client());
     if (!client.clientSecret) return bad("Das Client-Secret fehlt.");
-    const saved = await deps.stalwart.saveDirectory(current.directoryId, settingsOf(body));
+    const saved = noted(
+      c,
+      await deps.stalwart.saveDirectory(current.directoryId, settingsOf(body)),
+    );
     if (!saved.ok) return bad(saved.error);
     await deps.store.save(client);
-    return answer(saved);
+    return c.json(await view());
   });
 
   app.delete("/", async (c) => {
     const current = await deps.stalwart.read();
     if (current) {
-      const removed = await deps.stalwart.removeDirectory(current);
+      const removed = noted(c, await deps.stalwart.removeDirectory(current));
       if (!removed.ok) return bad(removed.error);
     }
     await deps.store.save(null);
@@ -191,7 +197,10 @@ export const ssoRoutes = (deps: SsoDeps, edition?: EditionCheck) => {
     });
     if (changes.some((domain) => domain.sso) && !current.directoryId)
       return bad("Zuerst den Anbieter speichern.");
-    return answer(await deps.stalwart.setDomains(current.directoryId, changes));
+    c.set("about", {
+      domains: Object.fromEntries(changes.map(({ id }) => [id, known.get(id)!.name])),
+    });
+    return answer(c, deps.stalwart.setDomains(current.directoryId, changes));
   });
 
   app.post("/test", async (c) => {
@@ -202,11 +211,11 @@ export const ssoRoutes = (deps: SsoDeps, edition?: EditionCheck) => {
   });
 
   app.post("/scim-token", async (c) => {
-    const created = await deps.stalwart.newScimKey();
+    const created = noted(c, await deps.stalwart.newScimKey());
     return created.ok ? c.json(created.value) : bad(created.error);
   });
 
-  app.delete("/scim-token", async () => answer(await deps.stalwart.removeScimKey()));
+  app.delete("/scim-token", async (c) => answer(c, deps.stalwart.removeScimKey()));
 
   return app;
 };

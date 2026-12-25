@@ -20,6 +20,8 @@ export const authorizationFor = (key: string): string =>
 type SetError = { type: string; description?: string; properties?: string[] };
 export type SetResult = {
   created?: Record<string, { id: string }>;
+  updated?: Record<string, unknown> | null;
+  destroyed?: string[] | null;
   notCreated?: Record<string, SetError>;
   notUpdated?: Record<string, SetError>;
   notDestroyed?: Record<string, SetError>;
@@ -55,10 +57,21 @@ export const firstError = (result: SetResult): string | undefined => {
   return error ? describeSetError(error) : undefined;
 };
 
+/** Ob Stalwart etwas davon geschrieben hat: Ein `/set` nimmt jedes Objekt für sich an (RFC 8620 §5.3). */
+const wroteSome = ({ created, updated, destroyed }: SetResult): boolean =>
+  [created, updated, destroyed].some((done) => done && Object.keys(done).length > 0);
+
 /** Die Antwort auf eine Änderung als Wert: der erste Grund von Stalwart, wenn es ablehnt. */
 export const resultOf = (result: SetResult): Result<null> => {
   const error = firstError(result);
-  return error ? { ok: false, error } : { ok: true, value: null };
+  if (!error) return { ok: true, value: null };
+  return wroteSome(result) ? { ok: false, error, partly: true } : { ok: false, error };
+};
+
+/** Ein Schritt nach einem schon geschriebenen: Scheitert er, ist die Änderung zum Teil da. */
+export const afterWrite = async (step: Promise<Result<null>>): Promise<Result<null>> => {
+  const result = await step.catch((error: Error) => ({ ok: false as const, error: error.message }));
+  return result.ok ? result : { ...result, partly: true };
 };
 
 /** One JMAP request with the server's key; a method-level error throws with Stalwart's words. */

@@ -66,7 +66,8 @@ export type SharedMailbox = {
   usedBytes: number;
 };
 
-export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
+/** `partly`: Ein Teil ist geschrieben, der Rest gescheitert. */
+export type Result<T> = { ok: true; value: T } | { ok: false; error: string; partly?: true };
 
 const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 const fail = <T>(error: string): Result<T> => ({ ok: false, error });

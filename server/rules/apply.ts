@@ -61,11 +61,15 @@ const chunks = <T>(items: T[]): T[][] =>
     items.slice(index * CHUNK, (index + 1) * CHUNK),
   );
 
-/** Runs `rules` over the inbox of `accountId`; how many mails it changed. */
+/**
+ * Runs `rules` over the inbox of `accountId`; how many mails it changed. `onWritten` hört von jedem
+ * geschriebenen Stück: Bricht ein späteres ab, sind die Mails davor trotzdem geändert.
+ */
 export const applyToInbox = async (
   request: Request,
   accountId: string,
   rules: Rule[],
+  onWritten: () => void = () => {},
 ): Promise<number> => {
   const [boxes] = await request(
     [["Mailbox/get", { accountId, properties: ["role"] }, "boxes"]],
@@ -112,6 +116,8 @@ export const applyToInbox = async (
     );
     if (!Object.keys(update).length) return changed;
     const [set] = await request([["Email/set", { accountId, update }, "set"]], USING);
-    return changed + Object.keys((set![1].updated as object | null) ?? {}).length;
+    const updated = Object.keys((set![1].updated as object | null) ?? {}).length;
+    if (updated) onWritten();
+    return changed + updated;
   });
 };

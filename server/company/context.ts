@@ -5,6 +5,7 @@
 
 import type { Context } from "hono";
 import { z } from "zod";
+import type { SentCopy } from "../../src/lib/sent-copy";
 import type { CategoryStore } from "../categories/store";
 import {
   type Company,
@@ -13,6 +14,8 @@ import {
   type StalwartAccount,
   toCompany,
 } from "./accounts";
+import type { AuditParty } from "./audit-actions";
+import type { AuditLog } from "./audit-log";
 import type { BackupControl } from "./backup";
 import type { Calendars } from "./calendars";
 import type { ExternalHintStore } from "./external-hint";
@@ -25,6 +28,8 @@ import type { SignatureDetailsStore } from "./signature-details";
 import type { SyncDeps } from "./sync-routes";
 
 export type CompanyDeps = {
+  /** Das Protokoll: wer was geändert hat (audit.ts). */
+  audit: AuditLog;
   management: Management;
   mailstore: Mailstore;
   /** Free and busy times of the company's calendars. */
@@ -94,7 +99,29 @@ export type Loaded = {
   selfId: string;
 };
 
-export type Env = { Variables: { loaded: Loaded } };
+/** Was eine Route dem Protokoll dazu sagt, wo der Pfad nur eine interne Nummer nennt (audit.ts). */
+export type About = {
+  /** Das neue Konto oder das, dem der Umzug gilt. */
+  account?: AuditParty;
+  /** Das wiederhergestellte Konto ist ein gemeinsames Postfach. */
+  mailbox?: boolean;
+  /** Wie das heißt, was dazukam oder wegfiel: ein Zertifikat, eine Box, eine Ansage. */
+  name?: string;
+  /** Die Domains zu ihren Nummern in Stalwart. */
+  domains?: Record<string, string>;
+  /** „Gesendete Mails ablegen“, nur wenn es jetzt anders ist. */
+  sentCopy?: SentCopy;
+};
+
+export type Env = {
+  Variables: {
+    /** Nur gesetzt, wenn die Anfrage mit dem Recht der Firmenverwaltung läuft. */
+    loaded: Loaded;
+    about?: About;
+    /** Ein Schritt ist schon geschrieben, auch wenn ein späterer noch scheitert (`applied`). */
+    applied?: true;
+  };
+};
 export type Ctx = Context<Env>;
 
 const sameAddress = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -128,6 +155,22 @@ export const createLoader = ({ management, mailstore, currentEmail }: CompanyDep
 };
 
 export const bad = (error: string) => Response.json({ error }, { status: 400 });
+
+/**
+ * Merkt sich für das Protokoll, dass ab hier etwas geändert ist: In Routen mit mehreren Schritten steht
+ * die Änderung dann auch dort, wenn ein späterer Schritt scheitert.
+ */
+export const applied = (c: Context<Env>) => c.set("applied", true);
+
+/** Merkt sich eine Antwort von Stalwart, die ganz oder zum Teil gelang, und reicht sie durch. */
+export const noted = <T extends { ok: true } | { ok: false; partly?: true }>(
+  c: Context<Env>,
+  result: T,
+): T => {
+  if (result.ok || result.partly) applied(c);
+  return result;
+};
+
 export const notFound = () => Response.json({ error: "Nicht gefunden" }, { status: 404 });
 
 /** The request body checked against a schema, or null. */

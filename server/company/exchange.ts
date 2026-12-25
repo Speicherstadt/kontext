@@ -8,8 +8,8 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Result } from "./accounts";
-import { bad, bodyOf, type CompanyDeps, type Env } from "./context";
-import { type Invocation, resultOf, type SetResult } from "./management";
+import { bad, bodyOf, type CompanyDeps, type Env, noted } from "./context";
+import { afterWrite, type Invocation, resultOf, type SetResult } from "./management";
 
 type Request = (methodCalls: Invocation[]) => Promise<Invocation[]>;
 
@@ -42,7 +42,7 @@ export const createExchange = (request: Request) => {
   const setEnabled = async (enabled: boolean): Promise<Result<null>> => {
     const changed = await set("x:Exchange/set", { update: { singleton: { enable: enabled } } });
     if (!changed.ok) return changed;
-    return set("x:Action/set", { create: { r: { "@type": "ReloadSettings" } } });
+    return afterWrite(set("x:Action/set", { create: { r: { "@type": "ReloadSettings" } } }));
   };
 
   return { read, setEnabled };
@@ -61,7 +61,7 @@ export const exchangeRoutes = (exchange: Exchange) => {
   app.put("/", async (c) => {
     const body = await bodyOf(c, z.object({ enabled: z.boolean() }));
     if (!body) return bad("Angaben unvollständig.");
-    const result = await exchange.setEnabled(body.enabled);
+    const result = noted(c, await exchange.setEnabled(body.enabled));
     return result.ok ? c.json(await exchange.read()) : bad(result.error);
   });
   return app;

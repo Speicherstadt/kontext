@@ -1,7 +1,7 @@
 /** The company signature: kept here, written into every sender address of every active person. */
 import { Hono } from "hono";
 import { z } from "zod";
-import { bad, bodyOf, type CompanyDeps, type Env } from "./context";
+import { applied, bad, bodyOf, type CompanyDeps, type Env } from "./context";
 import type { Mailstore } from "./mailstore";
 import {
   byteLength,
@@ -40,6 +40,7 @@ export const signatureRoutes = ({ mailstore, settings, signatureDetails }: Compa
     if (!body) return bad("Angaben unvollständig.");
     const signature = { html: body.html, text: body.text };
     await settings.saveSignature(signature);
+    applied(c);
     if (!body.apply) return c.json({ updated: 0 });
     const people = c.get("loaded").company.employees.filter((e) => e.active);
     const results = await Promise.all(
