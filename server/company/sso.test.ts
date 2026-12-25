@@ -196,7 +196,7 @@ describe("createStalwartSso", () => {
     expect(await sso.scimKey()).toEqual({ createdAt: "2026-11-01T10:00:00Z" });
     expect(await sso.newScimKey()).toEqual({
       ok: true,
-      value: { secret: "API_neu", canDelete: false },
+      value: { secret: "API_neu", canDelete: false, oldKept: null },
     });
     expect(created[1]).toEqual({
       authenticate: true,
@@ -207,5 +207,44 @@ describe("createStalwartSso", () => {
     });
     // Only the old SCIM token goes, never the server's own key.
     expect(calls.at(-1)).toEqual(["x:ApiKey/set", { destroy: ["7"] }, "0"]);
+  });
+
+  /** Ein Tausch, bei dem Stalwart auf das Löschen des alten Tokens mit `onDestroy` antwortet. */
+  const renewWith = (onDestroy: () => Record<string, unknown>) =>
+    fakeStalwart(([method, args]) => {
+      if (method === "x:ApiKey/get")
+        return { list: [{ id: "7", description: SCIM_KEY_DESCRIPTION }] };
+      return args.create ? { created: { k: { id: "8", secret: "API_neu" } } } : onDestroy();
+    }).sso.newScimKey();
+
+  it.each([
+    [
+      "Stalwart lehnt das Löschen ab",
+      () => ({ notDestroyed: { "7": { type: "forbidden", description: "nein" } } }),
+      "nein",
+    ],
+    [
+      // So antwortet Stalwart 1.3.2, wenn der Rolle sysApiKeyDestroy fehlt (check_set, api/auth.rs).
+      "der ganze Aufruf scheitert",
+      () => {
+        throw new Error("You are not authorized to destroy objects of this type");
+      },
+      "You are not authorized to destroy objects of this type",
+    ],
+  ])(
+    "gibt das neue SCIM-Token heraus und sagt, dass das alte bleibt: %s",
+    async (_, answer, oldKept) => {
+      expect(await renewWith(answer)).toEqual({
+        ok: true,
+        value: { secret: "API_neu", canDelete: true, oldKept },
+      });
+    },
+  );
+
+  it("warnt nicht, wenn das alte SCIM-Token inzwischen schon weg war", async () => {
+    expect(await renewWith(() => ({ notDestroyed: { "7": { type: "notFound" } } }))).toEqual({
+      ok: true,
+      value: { secret: "API_neu", canDelete: true, oldKept: null },
+    });
   });
 });

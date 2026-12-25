@@ -38,19 +38,33 @@ const withSso = (answers: Answer): Partial<CompanyDeps> => ({
 });
 
 describe("Protokoll: Abbruch nach dem ersten Schritt", () => {
-  it("nennt ein neues SCIM-Token, auch wenn das alte sich nicht löschen lässt", async () => {
-    const { send, entries } = companyWithAudit(
-      CHEF,
-      withSso(([method, args]) => {
-        if (method === "x:ApiKey/get")
-          return { list: [{ id: "7", description: SCIM_KEY_DESCRIPTION }] };
-        return args.create ? { created: { k: { id: "8", secret: "API_neu" } } } : lost();
-      }),
-    );
-    expect((await send("POST", "/sso/scim-token")).ok).toBe(false);
-    expect(entries.map(({ action }) => action)).toEqual(["security.scimToken"]);
-    expect(valuesOf(entries[0])).toEqual({ partly: true });
-  });
+  it.each<[string, () => Record<string, unknown>, object]>([
+    ["die Verbindung abbricht", lost, { partly: true }],
+    [
+      "Stalwart ablehnt",
+      () => ({ notDestroyed: { "7": { type: "forbidden" } } }),
+      { partly: true },
+    ],
+    ["alles klappt", () => ({ destroyed: ["7"] }), {}],
+  ])(
+    "nennt ein neues SCIM-Token, wenn beim Löschen des alten %s",
+    async (_, onDestroy, details) => {
+      const { send, entries } = companyWithAudit(
+        CHEF,
+        withSso(([method, args]) => {
+          if (method === "x:ApiKey/get")
+            return { list: [{ id: "7", description: SCIM_KEY_DESCRIPTION }] };
+          return args.create ? { created: { k: { id: "8", secret: "API_neu" } } } : onDestroy();
+        }),
+      );
+      // Das neue Token gibt es nur in dieser Antwort: Sie muss ankommen, auch wenn das alte bleibt.
+      expect(await (await send("POST", "/sso/scim-token")).json()).toMatchObject({
+        secret: "API_neu",
+      });
+      expect(entries.map(({ action }) => action)).toEqual(["security.scimToken"]);
+      expect(valuesOf(entries[0])).toEqual(details);
+    },
+  );
 
   it("nennt das Ende von SSO für die Domains, auch wenn das Verzeichnis stehen bleibt", async () => {
     const { send, entries } = companyWithAudit(
