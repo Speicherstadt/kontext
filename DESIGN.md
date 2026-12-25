@@ -146,7 +146,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   drei zugleich; eine neue verdrängt zuerst eine ohne Aktion.
 - **Tooltips & Kürzel:** `Button` zeigt `title` über die eigene `Tooltip`-Komponente statt Browser-Tooltip, optional mit
   Tastenkürzel (`shortcut`). Kürzel-Hilfe über `ShortcutsDialog`.
-- **Einstellungen:** Abschnitte in Karten (`src/components/settings-card.tsx`).
+- **Einstellungen:** Abschnitte in Karten (`src/components/settings-card.tsx`). Die Übersicht ist in Gruppen
+  geordnet (`src/features/settings/settings-groups.ts`): Ein neuer Bereich kommt in die Gruppe, in der man ihn sucht,
+  eine Gruppe hat höchstens acht Einträge. Ein langer Name bricht um, sein Eintrag wächst mit.
 - **Termine im Zeitraster:** nur ganze Zeilen. Was in der Höhe nicht passt (zuerst der Ort, dann die Zeit), fehlt
   ganz; eine Stunde zeigt Titel, Zeit und Ort.
 - **Composer (Tiptap):** eigene Stile unter `.editor-content .ProseMirror` in `src/styles.css` (`15px`, `line-height:
