@@ -69,6 +69,10 @@ describe("Zweite Stufe zurücksetzen", () => {
     expect(screen.getByRole("dialog").textContent).toContain(
       m.company_second_step_stays_locked({ name: "Anna Weber" }),
     );
+    // Gesperrt heißt auch: Am Mailserver gelten weder Passwort noch App-Passwörter.
+    expect(screen.getByRole("dialog").textContent).not.toContain(
+      m.company_second_step_mail_programs(),
+    );
   });
 
   it("bleibt nach einem Teilerfolg offen und versucht es noch einmal", async () => {

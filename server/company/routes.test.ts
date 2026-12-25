@@ -23,8 +23,15 @@ const account = (id: string, name: string, admin = false): StalwartAccount => ({
 /** A Stalwart that keeps the calls; enough for the rules the routes decide. */
 const fakeManagement = ({
   annaInInfo = false,
-  credentials = { "0": { "@type": "Password" } } as StalwartAccount["credentials"],
+  credentials = { "0": { "@type": "Password" } },
+  credentialsLater = credentials,
+}: {
+  annaInInfo?: boolean;
+  credentials?: StalwartAccount["credentials"];
+  credentialsLater?: StalwartAccount["credentials"];
 } = {}) => {
+  // Was Stalwart nennt: beim Laden der Anfrage `credentials`, danach `credentialsLater`.
+  const seen = [credentials];
   const updates: Record<string, Record<string, unknown>>[] = [];
   const created: Record<string, unknown>[] = [];
   const destroyed: string[] = [];
@@ -33,7 +40,7 @@ const fakeManagement = ({
       account("1", "chef", true),
       {
         ...account("2", "anna"),
-        credentials,
+        credentials: seen.shift() ?? credentialsLater,
         ...(annaInInfo ? { memberGroupIds: { g: true as const } } : {}),
       },
       { id: "g", "@type": "Group", name: "info", domainId: "d", roles: { "@type": "Default" } },
@@ -104,6 +111,7 @@ const setup = (
     annaInInfo?: boolean;
     community?: boolean;
     credentials?: StalwartAccount["credentials"];
+    credentialsLater?: StalwartAccount["credentials"];
   } = {},
 ) => {
   const { welcomeError } = options;
@@ -544,6 +552,19 @@ describe("Firmenverwaltung", () => {
     expect(again.ended).toEqual(["anna@firma.de"]);
     // Gemeinsame Postfächer haben keine zweite Stufe.
     expect((await again.send("DELETE", "/employees/g/two-factor")).status).toBe(404);
+  });
+
+  it("entfernt nichts Falsches, wenn die Person währenddessen selbst einen Passkey löscht", async () => {
+    const PASSWORD = { "@type": "Password" };
+    const PASSKEY = { "@type": "Passkey" };
+    const APP_PASSWORD = { "@type": "AppPassword" };
+    const { send, updates } = setup("chef@firma.de", {
+      credentials: { "0": PASSWORD, "1": PASSKEY, "2": APP_PASSWORD, "3": PASSKEY },
+      // Der erste Passkey ist weg, und Stalwart hat neu nummeriert: An seiner Stelle steht das App-Passwort.
+      credentialsLater: { "0": PASSWORD, "1": APP_PASSWORD, "2": PASSKEY },
+    });
+    expect((await send("DELETE", "/employees/2/two-factor")).status).toBe(200);
+    expect(updates).toEqual([{ "2": { "credentials/2": null } }]);
   });
 
   it("gives a reader every folder of a shared mailbox, but not a member", async () => {
