@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { fetchAgain } from "../dev/fetch-again";
 
 const FIXTURES = {
   "enron.pst": {
@@ -29,8 +30,7 @@ export const pstFixture = async (name: keyof typeof FIXTURES): Promise<string> =
   const path = join(dir, name);
   const { url, sha256: expected } = FIXTURES[name];
   if (existsSync(path) && sha256(await readFile(path)) === expected) return path;
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${name}: ${response.status}`);
+  const response = await fetchAgain(url);
   const data = new Uint8Array(await response.arrayBuffer());
   if (sha256(data) !== expected) throw new Error(`${name}: falsche Prüfsumme`);
   await mkdir(dir, { recursive: true });
