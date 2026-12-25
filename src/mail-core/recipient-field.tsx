@@ -149,7 +149,8 @@ const Chips = ({
           key={address.email}
           title={address.email}
           className={cn(
-            "inline-flex h-6 max-w-full min-w-0 items-center gap-1 rounded-full border pr-1 pl-2.5 text-[13px]",
+            // `relative`: über der Tippfläche des × davor, sonst entfernte ein Tipp hier jene Adresse.
+            "relative inline-flex h-6 max-w-full min-w-0 items-center gap-1 rounded-full border pr-1 pl-2.5 text-[13px]",
             external ? "border-warn/40 bg-warn/10" : "border-border",
           )}
         >
@@ -269,7 +270,7 @@ export const RecipientField = ({
           if (input.text.trim()) input.commit();
         }}
         className={cn(
-          "h-7 pointer-coarse:h-10 min-w-16 flex-1 border-0 bg-transparent text-[14px] text-fg outline-none placeholder:text-muted",
+          "relative h-7 pointer-coarse:h-10 min-w-16 flex-1 border-0 bg-transparent text-[14px] text-fg outline-none placeholder:text-muted",
           boxed && "px-1",
         )}
       />

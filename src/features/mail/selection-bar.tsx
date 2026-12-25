@@ -272,7 +272,11 @@ const ActionRow = (props: RowProps) => {
   );
   const hidden = later.slice(shown);
   return (
-    <div ref={row} className="flex items-center gap-0.5">
+    // Bei Touch endet jede Tippfläche in der Lücke: Löschen nimmt Archivieren nichts weg.
+    <div
+      ref={row}
+      className="flex items-center gap-0.5 pointer-coarse:[&_button]:after:-inset-x-px"
+    >
       <FirstButtons {...props} none={picked.length === 0} />
       {later.slice(0, shown).map(({ key, button }) => (
         <Fragment key={key}>{button}</Fragment>
@@ -302,7 +306,10 @@ export const SelectionBar = (props: Props) => {
   const { picked, folderId, inJunk, isDraft, onClear } = props;
   const a = useSelectionActions({ picked, folderId, inJunk, onClear });
   return (
-    <div data-selection-bar="" className="flex min-w-0 flex-col justify-center gap-1">
+    <div
+      data-selection-bar=""
+      className="flex min-w-0 flex-col justify-center gap-1 pointer-coarse:gap-3"
+    >
       <PickHeader {...props} />
       <ActionRow
         a={a}

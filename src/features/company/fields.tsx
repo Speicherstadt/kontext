@@ -201,7 +201,8 @@ export const AliasesField = ({
           ))}
         </ul>
       ) : null}
-      <div className="flex gap-2">
+      {/* `relative`: über der Tippfläche des × darüber. */}
+      <div className="relative flex gap-2">
         <Input
           aria-label={m.company_alias_add()}
           aria-describedby={hint.describedBy}

@@ -54,7 +54,9 @@ export const CheckboxField = ({
   const described = useHint(hint, cn("pl-[26px]", hintClassName));
   return (
     <div className={cn("flex flex-col gap-0.5", className)}>
-      <label className={cn("tap-area flex items-start gap-2.5 text-[14px]", labelClassName)}>
+      <label
+        className={cn("flex items-start gap-2.5 text-[14px] pointer-coarse:py-3", labelClassName)}
+      >
         <Checkbox
           {...checkbox}
           aria-describedby={described.describedBy}

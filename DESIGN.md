@@ -14,9 +14,10 @@ Regel kommt im selben Pull Request hierher wie die Änderung, die sie braucht.
   `danger`.
 - **Maßstab shadcn/ui (new-york-v4):** Die Höhen der Bausteine (`md` 36 px, `sm` 32 px, Icon-Buttons 36/32 px)
   folgen shadcn/ui, bei Touch größer (siehe „Tippziele“); ein neuer Baustein nimmt dort seine Maße, wo diese Datei
-  nichts anderes sagt. Bewusst eigen sind Geist, die Zinc-Töne, `rounded-lg`, keine Schatten an Buttons und Feldern, die Varianten (`danger` als rote Schrift
-  auf Rahmen statt gefüllt), `sm` mit 13 px, `lg` 44 px mit 16 px, `iconLg` 44 px, Icons mit 1,25 px Strich, der
-  Fokusring (2 px in `--fg` mit Abstand) und „Abbrechen“ als `ghost`. Eine neue Abweichung kommt mit Grund hierher.
+  nichts anderes sagt. Bewusst eigen sind Geist, die Zinc-Töne, `rounded-lg`, keine Schatten an Buttons und Feldern,
+  die Varianten (`danger` als rote Schrift auf Rahmen statt gefüllt), `sm` mit 13 px, `lg` 44 px mit 16 px, `iconLg`
+  44 px, Icons mit 1,25 px Strich, der Fokusring (2 px in `--fg` mit Abstand) und „Abbrechen“ als `ghost`. Eine neue
+  Abweichung kommt mit Grund hierher.
 - **Geprüfte Skalen:** Schriftgrößen, Icon-Größen, 4-px-Raster, Satzschreibung und Bewegungsregeln prüft
   `src/design-rules.test.ts` automatisiert.
 
@@ -98,13 +99,16 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 - **Tippziele:** Bei `pointer: coarse` (Handy, Tablet, Laptop mit Touch als Hauptzeiger) ist jedes Ziel mindestens
   44 × 44 px groß. Es zählt der Zeiger, nicht die Breite; mit der Maus ändert sich nichts.
   - **Wirklich 44 px hoch** (`pointer-coarse:h-11`) sind `md` und `icon` von `Button`, Felder, Auswahlen, Datum und
-    Uhrzeit, Zeilen in Menüs und Listen und Zeilen mit einer Checkbox.
+    Uhrzeit, Zeilen in Menüs und Listen und Zeilen mit einer Checkbox oder einem Schalter. Ein Hinweis darunter bleibt
+    so frei.
   - **Klein gezeichnet, groß zu treffen** (`tap-area` in `src/styles.css`, ein unsichtbares `::after` hinter
     dem Inhalt) sind `sm`, `iconSm`, das Schließen-X und eigene kleine Knöpfe und Links. Jedes `Button` hat die Klasse
     schon.
   - **Nachbarn:** Liegen zwei kleine Knöpfe eng, überlappen die Flächen; der hintere bekommt den Streifen dazwischen.
     Das ist hingenommen. Nur wo ein Fehltipp etwas zerstört (Löschen neben Öffnen), liegt Abstand dazwischen, oder die
-    Fläche wird zum Nachbarn hin begrenzt (`pointer-coarse:after:left-0`, so bei „Später senden“ neben „Senden“).
+    Fläche wird zum Nachbarn hin begrenzt (`pointer-coarse:after:left-0`, so bei „Später senden“ neben „Senden“; in der
+    Auswahlleiste endet jede in der Lücke), oder der Nachbar liegt darüber (`relative`, so das Feld hinter dem × einer
+    Adresse).
   - **Behälter mit `overflow`** schneiden die Fläche ab: Eine Leiste, die seitlich scrollt, ist deshalb bei Touch
     selbst 44 px hoch.
   - **Ausnahmen:** In der Leiste über der Mail bleiben die Symbole 36 px breit; Termine und Aufgaben im

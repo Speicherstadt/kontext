@@ -203,7 +203,7 @@ export const CloseButton = ({ onClose }: { onClose: () => unknown }) => (
       if (dialogOpen() || menuOpen() || selectionOpen()) return;
       onClose();
     }}
-    className="hidden md:inline-flex"
+    className="hidden pointer-coarse:w-9 md:inline-flex"
     onClick={() => onClose()}
   >
     <X size={16} />
@@ -237,12 +237,12 @@ export const Toolbar = ({ accountId, mailbox, email }: Props) => {
   const assign = Boolean(canAssignIn(mailbox) && account && !account.isPersonal);
   return (
     // A container: the names show where the pane is wide enough, whatever the screen's width.
-    <div className="@container flex h-12 shrink-0 items-center gap-1 border-b border-border px-2 md:px-3 pointer-coarse:[&_button]:w-9">
+    <div className="@container flex h-12 shrink-0 items-center gap-1 border-b border-border px-2 md:px-3">
       <Button
         variant="ghost"
         size="icon"
         aria-label={m.mail_back()}
-        className="md:hidden"
+        className="pointer-coarse:w-9 md:hidden"
         onClick={() => close()}
       >
         <ChevronLeft size={20} />
