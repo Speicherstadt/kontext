@@ -40,20 +40,20 @@
      4,5:1 (flag-row-contrast.test.ts). Neue Stellen nehmen eine von diesen. */
   --hue-red: #dc2626;
   --hue-red-ink: #b91c1c;
-  --hue-orange: #d97706;
-  --hue-orange-ink: #9a3412;
+  --hue-orange: #ee6c02;
+  --hue-orange-ink: #a83f07;
   --hue-yellow: #eab308;
   --hue-yellow-ink: #854d0e;
   --hue-green: #16a34a;
-  --hue-green-ink: #166534;
+  --hue-green-ink: #087032;
   --hue-teal: #0891b2;
-  --hue-teal-ink: #155e75;
+  --hue-teal-ink: #076884;
   --hue-blue: #2563eb;
   --hue-blue-ink: #1d4ed8;
   --hue-violet: #9333ea;
   --hue-violet-ink: #7e22ce;
   --hue-pink: #db2777;
-  --hue-pink-ink: #9d174d;
+  --hue-pink-ink: #b80a5c;
   --hue-gray: #71717a;
   --hue-gray-ink: #3f3f46;
   /* Mir zugewiesen (assignment.tsx): Türkis, weil Blau in der Liste schon ungelesen und ausgewählt
@@ -91,14 +91,14 @@
   --flag: #1f170c;
   --flag-strong: #2a1f10;
   --flag-ink: #f59e0b;
-  --hue-red-ink: #fca5a5;
-  --hue-orange-ink: #fdba74;
-  --hue-yellow-ink: #fde047;
-  --hue-green-ink: #86efac;
-  --hue-teal-ink: #67e8f9;
-  --hue-blue-ink: #93c5fd;
-  --hue-violet-ink: #d8b4fe;
-  --hue-pink-ink: #f9a8d4;
+  --hue-red-ink: #f87171;
+  --hue-orange-ink: #fb923c;
+  --hue-yellow-ink: #facc15;
+  --hue-green-ink: #4ade80;
+  --hue-teal-ink: #22d3ee;
+  --hue-blue-ink: #60a5fa;
+  --hue-violet-ink: #c084fc;
+  --hue-pink-ink: #f472b6;
   --hue-gray-ink: #d4d4d8;
   --bubble: #1f1f23;
   /* Dark enough that a mention (accent-ink on accent/10) keeps 4.5:1 in it. */

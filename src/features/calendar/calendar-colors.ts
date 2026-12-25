@@ -8,16 +8,26 @@ import { m } from "@/paraglide/messages";
 
 /** The last one a calendar without a colour gets; the birthdays take it too. */
 export const CALENDAR_PINK = "#db2777";
+const ORANGE = "#ee6c02";
 
 export const CALENDAR_COLORS: ColorChoice[] = [
   { color: "#2563eb", name: m.category_color_blue },
   { color: "#16a34a", name: m.category_color_green },
-  { color: "#d97706", name: m.category_color_orange },
+  { color: ORANGE, name: m.category_color_orange },
   { color: "#9333ea", name: m.category_color_violet },
   { color: "#dc2626", name: m.category_color_red },
   { color: "#0891b2", name: m.category_color_teal },
   { color: CALENDAR_PINK, name: m.calendar_color_pink },
 ];
+
+/**
+ * Das Orange der Farbwahl bis Dezember 2026. Der Server hat es noch gespeichert; Kontext schreibt es
+ * nicht um, sondern zeigt nur das heutige.
+ */
+const FORMER_ORANGE = "#d97706";
+
+/** Die gespeicherte Farbe, wie sie gezeigt wird. */
+export const shownColor = (stored: string): string => (stored === FORMER_ORANGE ? ORANGE : stored);
 
 /**
  * The Calendar/set patch for a new name and colour: only what changed, so a calendar shown in a
