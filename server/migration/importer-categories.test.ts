@@ -104,6 +104,12 @@ describe("importMails, 40 Kategorien aus dem alten Postfach", () => {
     expect(arrived).toEqual([["$seen", "k34", "neu"]]);
   });
 
+  it("markiert auch die Mail mit einem Namen, der gekürzt wurde", async () => {
+    const { arrived, importer, saved } = setup();
+    await importer.importMails("a", [mail("Projekt ".repeat(8))]);
+    expect(arrived).toEqual([["$seen", saved.a!.at(-1)!.keyword]]);
+  });
+
   it("nennt sie auch bei einer großen Mail, die allein geht", async () => {
     const { importer } = setup(
       names(0, 30).map((name, i): Category => ({ keyword: `k${i}`, name, color: "gray" })),
