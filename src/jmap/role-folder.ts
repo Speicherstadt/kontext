@@ -1,15 +1,15 @@
 /** Ordner mit fester Rolle, die Stalwart nicht mitbringt und Kontext beim ersten Mal anlegt. */
-import { findRole } from "@/lib/mailboxes";
+import { findRole, type MailboxRole } from "@/lib/mailboxes";
 import { SNOOZED_NAME } from "../../server/snooze/snooze";
 import type { JmapClient } from "./client";
 import { createMailbox } from "./mail-change";
 import type { Mailbox } from "./types";
 
 type Wanted = {
-  role: string;
+  role: MailboxRole;
   name: string;
   /** Die Rolle des Ordners, dessen Freigaben der neue übernimmt. */
-  sharedLike: string;
+  sharedLike: MailboxRole;
 };
 
 /** Der Ordner mit dieser Rolle; fehlt er, ein neuer mit den Freigaben von `sharedLike`. */
