@@ -17,6 +17,7 @@ import type {
   AuditParty,
 } from "../../../server/company/audit-actions";
 import { PROVIDERS } from "../../../server/migration/providers";
+import { openDeadlineText } from "./open-deadline-field";
 
 export const AREA_TEXT: Record<AuditArea, () => string> = {
   people: m.company_employees,
@@ -139,6 +140,7 @@ const LABEL: Partial<Record<AuditField, () => string>> = {
   accessRead: m.company_access_read,
   accessNone: m.audit_field_access_none,
   sentCopy: m.company_sent_copy,
+  openDeadline: m.company_open_deadline,
   managers: m.audit_field_managers,
   handover: m.audit_field_handover,
   forward: m.audit_field_forward,
@@ -161,6 +163,7 @@ const valueText = ({ field, value }: AuditDetail): string => {
   if (Array.isArray(value)) return value.join(", ");
   if (field === "days") return value ? retentionText(Number(value)) : m.audit_field_off();
   if (field === "sentCopy") return SENT_COPY[value as SentCopy]?.() ?? String(value);
+  if (field === "openDeadline") return openDeadlineText(Number(value));
   if (field === "provider") return PROVIDERS.find(({ id }) => id === value)?.name ?? String(value);
   return String(value);
 };

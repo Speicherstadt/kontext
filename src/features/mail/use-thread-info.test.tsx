@@ -11,7 +11,15 @@ const { getThreads } = vi.hoisted(() => ({
 }));
 vi.mock("@/auth/auth", () => ({ useClient: () => ({}) }));
 vi.mock("@/jmap/threads", () => ({ getThreads }));
-vi.mock("./queries", () => ({ useAllMailboxes: () => ({}) }));
+vi.mock("@/mail-core/open-deadlines", () => ({ useOpenDeadlines: () => ({ info: 2 }) }));
+vi.mock("./queries", () => ({
+  useAllMailboxes: () => ({
+    info: [
+      { id: "in", role: "inbox" },
+      { id: "out", role: "sent" },
+    ],
+  }),
+}));
 vi.mock("./list-frame", () => ({}));
 
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -32,5 +40,40 @@ describe("useThreadInfo", () => {
       ["jonas", ["t1", "t2"]],
       ["info", ["t9"]],
     ]);
+  });
+
+  it.each([true, false])(
+    "nennt die Frist bei Zeilen, die zu lange offen sind (gruppiert: %s)",
+    async (grouped) => {
+      const mail = (id: string, threadId: string, folder: string, receivedAt: string) => ({
+        ...row(id, threadId).email,
+        mailboxIds: { [folder]: true },
+        receivedAt,
+      });
+      const [old, answer] = ["2026-01-05T09:00:00Z", "2026-01-06T09:00:00Z"];
+      const open = mail("i1", "t1", "in", old);
+      const settled = mail("i2", "t2", "in", old);
+      const fresh = mail("i3", "t3", "in", new Date().toISOString());
+      const own = mail("j1", "t4", "in", old);
+      getThreads.mockResolvedValue({ t1: [open], t2: [settled, mail("s2", "t2", "out", answer)] });
+      const rows = [open, settled, fresh, own].map((email) => ({ email }) as Row);
+      const accountOf = ({ email }: Row) => (email.id.startsWith("i") ? "info" : "jonas");
+      const { result } = renderHook(() => useThreadInfo(rows, accountOf, grouped), { wrapper });
+      await waitFor(() => expect([...result.current.overdue]).toEqual([["info/i1", 2]]));
+    },
+  );
+
+  it("zeichnet einzeln nur die Mail aus, die zu lange offen ist, nicht die beantwortete davor", async () => {
+    const mail = (id: string, receivedAt: string, keywords = {}) =>
+      ({ ...row(id, "t").email, mailboxIds: { in: true }, receivedAt, keywords }) as EmailSummary;
+    const rows = [
+      mail("i1", "2026-01-05T09:00:00Z", { $answered: true }),
+      mail("i2", "2026-01-07T09:00:00Z"),
+    ];
+    getThreads.mockResolvedValue({ t: rows });
+    const shown = rows.map((email) => ({ email }) as Row);
+    const { result } = renderHook(() => useThreadInfo(shown, () => "info", false), { wrapper });
+    await waitFor(() => expect(result.current.answers.size).toBe(1));
+    expect([...result.current.overdue]).toEqual([["info/i2", 2]]);
   });
 });

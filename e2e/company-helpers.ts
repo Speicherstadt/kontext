@@ -1,6 +1,8 @@
 /** Steps the Firmenverwaltung tests share. */
 import type { Page } from "@playwright/test";
-import { address, skipTour } from "./helpers";
+import { STALWART_ADMIN } from "../dev/config";
+import { assertSetOk, CAPABILITIES, createJmapClient } from "../src/jmap/client";
+import { address, STALWART, skipTour } from "./helpers";
 
 export const stamp = () => Date.now().toString(36);
 
@@ -29,4 +31,15 @@ export const newEmployee = async (
   const password = (await dialog.getByTestId("new-password").textContent()) ?? "";
   await dialog.getByRole("button", { name: "Fertig" }).click();
   return password;
+};
+
+/** Löscht das Konto in Stalwart selbst, mit dessen eigenem Zugang. */
+export const deleteAccount = async (id: string) => {
+  const { user, password } = STALWART_ADMIN;
+  const stalwart = createJmapClient({
+    origin: STALWART,
+    credentials: { username: user, password },
+  });
+  const using = [CAPABILITIES.core, CAPABILITIES.stalwart];
+  assertSetOk(await stalwart.call("x:Account/set", { destroy: [id] }, using), "Account");
 };

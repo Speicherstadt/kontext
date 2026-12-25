@@ -10,6 +10,7 @@ import {
   Paperclip,
   Users,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import { Highlighted } from "@/components/highlighted";
 import { Avatar } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -26,6 +27,8 @@ import { AssignmentChip } from "./assignment";
 import { ExternalMark } from "./external-mark";
 import { FirstContactMark } from "./first-contact-mark";
 import type { Row } from "./list-frame";
+import { NotesMark } from "./notes";
+import { OverdueMark } from "./overdue";
 import type { Answer, Group } from "./use-thread-info";
 
 /**
@@ -261,8 +264,11 @@ const Preview = ({ row, openedPreview }: { row: Row; openedPreview?: string | nu
 /** The third line: the sender's marks, timing, place, answered, task, categories and the preview. */
 export const MarksLine = ({
   row,
+  readers,
   answer,
   shared,
+  noted = false,
+  overdue = 0,
   addressedTo,
   firstContact,
   hasTask,
@@ -270,8 +276,14 @@ export const MarksLine = ({
   openedPreview,
 }: {
   row: Row;
+  /** Who is at the mail right now (readers.tsx). */
+  readers?: ReactNode;
   answer?: Answer;
   shared: boolean;
+  /** It has an internal note (notes.tsx). */
+  noted?: boolean;
+  /** Open for more than this many working days (overdue.tsx). */
+  overdue?: number;
   addressedTo?: string | null;
   firstContact?: boolean;
   hasTask: boolean;
@@ -286,6 +298,8 @@ export const MarksLine = ({
       authenticationResults={row.email["header:Authentication-Results:asText:all"]}
       symbolOnly
     />
+    {readers}
+    {overdue ? <OverdueMark days={overdue} /> : null}
     {firstContact ? <FirstContactMark /> : null}
     {/* Vor dem Postfach: In „Alle Geplanten“ und „Alle Wiedervorlagen“ ist die Zeit das Wichtigste. */}
     <Timing sendAt={row.sendAt} snoozedUntil={row.snoozedUntil} />
@@ -305,6 +319,7 @@ export const MarksLine = ({
       </span>
     ) : null}
     {shared ? <AssignmentChip email={row.email} compact /> : null}
+    {noted ? <NotesMark /> : null}
     <CategoryChips categories={categories} max={2} />
     <Preview row={row} openedPreview={openedPreview} />
   </span>

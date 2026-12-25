@@ -23,6 +23,7 @@ import { legalFooterRoutes, readLegalFooter } from "./legal-footer";
 import { readMailboxMembers } from "./mailbox-members";
 import { mailboxRoutes } from "./mailboxes";
 import { migrationRoutes } from "./migration-routes";
+import { readOpenDeadlines } from "./open-deadlines";
 import { phishingReportRoutes, readPhishingReport } from "./phishing-report";
 import { resourceRoutes } from "./resources";
 import { searchIndexStatus } from "./search-index";
@@ -46,6 +47,7 @@ const mountSignedInRoutes = (app: Hono<Env>, deps: CompanyDeps) => {
   const phishingReport = readPhishingReport(deps);
   const mailboxMembers = readMailboxMembers(deps);
   const sentCopies = readSentCopies(deps);
+  const openDeadlines = readOpenDeadlines(deps);
   const edition = readEdition(deps);
   const exchange = readExchange(deps);
 
@@ -89,6 +91,12 @@ const mountSignedInRoutes = (app: Hono<Env>, deps: CompanyDeps) => {
   app.get("/sent-copies", async (c) => {
     const copies = await sentCopies(c.req.raw);
     return copies ? c.json(copies) : c.json({ error: "Nicht angemeldet" }, 401);
+  });
+
+  /** „An offene Mails erinnern“: every signed-in user's list marks the overdue ones with it. */
+  app.get("/open-deadlines", async (c) => {
+    const deadlines = await openDeadlines(c.req.raw);
+    return deadlines ? c.json(deadlines) : c.json({ error: "Nicht angemeldet" }, 401);
   });
 
   /** Stalwart Community or Enterprise: every signed-in user's app shows what the license allows. */

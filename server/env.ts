@@ -86,6 +86,8 @@ const schema = z.object({
   REMINDER_TICK_MS: z.coerce.number().int().min(100).default(60_000),
   /** How often mails a rule marked become tasks; tests make it short. */
   RULE_TASK_TICK_MS: z.coerce.number().int().min(100).default(60_000),
+  /** How often mails open for too long are looked for; tests make it short. */
+  OVERDUE_TICK_MS: z.coerce.number().int().min(100).default(300_000),
   /** Tests only: a stand-in for Microsoft's sign-in and Graph (dev/fake-graph.ts). */
   M365_LOGIN_URL: z.url().default("https://login.microsoftonline.com"),
   GRAPH_URL: z.url().default("https://graph.microsoft.com/v1.0"),

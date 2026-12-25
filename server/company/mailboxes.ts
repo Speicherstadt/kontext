@@ -4,6 +4,7 @@
  */
 import { Hono } from "hono";
 import { z } from "zod";
+import { deadlineOf } from "../../src/lib/open-deadline";
 import { sentCopyOf } from "../../src/lib/sent-copy";
 import { aliasesValue, membershipPatches, parseAddress, type Result } from "./accounts";
 import {
@@ -22,6 +23,7 @@ import {
   usersOf,
   withFollowUp,
 } from "./context";
+import { openDeadlineSchema } from "./open-deadlines";
 import { addRulesRoutes } from "./rules-routes";
 import { sentCopySchema } from "./sent-copies";
 import { READ_ONLY, sharePatches } from "./sharing";
@@ -32,6 +34,7 @@ const newMailbox = z.object({
   memberIds: ids.default([]),
   readerIds: ids.default([]),
   sentCopy: sentCopySchema.optional(),
+  openDeadline: openDeadlineSchema.optional(),
 });
 const mailboxPatch = z.object({
   description: z.string().trim().max(200).optional(),
@@ -39,6 +42,7 @@ const mailboxPatch = z.object({
   memberIds: ids.optional(),
   readerIds: ids.optional(),
   sentCopy: sentCopySchema.optional(),
+  openDeadline: openDeadlineSchema.optional(),
 });
 
 const knownPeople = (loaded: Loaded, people: string[]) => people.every((id) => userOf(loaded, id));
@@ -114,6 +118,7 @@ export const mailboxRoutes = ({
     const access = await setAccess(c, created.value, body);
     if (!access.ok) return bad(access.error);
     if (body.sentCopy) await settings.saveSentCopy(created.value, body.sentCopy);
+    if (body.openDeadline) await settings.saveOpenDeadline(created.value, body.openDeadline);
     return c.json({ id: created.value }, 201);
   });
 
@@ -142,7 +147,15 @@ export const mailboxRoutes = ({
     }
     if (change.sentCopy && change.sentCopy !== sentCopyOf(await settings.sentCopies(), id)) {
       await settings.saveSentCopy(id, change.sentCopy);
-      c.set("about", { sentCopy: change.sentCopy });
+      c.set("about", { ...c.get("about"), sentCopy: change.sentCopy });
+    }
+    const { openDeadline } = change;
+    if (
+      openDeadline !== undefined &&
+      openDeadline !== deadlineOf(await settings.openDeadlines(), id)
+    ) {
+      await settings.saveOpenDeadline(id, openDeadline);
+      c.set("about", { ...c.get("about"), openDeadline });
     }
     return c.json({ ok: true });
   });
