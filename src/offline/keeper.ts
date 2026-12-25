@@ -33,12 +33,17 @@ export const keepOnDevice = (
   const onHidden = () => {
     if (document.visibilityState === "hidden") write();
   };
-  const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
-    if (event.type !== "updated" || event.action.type !== "success") return;
+  const collect = (query: Query) => {
     // Was vom Gerät kommt, liegt dort schon.
     if (readingOffline.get()) return;
-    waiting.set(event.query.queryHash, event.query);
+    waiting.set(query.queryHash, query);
     timer ??= setTimeout(write, COLLECT_MS);
+  };
+  const cache = queryClient.getQueryCache();
+  // Der Speicher braucht einen Moment; was in dem schon ankam, kommt vielleicht nicht noch einmal.
+  for (const query of cache.getAll()) if (query.state.status === "success") collect(query);
+  const unsubscribe = cache.subscribe((event) => {
+    if (event.type === "updated" && event.action.type === "success") collect(event.query);
   });
   window.addEventListener("pagehide", write);
   document.addEventListener("visibilitychange", onHidden);

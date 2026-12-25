@@ -8,6 +8,7 @@ import type { DeviceCopy } from "@/auth/device-copy";
 import { applySession } from "@/auth/session";
 import type { Session } from "@/jmap/client";
 import { offlineRefusal, readingOffline } from "@/lib/reading-offline";
+import { resultWithin } from "@/lib/within-limit";
 import { showKept } from "./keeper";
 
 /** So oft fragt sie ohne Netz nach, solange sie zu sehen ist. */
@@ -18,9 +19,16 @@ type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 /** Nach dieser Zeit ohne Antwort fragt sie nach, ob der Server überhaupt da ist. */
 export const SLOW_MS = 10_000;
 
-/** Ändert etwas (RFC 8620, 5.3 ff.) oder lädt etwas hoch. Ob es ankam, weiß nur der Server. */
+/** So lange wartet das Umstellen auf den Speicher des Geräts; hängt er, geht es ohne die Kopie. */
+export const READ_LIMIT_MS = 5_000;
+
+/**
+ * Ändert etwas (RFC 8620, 5.3 ff.), sendet oder lädt etwas hoch, auch Stalwarts eigene Objekte
+ * („x:Passkey/set“). Ob es ankam, weiß nur der Server.
+ */
 const isWrite = ({ body }: RequestInit = {}): boolean =>
-  Boolean(body) && (typeof body !== "string" || /"[A-Za-z]+\/(set|copy|import)"/.test(body));
+  Boolean(body) &&
+  (typeof body !== "string" || /"[\w:]+\/(set|copy|import|upload|send)"/.test(body));
 
 /** Die Antwort, oder die Absage, sobald die App ohne Netz liest. */
 const unlessOffline = <T>(answer: Promise<T>): Promise<T> => {
@@ -78,7 +86,7 @@ export const watchConnection = ({
 }: Deps) => {
   const readFromDevice = async () => {
     if (readingOffline.get()) return;
-    const kept = (await copy.read()) ?? [];
+    const kept = (await resultWithin(copy.read, READ_LIMIT_MS)) ?? [];
     // Beides zugleich: So sehen die Ansichten ohne Netz sofort, was da ist.
     readingOffline.set(true);
     showKept(queryClient, kept);
@@ -95,11 +103,15 @@ export const watchConnection = ({
     await queryClient.invalidateQueries();
   };
 
+  // let: lebt über alle Auslöser; das laufende Umstellen auf das Gerät.
+  let switching = Promise.resolve();
   const run = async () => {
     const answer = await ask();
     if (answer === "unknown") return readFromDevice();
     if (answer === "signed-out") return onSignedOut();
     if (session() !== own) return onOtherSession();
+    // Kam das Netz wieder, während das Gerät noch las, stellte es sonst gleich danach um.
+    await switching;
     if (readingOffline.get()) await backOnline();
   };
   // let: lebt über alle Auslöser; ob schon eine Nachfrage läuft.
@@ -114,7 +126,9 @@ export const watchConnection = ({
   const checkWhileReading = () => {
     if (readingOffline.get() && document.visibilityState === "visible") check();
   };
-  const onOffline = () => void readFromDevice();
+  const onOffline = () => {
+    switching = readFromDevice();
+  };
 
   window.addEventListener("offline", onOffline);
   window.addEventListener("online", check);
