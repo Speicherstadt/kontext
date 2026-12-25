@@ -7,6 +7,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Schedule send: a scheduled mail no longer stays in “Scheduled” after it went out when its conversation was merged
+  with another in the meantime. The list and the mail keep showing the send time, and “Unsend” works. This also
+  covers mails already scheduled (#726).
 - Shared mailboxes: saving the categories of info@ no longer undoes what a colleague added, changed or removed
   while your dialog was open. If you both change the same category, the last change counts (#728).
 - Migration: an old mailbox with many categories no longer replaces your own with the three default ones. Kontext

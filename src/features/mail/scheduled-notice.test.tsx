@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { HeldMail } from "@/jmap/submissions";
 import { ScheduledNotice } from "./scheduled-notice";
@@ -7,6 +7,7 @@ const stub = vi.hoisted(() => ({
   held: [] as unknown[],
   times: new Map<string, string>(),
   refused: false,
+  takeBack: vi.fn(),
 }));
 vi.mock("@/features/notifications/feed", () => ({
   useNow: () => new Date("2026-12-24T10:00:00Z"),
@@ -21,7 +22,7 @@ vi.mock("./queries", () => ({
     ],
   }),
 }));
-vi.mock("./take-back", () => ({ useTakeBack: () => vi.fn() }));
+vi.mock("./take-back", () => ({ useTakeBack: () => stub.takeBack }));
 vi.mock("../scheduled/queries", () => ({
   useSendTimes: (ids: string[]) => (ids.length ? stub.times : new Map()),
 }));
@@ -34,8 +35,8 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const show = (folder: string, keywords = {}) => {
-  const email = { id: "m1", mailboxIds: { [folder]: true }, keywords };
+const show = (folder: string, keywords = {}, id = "m1") => {
+  const email = { id, mailboxIds: { [folder]: true }, keywords };
   return render(<ScheduledNotice accountId="info" email={email} />);
 };
 
@@ -62,4 +63,14 @@ it("sagt bei der Kopie im eigenen Postfach, wo sich der Versand stoppen lässt",
 it("schweigt bei einer zurückgeholten Mail, deren alte Zeit noch gespeichert ist", () => {
   const { container } = show("drafts");
   expect(container.textContent).toBe("");
+});
+
+// Dieselbe Mail vor und nach dem Zusammenlegen ihrer Unterhaltung (Stalwart 1.3.2, #726).
+it("erkennt sie nach dem Zusammenlegen wieder, und „Nicht senden“ holt sie unter der neuen Kennung", () => {
+  const mail = { emailId: "caaaaaar", submissionId: "s", sendAt } as HeldMail;
+  stub.held = [{ ...mail, emailId: "caaaaaas", submissionId: "andere" }, mail];
+  show("plan", {}, "buaaaaar");
+  expect(screen.getByText(/^Wird .* 08:00 gesendet/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Nicht senden" }));
+  expect(stub.takeBack).toHaveBeenCalledWith("info", mail, "drafts", "buaaaaar");
 });
