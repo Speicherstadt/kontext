@@ -201,6 +201,62 @@ describe("Eigenes Passwort", () => {
   });
 });
 
+describe("Fokus nach „Neu laden“", () => {
+  // jsdom rechnet kein Layout: Ohne `offsetParent` gälte jeder Bereich als verborgen.
+  const layout = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetParent")!;
+  beforeEach(() =>
+    Object.defineProperty(HTMLElement.prototype, "offsetParent", {
+      configurable: true,
+      get: () => document.body,
+    }),
+  );
+  afterEach(() => Object.defineProperty(HTMLElement.prototype, "offsetParent", layout));
+
+  const reload = async () => {
+    const reloadButton = await button(m.pwa_reload());
+    reloadButton.focus();
+    fireEvent.click(reloadButton);
+    await settle();
+  };
+
+  it("geht in den Inhalt, wenn der Knopf mit dem Hinweis verschwindet", async () => {
+    const answers = serve({ "GET ": badGateway });
+    show();
+    await button(m.pwa_reload());
+    answers["GET "] = () => Response.json(FIRMA);
+    await reload();
+    expect(screen.queryByRole("button", { name: m.pwa_reload() })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("main"));
+  });
+
+  it("geht nicht verloren, wenn es wieder nicht lädt", async () => {
+    // Mit etwas Wartezeit wie im Netz: Dazwischen steht „Wird geladen“ statt des Knopfes.
+    const slowly = () =>
+      new Promise<Response>((resolve) => setTimeout(() => resolve(badGateway()), 10));
+    serve({ "GET ": slowly });
+    show();
+    await reload();
+    expect(await button(m.pwa_reload())).toBeTruthy();
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
+  it("bleibt, wo die Person inzwischen ist", async () => {
+    const answers = serve();
+    show();
+    await button(/Anna Weber/);
+    answers["GET "] = badGateway;
+    await createPaul();
+    fireEvent.click(await button(m.company_done()));
+    answers["GET "] = () => Response.json(FIRMA);
+    fireEvent.click(await button(m.pwa_reload()));
+    const anna = await button(/Anna Weber/);
+    anna.focus();
+    await settle();
+    expect(screen.queryByRole("button", { name: m.pwa_reload() })).toBeNull();
+    expect(document.activeElement).toBe(anna);
+  });
+});
+
 describe("Hinweis auf den veralteten Stand", () => {
   it("ist auch hinter dem offenen Dialog zu hören und lässt ihm den Fokus", async () => {
     const answers = serve();
