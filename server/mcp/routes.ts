@@ -74,7 +74,7 @@ const unauthorized = (message: string) =>
   );
 
 /** A JMAP client that talks to Stalwart directly with this token. */
-const clientWith = (stalwartUrl: string, token: string, base: typeof fetch) =>
+export const clientWith = (stalwartUrl: string, token: string, base: typeof fetch) =>
   createJmapClient({
     origin: stalwartUrl,
     fetch: ((input: string, init: RequestInit = {}) => {
