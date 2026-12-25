@@ -46,9 +46,12 @@ describe("AssignmentChip", () => {
     expect(screen.getByText("Erledigt · Anna Weber").className).toBe("sr-only");
   });
 
+  it("sagt in der Liste „Erledigt“ statt des Namens, damit Offenes davon zu unterscheiden ist", () => {
+    expect(seen(chip({ assignee: "anna", state: "done" }))).toBe("Erledigt");
+  });
+
   it("hebt Erledigtes nicht hervor, auch wenn es meins war", () => {
     const done = chip({ assignee: "jonas", state: "done" });
-    expect(seen(done)).toBe("Jonas");
     expect(done.className).not.toContain(STRONG);
   });
 
