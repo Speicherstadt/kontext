@@ -32,7 +32,7 @@ describe("shortcuts", () => {
   });
   it("takes from a mail's frame only the keys the app acts on, and only as pressed by a person", () => {
     const base = { isTrusted: true, ctrlKey: false, metaKey: false, altKey: false };
-    for (const key of ["j", "e", "#", "U", "?", "Escape", "z"])
+    for (const key of ["j", "e", "#", "U", "?", "Escape", "z", "0", "1"])
       expect(isAppKey({ ...base, key })).toBe(true);
     expect(isAppKey({ ...base, key: "z", ctrlKey: true })).toBe(true);
     expect(isAppKey({ ...base, key: "P", metaKey: true })).toBe(true);

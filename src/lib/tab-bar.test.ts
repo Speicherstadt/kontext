@@ -4,6 +4,18 @@ import { isDefaultTabs, moreModules, placeTab, tabBarModules } from "./tab-bar";
 const ALL = ["/mail", "/calendar", "/contacts", "/tasks", "/chat", "/documents", "/phone"];
 const CORE = ["/mail", "/calendar", "/contacts", "/tasks", "/chat"];
 
+describe("mit der Startseite", () => {
+  const all = ["/start", ...ALL];
+  it("steht sie vorn in der Leiste, solange nichts gewählt ist", () => {
+    expect(tabBarModules(null, all)).toEqual(["/start", "/mail", "/calendar", "/chat"]);
+  });
+  it("lässt eine eigene Wahl, wie sie ist, und steht dann unter „Mehr“", () => {
+    const own = ["/tasks", "/mail", "/chat", "/documents"];
+    expect(tabBarModules(own, all)).toEqual(own);
+    expect(moreModules(all, own)[0]).toBe("/start");
+  });
+});
+
 describe("tabBarModules", () => {
   it("shows the default without a choice", () => {
     expect(tabBarModules(null, ALL)).toEqual(["/mail", "/calendar", "/chat", "/tasks"]);
