@@ -12,10 +12,10 @@ export const CALENDAR_PINK = "#db2777";
 export const CALENDAR_COLORS: ColorChoice[] = [
   { color: "#2563eb", name: m.category_color_blue },
   { color: "#16a34a", name: m.category_color_green },
-  { color: "#ea580c", name: m.category_color_orange },
-  { color: "#7c3aed", name: m.category_color_violet },
+  { color: "#d97706", name: m.category_color_orange },
+  { color: "#9333ea", name: m.category_color_violet },
   { color: "#dc2626", name: m.category_color_red },
-  { color: "#0d9488", name: m.category_color_teal },
+  { color: "#0891b2", name: m.category_color_teal },
   { color: CALENDAR_PINK, name: m.calendar_color_pink },
 ];
 

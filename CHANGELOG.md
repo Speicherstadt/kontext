@@ -10,8 +10,7 @@ Versions without an entry are left out.
 
 - Colors: categories, calendars, task columns and file types now share one palette, so “Teal” is the same
   teal everywhere. Some task columns and file types change color, for example “Waiting” from orange to
-  yellow. Calendars you gave a color keep it; one without a color of its own may show a slightly
-  different one.
+  yellow. The colors of your calendars stay as they are.
 - Mail: in the list, open mails assigned to you now stand out: your name behind the sender is a
   filled teal badge. The assignment always stands behind the sender, where a full row of
   badges no longer cuts it off; what colleagues have is now grey, like what is done, which says “Done”.

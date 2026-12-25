@@ -68,8 +68,8 @@ describe("useCalendarRefs: Farben", () => {
       ["a:a3", "#2563eb"],
       ["a:a1", "#123456"],
       ["a:a2", "#16a34a"],
-      ["a:a4", "#ea580c"],
-      ["i:i1", "#7c3aed"],
+      ["a:a4", "#d97706"],
+      ["i:i1", "#9333ea"],
       ["i:i2", "#abcdef"],
     ]);
   });
