@@ -25,7 +25,7 @@ import { m } from "@/paraglide/messages";
 import { useFileDrop } from "./eml-import";
 import { ListHeading, UnreadText } from "./list-heading";
 import { isOpen, useListKeys, useListPicks } from "./list-picks";
-import { rowKey, useListScroll } from "./list-scroll";
+import { useListScroll } from "./list-scroll";
 import type { DraggedMail } from "./mail-drag";
 import { MessageRow } from "./message-row";
 import { PhoneBar } from "./phone-bar";
@@ -36,6 +36,7 @@ import { SelectButton } from "./select-button";
 import { SelectionBar } from "./selection-bar";
 import { SortMenu } from "./sort-menu";
 import { useSwipeAction } from "./swipe-action";
+import { rowKey } from "./use-rows-virtualizer";
 import { useThreadInfo } from "./use-thread-info";
 
 /**
@@ -98,6 +99,8 @@ type Props = {
   /** The open folder, for actions on picked mails; none in combined lists. */
   folderId?: string;
   inJunk?: boolean;
+  /** Nur mir zugewiesene Mails: Die Zeilen heben das dann nicht einzeln hervor. */
+  allMine?: boolean;
   /** Whether the list follows the sort choice; Wiedervorlage and "Geplant" keep their own order. */
   sortable?: boolean;
 };
@@ -294,6 +297,7 @@ const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor
               group={groups.get(key)}
               overdue={info.overdue.get(key)}
               shared={!personal.has(accountOf(row))}
+              allMine={props.allMine}
               addressedTo={
                 props.showRecipient ? null : addressBadge(row.email, addressesOf(accountOf(row)))
               }

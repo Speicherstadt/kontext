@@ -9,6 +9,7 @@ import {
   personalAccountId,
   unique,
 } from "./helpers";
+import { deliverMail } from "./protocols";
 import { openMailbox } from "./sidebar";
 
 const NAMESPACE = "kontext.firsttris.github.io";
@@ -105,6 +106,10 @@ test.describe("Mails zuweisen", () => {
     await openMailbox(annaPage, "info");
     await filters(annaPage).getByRole("link", { name: "Mir zugewiesen" }).click();
     await expect(inbox(annaPage).getByText(subject)).toBeVisible();
+    // Dort sind alle ihre: Keine Zeile trägt die Marke.
+    await expect(
+      inbox(annaPage).getByRole("link", { name: new RegExp(subject) }),
+    ).not.toContainText("Zugewiesen an");
     await inbox(annaPage).getByText(subject).click();
     await annaPage.getByRole("button", { name: "Zuweisen", exact: true }).click();
     await annaPage.getByRole("menuitemcheckbox", { name: "Erledigt" }).click();
@@ -187,6 +192,49 @@ test.describe("Mails zuweisen", () => {
     } finally {
       await share(null);
     }
+  });
+
+  test("in einer Unterhaltung mit mehreren Namen bleibt ihre Zahl neben dem Abzeichen", async ({
+    page,
+  }) => {
+    const subject = unique("Heizlast Dachgeschoss");
+    const first = `${crypto.randomUUID()}@kunde.test`;
+    for (const [index, fromName] of [
+      "Petra Keller",
+      "Maximilian Lang",
+      "Friederike Roth",
+    ].entries())
+      await deliverMail({
+        from: `person${index}@kunde.test`,
+        fromName,
+        to: address("info"),
+        subject: index ? `Re: ${subject}` : subject,
+        body: "Wann kommen Sie?",
+        ...(index ? { inReplyTo: first } : { messageId: first }),
+      });
+    const { accountId } = await sharedInbox("jonas", "info");
+    const client = jmapAs("jonas");
+    const mails = () => mailsWithSubject(client, accountId, [subject, `Re: ${subject}`], []);
+    await expect.poll(async () => (await mails()).length).toBe(3);
+    // Markiert und zugewiesen: Flagge und Abzeichen nehmen den Namen Platz.
+    const marked = {
+      "keywords/$flagged": true,
+      [`metadata/${NAMESPACE}`]: { assignee: await personalAccountId("jonas") },
+    };
+    await client.call(
+      "Email/set",
+      { accountId, update: Object.fromEntries((await mails()).map(({ id }) => [id, marked])) },
+      ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail", "urn:ietf:params:jmap:metadata"],
+    );
+    await login(page);
+    await page.evaluate(() => window.localStorage.setItem("kontext.mail.threads", "on"));
+    await page.reload();
+    await openMailbox(page, "info");
+    const line = inbox(page).getByRole("link", { name: new RegExp(subject) });
+    await expect(line).toContainText("Zugewiesen an Jonas Weber");
+    await expect(line).toContainText("3 Mails in dieser Unterhaltung");
+    // Lange Namen kürzen sich, die Zahl nicht: ganz zu sehen, nicht abgeschnitten.
+    await expect(line.getByText("3", { exact: true })).toBeInViewport({ ratio: 1 });
   });
 
   test("im eigenen Postfach gibt es nichts zuzuweisen", async ({ page }) => {
@@ -289,6 +337,7 @@ test.describe("Alle mir zugewiesenen", () => {
         .getByText("rechnung@weber-haustechnik.test", { exact: true }),
     ).toBeVisible();
     await expect(list.getByText(toAnna)).toHaveCount(0);
+    await expect(row).not.toContainText("Zugewiesen an");
     await row.click();
     await expect(page.getByRole("heading", { name: fromInfo })).toBeVisible();
     await expect(page.getByRole("article")).toContainText("Zugewiesen an Jonas Weber");
