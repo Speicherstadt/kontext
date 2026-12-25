@@ -82,9 +82,11 @@ const beforeSignOut = async () => {
   // Wartendes Löschen von Terminen, solange die Sitzung noch gilt. Nebenher: Hängt es, dürfen
   // Dokumente und Schlüssel trotzdem drankommen.
   const deletions = flushDeletions();
+  // Ebenso die Mail, an der gerade jemand schreibt.
+  const drafts = flushDrafts();
   await signOutFrame().catch(() => undefined);
   await lockKept();
-  await deletions;
+  await Promise.all([deletions, drafts]);
 };
 const makeClient = () => createAppClient(onUnauthorized);
 

@@ -14,6 +14,7 @@ import { LinkMenu } from "./link-menu";
 import { LinkStatus } from "./link-status";
 import { onApple } from "./ui/kbd";
 import { useFittedFrame } from "./use-fitted-frame";
+import { useForwardedKeys } from "./use-forwarded-keys";
 
 /** Statuszeile, Rückfrage und Menü für die Links, die `useLinkGuard` beobachtet. */
 export const LinkGuardParts = ({ links }: { links: ReturnType<typeof useLinkGuard> }) => (
@@ -66,6 +67,7 @@ export const MailFrame = ({
   initialHeight: number;
 }) => {
   const [frame, height] = useFittedFrame(initialHeight);
+  useForwardedKeys(frame);
   const links = useLinkGuard(frame, source, dark);
   useCopiedPictures(frame);
   useForwardedSearchKey(frame);

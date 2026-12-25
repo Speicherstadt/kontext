@@ -98,6 +98,9 @@ test.describe("Protokoll der Firmenverwaltung", () => {
     await expect(entries(page)).toHaveCount(50);
     await page.getByRole("button", { name: "Weitere anzeigen" }).press("Enter");
     await expect(entries(page).nth(50)).toBeFocused();
+    // Derselbe Ring wie überall (DESIGN.md), nicht nur ein anderer Hintergrund.
+    await expect(entries(page).nth(50)).toHaveCSS("outline-style", "solid");
+    await expect(entries(page).nth(50)).toHaveCSS("outline-width", "2px");
   });
 
   test("behält die Liste, wenn die nächste Seite nicht kommt, und holt sie auf Wunsch", async ({

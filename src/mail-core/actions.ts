@@ -11,7 +11,7 @@ import {
   getWhereabouts,
   JUNK_KEYWORDS,
   listMailboxes,
-  moveEmails,
+  moveWhatGoes,
   setAssignment,
   setKeyword,
 } from "@/jmap/mail";
@@ -20,6 +20,7 @@ import { type Assignment, finishedByArchiving, withAssignment } from "@/lib/assi
 import { findRole } from "@/lib/mailboxes";
 import { type MailMove, reverseMove, stillMoved } from "@/lib/undo-move";
 import { adjustUnreadCounts, mailboxesKey, patchCachedEmails } from "@/mail-core/accounts";
+import { m } from "@/paraglide/messages";
 import { useRemoveMutation, useWaiting } from "./scheduled-mails";
 
 export type MoveTarget = { accountId: string; mailboxId: string };
@@ -132,12 +133,12 @@ const useMoveMutation = () => {
   const me = useMe();
   return useMutation({
     mutationFn: async ({ assignments: given, ...move }: MailMove): Promise<MailMove> => {
-      const { accountId, ids, from, to, keywords } = move;
+      const { accountId, ids, to } = move;
       const { mails, mailboxes } = await assertMovable(accountId, ids);
       const archiving = accountId !== me && findRole(mailboxes, "archive")?.id === to;
       const assignments = given ?? (archiving ? finishedByArchiving(mails, mailboxes, to, me) : {});
-      await moveEmails(client, accountId, ids, from, to, keywords, assignments);
-      return Object.keys(assignments).length ? { ...move, assignments } : move;
+      const ticked = Object.keys(assignments).length ? { ...move, assignments } : move;
+      return moveWhatGoes(client, ticked);
     },
     onMutate: ({ accountId, ids }) => patchCachedEmails(queryClient, accountId, ids, () => null),
     // Not awaited: mutateAsync would wait for every list to load again, and the notice with
@@ -215,7 +216,9 @@ export const useMailActions = () => {
       const back = stillMoved(done, await getWhereabouts(client, done.accountId, done.ids));
       const way = reverseMove(back);
       // Auch zurück ins Archiv hakt nichts ab: Umgedreht wird nur, was die Verschiebung schrieb.
-      if (way.ids.length) await move.mutateAsync({ ...way, assignments: way.assignments ?? {} });
+      if (!way.ids.length) return;
+      const { refused } = await move.mutateAsync({ ...way, assignments: way.assignments ?? {} });
+      if (refused) throw new Error(m.mail_moved_partly(refused));
     },
     /** `keepAssigned`: Was mir zugewiesen ist, bleibt offen, etwa weil daraus eine Aufgabe wurde. */
     archive: async (

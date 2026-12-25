@@ -14,7 +14,10 @@ import { useComposerState } from "./composer-state";
 import { useHeldFiles } from "./use-held-files";
 
 const navigate = vi.fn();
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
+vi.mock("@tanstack/react-router", () => ({
+  useBlocker: () => undefined,
+  useNavigate: () => navigate,
+}));
 vi.mock("@/components/ui/confirm", () => ({ useConfirm: () => async () => true }));
 
 type Part = { blobId: string; name: string; cid: string | null };

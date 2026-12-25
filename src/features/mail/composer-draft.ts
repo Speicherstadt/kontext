@@ -1,6 +1,6 @@
 /** The draft of the mail being written: saved a moment after each change, on closing, on sign-out. */
 import type { QueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useBlocker, useNavigate } from "@tanstack/react-router";
 import type { Editor } from "@tiptap/react";
 import { type RefObject, useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
@@ -10,14 +10,14 @@ import { draftParts, saveDraft } from "@/jmap/mail";
 import type { Identity, Mailbox } from "@/jmap/types";
 import type { ComposeMode } from "@/lib/compose";
 import { savedBlobs, withSavedBlob } from "@/lib/draft-blobs";
-import { registerDraftFlush } from "@/lib/draft-flush";
+import { FLUSH_LIMIT_MS, registerDraftFlush } from "@/lib/draft-flush";
 import { CONTENT, focusContent } from "@/lib/focus-content";
 import { m } from "@/paraglide/messages";
 import { contentOf, useDiscardQuestion } from "./composer-discard";
 import type { OutgoingMail } from "./composer-files";
 import type { useComposerImages } from "./composer-images";
 import type { ComposerState } from "./composer-state";
-import { removeDraft, settleDraft } from "./draft-place";
+import { dropDraft, settleDraft } from "./draft-place";
 import { inTurn } from "./draft-queue";
 
 export type DraftInput = {
@@ -81,6 +81,23 @@ const useLeave = (state: ComposerState, mode: ComposeMode) => {
   };
 };
 
+/** Antwortet der Server nicht, geht es nach dieser Zeit trotzdem weiter. */
+const limit = () =>
+  new Promise<boolean>((resolve) => setTimeout(() => resolve(true), FLUSH_LIMIT_MS));
+
+/**
+ * Wer das Formular auf anderem Weg verlässt (anderer Bereich, „Zurück“, Kürzel, Benachrichtigung),
+ * wartet, bis gespeichert ist, was seit dem letzten Speichern dazukam; ließ es sich nicht speichern,
+ * bleibt die Mail offen wie beim Schließen. Gesendetes und Verworfenes ging über `leave`.
+ */
+const useSaveOnWayOut = (state: ComposerState, saved: () => Promise<boolean>) =>
+  useBlocker({
+    shouldBlockFn: async () =>
+      !state.left.current && !state.sending && !(await Promise.race([saved(), limit()])),
+    // Das Fenster zu schließen, fragt nicht nach: Das Speichern dafür käme zu spät.
+    enableBeforeUnload: false,
+  });
+
 const nothingWritten = ({ state, pics, editor }: DraftInput): boolean =>
   state.to.length + state.cc.length + state.bcc.length === 0 &&
   !state.subject.trim() &&
@@ -129,7 +146,7 @@ const writeDraft = async (input: DraftInput, onTaken: () => void): Promise<void>
 const useAutosave = (
   input: DraftInput,
   autosave: (onTaken: () => void) => Promise<void>,
-  isEmpty: () => boolean,
+  nothingToKeep: () => boolean,
 ) => {
   const { state } = input;
   const changeKey = JSON.stringify([
@@ -167,7 +184,7 @@ const useAutosave = (
     // A save under way may still be refused.
     await state.saving.current?.catch(() => undefined);
     // Also before the form is filled: what is written while the senders load would be lost.
-    if (changeKey !== lastSaved.current && !isEmpty()) await save();
+    if (changeKey !== lastSaved.current && !nothingToKeep()) await save();
   };
   // The ref keeps the registered save on this render's state.
   const flushRef = useRef(saveNow);
@@ -192,20 +209,28 @@ export const useComposerDraft = (input: DraftInput) => {
   latest.current = input;
   const autosave = (onTaken: () => void) =>
     inTurn(state.saving, () => writeDraft(latest.current, onTaken));
-  const { save, saveNow, markSaved } = useAutosave(input, autosave, isEmpty);
+  const { written, mayDiscard } = useDiscardQuestion(state, input.mode, input.identity, isEmpty);
+  // Eine Antwort, nur geöffnet, oder eine neue Mail mit nichts als der Signatur wird kein Entwurf.
+  const nothingToKeep = () => isEmpty() || (input.mode !== "draft" && !written());
+  const { save, saveNow, markSaved } = useAutosave(input, autosave, nothingToKeep);
+
+  /** Whether what changed is saved as a draft now; else the reason shows. */
+  const saved = async () => {
+    try {
+      await saveNow();
+      return true;
+    } catch (error) {
+      toast.show(m.mail_draft_not_saved({ message: (error as Error).message }), "error");
+      return false;
+    }
+  };
+  useSaveOnWayOut(state, saved);
 
   /** Closing keeps the work: unsaved changes are saved as a draft first, else the mail stays open. */
   const close = async () => {
-    try {
-      await saveNow();
-    } catch (error) {
-      toast.show(m.mail_draft_not_saved({ message: (error as Error).message }), "error");
-      return;
-    }
-    await leave();
+    if (await saved()) await leave();
   };
 
-  const mayDiscard = useDiscardQuestion(state, input.mode, input.identity, isEmpty);
   /** Throws the mail away, including its draft; asks first if something would be lost. */
   const discard = async () => {
     if (!(await mayDiscard())) return;
@@ -214,7 +239,7 @@ export const useComposerDraft = (input: DraftInput) => {
     await state.saving.current?.catch(() => undefined);
     const saved = state.savedDraft.current;
     if (saved) {
-      await removeDraft(client, saved).catch(() => undefined);
+      await dropDraft({ client, toast }, saved);
       void queryClient.invalidateQueries({ queryKey: [saved.accountId] });
     }
     await leave();

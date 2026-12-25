@@ -123,6 +123,7 @@ describe("toResource und Buchungsregeln", () => {
 describe("createResources", () => {
   it("filtert nur Resource-Konten und unterstützt Anlegen, Ändern und Löschen", async () => {
     const { request, calls } = fake({
+      "x:Account/query": () => ({ ids: ["r1"] }),
       "x:Account/get": () => ({
         list: [
           { id: "u1", "@type": "User", name: "jonas", domainId: "d1" },
@@ -173,6 +174,7 @@ describe("createResources", () => {
 
     expect(await service.remove("r1")).toEqual({ ok: true, value: null });
     expect(calls.map(([method]) => method)).toEqual([
+      "x:Account/query",
       "x:Account/get",
       "x:Account/set",
       "x:Account/set",

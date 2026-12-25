@@ -7,7 +7,14 @@ import type { OutgoingMail } from "./composer-files";
 import { switchSender, useComposerState } from "./composer-state";
 
 const navigate = vi.fn();
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
+/** Fragt vor jedem anderen Weg aus dem Formular (`useBlocker`), ob er gesperrt ist. */
+const way = vi.hoisted(() => ({ blocked: async () => false }));
+vi.mock("@tanstack/react-router", () => ({
+  useBlocker: ({ shouldBlockFn }: { shouldBlockFn: () => Promise<boolean> }) => {
+    way.blocked = shouldBlockFn;
+  },
+  useNavigate: () => navigate,
+}));
 const confirm = vi.fn(async (_question: { title: string }) => true);
 vi.mock("@/components/ui/confirm", () => ({ useConfirm: () => confirm }));
 beforeEach(() => {
@@ -88,6 +95,28 @@ describe("closing a mail that cannot be saved", () => {
     await act(() => result.current.draft.close());
     expect(navigate).not.toHaveBeenCalled();
     expect(show).toHaveBeenCalledOnce();
+  });
+});
+
+describe("leaving the form for another area", () => {
+  const leaving = () => act(() => way.blocked());
+
+  it("saves no draft of a mail as it was opened: an answer, or a new one with only its signature", async () => {
+    const { result, rerender, draftMail } = writing({ mode: "reply" }, undefined, "", false);
+    act(() => {
+      result.current.state.setSubject("Re: Angebot");
+      result.current.state.setChanges((n) => n + 1);
+      result.current.state.initialized.current = true;
+    });
+    rerender();
+    expect(await leaving()).toBe(false);
+    expect(draftMail).not.toHaveBeenCalled();
+  });
+
+  it("saves what was written since, and stays where that is refused", async () => {
+    const { draftMail } = writing({ mode: "reply" });
+    expect(await leaving()).toBe(true);
+    expect(draftMail).toHaveBeenCalledOnce();
   });
 });
 

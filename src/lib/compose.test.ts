@@ -92,6 +92,12 @@ describe("startCompose", () => {
     const start = startCompose("replyAll", original, "", ["jonas@weber.test"]);
     expect(start.cc.map((a) => a.email)).toEqual(["anna@weber.test"]);
   });
+  it("forwards a text file with its charset", () => {
+    const list = { ...original.attachments[0]!, type: "text/csv", charset: "windows-1252" };
+    const start = startCompose("forward", { ...original, attachments: [list] }, "", []);
+    expect(start.attachments).toMatchObject([{ blobId: "b1", charset: "windows-1252" }]);
+  });
+
   it("forwards with the attachments and escaped header", () => {
     const start = startCompose("forward", original, "<p>Hallo</p>", ["jonas@weber.test"]);
     expect(start.to).toEqual([]);

@@ -206,7 +206,8 @@ IMAP and SMTP.
 - **Undo:** After archiving, deleting (to the trash), spam and moving – whether one
   mail, several selected or swiped – “Undo” appears in the message at the bottom; `z` or
   Ctrl+Z do the same while the message is there ([how it works everywhere](app.md#ruckgangig)). The mails
-  return to their folder. Mails deleted for good (from trash or spam) and mails moved to another
+  return to their folder. If only some of the mails could be moved, the message says how many stayed, and “Undo”
+  takes back the others. Mails deleted for good (from trash or spam) and mails moved to another
   mailbox cannot be brought back.
 - **Emptying spam and trash:** at the top of the list of these two folders, after a confirmation with
   the number of mails. Deleted is then deleted – Stalwart's Community Edition keeps nothing.
@@ -273,7 +274,11 @@ IMAP and SMTP.
   the dots are colored and marked as soon as one of them is on. Attach and “Send confidentially” show their
   short names where there is room. On the right “Save as draft” (not while “Send confidentially” is
   on) and on the far right “Send” with “Schedule send”, where your eye lands after writing. Discard
-  deletes the mail and its draft; it asks first if you wrote something or opened a draft. While the
+  deletes the mail and its draft; it asks first if you wrote something or opened a draft. Leaving the mail in any
+  other way, for example for the calendar, saves the draft first; if that fails, the mail stays open and says why.
+  Signing out also saves it first, but goes ahead if that fails, and a server that does not answer holds you up for
+  ten seconds at most. A mail you only opened, such as a reply without a word of yours, leaves no draft when you go on
+  at once. “Send confidentially” keeps no draft. While the
   mail is being sent, the whole bar is locked; if sending fails, it is back at once.
 - **Spell check:** The spell checker of the browser or the operating system checks text and subject,
   in the language of the interface (*Settings → Language*); misspelled

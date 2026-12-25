@@ -17,7 +17,10 @@ export const contentOf = (state: ComposerState): string => {
   return JSON.stringify([changes, to, cc, bcc, subject, files]);
 };
 
-/** Fragt, wenn etwas verloren ginge; true, wenn die Mail weg darf. */
+/**
+ * `written`: ob jemand etwas geschrieben hat, seit die App das Formular füllte. `mayDiscard` fragt,
+ * wenn etwas verloren ginge; true, wenn die Mail weg darf.
+ */
 export const useDiscardQuestion = (
   state: ComposerState,
   mode: ComposeMode,
@@ -37,7 +40,7 @@ export const useDiscardQuestion = (
       (typedBefore.current ||
         filled.current !== contentOf(state) ||
         !sameAddresses(state.replyTo, sender?.replyTo ?? [])));
-  return async (): Promise<boolean> => {
+  const mayDiscard = async (): Promise<boolean> => {
     // Ein Entwurf ist früher geschrieben, auch wenn er nur geöffnet wurde.
     if (mode !== "draft" && !written()) return true;
     return confirm({
@@ -47,4 +50,5 @@ export const useDiscardQuestion = (
       destructive: true,
     });
   };
+  return { written, mayDiscard };
 };

@@ -8,6 +8,7 @@ import { CAPABILITIES, type JmapClient } from "@/jmap/client";
 import { getEmail, type OutgoingAttachment } from "@/jmap/mail";
 import { withoutBidiControls } from "@/lib/bidi";
 import { safeFileName } from "@/lib/compose";
+import { charsetOf } from "@/lib/mail-structure";
 import type { EmailDetail } from "@/model/jmap";
 import { INLINE_LIMIT } from "../migration/importer";
 import { uploadQuotaNotice } from "../migration/upload-quota";
@@ -100,6 +101,7 @@ const partOf = (email: EmailDetail, input: AttachmentInput, what: string): Outgo
     // Written by the mail's sender; the agent could not correct it.
     type: isFileType(part.type) ? part.type : UNKNOWN_TYPE,
     size: part.size,
+    ...charsetOf(part),
   };
 };
 

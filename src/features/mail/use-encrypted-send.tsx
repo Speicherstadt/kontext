@@ -135,7 +135,7 @@ export const useEncryptedSend = (
       [...mail.attachments, ...(mail.images ?? [])].map(
         async (file: OutgoingAttachment & { cid?: string }): Promise<MimeAttachment> => ({
           name: file.name,
-          type: file.type,
+          type: file.charset ? `${file.type}; charset=${file.charset}` : file.type,
           bytes: new Uint8Array(
             await (
               heldBlob(file.blobId) ??

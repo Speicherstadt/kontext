@@ -65,6 +65,8 @@ export type BodyPart = {
   partId: string | null;
   blobId: string | null;
   type: string;
+  /** Bei Texten; „us-ascii“, wenn keiner genannt ist (RFC 8621 §4.1.4). */
+  charset?: string | null;
   name: string | null;
   size: number;
   cid: string | null;

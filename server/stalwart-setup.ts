@@ -4,6 +4,7 @@
  * Objekte siehe crates/registry/src/schema/structs.rs in stalwartlabs/stalwart v1.3.2.
  */
 import type { Result } from "./company/accounts";
+import { everyAccount } from "./company/every-account";
 import { firstError, type Invocation, type SetResult } from "./company/management";
 import { CLIENT_ID, REDIRECT_URI } from "./stalwart";
 import {
@@ -368,11 +369,9 @@ export const ensureServerAccount = async (
     { ids: null, properties: ["name"] },
     "0",
   ]);
-  const accounts = await getList<Account>(request, [
-    "x:Account/get",
-    { ids: null, properties: ["@type", "name", "domainId", "roles", "credentials"] },
-    "0",
-  ]);
+  const accounts = await everyAccount<Account>(request, {
+    properties: ["@type", "name", "domainId", "roles", "credentials"],
+  });
   const domain = pickDomain(domains, options.domain ?? serverAccountDomain(accounts, domains));
   if (!domain.ok) return domain;
   const account = findAccount(accounts, domain.value);

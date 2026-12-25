@@ -67,6 +67,7 @@ const BODY_PROPERTIES = [
   "partId",
   "blobId",
   "type",
+  "charset",
   "name",
   "size",
   "cid",

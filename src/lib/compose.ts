@@ -5,6 +5,7 @@ import { prefixSubject, replyRecipients, sameAddress } from "./addresses";
 import { displayName, readingDate } from "./format";
 import { escapeHtml, quoteHtml } from "./html";
 import { bareCid, inlineParts, shownCids } from "./inline-images";
+import { charsetOf, type StructureFile } from "./mail-structure";
 
 /** The line a forward starts with, below what the user writes above it. */
 export const FORWARD_MARKER = "---------- Weitergeleitete Nachricht ----------";
@@ -24,7 +25,7 @@ export type ComposeStart = {
   inReplyTo: string[] | null;
   references: string[] | null;
   /** Attachments carried along: those of a forwarded original or of a draft. */
-  attachments: { blobId: string; name: string; type: string; size: number }[];
+  attachments: (StructureFile & { size: number })[];
   /** Pictures in the text, by Content-ID: those of a draft, or of the quoted or forwarded original. */
   images: { blobId: string; name: string; type: string; size: number; cid: string }[];
 };
@@ -72,6 +73,7 @@ const fileAttachments = (email: EmailDetail, shown: string[] = []): ComposeStart
       name: part.name ?? "anhang",
       type: part.type,
       size: part.size,
+      ...charsetOf(part),
     }));
 
 /** A mail forwarded whole: its raw message is its `blobId` (RFC 8621 §4.1.1). */
