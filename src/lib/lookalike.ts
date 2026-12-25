@@ -221,6 +221,31 @@ export const withinAny = (domain: string, list: readonly string[]): boolean => {
   return list.map(unicodeDomain).some((other) => within(name, other));
 };
 
+/** Die geschützte Domain, der eine fremde ähnelt, ohne die vertrauenswürdigen (`lookalikeOf`). */
+const compare = (domain: string, shielded: readonly string[]): string | undefined => {
+  const foreign = unicodeDomain(domain);
+  const own = shielded.map(unicodeDomain);
+  const sameOwner = (other: string) =>
+    withinAny(foreign, [other]) || sameRegistered(foreign, other);
+  if (!registered(foreign) || own.some(sameOwner)) return undefined;
+  // Meist dasselbe; dann nur einmal verglichen.
+  const looks = [...new Set([foreign, readDomain(domain)])];
+  return own.find((other) => looks.some((look) => resembles(look, other)));
+};
+
+const COMPARED = new WeakMap<readonly string[], Map<string, string | undefined>>();
+
+/**
+ * Jede Domain einmal je Liste verglichen: Die Liste kommt gemerkt aus `useShieldedDomains`, gefragt
+ * wird aber für jede fremde Zeile bei jedem Render, für die Marke und für das Logo.
+ */
+const compared = (domain: string, shielded: readonly string[]): string | undefined => {
+  const known = COMPARED.get(shielded) ?? new Map<string, string | undefined>();
+  COMPARED.set(shielded, known);
+  if (!known.has(domain)) known.set(domain, compare(domain, shielded));
+  return known.get(domain);
+};
+
 /**
  * Die geschützte Domain (eigene oder Partner, in Unicode), der eine fremde ähnelt, sonst undefined.
  * Eine geschützte Domain selbst, eine darunter und eine mit demselben registrierten Namen ähneln
@@ -231,13 +256,4 @@ export const lookalikeOf = (
   domain: string,
   shielded: readonly string[],
   trusted: readonly string[] = [],
-): string | undefined => {
-  const foreign = unicodeDomain(domain);
-  const own = shielded.map(unicodeDomain);
-  const sameOwner = (other: string) =>
-    withinAny(foreign, [other]) || sameRegistered(foreign, other);
-  if (!registered(foreign) || own.some(sameOwner) || withinAny(foreign, trusted)) return undefined;
-  // Meist dasselbe; dann nur einmal verglichen.
-  const looks = [...new Set([foreign, readDomain(domain)])];
-  return own.find((other) => looks.some((look) => resembles(look, other)));
-};
+): string | undefined => (withinAny(domain, trusted) ? undefined : compared(domain, shielded));

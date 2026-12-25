@@ -73,9 +73,18 @@ describe("mailSenderKey", () => {
   const chef = { name: "Chef", email: "chef@weber.test" };
   it("shows a sender's photo when the mail is theirs, or was checked by nobody", () => {
     expect(mailSenderKey(chef, null)).toEqual({ email: "chef@weber.test" });
-    expect(mailSenderKey(chef, ["mx.weber.test; dmarc=pass header.from=weber.test"])).toEqual({
-      email: "chef@weber.test",
-    });
+    expect(mailSenderKey(chef, ["mx.weber.test; dmarc=pass header.from=weber.test"])).toMatchObject(
+      {
+        email: "chef@weber.test",
+      },
+    );
+  });
+  it("names the sender for a logo only when the check confirms them", () => {
+    const sender = (results: string[] | null) => mailSenderKey(chef, results).sender?.from;
+    expect(sender(["mx.weber.test; dmarc=pass header.from=weber.test"])).toEqual(chef);
+    // Von niemandem geprüft (umgezogen), oder bestätigt für eine andere Domain.
+    expect(sender(null)).toBeUndefined();
+    expect(sender(["mx.weber.test; dmarc=pass header.from=evil.test"])).toBeUndefined();
   });
   it("never for a forged sender", () => {
     expect(

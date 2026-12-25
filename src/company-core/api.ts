@@ -235,6 +235,12 @@ export const addRecipientKey = (key: NewKey) =>
 export const removeRecipientKey = (id: string) =>
   send<GatewayView>("DELETE", `/encryption-gateway/keys/${encodeURIComponent(id)}`);
 
+/** Logos der Absender (server/company/sender-logos.ts). */
+export const getSenderLogos = () => send<{ enabled: boolean }>("GET", "/sender-logos");
+
+export const setSenderLogos = (enabled: boolean) =>
+  send<{ enabled: boolean }>("PUT", "/sender-logos", { enabled });
+
 /** Exchange und ActiveSync (server/company/exchange.ts). */
 export const getExchange = () => send<ExchangeView>("GET", "/exchange");
 

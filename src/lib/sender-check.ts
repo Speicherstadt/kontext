@@ -212,6 +212,19 @@ const confirmedFor = (check: SenderCheck, fromDomain: string): boolean =>
   );
 
 /**
+ * Das Ergebnis der Prüfung, wenn sie den Absender ausdrücklich bestätigt; strenger als `fromSender`:
+ * Eine Mail, die niemand geprüft hat (umgezogen, von einem Kollegen), zählt nicht.
+ */
+export const confirmedCheck = (
+  sender: string,
+  authenticationResults: string[] | null | undefined,
+): SenderCheck | undefined => {
+  const check = parseSenderCheck(authenticationResults);
+  const domain = domainOf(sender);
+  return check && domain && confirmedFor(check, domain) ? check : undefined;
+};
+
+/**
  * Die vertrauenswürdigen Domains (Firmenverwaltung, #448), die bei einer Mail gelten: die, unter
  * denen ihr Absender liegt, wenn er bestätigt ist, sonst keine, denn unter einer unbestätigten
  * Domain kann jeder auftreten. Nur die Verwechslungs-Warnung fragt danach; alle anderen Prüfungen bleiben.

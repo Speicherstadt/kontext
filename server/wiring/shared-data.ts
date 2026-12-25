@@ -15,6 +15,7 @@ export const createSharedData = (env: Env, db: Db, hub: Hub) => {
     categories: announce.categories(createCategoryStore(db)),
     snippets: announce.snippets(createSnippetStore(db)),
     snoozes: announce.snoozes(createSnoozeStore(db)),
+    logosChanged: announce.logosChanged,
     photos: announce.photos(createPhotoStore(join(dirname(env.DATABASE_PATH), "photos"))),
   };
 };

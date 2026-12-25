@@ -63,6 +63,9 @@ const FIXED: Record<string, (store: Store) => unknown> = {
   // files cannot go between mail and documents without both servers.
   "GET /api/documents": () => ({ url: SCHREIBZEUG_DEMO, connected: false }),
   "GET /api/photos": () => ({ photos: [] }),
+  // Logos holt nur der echte Server aus dem Internet (server/logos/).
+  "POST /api/logos": () => ({ logos: {} }),
+  "GET /api/company/sender-logos": () => ({ enabled: false }),
   "GET /api/secure": () => ({ messages: [] }),
   "GET /api/company/idle-logout": () => ({ minutes: 0 }),
   "GET /api/company/phishing-report": () => ({ address: "" }),
