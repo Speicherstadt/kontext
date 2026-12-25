@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Identity } from "@/jmap/types";
 import { EMPTY_BOOK, type SignatureBook } from "@/lib/signature-book";
@@ -6,7 +7,9 @@ import { type CompanySignatures, NO_COMPANY, signaturesOf } from "@/mail-core/si
 import { SignatureMenu } from "./signature-menu";
 
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ children }: { children: string }) => <a href="/settings">{children}</a>,
+  Link: ({ to, search: _, ...props }: ComponentProps<"a"> & { to: string; search: unknown }) => (
+    <a href={to} {...props} />
+  ),
 }));
 afterEach(cleanup);
 
