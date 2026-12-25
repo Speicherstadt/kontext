@@ -1,5 +1,7 @@
 /** Personen mit und ohne zweite Stufe am echten Stalwart, für die Tests dazu. */
+import { DatabaseSync } from "node:sqlite";
 import { expect, type Page } from "@playwright/test";
+import { DUTY_KEY } from "../server/second-step-duty/policy";
 import { createJmapClient } from "../src/jmap/client";
 import { enableTwoFactor } from "../src/jmap/settings";
 import { newSecret, otpauthUrl, totp } from "../src/lib/totp";
@@ -27,4 +29,24 @@ export const turnOnCode = async ({ email, password }: Person): Promise<string> =
   const url = otpauthUrl(secret, email);
   expect(await enableTwoFactor(client, password, url, await totp(secret))).toBe("ok");
   return secret;
+};
+
+/** DATABASE_PATH in playwright.config.ts */
+const DATABASE = ".dev/e2e-server/kontext.db";
+
+/**
+ * Setzt den Stichtag an der Oberfläche vorbei, die keinen in der Vergangenheit annimmt; null schaltet
+ * die Pflicht aus. Alle Specs teilen den Server: am Ende eines Tests immer ausschalten.
+ */
+export const setDeadline = (from: string | null) => {
+  const sqlite = new DatabaseSync(DATABASE, { timeout: 5_000 });
+  try {
+    sqlite.prepare("DELETE FROM company_setting WHERE key = ?").run(DUTY_KEY);
+    if (from)
+      sqlite
+        .prepare("INSERT INTO company_setting (key, value, updated_at) VALUES (?, ?, 0)")
+        .run(DUTY_KEY, JSON.stringify({ from }));
+  } finally {
+    sqlite.close();
+  }
 };

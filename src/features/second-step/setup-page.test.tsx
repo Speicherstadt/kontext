@@ -115,6 +115,7 @@ describe("Zweite Stufe einrichten", () => {
   it("bietet keine zweite an, wenn es eine gibt, sondern die Anmeldung damit", async () => {
     const { onDone } = show({ "GET /api/second-step/methods": { code: false, passkey: true } });
     expect(await screen.findByText(m.second_step_again())).toBeTruthy();
+    expect(screen.getByRole("heading").textContent).toBe(m.second_step_title_sign_in());
     expect(screen.queryByLabelText(m.login_code())).toBeNull();
     await click(m.login_passkey());
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
