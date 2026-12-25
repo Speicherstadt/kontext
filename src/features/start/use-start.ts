@@ -55,6 +55,8 @@ export const useStart = () => {
       (id !== "assigned" || assigned.exists),
   );
   const shown = shownTiles(choice, available);
+  // Ohne Antwort weiß niemand, ob es hier Telefonie gibt: keine Kachel, aber auch kein „erledigt“.
+  const callsUnknown = !choice.hidden.includes("calls") && (phone.isPending || phone.noAnswer);
   // Fehlt die andere Kachel oder ihre Antwort, bleibt die Mail hier, statt nirgends zu stehen.
   const mails =
     shown.includes("assigned") && !assigned.noAnswer
@@ -102,9 +104,11 @@ export const useStart = () => {
     channels,
     online: chat.online,
     /** Alles geladen und nirgends etwas: statt sechs leerer Kacheln steht dann ein Satz da. */
-    done: shown.every((id) => {
-      const { isPending, noAnswer } = states[id];
-      return counts[id] === 0 && !isPending && !noAnswer;
-    }),
+    done:
+      !callsUnknown &&
+      shown.every((id) => {
+        const { isPending, noAnswer } = states[id];
+        return counts[id] === 0 && !isPending && !noAnswer;
+      }),
   };
 };

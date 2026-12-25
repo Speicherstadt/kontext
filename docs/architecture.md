@@ -2431,7 +2431,8 @@ in `src/lib/start-tiles.ts`.
 - **No doubles:** an unread mail assigned to me leaves “New mails”, but only while “Assigned to me” is shown and has
   answered; otherwise it would be nowhere.
 - **Errors per tile:** every source has its own state (`SourceState`). Whoever does not answer gets a note and
-  “Try again” in that tile only. “All done” only appears once every shown source has answered with nothing.
+  “Try again” in that tile only. Telephony is the exception: until it answers, nobody knows whether there is any, so
+  its tile stays away. “All done” only appears once every source not hidden has answered with nothing.
 - **Encrypted mails** show the lock and the subject the mail list shows; nothing is decrypted for the page.
 - **Columns:** tiles go round in turn into one, two (from 768 px) or three (from 1280 px) columns and keep their own
   height, so a short tile leaves no hole. The tab order runs down each column.
