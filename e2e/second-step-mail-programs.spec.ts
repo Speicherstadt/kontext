@@ -6,9 +6,12 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { STALWART_ADMIN } from "../dev/config";
+import { createMailAppPassword } from "../src/jmap/app-passwords";
+import { createJmapClient } from "../src/jmap/client";
+import { changePassword } from "../src/jmap/settings";
 import { totp } from "../src/lib/totp";
 import { signInWith } from "./company-helpers";
-import { landsOnStart, login, STALWART } from "./helpers";
+import { inboxSubjects, landsOnStart, login, STALWART } from "./helpers";
 import { EVERYWHERE, openWith } from "./mail-programs";
 import { withAuthenticator } from "./passkey-helpers";
 import {
@@ -17,6 +20,7 @@ import {
   liftDuty,
   type Person,
   setDeadline,
+  setupsRemembered,
 } from "./second-step-helpers";
 
 const PAST = "2020-01-01T00:00:00.000Z";
@@ -148,5 +152,37 @@ test.describe("Mailprogramme mit der Pflicht zur zweiten Stufe", () => {
     expect(await run()).toContain(person.email);
     expect(await openWith(person.email, person.password)).toEqual(EVERYWHERE);
     expect(await expiredPeople()).toEqual([]);
+  });
+
+  test("ein App-Passwort, das jemand nach dem Stichtag direkt am Mailserver anlegt, fällt auf", async ({
+    page,
+    browser,
+  }) => {
+    test.setTimeout(90_000);
+    const { person } = await newPerson(page, browser, "Gudrun Geklaut");
+    setDeadline(PAST);
+    await setupsRemembered();
+    await reaches(person, person.password, []);
+    const at = (password: string) =>
+      createJmapClient({
+        origin: STALWART,
+        credentials: { username: person.email, password },
+      });
+    // Angriff: Ein neues Passwort hebt den Ablauf auf, bis der Abgleich ihn neu setzt. Bis dahin
+    // entsteht ein App-Passwort, dann kommt das alte Passwort zurück, damit niemand etwas merkt.
+    const other = "geklaut-werkbank-kontext";
+    await expect(async () => {
+      expect(await changePassword(at(person.password), person.password, other)).toBe("ok");
+      try {
+        await createMailAppPassword(at(other), "Fremdes Handy");
+      } finally {
+        expect(await changePassword(at(other), other, person.password)).toBe("ok");
+      }
+    }).toPass(LONG);
+    await reaches(person, person.password, []);
+    await liftDuty();
+    await expect
+      .poll(() => inboxSubjects("jonas"), LONG)
+      .toContain("Neues App-Passwort für Gudrun Geklaut ohne zweite Stufe");
   });
 });
