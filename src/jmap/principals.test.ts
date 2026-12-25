@@ -12,7 +12,7 @@ const client = {
     const ids = people.slice(from, from + Number(query![1].limit ?? 5000));
     if (ids.length > 500) throw new Error("requestTooLarge");
     return [
-      [query![0], { ids }, query![2]],
+      [query![0], { ids, total: people.length }, query![2]],
       [get![0], { list: ids.map((id) => ({ id })) }, get![2]],
     ];
   },
