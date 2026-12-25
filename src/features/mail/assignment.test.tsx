@@ -59,6 +59,12 @@ describe("AssignmentChip", () => {
     expect(seen(chip({ state: "done" }))).toBe("Erledigt");
   });
 
+  it("bleibt ohne Namen ein ganzes Wort, wenn die Person nicht im Verzeichnis steht", () => {
+    expect(seen(chip({ assignee: "fort" }))).toBe("Zugewiesen");
+    cleanup();
+    expect(chip({ assignee: "fort" }, false).textContent).toBe("Zugewiesen");
+  });
+
   it("nennt über der offenen Mail den ganzen Namen, meine ebenso hervorgehoben", () => {
     const mine = chip({ assignee: "jonas" }, false);
     expect(mine.textContent).toBe("Zugewiesen an Jonas Weber");

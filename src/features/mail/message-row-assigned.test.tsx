@@ -71,7 +71,8 @@ const renderRow = (email: EmailSummary, { shared = true, allMine = false } = {})
       menu={null}
     />,
   );
-  return { tinted: container.querySelector('[class*="from-mine"]') !== null };
+  const tint = container.querySelector('[class*="from-mine"]');
+  return { tinted: tint !== null, tint };
 };
 
 afterEach(cleanup);
@@ -80,6 +81,10 @@ describe("Zuweisung in der Zeile", () => {
   it("tönt den Rand und nennt mich hinter dem Absender", () => {
     expect(renderRow(assignedTo("jonas")).tinted).toBe(true);
     expect(screen.getByRole("link").textContent).toMatch(/^Ungelesen, Thomas LangJonas/);
+  });
+
+  it("lässt Klicks durch die Tönung, sie reicht über den Anfang des Links", () => {
+    expect(renderRow(assignedTo("jonas")).tint?.className).toContain("pointer-events-none");
   });
 
   it("nennt Kollegen ohne getönten Rand", () => {
