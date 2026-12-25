@@ -68,7 +68,14 @@ describe("Pflicht zur zweiten Stufe in der Firmenverwaltung", () => {
     expect(await readDuty(db)).toBeNull();
   });
 
-  it("schaltet immer aus", async () => {
+  it("schaltet nicht aus, wer nur mit dem Passwort angemeldet ist", async () => {
+    const { db, put } = setup({ secondStepNow: async () => null });
+    await saveDuty(db, { from: FUTURE });
+    expect((await put(null)).status).toBe(409);
+    expect(await readDuty(db)).toEqual({ from: FUTURE });
+  });
+
+  it("schaltet mit fremdem Verzeichnis immer aus, denn eine zweite Stufe gibt es dort nicht", async () => {
     const { db, put } = setup({
       secondStepNow: async () => null,
       externalDirectory: async () => true,
