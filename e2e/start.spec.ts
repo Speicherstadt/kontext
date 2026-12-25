@@ -47,13 +47,21 @@ const addUnread = async (user: string, mailbox: string, subject: string, assigne
 };
 
 /** Damit Kacheln da sind: Steht bei Max nichts an, zeigt die Seite nur „Alles erledigt“. */
-const somethingWaits = () => addUnread("max", "max", unique("Startseite wartet"));
+const somethingWaits = () => addUnread("max", "max", unique("Kachelprobe wartet"));
 
 const addTask = async (page: Page, title: string, dueDate: string) => {
   const response = await page.request.post("/api/tasks", {
     data: { accountId: await personalAccountId("max"), title, dueDate },
   });
   expect(response.ok()).toBe(true);
+};
+
+const removeTask = async (page: Page, title: string) => {
+  const { tasks } = (await (await page.request.get("/api/tasks")).json()) as {
+    tasks: { id: string; title: string }[];
+  };
+  const task = tasks.find((one) => one.title === title);
+  expect((await page.request.delete(`/api/tasks/${task!.id}`)).ok()).toBe(true);
 };
 
 const tile = (page: Page, name: string) => page.getByRole("region", { name });
@@ -93,7 +101,7 @@ test.describe("Startseite", () => {
 
   test("zeigt eine neue Mail sofort und öffnet sie direkt", async ({ page }) => {
     await somethingWaits();
-    const subject = unique("Startseite neu");
+    const subject = unique("Kachelprobe neu");
     await login(page, "max");
     await page.goto("/start");
     await expect(tile(page, "Neue Mails")).toBeVisible();
@@ -108,7 +116,7 @@ test.describe("Startseite", () => {
   });
 
   test("zeigt eine mir zugewiesene Mail nur unter „Mir zugewiesen“", async ({ page }) => {
-    const subject = unique("Startseite zugewiesen");
+    const subject = unique("Kachelprobe zugewiesen");
     await addUnread("jonas", "info", subject, "jonas");
     await login(page);
     await page.goto("/start");
@@ -120,7 +128,7 @@ test.describe("Startseite", () => {
   });
 
   test("hakt eine Aufgabe ab, „Rückgängig“ holt sie zurück", async ({ page }) => {
-    const title = unique("Startseite Aufgabe");
+    const title = unique("Kachelprobe Haken");
     await login(page, "max");
     await addTask(page, title, "2020-01-01");
     await page.goto("/start");
@@ -131,6 +139,7 @@ test.describe("Startseite", () => {
     await expect(row).toBeVisible();
     await row.click();
     await expect(row).toHaveCount(0);
+    await removeTask(page, title);
   });
 
   test("zeigt die Termine von heute und führt zum Termin", async ({ page }) => {
