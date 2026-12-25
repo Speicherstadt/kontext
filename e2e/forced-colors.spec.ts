@@ -1,0 +1,60 @@
+import { expect, type Locator, test } from "@playwright/test";
+import { berlinDay } from "./berlin";
+import { login, personalAccountId, unique } from "./helpers";
+
+/**
+ * Kontrastdesigns von Windows (forced-colors) nehmen jedem Element seine Hintergrundfarbe. Was nur
+ * aus Fläche besteht, muss dann in Systemfarben dastehen. docs/accessibility.md.
+ */
+const background = (element: Locator) =>
+  element.evaluate((node) => getComputedStyle(node).backgroundColor);
+
+for (const colorScheme of ["light", "dark"] as const)
+  test.describe(`Mit erzwungenen Farben (${colorScheme})`, () => {
+    test.use({ colorScheme });
+    test.beforeEach(async ({ page }) => {
+      await page.emulateMedia({ colorScheme, forcedColors: "active" });
+      await login(page, "max");
+    });
+
+    test("ist an einem Schalter zu sehen, ob er an ist", async ({ page }) => {
+      await page.goto("/settings?section=appearance");
+      const looks = async (on: boolean) => {
+        const control = page.getByRole("switch", { checked: on }).first();
+        const track = control.locator(":scope > span[aria-hidden]");
+        await expect(track).toBeVisible();
+        const [ground, bar, knob] = await Promise.all([
+          background(page.locator("body")),
+          background(track),
+          background(track.locator("span")),
+        ]);
+        expect(knob).not.toBe(bar);
+        await expect(track).toHaveCSS("outline-style", "solid");
+        return { ground, bar };
+      };
+      await page.getByRole("switch").first().click();
+      const on = await looks(true);
+      await page.getByRole("switch", { checked: true }).first().click();
+      const off = await looks(false);
+      expect(on.bar).not.toBe(on.ground);
+      expect(on.bar).not.toBe(off.bar);
+    });
+
+    test("ist der Punkt an der Glocke und an neuen Einträgen zu sehen", async ({ page }) => {
+      const title = unique("Kontrastpunkt");
+      const accountId = await personalAccountId("max");
+      const created = await page.request.post("/api/tasks", {
+        data: { accountId, title, dueDate: berlinDay() },
+      });
+      expect(created.status()).toBe(201);
+      await page.reload();
+      const bell = page.getByRole("button", { name: /^Benachrichtigungen, \d+ neu$/ });
+      const ground = await background(page.locator("body"));
+      expect(await background(bell.locator("span"))).not.toBe(ground);
+      await bell.click();
+      const entry = page
+        .getByRole("dialog", { name: "Benachrichtigungen" })
+        .getByRole("link", { name: new RegExp(title) });
+      expect(await background(entry.locator(":scope > span.rounded-full").last())).not.toBe(ground);
+    });
+  });
