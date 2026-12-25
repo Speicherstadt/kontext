@@ -155,6 +155,9 @@ test.describe("Protokoll der Firmenverwaltung", () => {
     }
     expect(await (await page.request.get(`${url}?limit=1`)).text()).toBe(before);
 
+    // Erst die App verlassen: Ohne Cookies ginge sie selbst nach /login und bräche die Anmeldung
+    // unten ab (net::ERR_ABORTED).
+    await page.goto("about:blank");
     await page.context().clearCookies();
     await login(page, "anna");
     expect((await page.request.get(url)).status()).toBe(403);
