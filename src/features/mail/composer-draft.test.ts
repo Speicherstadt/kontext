@@ -188,6 +188,15 @@ describe("leaving a mail with „Vertraulich senden“ on, of which there is no 
     expect(await leaving({ ...HERE, search: { compose: "new", unread: true } })).toBe(false);
     expect(confirm).not.toHaveBeenCalled();
   });
+
+  it("does not ask when the open mail closes beside an answer to another card (`source`)", async () => {
+    confidential("reply");
+    const answering = { compose: "reply", source: "m1" };
+    const current = { ...HERE, search: { ...answering, email: "m2" } };
+    const blocked = await act(() => way.blocked({ current, next: { ...HERE, search: answering } }));
+    expect(blocked).toBe(false);
+    expect(confirm).not.toHaveBeenCalled();
+  });
 });
 
 describe("discarding a mail whose draft is just being refused", () => {
