@@ -34,9 +34,11 @@ const keepVisit = (user: string) => {
  * Tab oder dem Schließen.
  */
 export const useLastVisit = (user: string): number => {
-  const [visit, setVisit] = useState(() => readVisit(user));
+  const [visit, setVisit] = useState(0);
   useEffect(() => {
+    // Wer angemeldet ist, steht oft erst nach der Seite fest.
     if (!user) return;
+    setVisit(readVisit(user));
     const onChange = () => {
       if (document.visibilityState === "hidden") keepVisit(user);
       else setVisit(readVisit(user));

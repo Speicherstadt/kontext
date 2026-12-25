@@ -2,7 +2,7 @@
 import { Link } from "@tanstack/react-router";
 import { LockKeyhole } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
-import { isUnread } from "@/jmap/mail";
+import { isFlagged, isUnread } from "@/jmap/mail";
 import { categoriesOn } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 import type { InboxMail } from "@/lib/notifications";
@@ -19,6 +19,9 @@ import { ROW, RowIcon, RowText } from "./tile";
 /** `folder`: die Ordner-ID, in der sie liegt, oder „inbox“. */
 export type StartMail = InboxMail & { folder: string };
 
+/** „info@“: Die Domain ist die eigene; ganz steht die Adresse im Hinweis. */
+const mailboxShort = (address: string) => address.slice(0, address.lastIndexOf("@") + 1) || address;
+
 const MailRow = ({ mail, photo }: { mail: StartMail; photo: string | undefined }) => {
   const { accountId, email, label, folder } = mail;
   const unread = isUnread(email);
@@ -31,7 +34,7 @@ const MailRow = ({ mail, photo }: { mail: StartMail; photo: string | undefined }
         to="/mail/$accountId/$mailboxId"
         params={{ accountId, mailboxId: folder }}
         search={{ email: email.id }}
-        className={ROW}
+        className={cn(ROW, isFlagged(email) && "bg-flag hover:bg-flag-strong")}
       >
         <RowIcon>
           <Avatar name={name} photo={photo} size={28} />
@@ -47,10 +50,11 @@ const MailRow = ({ mail, photo }: { mail: StartMail; photo: string | undefined }
                 className="shrink-0 text-accent-ink"
               />
             ) : null}
-            <span className={cn("min-w-10 flex-1 truncate", unread && "font-semibold")}>
+            {/* Der Betreff behält die halbe Zeile, davor kürzen sich die Abzeichen. */}
+            <span className={cn("min-w-1/2 flex-1 truncate", unread && "font-semibold")}>
               {subject || m.mail_no_subject()}
             </span>
-            {label ? <MailboxBadge label={label} title={label} /> : null}
+            {label ? <MailboxBadge label={mailboxShort(label)} title={label} /> : null}
             <CategoryChips categories={categories} max={1} />
           </span>
         </RowText>
