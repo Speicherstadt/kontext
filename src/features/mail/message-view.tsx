@@ -21,6 +21,7 @@ import {
 import { MessageDetails } from "./message-details";
 import { Toolbar, useCloseMail } from "./message-toolbar";
 import { useEmail } from "./queries";
+import { useReading } from "./readers";
 import { ReplyButtons } from "./reply-buttons";
 import { SenderPanel } from "./sender-panel";
 
@@ -32,7 +33,7 @@ const MailHeader = (props: View & DetailsToggle) => {
   const subject = useShownSubject({ id: email.id, subject: email.subject ?? null });
   return (
     <header className="flex flex-col gap-3">
-      <SharedMailboxNote accountId={accountId} />
+      <SharedMailboxNote accountId={accountId} email={email} />
       <h2 className="m-0 text-[22px] leading-snug font-semibold">
         {subject || m.mail_no_subject()}
       </h2>
@@ -73,6 +74,7 @@ export const MessageView = ({ accountId, mailbox, emailId }: Props) => {
   // noch auf dem Kästchen.
   useShortcuts({ esc: emailId ? () => void close() : undefined }, { last: true, onCheckbox: true });
   useMarkRead(accountId, mailbox, email);
+  useReading(accountId, email, "open");
   if (!emailId) {
     return (
       <div className="flex flex-1 items-center justify-center text-[14px] text-muted">

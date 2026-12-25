@@ -87,10 +87,14 @@ const useStartAtTop = (frame: RefObject<HTMLElement | null>, listKey: string, ph
  * The rows of a long list, rendered only where they show; near the end it asks for more. `listKey`
  * nennt die Liste: Eine andere beginnt am Handy oben, sonst fehlte ihr Titel im Bild.
  */
-export const useListScroll = (rows: Row[], onNearEnd: () => void, listKey: string) => {
+export const useListScroll = (
+  rows: Row[],
+  listRef: RefObject<HTMLDivElement | null>,
+  onNearEnd: () => void,
+  listKey: string,
+) => {
   const frameRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
   // In rem wie `md` von Tailwind: Bei größerer Schrift im Browser hielte sich die Liste sonst in einem
   // schmalen Fenster für den Desktop, und alle Zeilen würden gezeichnet und nachgeladen.
   const phone = useMediaQuery("(width < 48rem)");
@@ -111,5 +115,5 @@ export const useListScroll = (rows: Row[], onNearEnd: () => void, listKey: strin
     if (near) onNearEnd();
   }, [near, onNearEnd]);
   useStartAtTop(frameRef, listKey, phone);
-  return { frameRef, contentRef, listRef, virtualizer };
+  return { frameRef, contentRef, virtualizer };
 };

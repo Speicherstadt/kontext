@@ -194,6 +194,7 @@ const ListHeader = ({ props, picks, showBar, searchRef }: HeaderProps) => {
             allPicked={picks.picked.length === rows.length && rows.length > 0}
             onPickAll={picks.pickAll}
             onClear={picks.clear}
+            onLeave={picks.leave}
             folderId={props.folderId}
             inJunk={props.inJunk ?? false}
             isDraft={props.isDraft}
@@ -239,7 +240,7 @@ const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: str
   const mailboxes = useAllMailboxes();
   const isScheduled = (row: Row) =>
     anyScheduled(groupsOf([{ accountId: accountOf(row), email: row.email }], folderId), mailboxes);
-  const { answers, groups } = useThreadInfo(rows, accountOf, grouped);
+  const threads = useThreadInfo(rows, accountOf, grouped);
   // Once for the list, not per row: it loads the address books.
   const photoOf = usePhotoOf();
   const addressesOf = useBadgeAddresses();
@@ -249,7 +250,7 @@ const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: str
       .map((account) => account.id),
   );
   const firstContacts = useListFirstContacts(rows.map((row) => [accountOf(row), row.email]));
-  return { swipe, isScheduled, answers, groups, photoOf, personal, addressesOf, firstContacts };
+  return { ...threads, swipe, isScheduled, photoOf, personal, addressesOf, firstContacts };
 };
 
 /** The rows the virtualizer shows, each with its heading where a part of the list begins. */
@@ -291,6 +292,7 @@ const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor
               onOpen={() => picks.opened(key)}
               answer={answers.get(key)}
               group={groups.get(key)}
+              overdue={info.overdue.get(key)}
               shared={!personal.has(accountOf(row))}
               addressedTo={
                 props.showRecipient ? null : addressBadge(row.email, addressesOf(accountOf(row)))
@@ -324,8 +326,9 @@ export const ListFrame = (props: Props) => {
   // Also with the focus on the box just ticked.
   useShortcuts({ esc: showBar ? picks.clear : undefined }, { onCheckbox: true });
   const searchRef = useRef<SearchBoxHandle>(null);
-  const { frameRef, contentRef, listRef, virtualizer } = useListScroll(
+  const { frameRef, contentRef, virtualizer } = useListScroll(
     rows,
+    picks.scrollRef,
     props.onNearEnd,
     JSON.stringify([routeAccount, props.folderId, title, search.q, search.unread, search.assigned]),
   );
@@ -358,7 +361,7 @@ export const ListFrame = (props: Props) => {
           <ListHeader props={props} picks={picks} showBar={showBar} searchRef={searchRef} />
           <DeviceOffer />
           <div
-            ref={listRef}
+            ref={picks.scrollRef}
             {...fileDrop}
             className="flex-1 rounded-lg px-2 pb-3 md:min-h-0 md:overflow-y-auto data-[drop-over]:bg-hover data-[drop-over]:ring-1 data-[drop-over]:ring-accent data-[drop-over]:ring-inset"
           >

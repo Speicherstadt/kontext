@@ -10,7 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ContextMenu } from "@/components/ui/context-menu";
 import { useLongPress } from "@/components/use-long-press";
 import { useMediaQuery } from "@/components/use-media-query";
-import type { Contact } from "@/contacts-core/queries";
+import { type Contact, contactKey } from "@/contacts-core/queries";
 import { cn } from "@/lib/cn";
 import { memberUids } from "@/lib/groups";
 import { company, contactPhoto, fullName } from "@/lib/jscontact";
@@ -58,6 +58,7 @@ export const ContactRow = ({ card, active, ownAccount, book, group, picking, men
   };
   return (
     <li
+      data-person={group ? undefined : contactKey(card)}
       className={cn(
         "group flex rounded-[10px] hover:bg-hover",
         active && "bg-bg shadow-[0_0_0_1px_var(--border)]",

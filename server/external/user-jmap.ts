@@ -3,13 +3,19 @@
  * read a mail before it goes out through another provider and to file it under Sent afterwards,
  * and to read an event before its invitations are signed.
  */
+import type { JmapSessionAccount } from "../account-rights";
 import type { Grants } from "../auth";
 import type { Env } from "../env";
 import { onStalwart } from "../jmap";
 
 const USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
 
-type JmapSession = { apiUrl: string; downloadUrl: string };
+type JmapSession = {
+  apiUrl: string;
+  downloadUrl: string;
+  accounts: Record<string, JmapSessionAccount>;
+  primaryAccounts: Record<string, string>;
+};
 
 export type UserJmap = {
   /** `using`: the capabilities, mail by default. */
@@ -17,9 +23,14 @@ export type UserJmap = {
   download: (accountId: string, blobId: string) => Promise<Uint8Array>;
 };
 
+/** Dazu, welche Konten die Anmeldung sieht. */
+export type SignedIn = UserJmap & {
+  session: Pick<JmapSession, "accounts" | "primaryAccounts">;
+};
+
 export const createUserJmap =
   (env: Pick<Env, "STALWART_URL">, grants: Pick<Grants, "accessToken">) =>
-  async (sessionId: string): Promise<UserJmap | null> => {
+  async (sessionId: string): Promise<SignedIn | null> => {
     const token = await grants.accessToken(sessionId);
     if (!token) return null;
     const auth = { authorization: `Bearer ${token}` };
@@ -49,5 +60,5 @@ export const createUserJmap =
       return new Uint8Array(await answer.arrayBuffer());
     };
 
-    return { call, download };
+    return { call, download, session };
   };

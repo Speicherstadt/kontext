@@ -39,4 +39,21 @@ describe("usePrintMail", () => {
     expect(subject.textContent).toBe("Herbst-Angebote");
     expect(getComputedStyle(subject).color).not.toBe("rgb(255, 255, 255)");
   });
+
+  it("druckt keine internen Notizen (#409)", async () => {
+    const mail = {
+      ...newsletter("<p>Angebot</p>"),
+      metadata: {
+        "n1.notes.kontext.firsttris.github.io": {
+          by: "anna",
+          at: "2026-12-01T10:00:00Z",
+          text: "Kunde ist schwierig",
+        },
+      },
+    };
+    const { result } = renderHook(() => usePrintMail());
+    await result.current("a", mail);
+    expect(printPage.mock.calls.at(-1)![0]).toContain("Angebot");
+    expect(printPage.mock.calls.at(-1)![0]).not.toContain("schwierig");
+  });
 });

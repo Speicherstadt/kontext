@@ -152,6 +152,36 @@ export const createSessionInfo = (env: Env, auth: Auth, grants: Grants) => {
     return lists.flat().map(({ email, name }) => ({ email: email.toLowerCase(), name }));
   };
 
+  // Ob ein Konto eine Gruppe ist, ändert sich nicht; ohne Antwort wird beim nächsten Mal gefragt.
+  const groups = new Map<string, boolean>();
+
+  /** Ob ein Konto, das die Person öffnen darf, ein gemeinsames Postfach ist (Principal „group“). */
+  const isGroup = async (request: Request, accountId: string): Promise<boolean> => {
+    const found = groups.get(accountId);
+    if (found !== undefined) return found;
+    const info = await infoOf(request);
+    const own = info?.accounts.find((account) => account.isPersonal)?.id;
+    const token = info && (await grants.accessToken(info.sessionId));
+    if (!own || !token) return false;
+    const response = await fetch(`${env.STALWART_URL}/jmap/`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        using: ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:principals"],
+        methodCalls: [
+          ["Principal/get", { accountId: own, ids: [accountId], properties: ["type"] }, "p"],
+        ],
+      }),
+    }).catch(() => null);
+    if (!response?.ok) return false;
+    const { methodResponses } = (await response.json()) as {
+      methodResponses: [string, { list?: { type?: string }[] }][];
+    };
+    const type = methodResponses[0]?.[1].list?.[0]?.type;
+    if (type) groups.set(accountId, type === "group");
+    return type === "group";
+  };
+
   /** Someone's app fetches its JMAP session (src/jmap/client.ts): their access may have changed. */
   const forget = async (request: Request): Promise<void> => {
     const session = await auth.api.getSession({ headers: request.headers });
@@ -163,5 +193,6 @@ export const createSessionInfo = (env: Env, auth: Auth, grants: Grants) => {
     forget,
     accountsOf: async (request: Request) => (await infoOf(request))?.accounts ?? null,
     sendersOf,
+    isGroup,
   };
 };

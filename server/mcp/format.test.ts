@@ -277,3 +277,31 @@ describe("a mail in full", () => {
     ]);
   });
 });
+
+describe("interne Notizen und Zuweisung", () => {
+  it("gibt sie keinem Agenten: Eine Antwort könnte sie nach draußen tragen (#409)", () => {
+    const metadata = {
+      "kontext.firsttris.github.io": { assignee: "zustaendig" },
+      "n1.notes.kontext.firsttris.github.io": {
+        by: "anna",
+        at: "2026-12-01T10:00:00Z",
+        text: "Kunde ist schwierig",
+      },
+    };
+    const names = { a1: "info@weber-haustechnik.test" };
+    const detail = {
+      ...summary,
+      metadata,
+      textBody: [],
+      htmlBody: [],
+      bodyValues: {},
+      attachments: [],
+    } as unknown as EmailDetail;
+    const told = JSON.stringify([
+      mailSummary({ ...summary, metadata }, "a1", names),
+      mailDetail(detail, "a1", names, [], 1000),
+    ]);
+    expect(told).toContain("Angebot Heizung");
+    expect(told).not.toMatch(/schwierig|zustaendig/);
+  });
+});
