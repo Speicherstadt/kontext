@@ -44,6 +44,8 @@ export type McpDeps = {
   tasksFor: (accounts: () => Promise<SessionAccount[]>, name: () => Promise<string>) => TaskApi;
   /** The caller behind a bearer token that is no access key (OAuth), or null. */
   oauthCaller?: (request: Request, token: string | null) => Promise<McpCaller | Response | null>;
+  /** Ob eine Verbindung ohne zweite Stufe gesperrt ist (server/second-step-duty). */
+  locked?: (sessionId: string) => Promise<boolean>;
   /** Takes an OAuth client's consent and tokens away (a revoked or expired connection). */
   revokeClient?: (userId: string, clientId: string) => Promise<void>;
   /** How many changes one connection may make per hour. */
@@ -153,9 +155,28 @@ export const createMcpEndpoint = (deps: McpDeps) => {
   const orChallenge = (found: McpCaller | Response | null) =>
     found instanceof Response ? found : expired();
 
+  /**
+   * Ohne zweite Stufe gesperrt: Die Verbindung bleibt in der Liste ihrer Person. Ein OAuth-Agent verliert
+   * nur die Zustimmung, damit sein nächster Versuch die Person fragt, die sich dann neu ausweist.
+   */
+  const refuseLocked = async (request: Request, caller: McpCaller): Promise<Response> => {
+    if (caller.clientId && deps.oauthCaller) {
+      await deps.revokeClient?.(caller.userId, caller.clientId);
+      return orChallenge(await deps.oauthCaller(new Request(request.url), null));
+    }
+    return Response.json(
+      {
+        error:
+          "Gesperrt: Ihre Firma verlangt eine zweite Stufe bei der Anmeldung. Bitte den Agenten in Kontext entfernen und neu verbinden.",
+      },
+      { status: 403 },
+    );
+  };
+
   return async (request: Request): Promise<Response> => {
     const caller = await callerOf(request);
     if (caller instanceof Response) return caller;
+    if (await deps.locked?.(caller.sessionId)) return refuseLocked(request, caller);
     const token = await tokenOrUnavailable(grants, caller.sessionId);
     // Stalwart briefly away: the connection and its consent stay.
     if (token === "unavailable") return unavailable();

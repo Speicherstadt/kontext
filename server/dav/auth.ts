@@ -16,6 +16,7 @@ import {
 import type { Env } from "../env";
 import { createLoginFailures, type FailureLimit, loginKey } from "../failures";
 import { onStalwart } from "../jmap";
+import type { SecondStepGate } from "../second-step-duty/gate";
 import { sha256Hex } from "../secrets";
 import type { AppPasswordOwner } from "./app-passwords";
 
@@ -54,6 +55,11 @@ export const createDavAuth = (
   now = () => Date.now(),
   failures: FailureLimit = createLoginFailures(now),
   appPasswords: AppPasswordCheck | null = null,
+  /** Ab dem Stichtag gelten nur noch App-Passwörter mit belegter zweiter Stufe. */
+  gate: Pick<SecondStepGate, "inForce" | "locked"> = {
+    inForce: async () => false,
+    locked: async () => false,
+  },
 ) => {
   const known = new Map<string, { user: DavUser; until: number }>();
 
@@ -110,6 +116,8 @@ export const createDavAuth = (
   const viaAppPassword = async (login: string, password: string) => {
     const owner = appPasswords && (await appPasswords.resolve(login, password));
     if (!owner) return undefined;
+    // Vor dem, was eine Minute gemerkt ist.
+    if (await gate.locked(owner.sessionId)) return null;
     return kept(`app:${owner.id}`, async () => {
       const token = await appPasswords.tokenOf(owner.sessionId);
       return token && token !== "unavailable" ? userWith(`Bearer ${token}`, () => undefined) : null;
@@ -121,7 +129,9 @@ export const createDavAuth = (
     if (!header?.startsWith("Basic ")) return null;
     const key = await sha256Hex(header);
     const recent = known.get(key);
-    if (recent && recent.until > now()) return recent.user;
+    // Hinter dem Passwort des Kontos steht hier keine zweite Stufe.
+    const passwordCounts = !(await gate.inForce());
+    if (passwordCounts && recent && recent.until > now()) return recent.user;
     const credentials = credentialsOf(header);
     // Guessing stops here, per login name and per address, before it reaches Stalwart.
     const [login, address] = [loginKey(credentials.login), `client:${client}`];
@@ -129,6 +139,7 @@ export const createDavAuth = (
     if (counted.some(failures.blocked)) return null;
     const viaApp = await viaAppPassword(credentials.login, credentials.password);
     if (viaApp !== undefined) return viaApp;
+    if (!passwordCounts) return null;
     // Anything else – a revoked or mistyped app password too – Stalwart decides, and counts.
     const user = await kept(key, () =>
       userWith(header, (status) => {

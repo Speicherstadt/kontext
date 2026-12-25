@@ -9,6 +9,7 @@ import { createMailWatch } from "../push/mail-watch";
 import { createPusher } from "../push/pusher";
 import { createPushRoutes } from "../push/routes";
 import { createPushStore, loadVapidKeys } from "../push/store";
+import type { SecondStepGate } from "../second-step-duty/gate";
 import type { SessionInfo } from "../session-info";
 
 export const mountPush = async (
@@ -17,11 +18,12 @@ export const mountPush = async (
     env: Env;
     db: Db;
     grants: Grants;
+    gate: SecondStepGate;
     infoOf: (request: Request) => Promise<SessionInfo | null>;
   },
 ) => {
   const { env, db, grants } = deps;
-  const store = createPushStore(db);
+  const store = createPushStore(db, deps.gate.open);
   const vapid = await loadVapidKeys(db, await createSealer(env.BETTER_AUTH_SECRET, "web-push"));
   const pusher = createPusher({ store, keys: vapid, subject: new URL(env.BETTER_AUTH_URL).origin });
   const mailWatch = createMailWatch({ env, grants, store, pusher });
