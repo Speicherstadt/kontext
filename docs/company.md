@@ -13,7 +13,9 @@ Stalwart's admin interface and without IT skills.
 ## Employees and mailboxes { #mitarbeiter-und-postfacher }
 
 - **Add employees** with a starting password, reset password, **Block access** (mail keeps
-  arriving), further addresses like buchhaltung@.
+  arriving), further addresses like buchhaltung@. You change your own password under
+  [*Settings → Password and security*](app.md#profil-passwort-und-anmeldung-mit-code); if you no longer know it,
+  another admin resets it for you.
 - **Second step:** the list shows for each person whether a code, a passkey, both or no second step is
   set up, and above it for how many (blocked people do not count). People who sign in with the
   [company account](#sso) show “Via company account” and are counted separately: whether it asks for a
@@ -184,7 +186,8 @@ as either is set up, but not for people who sign in with the company account. Af
   App passwords from the mail server outlast that as well; they can only be revoked in Stalwart itself, not in
   Kontext.
 - **Your own account:** you are signed out as well, in this browser too, and only your password gets you back in.
-  Reset it only if you know the password.
+  Reset it only if you know the password. If someone else could know it, change it afterward under
+  *Settings → Password and security*.
 - **Blocked people** stay blocked.
 - If the signing out fails after the code and passkeys are gone, the dialog says so and stays open: “Reset” again
   makes up for it. The [activity log](#protokoll) marks that change as “Only partly done”.

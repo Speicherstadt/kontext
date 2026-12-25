@@ -11,6 +11,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   deputy is signed in who does not see that folder, or who may only read. Kontext then tries the next signed-in
   colleague, and otherwise brings the mail back once you or someone who sees the folder signs in. The same goes for
   “Remind me if there’s no reply” (#740).
+- Snooze: when Kontext creates the “Snoozed” folder with your first snoozed mail, everyone who can see your inbox now
+  sees it too, for example your deputy; before, they did not. A “Snoozed” folder that already exists keeps its
+  shares: to include it, share again under *Settings → Deputy*.
 - Backup: with Object Lock, the nightly run no longer spends hours trying to delete locked files, which
   also blocked “Back up now” meanwhile. `backup.sh` now only removes old snapshots at night and deletes
   their data once a week, on Sunday, without rewriting partly used files
@@ -41,6 +44,13 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   account now stays visible when Kontext cannot refresh the page afterwards. A note then says that the rest may be
   out of date, and “Reload” brings it up to date once the server answers again. If the page fails to load in the
   first place, it now names the error instead of a missing permission (#741).
+- Company admin: you can no longer reset your own password there. It signed you out before the new password was
+  shown, and the old one no longer worked. Your entry now leads to *Settings → Password and security* (#741).
+- Company admin: it now also opens with more than 16 shared mailboxes; before, the mail server refused the request
+  and the whole area stayed empty.
+- Company admin: if only the rooms, the migrations or the people in the activity log fail to load, the page says so
+  instead of claiming there are none. After “Reload”, the keyboard continues in the page (#741).
+- Company admin: on phones, the names of shared mailboxes no longer run past the edge of the employee dialog.
 - Schedule send: a scheduled mail no longer stays in “Scheduled” after it went out when its conversation was merged
   with another in the meantime. The list and the mail keep showing the send time, and “Unsend” works. This also
   covers mails already scheduled (#726).
