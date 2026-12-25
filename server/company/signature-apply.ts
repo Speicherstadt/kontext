@@ -30,6 +30,8 @@ const filledFrom = <T extends SignatureTemplate>(
   details: SignatureDetails,
 ): T | undefined => {
   const html = signatureHtml(identity);
+  // Von einer Vorlage ohne Angaben bleibt oft nichts; leer heißt nicht, dass gerade sie hier gilt.
+  if (!html) return undefined;
   return templates.find(
     (template) => fillHtml(template.html, { ...details, name, email }) === html,
   );
