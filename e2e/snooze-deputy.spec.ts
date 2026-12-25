@@ -1,7 +1,7 @@
 /**
  * Wiedervorlage und Erinnerung, wenn die Person abgemeldet ist und nur ihre Vertretung angemeldet
- * (#740): Stalwart zeigt der Vertretung keinen Ordner, der ihr nicht freigegeben ist. Den Ordner
- * „Wiedervorlage“ legt Kontext erst beim ersten Zurücklegen an, ohne die Freigaben der anderen.
+ * (#740): Stalwart zeigt der Vertretung keinen Ordner, der ihr nicht freigegeben ist. Einen neuen
+ * Ordner „Wiedervorlage“ teilt Kontext wie den Posteingang; einer von früher kann ohne Freigabe sein.
  */
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { RESURFACED } from "../server/snooze/snooze";
@@ -63,6 +63,14 @@ const newVera = async (page: Page, browser: Browser) => {
   };
   await signIn();
 
+  /** Nimmt der Vertretung einen Ordner wieder weg. */
+  const hide = async (role: string, deputy = "max") => {
+    const deputyId = await personalAccountId(deputy);
+    const folder = await mailboxWithRole(client, accountId, role);
+    const update = { [folder]: { [`shareWith/${deputyId}`]: null } };
+    assertSetOk(await client.call("Mailbox/set", { accountId, update }), "Mailbox/set");
+  };
+
   const addTo = async (role: string, subject: string) => {
     const folder = await mailboxWithRole(client, accountId, role);
     const result = await client.call<{ created: { m: { id: string } } }>("Email/set", {
@@ -101,7 +109,7 @@ const newVera = async (page: Page, browser: Browser) => {
     await vera.getByRole("menuitem", { name: "Abmelden" }).click();
     await expect(vera).toHaveURL(/\/login/);
   };
-  return { accountId, client, vera, share, signIn, signOut, addTo, where };
+  return { accountId, vera, share, hide, signIn, signOut, addTo, where };
 };
 
 /** Zeit genug, um sich vorher abzumelden. */
@@ -172,7 +180,10 @@ test.describe("Nur die Vertretung ist angemeldet", () => {
     page,
     browser,
   }) => {
-    const { accountId, vera, share, signIn, signOut, addTo, where } = await newVera(page, browser);
+    const { accountId, vera, share, hide, signIn, signOut, addTo, where } = await newVera(
+      page,
+      browser,
+    );
     const put = async (subject: string) => {
       const mail = { accountId, emailId: await addTo("inbox", subject) };
       await snoozeInApp(vera, subject);
@@ -182,6 +193,8 @@ test.describe("Nur die Vertretung ist angemeldet", () => {
     const max = await newPage(browser);
     await share();
     const hidden = await put(unique("Vertretung sieht nichts"));
+    // Wie ein Ordner aus der Zeit, als Kontext ihn noch ohne Freigaben anlegte.
+    await hide("snoozed");
     expect(await seenByMax(hidden, "snoozed")).toEqual({
       folders: 0,
       mails: 0,
@@ -208,20 +221,40 @@ test.describe("Nur die Vertretung ist angemeldet", () => {
     expect(await isRemembered(max, seen)).toBe(false);
   });
 
+  test("gilt die Freigabe auch für „Wiedervorlage“, die erst danach entsteht", async ({
+    page,
+    browser,
+  }) => {
+    const { accountId, vera, share, signOut, addTo, where } = await newVera(page, browser);
+    const subject = unique("Vertretung sieht gleich mit");
+    const mail = { accountId, emailId: await addTo("inbox", subject) };
+    await share();
+    await snoozeInApp(vera, subject);
+    await expect.poll(() => seenByMax(mail, "snoozed")).toMatchObject({ folders: 1, mails: 1 });
+    // Wer den Posteingang nicht sieht, sieht auch den neuen Ordner nicht: Das Konto ist verborgen.
+    await expect(
+      jmapAs("sandra").call("Mailbox/query", { accountId, filter: { role: "snoozed" } }),
+    ).rejects.toThrow();
+
+    await login(await newPage(browser), "max");
+    await remember(vera, mail, DUE_MS);
+    await signOut();
+    await expect
+      .poll(() => where(mail.emailId), { timeout: 20_000 })
+      .toEqual({ folders: ["inbox"], keywords: [RESURFACED] });
+  });
+
   test("sieht sie „Gesendet“ nicht, bleibt die Erinnerung, bis die Person wieder da ist", async ({
     page,
     browser,
   }) => {
-    const { accountId, client, vera, share, signIn, signOut, addTo, where } = await newVera(
+    const { accountId, vera, share, hide, signIn, signOut, addTo, where } = await newVera(
       page,
       browser,
     );
     const max = await newPage(browser);
     await share();
-    const maxId = await personalAccountId("max");
-    const sent = await mailboxWithRole(client, accountId, "sent");
-    const update = { [sent]: { [`shareWith/${maxId}`]: null } };
-    assertSetOk(await client.call("Mailbox/set", { accountId, update }), "Mailbox/set");
+    await hide("sent");
     const mail = { accountId, emailId: await addTo("sent", unique("Vertretung erinnert")) };
     expect(await seenByMax(mail, "sent")).toMatchObject({ folders: 0, mails: 0 });
     await remember(vera, mail, DUE_MS, true);
