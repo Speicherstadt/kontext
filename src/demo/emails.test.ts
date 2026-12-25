@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { ASSIGNMENT_NAMESPACE } from "@/lib/assignment";
+import { SUMMARY_PROPERTIES } from "@/jmap/mail";
+import { ASSIGNMENT_NAMESPACE, assignmentOf, assignmentPatch } from "@/lib/assignment";
 import { earlierMailsFilter } from "@/lib/first-contact";
+import { notePatch, notesOf } from "@/lib/mail-notes";
+import { AUTOMATIC_HEADERS } from "@/lib/overdue";
+import type { EmailSummary } from "@/model/jmap";
 import { emailGet, emailQuery, emailSet, matches } from "./emails";
 import { applyPatch } from "./methods";
+import { createDemoServer } from "./server";
 import { createStore, type StoredEmail } from "./store";
 
 const mail = (fields: Partial<StoredEmail>): StoredEmail => ({
@@ -70,6 +75,36 @@ describe("assignments in the demo (JMAP Object Metadata)", () => {
       properties: ["subject", `metadata/${NS}`],
     }) as { list: Record<string, unknown>[] };
     expect(list[0]!.metadata).toEqual({ [NS]: { assignee: "anna" } });
+  });
+});
+
+describe("interne Notizen und Fristen in der Demo", () => {
+  it("behält eine Notiz neben der Zuweisung und gibt der Liste, was sie für beides fragt", () => {
+    const store = { ...createStore(), user: "jonas" };
+    const [id, stored] = [...store.emails].find(([, email]) => email.accountId !== "jonas")!;
+    const { accountId } = stored;
+    const note = { id: "n1", by: "anna", at: "2026-12-01T10:00:00Z", text: "Kulanz" };
+    const change = (patch: Record<string, unknown>) =>
+      emailSet(store, { accountId, update: { [id]: patch } }, new Map());
+    const read = () =>
+      (
+        emailGet(store, { accountId, ids: [id], properties: SUMMARY_PROPERTIES }) as unknown as {
+          list: EmailSummary[];
+        }
+      ).list[0]!;
+    change(assignmentPatch({ assignee: "anna", done: false }));
+    change(notePatch("n1", note));
+    expect(notesOf(read())).toEqual([note]);
+    expect(assignmentOf(read()).assignee).toBe("anna");
+    expect(AUTOMATIC_HEADERS.every((name) => name in read())).toBe(true);
+    change(notePatch("n1", null));
+    expect(notesOf(read())).toEqual([]);
+  });
+
+  it("antwortet der App beim Start: nirgends ist eine Frist gesetzt", async () => {
+    const serve = createDemoServer({ ...createStore(), user: "jonas" }, "https://demo.test");
+    const answer = await serve(new Request("https://demo.test/api/company/open-deadlines"));
+    expect(await answer?.json()).toEqual({ deadlines: {} });
   });
 });
 
