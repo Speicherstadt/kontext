@@ -115,3 +115,41 @@ test("im eigenen Postfach meldet die App nichts", async ({ page }) => {
   await page.waitForTimeout(2_000);
   expect(reports).toEqual([]);
 });
+
+test("am Handy: Zeichen in der Liste, Satz über der Mail, eine Frage vor der Antwort @phone", async ({
+  page,
+  browser,
+}) => {
+  const subject = unique("Handy Heizung");
+  await addMail("jonas", "info", subject);
+  const info = await mailboxAccountId("jonas", "info");
+  await login(page, "jonas");
+  await page.goto(`/mail/${info}/inbox`);
+  await expect(row(page, subject)).toBeVisible();
+  const context = await browser.newContext();
+  const anna = await context.newPage();
+  await login(anna, "anna");
+  await anna.goto(`/mail/${info}/inbox`);
+  await row(anna, subject).getByRole("link").click();
+  await anna.getByRole("link", { name: /Antworten an/ }).click();
+  await expect(row(page, subject)).toContainText(/Anna.* antwortet gerade/, { timeout: 10_000 });
+
+  await row(page, subject).getByRole("link").click();
+  await expect(readersNote(page)).toContainText(/Anna.* antwortet gerade/);
+  await page.getByRole("link", { name: /Antworten an/ }).click();
+  const question = page.getByRole("alertdialog");
+  // „Zurück“ am Gerät nimmt die Frage mit.
+  await expect(question).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("link", { name: /Antworten an/ })).toBeVisible();
+  await expect(question).toHaveCount(0);
+  await page.getByRole("link", { name: /Antworten an/ }).click();
+  await question.getByRole("button", { name: "Trotzdem antworten" }).click();
+  await expect(page.getByRole("form", { name: "Neue Mail" })).toBeVisible();
+  await expect(question).toHaveCount(0);
+  const width = page.viewportSize()!.width;
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    width,
+  );
+  await context.close();
+});

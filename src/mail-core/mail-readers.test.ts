@@ -1,6 +1,12 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { heardReaders, mailReaders, othersAt, useReportReading } from "./mail-readers";
+import {
+  catchUpReaders,
+  heardReaders,
+  mailReaders,
+  othersAt,
+  useReportReading,
+} from "./mail-readers";
 
 const reader = (memberId: string, state: "open" | "reply", emailId = "ab", threadId = "t") => ({
   memberId,
@@ -42,6 +48,48 @@ describe("heardReaders", () => {
     expect(mailReaders.get().info?.readers).toEqual([]);
     heardReaders({ info: { seq: 5, readers: [reader("anna", "open")] } });
     expect(mailReaders.get().info?.readers).toHaveLength(1);
+  });
+});
+
+describe("catchUpReaders", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const answer = (accounts: unknown) => {
+    const asked = Promise.withResolvers<Response>();
+    vi.stubGlobal("fetch", () => asked.promise);
+    return () => asked.resolve(Response.json({ accounts }));
+  };
+  const here = () => mailReaders.get().info?.readers.map((one) => one.memberId);
+
+  it("lässt den Stand stehen, bis der neue da ist: Die Verbindung wechselt alle paar Minuten", async () => {
+    mailReaders.set({ info: { seq: 7, readers: [reader("anna", "reply")] } });
+    const arrive = answer({ info: { seq: 7, readers: [reader("anna", "reply")] } });
+    const caughtUp = catchUpReaders();
+    expect(here()).toEqual(["anna"]);
+    arrive();
+    await caughtUp;
+    expect(here()).toEqual(["anna"]);
+  });
+
+  it("zählt nach einem Neustart des Servers wieder von vorn und vergisst verlorene Postfächer", async () => {
+    mailReaders.set({
+      info: { seq: 7, readers: [reader("anna", "reply")] },
+      weg: { seq: 3, readers: [reader("max", "open")] },
+    });
+    const arrive = answer({ info: { seq: 0, readers: [] } });
+    const caughtUp = catchUpReaders();
+    // Was die neue Verbindung schon sagt, ist neuer als die Antwort.
+    heardReaders({ info: { seq: 1, readers: [reader("jonas", "open")] } });
+    arrive();
+    await caughtUp;
+    expect(here()).toEqual(["jonas"]);
+    expect(mailReaders.get().weg).toBeUndefined();
+  });
+
+  it("weiß nichts mehr, wenn der Server nicht antwortet", async () => {
+    mailReaders.set({ info: { seq: 7, readers: [reader("anna", "reply")] } });
+    vi.stubGlobal("fetch", async () => new Response(null, { status: 503 }));
+    await catchUpReaders();
+    expect(mailReaders.get()).toEqual({});
   });
 });
 
@@ -104,6 +152,21 @@ describe("useReportReading", () => {
     const count = sent.length;
     await pass(200_000);
     expect(sent).toHaveLength(count);
+  });
+
+  it("meldet sich nach dem Wiederverbinden neu: Der Server kann alles vergessen haben", async () => {
+    const { unmount } = report(mail("m1"));
+    await pass(2_000);
+    expect(sent).toHaveLength(1);
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      if (init.body) sent.push(JSON.parse(String(init.body)));
+      return Response.json({ accounts: {} });
+    });
+    await act(catchUpReaders);
+    await pass(2_000);
+    expect(sent.map((one) => one.mail?.emailId)).toEqual(["m1", "m1"]);
+    unmount();
+    await pass(2_000);
   });
 
   it("gilt im Hintergrund nicht als lesen, wohl aber als antworten", async () => {
