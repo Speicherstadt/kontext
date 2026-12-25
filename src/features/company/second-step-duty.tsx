@@ -137,7 +137,7 @@ const DutyDialog = ({
         <Problem text={save.error?.message ?? null} />
         <DialogActions>
           <Button variant="ghost" onClick={onClose}>
-            {m.contacts_cancel()}
+            {m.common_cancel()}
           </Button>
           <Button
             type="submit"
