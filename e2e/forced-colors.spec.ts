@@ -9,6 +9,25 @@ import { address, jmapAs, login, personalAccountId, unique } from "./helpers";
 const background = (element: Locator) =>
   element.evaluate((node) => getComputedStyle(node).backgroundColor);
 
+/** Ob ein Element diese Farbe wirklich zeigt: Chromium meldet sie auch, wenn es noch die alte malt. */
+const paints = async (element: Locator, color: string) => {
+  const shot = (await element.screenshot()).toString("base64");
+  return element.evaluate(
+    async (_, { shot, color }) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${shot}`;
+      await image.decode();
+      const canvas = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
+      canvas.drawImage(image, 0, 0);
+      const { data } = canvas.getImageData(0, 0, image.width, image.height);
+      return Array.from({ length: data.length / 4 }, (_, at) => at * 4).some(
+        (at) => `rgb(${data.slice(at, at + 3).join(", ")})` === color,
+      );
+    },
+    { shot, color },
+  );
+};
+
 const sharedAccountId = async (mailbox: string) => {
   const { accounts } = await jmapAs("jonas").getSession();
   return Object.entries(accounts).find(([, { name }]) => name === address(mailbox))![0];
@@ -67,6 +86,8 @@ for (const colorScheme of ["light", "dark"] as const)
         await expect(track).toHaveCSS("outline-color", gray);
         const on = (await control.getAttribute("aria-checked")) === "true";
         await expect(on ? track : track.locator("span")).toHaveCSS("background-color", gray);
+        expect(await background(track.locator("span"))).not.toBe(await background(track));
+        await expect.poll(() => paints(control.locator(":scope > span").first(), gray)).toBe(true);
         await disable(false);
         return on;
       };
