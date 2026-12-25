@@ -94,7 +94,7 @@ describe("startCompose", () => {
   });
   it("forwards a text file with its charset", () => {
     const list = { ...original.attachments[0]!, type: "text/csv", charset: "windows-1252" };
-    const start = startCompose("forward", { ...original, attachments: [list] }, "");
+    const start = startCompose("forward", { ...original, attachments: [list] }, "", []);
     expect(start.attachments).toMatchObject([{ blobId: "b1", charset: "windows-1252" }]);
   });
 
