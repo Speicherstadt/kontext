@@ -74,6 +74,40 @@ const barKeepsPlace = async (page: Page, scroller: ElementHandle<Element>) => {
   await scroller.evaluate((element, top) => element.scrollTo(0, top), before);
 };
 
+/** Rückt die Mitte einer Zeile an diese Stelle; wiederholt, weil neue Zeilen erst gemessen werden. */
+const moveRowTo = async (page: Page, scroller: ElementHandle<Element>, row: Locator, y: number) => {
+  const middle = () =>
+    row.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      return box.top + box.height / 2;
+    });
+  for (let step = 0; step < 3; step++) {
+    await scroller.evaluate((element, by) => element.scrollBy(0, by), (await middle()) - y);
+    await page.waitForTimeout(200);
+  }
+  expect(Math.abs((await middle()) - y)).toBeLessThan(5);
+};
+
+/**
+ * Die Leiste geht mit dem Fokus darin, die gewählte Zeile liegt hinter ihr oder unter dem Bild: Den
+ * Fokus bekommt eine Zeile, die zwischen Leiste und unterem Rand zu sehen ist, und nichts springt.
+ */
+const focusGoesToShownRow = async (page: Page, scroller: ElementHandle<Element>) => {
+  const clear = page.getByRole("button", { name: "Auswahl aufheben" });
+  const bar = (await page.locator("header > div").filter({ has: clear }).boundingBox())!;
+  const before = await scroller.evaluate((element) => element.scrollTop);
+  await clear.evaluate((button: HTMLElement) => button.focus({ preventScroll: true }));
+  await page.keyboard.press("Enter");
+  await expect(clear).toBeHidden();
+  const focused = page.locator("li a:focus");
+  await expect(focused).toHaveCount(1);
+  const row = (await focused.boundingBox())!;
+  const frame = await scroller.evaluate((element) => element.getBoundingClientRect().bottom);
+  expect(row.y + row.height / 2).toBeGreaterThanOrEqual(bar.y + bar.height);
+  expect(row.y + row.height / 2).toBeLessThanOrEqual(frame);
+  expect(await scroller.evaluate((element) => element.scrollTop)).toBe(before);
+};
+
 /** Ein Posteingang, länger als die Liste auf einmal zeichnet. */
 const withManyMails = async (run: () => Promise<void>) => {
   const subjects = Array.from({ length: 40 }, (_, index) => unique(`Lange Liste ${index}`));
@@ -152,6 +186,33 @@ test.describe("Kopf der Mail-Liste am Handy @phone", () => {
     await page.getByRole("button", { name: "Auswahl aufheben" }).click();
     await expect(page.getByText("1 ausgewählt")).toBeHidden();
   });
+
+  for (const where of ["hinter der Leiste", "unter dem Bild"])
+    test(`nach der Auswahl geht der Fokus an eine sichtbare Mail, die gewählte liegt ${where}`, async ({
+      page,
+    }) => {
+      await withManyMails(async () => {
+        await login(page, "max");
+        const list = page.getByRole("list", { name: "Posteingang" });
+        await expect(list.getByRole("listitem").first()).toBeVisible();
+        const behind = where === "hinter der Leiste";
+        const scroller = await scrollDown(page, list, 1000);
+        const { top, bottom } = await scroller.evaluate((element) => {
+          const box = element.getBoundingClientRect();
+          return { top: box.top, bottom: box.bottom };
+        });
+        const index = await scroller.evaluate((element) => {
+          const { left, top, width, height } = element.getBoundingClientRect();
+          const at = document.elementFromPoint(left + width / 2, top + height / 2);
+          return at?.closest("li")?.dataset.index;
+        });
+        const line = list.locator(`li[data-index="${index}"]`);
+        await line.locator("input[type=checkbox]").evaluate((box: HTMLElement) => box.click());
+        await expect(page.getByText("1 ausgewählt")).toBeVisible();
+        await moveRowTo(page, scroller, line, behind ? top + 50 : bottom + 60);
+        await focusGoesToShownRow(page, scroller);
+      });
+    });
 
   test("das Suchfeld bleibt beim Tippen im Bild", async ({ page }) => {
     const list = await openInbox(page);
@@ -413,6 +474,18 @@ test.describe("Kopf der Kontakte am Handy @phone", () => {
     await focusStaysVisible(page);
     await page.getByRole("button", { name: "Auswahl aufheben" }).click();
     await expect(page.getByText("0 ausgewählt")).toBeHidden();
+  });
+  test("nach der Auswahl geht der Fokus an einen sichtbaren Kontakt", async ({ page }) => {
+    const row = await openContacts(page, 480);
+    await page.getByRole("button", { name: "Auswählen" }).click();
+    await page
+      .getByRole("checkbox", { name: "Petra Keller auswählen" })
+      .evaluate((box: HTMLElement) => box.click());
+    await expect(page.getByText("1 ausgewählt")).toBeVisible();
+    const scroller = await scrollerOf(row);
+    const top = await scroller.evaluate((element) => element.getBoundingClientRect().top);
+    await moveRowTo(page, scroller, row, top + 25);
+    await focusGoesToShownRow(page, scroller);
   });
 });
 
