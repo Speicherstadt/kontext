@@ -526,6 +526,15 @@ describe("Firmenverwaltung", () => {
     expect(updates).toEqual([{ "2": { "credentials/0/secret": "aaaa-aaaa-aaaa-aaaa" } }]);
   });
 
+  it("setzt das eigene Passwort nicht zurück: Die Abmeldung käme, bevor man das neue sieht", async () => {
+    const { send, updates, ended } = setup("chef@firma.de");
+    const response = await send("POST", "/employees/1/password");
+    expect(response.status).toBe(400);
+    expect(await response.json()).not.toHaveProperty("password");
+    expect(updates).toEqual([]);
+    expect(ended).toEqual([]);
+  });
+
   it("nimmt beim Zurücksetzen Code und Passkeys in einem Schritt weg und meldet die Person ab", async () => {
     const { send, updates, ended } = setup("chef@firma.de", {
       credentials: {
