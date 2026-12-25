@@ -117,7 +117,8 @@ if you have moved on to another one:
 
 - It takes back what the message offers. With several messages, the newest comes first and the next press takes
   the one before. When the message is gone, there is nothing left to take back.
-- In a text field, the keys belong to the field. While a dialog, a menu or a list of choices is open, they rest.
+- In a text field, the keys belong to the field. On a select field, `z` jumps to an entry, and only Ctrl+Z takes
+  back. While a dialog, a menu or a list of choices is open, both rest.
 - The message stays for 10 seconds, and as long as the mouse is on it or the focus is in it. After sending, it
   stays exactly as long as you set under “Undo send”, because the mail then leaves.
 - Other buttons, such as “Unsend” after “Schedule send”, have no key.
