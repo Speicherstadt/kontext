@@ -2,7 +2,7 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { totp } from "../src/lib/totp";
 import { signInWith } from "./company-helpers";
-import { login } from "./helpers";
+import { landsOnStart, login } from "./helpers";
 import { withAuthenticator } from "./passkey-helpers";
 import {
   createPerson,
@@ -26,7 +26,7 @@ const signedInPerson = async (page: Page, browser: Browser, name: string) => {
   const person = await createPerson(page, name);
   const own = await ownBrowser(browser);
   await signInWith(own, person.email, person.password);
-  await expect(own).toHaveURL(/\/mail\//);
+  await landsOnStart(own);
   return { person, own };
 };
 
@@ -34,7 +34,7 @@ const signInWithCode = async (page: Page, person: Person, secret: string) => {
   await signInWith(page, person.email, person.password);
   await page.getByLabel("Bestätigungscode").fill(await totp(secret));
   await page.getByRole("button", { name: "Anmelden", exact: true }).click();
-  await expect(page).toHaveURL(/\/mail\//);
+  await landsOnStart(page);
 };
 
 /** Richtet auf der Seite einen Code ein; zurück kommt das Geheimnis. */
@@ -151,7 +151,7 @@ test.describe("Zweite Stufe als Pflicht", () => {
     await signInWith(own, person.email, person.password);
     await expect(heading(own)).toBeVisible();
     await setUpCode(own, person);
-    await expect(own).toHaveURL(/\/mail\//);
+    await landsOnStart(own);
   });
 
   test("die Anmeldung für einen Agenten geht nach dem Einrichten weiter", async ({
