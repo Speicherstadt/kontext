@@ -74,7 +74,7 @@ vi.mock("../tasks/queries", () => ({
 vi.mock("../tasks/task-menu", () => ({
   TaskContextMenu: ({ children }: { children: ReactNode }) => children,
 }));
-vi.mock("../photos/queries", () => ({ usePhotoOf: () => () => undefined }));
+vi.mock("../photos/queries", () => ({ usePictureOf: () => () => ({}) }));
 vi.mock("../photos/colleague-avatar", () => ({ ColleagueAvatar: () => null }));
 vi.mock("../categories/queries", () => ({ useCategoryMap: () => ({}) }));
 vi.mock("./assigned", () => ({ useAssignedMails: () => state.current.assigned }));

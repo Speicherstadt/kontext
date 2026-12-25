@@ -8,7 +8,8 @@ Versions without an entry are left out.
 
 ## Unreleased
 
-- Mail: next to mail from companies you know, the list and the mail can show the company's logo when there is no photo.
+- Mail: next to mail from companies you know, the list, the start page and the mail can show their logo when there is
+  no photo.
   This is off until you turn it on in Company admin under *Settings → External recipients*; until then the server asks
   no website. The domain has to be in a shared address book, a partner domain or a trusted domain, the sender has to be
   verified, and there is no logo next to a warning (the list does not know the reply address, the opened mail does).
