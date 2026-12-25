@@ -3248,8 +3248,9 @@ the app stays signed in on the phone until you sign out (session 90 days, renewe
 depends on it yet; it prepares a required second step
 ([#422](https://github.com/Speicherstadt/kontext/issues/422)). Stalwart accepts any code for an account that
 has none, so a code sent along proves nothing: only then does the server ask Stalwart, with the new token,
-whether the account has one (`x:AccountPassword/get`, `otpUrl`). If that fails or takes longer than five
-seconds, the sign-in succeeds and the note stays empty. It also stays empty when someone signs in on behalf of
+whether the account has one (`x:AccountPassword/get`, `otpUrl`), and then has it check the same code once
+more, because the person may have set theirs up in between. If that fails or takes longer than five
+seconds in all, the sign-in succeeds and the note stays empty. It also stays empty when someone signs in on behalf of
 another account (`anna@…%admin`), because Stalwart then checks the other person's code. The note
 survives renewing the token. An app password or agent takes the note of the session it is created in; if that
 is empty, it gets `code` when the code asked for at that moment is proven in the same way. Sessions from before the update

@@ -165,11 +165,12 @@ export const codeFromRedirect = (location: string, state: string): string | null
   return url.searchParams.get("state") === state ? url.searchParams.get("code") : null;
 };
 
-const postLogin = (stalwartUrl: string, body: Record<string, unknown>) =>
+const postLogin = (stalwartUrl: string, body: Record<string, unknown>, signal?: AbortSignal) =>
   fetch(`${stalwartUrl}/api/auth`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
+    signal,
   }).catch(() => null);
 
 /** The login request for the credentials, with the authorization request it answers. */
@@ -199,6 +200,22 @@ export const passkeyOptionsAtStalwart = async (
   if (!options.success) return null;
   const { challenge, rpId, timeout } = options.data;
   return { challenge, rpId, timeout };
+};
+
+/**
+ * Whether Stalwart takes the credentials right now. No grant comes of it: the authorization code it
+ * answers with expires unused.
+ */
+export const acceptsCredentials = async (
+  stalwartUrl: string,
+  credentials: Credentials,
+  signal: AbortSignal,
+): Promise<boolean> => {
+  const query = authorizationQuery((await pkce()).challenge, randomSecret(16));
+  const response = await postLogin(stalwartUrl, loginRequest(credentials, query), signal);
+  if (!response?.ok) return false;
+  const login = loginResponse.safeParse(await response.json().catch(() => null));
+  return login.success && login.data.type === "authenticated";
 };
 
 export const loginAtStalwart = async (

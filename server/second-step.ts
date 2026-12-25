@@ -6,11 +6,11 @@
 import { z } from "zod";
 import type { Grants } from "./auth";
 import type { stalwartGrant } from "./db/schema";
-import type { Credentials } from "./stalwart";
+import { acceptsCredentials, type Credentials } from "./stalwart";
 
 export type SecondStep = NonNullable<(typeof stalwartGrant.$inferSelect)["secondStep"]>;
 
-/** So lange wartet eine gelungene Anmeldung höchstens auf die Nachfrage. */
+/** So lange wartet eine gelungene Anmeldung höchstens auf beide Nachfragen. */
 const ASK_TIMEOUT_MS = 5_000;
 
 const accountPassword = z.object({
@@ -26,7 +26,11 @@ const accountPassword = z.object({
 });
 
 /** Ob das Konto hinter dem Token einen Code verlangt; ohne brauchbare Antwort `false`. */
-const requiresCode = async (stalwartUrl: string, accessToken: string): Promise<boolean> => {
+const requiresCode = async (
+  stalwartUrl: string,
+  accessToken: string,
+  signal: AbortSignal,
+): Promise<boolean> => {
   try {
     const response = await fetch(`${stalwartUrl}/jmap/`, {
       method: "POST",
@@ -35,7 +39,7 @@ const requiresCode = async (stalwartUrl: string, accessToken: string): Promise<b
         using: ["urn:ietf:params:jmap:core", "urn:stalwart:jmap"],
         methodCalls: [["x:AccountPassword/get", { ids: null }, "0"]],
       }),
-      signal: AbortSignal.timeout(ASK_TIMEOUT_MS),
+      signal,
     });
     const [[, { list }]] = accountPassword.parse(await response.json()).methodResponses;
     return Boolean(list[0].otpAuth.otpUrl);
@@ -48,10 +52,11 @@ const requiresCode = async (stalwartUrl: string, accessToken: string): Promise<b
 /**
  * Was eine gelungene Anmeldung bei Stalwart belegt. Ein mitgeschickter Code allein belegt nichts:
  * Ohne eingerichteten Code übergeht Stalwart ihn (`verify_mfa_secret_hash` in
- * crates/directory/src/core/secret.rs, v1.3.2). Bei „anna%admin“ prüft Stalwart Passwort und Code von
- * admin und meldet Annas Konto an (`UsernameParts` in crates/common/src/auth/authentication.rs); ihr
- * Code sagt dann nichts. Passkeys nimmt Stalwart nur mit PIN oder Fingerabdruck an (`FLAG_UV` in
- * crates/common/src/auth/passkey/mod.rs).
+ * crates/directory/src/core/secret.rs, v1.3.2). Deshalb die Frage, ob das Konto einen hat, und danach
+ * derselbe Code noch einmal: Die Person könnte ihren erst nach der Anmeldung eingerichtet haben. Bei
+ * „anna%admin“ prüft Stalwart Passwort und Code von admin und meldet Annas Konto an (`UsernameParts` in
+ * crates/common/src/auth/authentication.rs); ihr Code sagt dann nichts. Passkeys nimmt Stalwart nur mit
+ * PIN oder Fingerabdruck an (`FLAG_UV` in crates/common/src/auth/passkey/mod.rs).
  */
 export const provenSecondStep = async (
   stalwartUrl: string,
@@ -60,7 +65,11 @@ export const provenSecondStep = async (
 ): Promise<SecondStep | null> => {
   if ("passkey" in credentials) return "passkey";
   if (!credentials.code || credentials.email.includes("%")) return null;
-  return (await requiresCode(stalwartUrl, accessToken)) ? "code" : null;
+  const signal = AbortSignal.timeout(ASK_TIMEOUT_MS);
+  const proven =
+    (await requiresCode(stalwartUrl, accessToken, signal)) &&
+    (await acceptsCredentials(stalwartUrl, credentials, signal));
+  return proven ? "code" : null;
 };
 
 /** Der Vermerk für einen Agenten oder ein App-Passwort, das in der Sitzung von `request` entsteht. */
