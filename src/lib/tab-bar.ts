@@ -6,8 +6,8 @@
 /** As many apps as fit beside "Mehr" on a narrow phone. */
 export const TAB_SLOTS = 4;
 
-/** The four used most, as before the choice existed. */
-export const DEFAULT_TABS: readonly string[] = ["/mail", "/calendar", "/chat", "/tasks"];
+/** The start page and the apps used most; `TAB_SLOTS` of them fit, the last one steps in for a missing one. */
+export const DEFAULT_TABS: readonly string[] = ["/start", "/mail", "/calendar", "/chat", "/tasks"];
 
 const unique = (list: readonly string[]) => [...new Set(list)];
 

@@ -66,6 +66,7 @@ export type ShortcutGroup = "general" | "mail" | "calendar" | "contacts";
 export type ShortcutAction =
   | "help"
   | "searchAll"
+  | "start"
   | "apps"
   | "compose"
   | "send"
@@ -98,6 +99,7 @@ export const SHORTCUTS: { group: ShortcutGroup; keys: string[]; action: Shortcut
   { group: "general", keys: ["?"], action: "help" },
   // Überall, auch in Textfeldern (features/search/global-search.tsx).
   { group: "general", keys: ["Strg+K"], action: "searchAll" },
+  { group: "general", keys: ["0"], action: "start" },
   { group: "general", keys: ["1", "2", "3", "4", "5"], action: "apps" },
   // Was eine Meldung gerade anbietet, außerhalb von Textfeldern (components/use-undo-keys.ts).
   { group: "general", keys: ["z", "Strg+Z"], action: "undo" },
