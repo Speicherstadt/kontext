@@ -367,6 +367,7 @@
   "signatures_content": "Text der Signatur",
   "signatures_edit": "{name} bearbeiten",
   "signatures_duplicate": "{name} duplizieren",
+  "signatures_duplicate_current": "Vorhandene duplizieren",
   "signatures_delete": "{name} löschen",
   "signatures_delete_confirm": "Signatur „{name}“ löschen?",
   "signatures_delete_used": "Sie ist Standard für {addresses}. Dort steht danach keine Signatur mehr.",

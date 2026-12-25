@@ -123,14 +123,9 @@ export const SignatureList = (props: Props) => {
           {addLabel}
         </Button>
         {copyable ? (
-          <Button
-            variant="ghost"
-            disabled={open !== null}
-            onClick={() => setOpen(fresh(copyable))}
-            className="min-w-0 max-w-full"
-          >
+          <Button variant="ghost" disabled={open !== null} onClick={() => setOpen(fresh(copyable))}>
             <Copy size={16} />
-            <span className="truncate">{m.signatures_duplicate({ name: copyable.name })}</span>
+            {m.signatures_duplicate_current()}
           </Button>
         ) : null}
       </div>

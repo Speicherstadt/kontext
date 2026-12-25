@@ -367,6 +367,7 @@
   "signatures_content": "Text of the signature",
   "signatures_edit": "Edit {name}",
   "signatures_duplicate": "Duplicate {name}",
+  "signatures_duplicate_current": "Duplicate the existing one",
   "signatures_delete": "Delete {name}",
   "signatures_delete_confirm": "Delete the signature “{name}”?",
   "signatures_delete_used": "It is the default of {addresses}. There will be no signature there afterwards.",
