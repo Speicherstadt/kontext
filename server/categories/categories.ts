@@ -65,5 +65,6 @@ export const keywordFor = (name: string, taken: string[]): string => {
   const candidates = Array.from({ length: taken.length + 1 }, (_, index) =>
     index ? `${base}-${index + 1}` : base,
   );
-  return candidates.find((keyword) => !taken.includes(keyword)) ?? base;
+  const used = new Set(taken);
+  return candidates.find((keyword) => !used.has(keyword)) ?? base;
 };
