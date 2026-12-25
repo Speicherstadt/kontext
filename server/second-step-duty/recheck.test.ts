@@ -134,3 +134,84 @@ describe("Dokumente", () => {
     expect(world.signedOut()).toEqual([person("max")]);
   });
 });
+
+/**
+ * Angriff: Wer das Passwort gestohlen hat, richtet vor dem Stichtag eine eigene zweite Stufe ein, nicht auf
+ * der Seite dafür, sondern in den Einstellungen oder direkt bei Stalwart, und bleibt so unbemerkt.
+ */
+describe("Anderswo eingerichtet", () => {
+  const watching = () => {
+    const report = vi.fn(async () => undefined);
+    return { ...setup({ report }), report };
+  };
+
+  it("wird gemeldet, einmal und nur, was dazukam", async () => {
+    const world = watching();
+    await saveDuty(world.db, { from: FUTURE });
+    world.listAccounts.mockResolvedValue([account("anna", PASSWORD), account("max", CODE)]);
+    await world.recheck();
+    expect(world.report).not.toHaveBeenCalled();
+    world.listAccounts.mockResolvedValue([account("anna", CODE), account("max", CODE, PASSKEY)]);
+    await Promise.all([world.recheck(), world.recheck()]);
+    expect(world.report.mock.calls).toEqual([
+      ["anna@Firma.test", "code", false],
+      ["max@Firma.test", "passkey", false],
+    ]);
+  });
+
+  it("geht ab dem Stichtag auch an die Firmenverwaltung, wenn es vorher keine gab", async () => {
+    const world = watching();
+    await saveDuty(world.db, { from: PAST });
+    world.listAccounts.mockResolvedValue([account("anna", PASSWORD), account("max", CODE)]);
+    await world.recheck();
+    world.listAccounts.mockResolvedValue([account("anna", CODE), account("max", CODE, PASSKEY)]);
+    await world.recheck();
+    expect(world.report.mock.calls).toEqual([
+      ["anna@Firma.test", "code", true],
+      ["max@Firma.test", "passkey", false],
+    ]);
+  });
+
+  it("meldet nicht noch einmal, was die Seite zum Einrichten schon gemeldet hat", async () => {
+    const world = watching();
+    await saveDuty(world.db, { from: PAST });
+    world.listAccounts.mockResolvedValue([account("anna", PASSWORD)]);
+    await world.recheck();
+    world.recheck.reported("anna@firma.test", "code");
+    world.listAccounts.mockResolvedValue([account("anna", CODE)]);
+    await world.recheck();
+    expect(world.report).not.toHaveBeenCalled();
+    // Das gilt nur für dieses eine Mal: zurückgesetzt und anderswo neu eingerichtet, zählt es wieder.
+    world.listAccounts.mockResolvedValue([account("anna", PASSWORD)]);
+    await world.recheck();
+    world.listAccounts.mockResolvedValue([account("anna", CODE)]);
+    await world.recheck();
+    expect(world.report).toHaveBeenCalledOnce();
+  });
+
+  it("beginnt neu, wenn die Pflicht zwischendurch aus war", async () => {
+    const world = watching();
+    await saveDuty(world.db, { from: FUTURE });
+    world.listAccounts.mockResolvedValue([account("anna", PASSWORD)]);
+    await world.recheck();
+    await saveDuty(world.db, null);
+    await world.recheck();
+    await saveDuty(world.db, { from: FUTURE });
+    world.listAccounts.mockResolvedValue([account("anna", CODE)]);
+    await world.recheck();
+    expect(world.report).not.toHaveBeenCalled();
+  });
+
+  it("prüft die Vermerke auch, wenn eine Meldung scheitert", async () => {
+    const world = watching();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    addSession(world.sqlite, { id: "m", user: "max", mark: "code" });
+    await saveDuty(world.db, { from: PAST });
+    world.listAccounts.mockResolvedValue([account("anna", PASSWORD), account("max", CODE)]);
+    await world.recheck();
+    world.report.mockRejectedValue(new Error("voll"));
+    world.listAccounts.mockResolvedValue([account("anna", CODE), account("max", PASSWORD)]);
+    await world.recheck();
+    expect(world.marks()).toEqual({ m: null });
+  });
+});
