@@ -7,7 +7,7 @@ type Request = (methodCalls: Invocation[]) => Promise<Invocation[]>;
 /** Nach ihrer ID: Ein währenddessen angelegtes Konto verschiebt keine Seite. */
 const BY_ID = [{ property: "id", isAscending: true }];
 
-export const everyAccount = <T>(
+export const everyAccount = <T extends { id: string }>(
   request: Request,
   { filter, properties }: { filter?: Record<string, unknown>; properties?: string[] } = {},
 ): Promise<T[]> =>

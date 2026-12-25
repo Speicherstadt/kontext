@@ -78,7 +78,7 @@ export const afterWrite = async (step: Promise<Result<null>>): Promise<Result<nu
   return result.ok ? result : { ...result, partly: true };
 };
 
-/** One JMAP request with the server's key; a method-level error throws with Stalwart's words. */
+/** One JMAP request with the server's key; a method-level error throws with Stalwart's words and `type`. */
 export const createRequest = (stalwartUrl: string, key: string) => {
   const authorization = authorizationFor(key);
   return async (methodCalls: Invocation[], using = USING): Promise<Invocation[]> => {
@@ -90,7 +90,8 @@ export const createRequest = (stalwartUrl: string, key: string) => {
     if (!response.ok) throw new Error(`Stalwart-Verwaltung: ${response.status}`);
     const { methodResponses } = (await response.json()) as { methodResponses: Invocation[] };
     for (const [name, args] of methodResponses) {
-      if (name === "error") throw new Error(String(args.description ?? args.type));
+      if (name === "error")
+        throw Object.assign(new Error(String(args.description ?? args.type)), { type: args.type });
     }
     return methodResponses;
   };
