@@ -24,6 +24,22 @@ Versions without an entry are left out.
   events, tasks and settings, and for jumping to an area of the app; on the phone it is above the mail list and under
   “More”. Results are grouped, with a way on to all results in the area. Settings are also found by the
   cards on a page, for example “Passkeys”, and only if you may see them (#742).
+- Company admin: it now works with more than 500 accounts. Before, everyone beyond the first 500 was missing without
+  a notice, an admin among them was refused, and the list of colleagues did not load for anyone.
+- Mail: leaving a mail you are writing, for example for the calendar right after the last word, now saves the draft
+  first. If it cannot be saved, the mail stays open and says why. Before, what you had just typed was lost.
+- Mail: a forwarded text file (.txt, .csv) keeps its character set, so umlauts arrive as they were.
+- Mail: the keyboard shortcuts now also work after a click into the mail you are reading.
+- Mail: when only some of several mails can be archived, deleted or moved, the message says how many stayed, and
+  “Undo” takes back the others.
+- Mail: if the old draft cannot be deleted when you send through a shared mailbox or discard a mail, a message now
+  says that it is still in “Drafts”.
+- AI agents: when the mailbox is full, an agent now learns that nothing was saved and why, instead of “Internal error”.
+- Company admin: creating a SCIM token twice at the same moment no longer leaves two valid tokens.
+- Accessibility: with contrast themes on Windows, switches show whether they are on, and the dots for something new
+  are visible. In the activity log, the first new entry after “Show more” has the usual focus ring, and “Change
+  password” in your own employee entry is now a full-size button.
+- Chat: the time of a voice message stops when the recording ends.
 - Snooze: a snoozed mail no longer stays in “Snoozed” for good when you are signed out at the chosen time and only a
   deputy is signed in who does not see that folder, or who may only read. Kontext then tries the next signed-in
   colleague, and otherwise brings the mail back once you or someone who sees the folder signs in. The same goes for
