@@ -111,7 +111,7 @@ export type ConfirmedSender = { from: EmailAddress; check: SenderCheck };
 
 /**
  * Findet das Logo zu einem bestätigten Absender. Ohne Logo bleibt, wessen Domain weder bei einem
- * Kontakt steht noch in der Firmenverwaltung, und wer die rote Marke der Liste trägt („Ähnliche
+ * geteilten Kontakt steht noch in der Firmenverwaltung, und wer die rote Marke der Liste trägt („Ähnliche
  * Domain“, „Name passt nicht“, features/mail/external-mark.tsx).
  */
 export const logoFinder =
@@ -126,7 +126,7 @@ export const logoFinder =
   }: {
     /** Domain → Stand jedes Logos, das der Server hat (/api/logos). */
     versions: Record<string, number>;
-    /** Die Domains der eigenen Kontakte, als `logoDomain`. */
+    /** Die Domains der geteilten Kontakte, als `logoDomain`. */
     contacts: ReadonlySet<string>;
     /** Partner- und vertrauenswürdige Domains; sie gelten mit ihren Subdomains, nicht darüber. */
     named: readonly string[];

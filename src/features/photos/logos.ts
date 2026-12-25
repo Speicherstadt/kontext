@@ -1,7 +1,8 @@
 /**
  * Die Logos der Firmen, mit denen man zu tun hat (server/logos/, lib/sender-logo.ts). Die App fragt
- * einmal nach allen Domains, die sie kennt, nie nach der einer einzelnen Mail; was der Server erst
- * holen muss, kommt über die Live-Verbindung nach (features/live).
+ * einmal nach allen Domains, die sie kennt, nie nach der einer einzelnen Mail und nie nach denen aus
+ * dem privaten Adressbuch (queries.ts); was der Server erst holen muss, kommt über die
+ * Live-Verbindung nach (features/live).
  */
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
@@ -32,7 +33,7 @@ const askLogos = async (domains: string[]): Promise<Versions> => {
   return ((await response.json()) as { logos: Versions }).logos;
 };
 
-/** `contactDomains`: die Domains aller Kontakte; undefined, solange sie nicht geladen sind. */
+/** `contactDomains`: die Domains der geteilten Kontakte; undefined, solange sie nicht geladen sind. */
 export const useLogoOf = (
   contactDomains: string[] | undefined,
 ): ((sender: ConfirmedSender) => string | undefined) => {

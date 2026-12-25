@@ -2785,7 +2785,7 @@
   "mail_false_alarm_done": "False alarm reported",
   "mail_check_trusted": "{domain} is marked as trusted.",
   "company_logos": "Sender logos",
-  "company_logos_hint": "When you turn this on, the Kontext server asks the senders' websites for their logo, on its own and not when someone opens a mail. The logo replaces the initials when the sender is verified and their domain belongs to a contact, a partner or a trusted domain. Turning this off deletes the logos.",
+  "company_logos_hint": "When you turn this on, the server asks the senders' websites for their logo, but never because someone opens a mail. It replaces the initials for verified senders whose domain is in a shared address book or is a partner or trusted domain. Turning this off deletes the logos.",
   "company_logos_enabled": "Show sender logos",
   "company_trusted": "Trusted domains",
   "company_trusted_placeholder": "schmitt-bau.de",
