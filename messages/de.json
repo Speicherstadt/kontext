@@ -1532,7 +1532,7 @@
   "phone_box_unregistered": "nicht an der Telefonanlage angemeldet",
   "phone_box_waiting": "wartet auf Kopplung",
   "phone_box_remove": "Box entfernen",
-  "phone_box_remove_confirm": "Box „{name}“ entfernen? Ihre Anrufliste wird mit gelöscht.",
+  "phone_box_remove_confirm": "Box „{name}“ entfernen? Die Anrufliste der Box wird mit gelöscht.",
   "phone_line": "Anmeldung an der Telefonanlage",
   "phone_line_hint": "In der Telefonanlage ein eigenes SIP-Endgerät für Kontext anlegen und hier dessen Zugangsdaten eintragen.",
   "phone_line_registrar": "SIP-Registrar",
