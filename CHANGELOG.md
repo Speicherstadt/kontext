@@ -27,6 +27,10 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   refresh afterwards; a note then says that the rest may be out of date.
 - Company admin: a change that was saved no longer shows an error only because Kontext could not refresh the
   session afterwards.
+- Company admin: the password you see once after adding an employee, resetting a password or restoring a deleted
+  account now stays visible when Kontext cannot refresh the page afterwards. A note then says that the rest may be
+  out of date, and “Reload” brings it up to date once the server answers again. If the page fails to load in the
+  first place, it now names the error instead of a missing permission (#741).
 - Schedule send: a scheduled mail no longer stays in “Scheduled” after it went out when its conversation was merged
   with another in the meantime. The list and the mail keep showing the send time, and “Unsend” works. This also
   covers mails already scheduled (#726).

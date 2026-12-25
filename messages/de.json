@@ -2121,7 +2121,7 @@
   "deleted_retention_unknown": "Der Kontext-Server darf die Aufbewahrung nicht lesen: den Einrichtungsbefehl erneut ausführen (Rechte sysArchivedItem… und sysDataRetention…).",
   "company_sso": "Anmeldung über Firmenkonto (SSO)",
   "company_sso_intro": "Mitarbeiter melden sich mit dem Konto der Firma an, etwa bei Microsoft Entra ID, Google oder Keycloak, statt mit einem Passwort für Kontext. Stalwart prüft die Anmeldung beim Anbieter; Kontext ist dort als App eingetragen. Optional legt der Anbieter die Konten über SCIM selbst an, ändert und sperrt sie.",
-  "company_sso_stale": "Der aktuelle Stand ließ sich nicht laden, die Angaben hier können veraltet sein. Grund: {reason}",
+  "company_stale": "Der aktuelle Stand ließ sich nicht laden, die Angaben hier können veraltet sein. Grund: {reason}",
   "company_sso_enterprise_only": "Die Anmeldung über ein Firmenkonto (SSO) und SCIM gibt es nur mit Stalwart Enterprise. Mit einem Lizenzschlüssel in Stalwart erscheint hier die Einrichtung.",
   "company_sso_rights_missing": "Der Schlüssel des Kontext-Servers darf Stalwarts Verzeichnisse noch nicht verwalten. Den Einrichtungsbefehl noch einmal ausführen (Installation, Einrichtungsbefehl).",
   "company_sso_provider": "Anbieter",
