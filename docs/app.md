@@ -121,6 +121,9 @@ bar on the left does the same; on the phone it is above the mail list and in eve
   mails (the same number as “All inboxes” and on the app icon), invitations for the next two
   weeks waiting for a reply, newly assigned tasks and unread chat messages. If the app is under “More”, “More” carries
   the number. On the PC the same numbers are on the bar on the left.
+- In the mail list and in Contacts, everything above the list scrolls away with it, so more of it fits on the
+  screen: title, search and filters, in Mail also the folder button, “Search everything” and “New mail”. At the
+  very top they are back. While you are selecting, the bar with the actions stays at the top.
 - “Back” and swiping from the edge go back to where you came from, for example from the conversation to the
   list.
 - **Room for the finger:** On phones, tablets and other touch devices, buttons, fields and rows in lists are at least

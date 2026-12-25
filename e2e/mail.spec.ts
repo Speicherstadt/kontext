@@ -891,7 +891,8 @@ test.describe("Mail am Handy @phone", () => {
     await login(page);
     const list = page.getByRole("list", { name: "Posteingang" });
     await expect(list.getByRole("listitem").first()).toBeVisible();
-    const scroller = list.locator("xpath=..");
+    // Am Handy scrollt der Kopf mit (#604): der Bereich um Kopf und Liste.
+    const scroller = page.locator("[data-list-scroller]");
     /** The scroll position and the row at the top of the list. */
     const place = () =>
       scroller.evaluate((element) => {
