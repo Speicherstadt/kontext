@@ -2,55 +2,17 @@
  * Lesen ohne Netz in der installierten App (#421), gegen die gebaute App mit ihrem Service Worker.
  * Installiert ist sie hier wie auf dem iPhone, über `navigator.standalone` (src/pwa/install.ts).
  */
-import { type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { berlinDay } from "./berlin";
 import { addContacts, named, removeCards } from "./contacts-helpers";
 import { addMail, address, jmapAs, login, personalAccountId, removeMails, unique } from "./helpers";
+import { bar, install, mailText, onDevice, row, workerReady } from "./offline-helpers";
 
 // Der Server nimmt Anmeldungen nur von seiner öffentlichen Adresse an; Vite liefert dort dist/ aus.
 test.use({ baseURL: "http://localhost:5174" });
 test.setTimeout(90_000);
 
 const CALENDARS = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"];
-const DB = "kontext-offline";
-
-const install = (context: BrowserContext) =>
-  context.addInitScript(() =>
-    Object.defineProperty(navigator, "standalone", { configurable: true, value: true }),
-  );
-
-/** Alles, was auf dem Gerät liegt, als Text; leer, wenn nichts da ist. */
-const onDevice = (page: Page): Promise<string> =>
-  page.evaluate(async (name) => {
-    const known = await indexedDB.databases();
-    if (!known.some((db) => db.name === name)) return "";
-    const open = indexedDB.open(name);
-    await new Promise((resolve, reject) => {
-      open.onsuccess = resolve;
-      open.onerror = reject;
-    });
-    const values = open.result.transaction("values").objectStore("values").getAll();
-    await new Promise((resolve) => {
-      values.onsuccess = resolve;
-    });
-    open.result.close();
-    return (values.result as string[]).join("\n");
-  }, DB);
-
-const workerReady = async (page: Page) => {
-  await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.reload();
-  await expect
-    .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)))
-    .toBe(true);
-};
-
-const bar = (page: Page) => page.getByRole("status").filter({ hasText: "Keine Verbindung." });
-/** Eine Mail in HTML steht in ihrem eigenen Rahmen; in der Liste daneben steht nur die Vorschau. */
-const mailText = (page: Page, text: string) =>
-  page.locator("article iframe").first().contentFrame().getByText(text);
-const row = (page: Page, subject: string) => page.getByRole("link").filter({ hasText: subject });
-
 /** Ein Termin in einem neuen Kalender von Jonas, den Anna lesen darf. */
 const sharedEvent = async (title: string, day: string) => {
   const client = jmapAs("jonas");
