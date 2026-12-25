@@ -17,13 +17,18 @@ const partHeads = (entity: string): string[] =>
 const headerIn = (head: string, name: string): string =>
   head.split("\n").find((line) => line.toLowerCase().startsWith(`${name}:`)) ?? "";
 
-/** Was jeder Textteil mit einem Dateinamen als Zeichensatz nennt, in der Reihenfolge der Mail. */
+/**
+ * Was jeder Text unter den Dateien als Zeichensatz nennt, in der Reihenfolge der Mail. Datei ist er wie
+ * bei postal-mime (isInlineTextNode, src/postal-mime.ts), auch ohne Namen: als Anhang gekennzeichnet
+ * oder weder text/plain noch text/html.
+ */
 const textCharsets = (entity: string): (string | undefined)[] =>
   partHeads(entity).flatMap((head) => {
-    const type = headerIn(head, "content-type");
-    const file =
-      /\bname\*?\d*\*?=/i.test(type) || /filename/i.test(headerIn(head, "content-disposition"));
-    if (!file || !/^content-type:\s*text\//i.test(type)) return [];
+    const type = headerIn(head, "content-type").replace(/^content-type:\s*/i, "") || "text/plain";
+    const attached = /^content-disposition:\s*attachment\b/i.test(
+      headerIn(head, "content-disposition"),
+    );
+    if (!/^text\//i.test(type) || (!attached && /^text\/(plain|html)\b/i.test(type))) return [];
     return [type.match(/;\s*charset\s*=\s*"?([^\s";]+)/i)?.[1]];
   });
 
