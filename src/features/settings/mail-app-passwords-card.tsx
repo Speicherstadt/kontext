@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useSave } from "@/account/queries";
 import { useClient } from "@/auth/auth";
+import { useSession } from "@/auth/session";
 import { SettingsCard } from "@/components/settings-card";
 import { Button } from "@/components/ui/button";
 import { DialogActions } from "@/components/ui/dialog";
@@ -106,12 +107,18 @@ const NewForm = ({
 
 export const MailAppPasswordsCard = () => {
   const { data: list, isError } = useMailAppPasswords();
+  const { data: session } = useSession();
   const [adding, setAdding] = useState(false);
   const [created, setCreated] = useState<{ name: string; password: string } | null>(null);
-  // Der Rolle am Mailserver kann das Recht dazu fehlen.
-  if (isError) return null;
+  // Der Rolle am Mailserver kann das Recht dazu fehlen. Scheitert erst ein späteres Laden, bleibt die
+  // Karte, sonst ginge das gerade gezeigte Passwort verloren.
+  if (isError && !list) return null;
   return (
-    <SettingsCard title={m.mail_app_passwords_title()} description={m.mail_app_passwords_hint()}>
+    <SettingsCard
+      anchor="mail-programs"
+      title={m.mail_app_passwords_title()}
+      description={m.mail_app_passwords_hint()}
+    >
       {list?.length ? (
         <ul
           aria-label={m.mail_app_passwords_list()}
@@ -125,7 +132,11 @@ export const MailAppPasswordsCard = () => {
         <p className="m-0 text-[13px] text-muted">{m.app_passwords_none()}</p>
       )}
       {created ? (
-        <CreatedAppPassword {...created} onDone={() => setCreated(null)} />
+        <CreatedAppPassword
+          {...created}
+          hint={m.mail_app_passwords_use({ user: session?.username ?? "" })}
+          onDone={() => setCreated(null)}
+        />
       ) : adding ? (
         <NewForm
           onCreated={(name, password) => {

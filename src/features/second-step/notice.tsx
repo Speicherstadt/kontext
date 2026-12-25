@@ -64,7 +64,12 @@ export const SecondStepNotice = () => {
               {m.second_step_notice_setup_link()}
             </Link>
             {" · "}
-            <Link to="/settings" search={{ section: "security" }} className={LINK}>
+            <Link
+              to="/settings"
+              search={{ section: "security" }}
+              hash="mail-programs"
+              className={LINK}
+            >
               {m.second_step_notice_mail_programs_link()}
             </Link>
           </>

@@ -2033,6 +2033,7 @@
   "mail_app_passwords_list": "App passwords for mail programs",
   "mail_app_passwords_add": "Add app password",
   "mail_app_passwords_name_placeholder": "e.g. Outlook at the office",
+  "mail_app_passwords_use": "If the program is already set up, just replace the password there. Otherwise, sign in with {user} and this password. The program usually finds the mail server itself; if not, ask your company admin.",
   "mail_unsubscribe": "Unsubscribe",
   "mail_unsubscribed": "Unsubscribed",
   "mail_unsubscribe_title": "Unsubscribe from the newsletter from {sender}?",
