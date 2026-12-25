@@ -16,6 +16,8 @@ export type MailMove = {
   assignments?: Assignments;
   /** Aus „Geplant“ gelöscht: Der Versand ist gestoppt, zurück geht es nur als Entwurf. */
   unsent?: boolean;
+  /** Teils gescheitert: So viele von allen blieben, wo sie waren; `ids` nennt nur die übrigen. */
+  refused?: { count: number; total: number; reason: string };
 };
 
 export const reverseMove = (move: MailMove): MailMove => ({

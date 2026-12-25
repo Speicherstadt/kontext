@@ -79,6 +79,7 @@
   "mail_flag": "Flag",
   "mail_unflag": "Remove flag",
   "mail_move": "Move to …",
+  "mail_moved_partly": "{count} of {total} mails could not be moved: {reason}",
   "mail_moved": "Moved to “{folder}”",
   "mail_moved_to_mailbox": "Moved to “{folder}” in {mailbox}",
   "mail_archived": "Archived",

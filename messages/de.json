@@ -79,6 +79,7 @@
   "mail_flag": "Markieren",
   "mail_unflag": "Markierung entfernen",
   "mail_move": "Verschieben nach …",
+  "mail_moved_partly": "{count} von {total} Mails ließen sich nicht verschieben: {reason}",
   "mail_moved": "Nach „{folder}“ verschoben",
   "mail_moved_to_mailbox": "Nach „{folder}“ in {mailbox} verschoben",
   "mail_archived": "Archiviert",
