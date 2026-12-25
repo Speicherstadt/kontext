@@ -139,9 +139,18 @@ export const dayBars = (
     return part ? [{ ...part, status: b.status }] : [];
   });
 
-/** A period with the slot cut out of it: the parts before and after, none when it is inside. */
+/**
+ * A period with the slot cut out of it: the parts before and after, none when it is inside.
+ * "unavailable" is both the time outside working hours and an invitation not answered yet
+ * (`ComponentBusy::busy_level`, crates/groupware/src/calendar/availability.rs). Only a period of
+ * exactly the slot's times is taken for the invitation, a longer one for the working hours.
+ */
 const cutOut = (busy: Busy, slot: Slot): Busy[] =>
-  busy.status !== "unavailable" && busy.start <= slot.start && busy.end >= slot.end
+  (
+    busy.status === "unavailable"
+      ? busy.start === slot.start && busy.end === slot.end
+      : busy.start <= slot.start && busy.end >= slot.end
+  )
     ? [
         { ...busy, end: slot.start },
         { ...busy, start: slot.end },

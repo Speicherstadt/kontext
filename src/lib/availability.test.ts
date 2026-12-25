@@ -125,6 +125,18 @@ describe("availability", () => {
     expect(statusDuring(a!.busy, at("09:00"), at("10:00")).kind).toBe("busy");
   });
 
+  it("leaves out the appointment being edited while its invitation is unanswered", () => {
+    // Stalwart nennt eine unbeantwortete Einladung „unavailable“ und verbindet sie nicht mit Annas
+    // eigenem Termin gleich danach.
+    const editing = { start: at("08:00"), end: at("09:00"), invited: new Set([anna.email]) };
+    const own = busy("09:00", "10:00");
+    const [a] = withoutEvent(
+      [{ email: anna.email, busy: [busy("08:00", "09:00", "unavailable"), own] }],
+      editing,
+    );
+    expect(a!.busy).toEqual([own]);
+  });
+
   it("places times by the clock, also on the day the clocks go back", () => {
     // 25 October 2026 has 25 hours; 10:00 is still 9/17 of the way from 01:00 to 18:00.
     const hours = { startHour: 1, endHour: 18 };

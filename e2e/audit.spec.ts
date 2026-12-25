@@ -155,6 +155,8 @@ test.describe("Protokoll der Firmenverwaltung", () => {
     }
     expect(await (await page.request.get(`${url}?limit=1`)).text()).toBe(before);
 
+    // Die offene App ginge ohne Anmeldung selbst nach /login und bräche Annas Anmeldung ab.
+    await page.goto("about:blank");
     await page.context().clearCookies();
     await login(page, "anna");
     expect((await page.request.get(url)).status()).toBe(403);
