@@ -11,6 +11,7 @@ Versions without an entry are left out.
 - Colors: categories, calendars, task columns and file types now share one palette, so “Teal” is the same
   teal everywhere. Some task columns and file types change color, for example “Waiting” from orange to
   yellow. The colors of your calendars stay as they are.
+- Settings: the selected days under your working hours now have white text on blue and are easier to read.
 - Mail and contacts on the phone: everything above the list (title, search, filters) now scrolls away with it, so
   more of the list fits on the screen; at the very top it is back. While you are selecting, the bar with the actions
   stays at the top. Opening a mail right after scrolling and going back no longer shows an empty list (#604).
