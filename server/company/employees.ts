@@ -33,7 +33,7 @@ import { addLeavingRoutes } from "./employee-leaving";
 import { createEndingSessions } from "./ending-sessions";
 import { createChanging, mailboxesOf, membershipChanged } from "./mailbox-people";
 import { addRulesRoutes } from "./rules-routes";
-import { applySignature } from "./signature-routes";
+import { applySignature } from "./signature-apply";
 
 const newEmployee = z.object({
   email: z.string().trim().max(320),
@@ -137,8 +137,8 @@ const addNewRoutes = (
     if (!created.ok) return bad(created.error);
     c.set("about", { account: { id: created.value, name: body.fullName, email: body.email } });
     // New people start with the company signature; a refusal there does not undo the account.
-    const signature = await settings.signature();
-    if (signature) await applySignature(mailstore, created.value, signature);
+    const [signature] = (await settings.publishedSignatures()).templates;
+    if (signature) await applySignature(mailstore, created.value, signature, {});
     // Colleagues see when they are busy and the other way round, like in Outlook; a refusal
     // there does not undo the account either.
     const shared = await calendars.welcome(created.value, [

@@ -105,6 +105,7 @@ const SECURITY: Record<string, Describe> = {
 const COMPANY_SETTINGS: Record<string, Describe> = {
   "PUT /signature": setting("settings.signature", ({ body }) => [
     detail("stored", Boolean(body.html || body.text)),
+    Array.isArray(body.more) && body.more.length ? detail("count", sizeOf(body.more) + 1) : null,
     body.apply ? detail("applied", true) : null,
   ]),
   "PUT /legal-footer": setting("settings.legalFooter", ({ body }) => [stored(body.text)]),

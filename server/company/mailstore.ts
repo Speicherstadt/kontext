@@ -3,6 +3,8 @@
  * the server's key. Needs the `impersonate` permission: with it Stalwart treats the key as member
  * of every account (`AccessToken::is_member`, crates/common/src/auth/access_token.rs).
  */
+import { changeSignatureBook, loadSignatureBook } from "../../src/jmap/signature-book";
+import type { SignatureBook } from "../../src/lib/signature-book";
 import { applyToInbox } from "../rules/apply";
 import {
   endOffboarding,
@@ -173,7 +175,13 @@ export const createMailstore = (
     );
   };
 
+  const signatureBook = (accountId: string) => loadSignatureBook(request, accountId);
+  const changeBook = (accountId: string, change: (book: SignatureBook) => SignatureBook) =>
+    changeSignatureBook(request, accountId, change);
+
   return {
+    signatureBook,
+    changeSignatureBook: changeBook,
     setSieveScript,
     listFolders,
     updateFolders,
