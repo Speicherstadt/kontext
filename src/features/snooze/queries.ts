@@ -6,12 +6,13 @@
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useClient } from "@/auth/auth";
-import { createMailbox, listMailboxes, moveEmails } from "@/jmap/mail";
+import { listMailboxes, moveEmails } from "@/jmap/mail";
+import { snoozedFolder } from "@/jmap/role-folder";
 import { mailKey } from "@/lib/mail-id";
 import { findRole } from "@/lib/mailboxes";
 import { mailboxesKey, patchCachedEmails } from "@/mail-core/accounts";
 import { useWaiting } from "@/mail-core/scheduled-mails";
-import { RESURFACED, SNOOZED_NAME, type Snooze } from "../../../server/snooze/snooze";
+import { RESURFACED, type Snooze } from "../../../server/snooze/snooze";
 
 export { RESURFACED, type Snooze };
 
@@ -90,12 +91,12 @@ export const useSnoozeActions = () => {
       queryFn: () => listMailboxes(client, accountId),
     });
 
-  /** The snoozed folder; created on first use, like the archive. */
+  /** Der Ordner „Wiedervorlage“; ein neuer steht danach auch in der Seitenleiste. */
   const snoozedId = async (accountId: string): Promise<string> => {
-    const existing = findRole(await folders(accountId), "snoozed");
-    if (existing) return existing.id;
-    const id = await createMailbox(client, accountId, SNOOZED_NAME, null, { role: "snoozed" });
-    await queryClient.invalidateQueries({ queryKey: mailboxesKey(accountId) });
+    const mailboxes = await folders(accountId);
+    const id = await snoozedFolder(client, accountId, mailboxes);
+    if (!mailboxes.some((mailbox) => mailbox.id === id))
+      await queryClient.invalidateQueries({ queryKey: mailboxesKey(accountId) });
     return id;
   };
 
