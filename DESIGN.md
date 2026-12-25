@@ -52,9 +52,12 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 
 ## Aufbau und Bildschirmgrößen
 
-- **App-Leiste links (Desktop):** schmale Navigationsleiste (`src/shell/app-shell.tsx`) für die Module Mail, Kalender,
-  Kontakte, Aufgaben, Chat (Kürzel `1`–`5`), optional Dokumente/Schreibzeug (`6`) und Telefonie sowie Benutzermenü mit
-  Speicherstand und Einstellungen.
+- **App-Leiste links (Desktop):** schmale Navigationsleiste (`src/shell/app-shell.tsx`) für „Start“ (Kürzel `0`) und
+  die Module Mail, Kalender, Kontakte, Aufgaben, Chat (`1`–`5`), optional Dokumente/Schreibzeug (`6`) und
+  Telefonie sowie Benutzermenü mit Speicherstand und Einstellungen.
+- **Startseite (`src/features/start/`):** Kacheln mit Rahmen und den Zeilen der Mailliste (Avatar 28 px, Punkt für
+  Ungelesen, Zeit rechts, getönte Markierte, derselbe Hover); eine, zwei (ab `md`) oder drei Spalten (ab `xl`), höchstens
+  1400 px breit. Eine leere Kachel bleibt klein und sagt es in einem Satz.
 - **Aufklappen in der Seitenleiste:** Abschnitte und Ordner mit Unterordnern tragen den Pfeil links in der
   Symbolspalte. Die Kopfzeile des eigenen Postfachs ist `font-semibold`, die der anderen `font-medium`.
 - **Spalten:** Modul-Seitenleiste einheitlich `--spacing-sidebar: 236px` ab `lg`, damit beim Modulwechsel nichts
@@ -64,7 +67,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   behält mindestens 360 px, ab `xl` 608 px. Die Aktionen brechen nie um: Was nicht passt, steht unter „…“.
 - **Handy (unter `md`):** eine Ansicht nach der anderen über die URL, Tab-Leiste unten, sichere Bereiche (`safe-top`,
   `safe-bottom`), kein Pinch-Zoom (`touch-action: pan-x pan-y`), auf iOS mindestens 16 px in Eingabefeldern gegen
-  Auto-Zoom (`src/styles.css`).
+  Auto-Zoom (`src/styles.css`). In Mail und Kontakten scrollt der Kopf mit der Liste weg; nur die Auswahl-Leiste
+  bleibt oben stehen (`list-frame.tsx`, `contacts-head.tsx`).
 - **Scrollbar:** dünn in `--border` (`scrollbar-width: thin`).
 - **Klickzeiger:** Buttons und jedes `label` mit einer aktiven Checkbox oder einem aktiven Radio zeigen ihn über
   `src/styles.css`, beim Label auch über dem Text, der mitschaltet; nie `cursor-pointer` von Hand an solchen

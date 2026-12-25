@@ -4,6 +4,7 @@
  */
 import { type QueryClient, useQuery } from "@tanstack/react-query";
 import { laterCall, type PhoneCall, type RingPlan } from "@/lib/phone";
+import { gaveNoAnswer } from "@/lib/query-answer";
 import { enterPhone } from "./phone-store";
 
 export const PHONE_KEY = ["phone"];
@@ -39,11 +40,12 @@ const send = async <T>(method: string, path: string, body?: unknown): Promise<T>
 
 /** Telephony for me: whether it is there, whether I may use it, and my calls. */
 export const usePhone = () => {
-  const { data } = useQuery({
+  const result = useQuery({
     queryKey: PHONE_KEY,
     queryFn: () => send<PhoneData>("GET", ""),
     staleTime: 60_000,
   });
+  const { data, isPending } = result;
   return {
     enabled: data?.enabled ?? false,
     allowed: data?.allowed ?? false,
@@ -55,6 +57,8 @@ export const usePhone = () => {
     unavailable: data?.unavailable ?? [],
     status: data?.status ?? { mode: "available" as const, until: null },
     calls: data?.calls ?? [],
+    isPending,
+    noAnswer: gaveNoAnswer(result),
   };
 };
 

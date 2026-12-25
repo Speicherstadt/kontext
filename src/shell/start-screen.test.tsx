@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { rowWidths } from "@/components/ui/placeholder";
-import { opensApp, StartScreen } from "./start-screen";
+import { opensApp, opensStart, StartScreen } from "./start-screen";
 
 afterEach(cleanup);
 
@@ -29,7 +29,26 @@ describe("rowWidths", () => {
   });
 });
 
+describe("opensStart", () => {
+  afterEach(() => localStorage.clear());
+
+  it("gilt für die Startseite und für „/“, solange Kontext damit öffnet", () => {
+    expect(opensStart("/start")).toBe(true);
+    expect(opensStart("/")).toBe(true);
+    expect(opensStart("/mail")).toBe(false);
+    localStorage.setItem("kontext.openwith", "/mail");
+    expect(opensStart("/")).toBe(false);
+  });
+});
+
 describe("StartScreen", () => {
+  it("zeigt für die Startseite Kacheln statt Seitenleiste und Liste", () => {
+    const { container } = render(<StartScreen tiles />);
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(container.querySelector(".w-sidebar")).toBeNull();
+    expect(container.querySelectorAll(".border.rounded-xl").length).toBeGreaterThan(1);
+  });
+
   it("says it is loading once, with the bars hidden from screen readers", () => {
     const { container } = render(<StartScreen />);
     expect(screen.getAllByRole("status")).toHaveLength(1);

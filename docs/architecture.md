@@ -1881,6 +1881,8 @@ lies over the list's title and search, so the rows do not move; it repeats the s
 clears the selection before it focuses the search. Its actions: archive, delete, snooze, spam,
 read/unread, flag, tasks, forward as attachment, category, move. They stay on one line: what has no
 room goes behind “More actions” (`src/lib/fitting.ts`), next to replying when one mail is selected.
+On the phone the list's header scrolls with the rows (`src/features/mail/list-scroll.ts`), and only
+this bar stays at the top; the same goes for the bar in Contacts.
 
 From `md` on, the list's right edge can be dragged between 320 and 640 px, or moved with the arrow
 keys; a double-click brings back the default (`src/components/shell/list-column.tsx`). The width is
@@ -2417,6 +2419,32 @@ and a BAD extension adds 2 points (`MIME_BAD_EXTENSION`,
 the usual spam threshold, so a mail with an `.exe` can still land in the inbox. Blocking
 attachments or scanning them is set up on the server, not in Kontext.
 
+## Start page { #startseite }
+
+`/start` (`src/features/start/`) shows what other parts of the app already hold: new mails, appointments and
+invitations from the feed of the bell (`useNotificationFeed`), tasks, chats and calls from their own queries, and
+so also their live updates. Only one thing is asked for in addition: the first five mails assigned to me per shared
+mailbox (`assigned.ts`), with the condition of the folder “All assigned to me”, and not when that tile is hidden.
+What a tile shows is worked out in `src/lib/start-day.ts` (pure functions with the time passed in), choice and order
+in `src/lib/start-tiles.ts`.
+
+- **What the feed limits, the tile limits too:** new mails go back three days and up to 20 per inbox; then the tile
+  says “20+”.
+- **No doubles:** an unread mail assigned to me leaves “New mails”, but only while “Assigned to me” is shown and has
+  answered; otherwise it would be nowhere.
+- **Errors per tile:** every source has its own state (`SourceState`). Whoever does not answer gets a note and
+  “Try again” in that tile only. Telephony is the exception: until it answers, nobody knows whether there is any, so
+  its tile stays away. “All done” only appears once every source not hidden has answered with nothing.
+- **Encrypted mails** show the lock and the subject the mail list shows; nothing is decrypted for the page.
+- **Columns:** tiles go round in turn into one, two (from 768 px) or three (from 1280 px) columns and keep their own
+  height, so a short tile leaves no hole. The tab order runs down each column.
+- **Storage:** choice, order (`kontext.start.tiles`) and last visit (`kontext.start.visit`, with the account it
+  belongs to) are in the browser, like the tab bar. Unknown tiles drop out, new ones are added at the end.
+
+`/` leads to Start or Mail (`kontext.openwith`, `src/components/shell/open-with.ts`); the installed app starts at
+`/`. Links, the way back after signing in and notifications name their target and are not affected. The picture
+before the first load (`src/shell/start-screen.tsx`) follows the same choice.
+
 ## Appearance and keyboard shortcuts { #darstellung-und-tastaturkurzel }
 
 Light or dark is a class on `<html>`: `public/theme.js` sets it before the first paint from the
@@ -2449,7 +2477,7 @@ by `src/design-rules.test.ts`; the guideline is the skill
 - **Short messages** (toasts, empty lists) end without a period; full sentences and notes that are
   combined with others keep it.
 
-On a phone the tab bar shows four apps next to “More”, initially Mail, Calendar, Chat and Tasks.
+On a phone the tab bar shows four apps next to “More”, initially Start, Mail, Calendar and Chat.
 Under Settings → Appearance → “Tab bar on phone” you choose an app per slot; choosing an app that
 already has a slot swaps the two. Only apps you have are offered (Documents with Schreibzeug,
 Phone with a phone box and permission); all others are under “More”. The choice applies per device
@@ -2460,7 +2488,7 @@ The introduction on first start (`src/features/tour/`) is a dialog of its own wi
 Radix Dialog (already in the project) keeps focus in the card and ends it with Esc; a darkened
 frame with a cutout highlights the spot. The steps per screen (bar on a PC, tab bar on a phone with
 “More” as a fallback, shared mailboxes only for those who have them, “New mail” and shared mailboxes on a PC only
-with the sidebar from `lg`), the
+with the sidebar from `lg`; for these two it opens the mail), the
 paging and where the card sits next to its target are pure functions in `src/lib/tour.ts`. The
 targets carry `data-tour` (bar, tab bar, “New mail”, the first shared mailbox); if none is visible
 or the card fits nowhere next to it, it sits in the middle. “Seen” is stored in the browser

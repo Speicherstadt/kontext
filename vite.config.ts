@@ -76,7 +76,7 @@ export default defineConfig(({ mode }) => ({
         description: "Mail, Kalender und Kontakte, die dir gehören",
         lang: "de",
         dir: "ltr",
-        start_url: "/mail",
+        start_url: "/", // „Start“ oder Mail, je nach Gerät (routes/_app/index.tsx).
         scope: "/",
         display: "standalone",
         display_override: ["standalone", "minimal-ui"],

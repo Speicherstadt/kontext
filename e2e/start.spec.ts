@@ -1,0 +1,250 @@
+import { expect, type Page, test } from "@playwright/test";
+import { DEV_PASSWORD } from "../dev/config";
+import {
+  addMail,
+  address,
+  choose,
+  jmapAs,
+  landsOnStart,
+  login,
+  mailboxAccountId,
+  mailsWithSubject,
+  personalAccountId,
+  removeMails,
+  unique,
+} from "./helpers";
+import { atSeedDay } from "./seed-day";
+
+const METADATA = [
+  "urn:ietf:params:jmap:core",
+  "urn:ietf:params:jmap:mail",
+  "urn:ietf:params:jmap:metadata",
+];
+
+/** Was ein Test angelegt hat, geht danach wieder: Ungelesenes zählen auch andere Specs. */
+const added: { user: string; mailbox: string; subject: string }[] = [];
+test.afterEach(async () => {
+  for (const { user, mailbox, subject } of added.splice(0))
+    await removeMails(user, mailbox, [subject]);
+});
+
+/** Eine ungelesene Mail im Posteingang, auf Wunsch gleich jemandem zugewiesen. */
+const addUnread = async (user: string, mailbox: string, subject: string, assignee?: string) => {
+  added.push({ user, mailbox, subject });
+  await addMail(user, mailbox, subject);
+  const accountId = await mailboxAccountId(user, mailbox);
+  const client = jmapAs(user);
+  const [email] = await mailsWithSubject(client, accountId, [subject], []);
+  const change = {
+    "keywords/$seen": null,
+    ...(assignee
+      ? {
+          "metadata/kontext.firsttris.github.io": { assignee: await personalAccountId(assignee) },
+        }
+      : {}),
+  };
+  await client.call("Email/set", { accountId, update: { [email!.id]: change } }, METADATA);
+};
+
+/** Damit Kacheln da sind: Steht bei Max nichts an, zeigt die Seite nur „Alles erledigt“. */
+const somethingWaits = () => addUnread("max", "max", unique("Kachelprobe wartet"));
+
+const addTask = async (page: Page, title: string, dueDate: string) => {
+  const response = await page.request.post("/api/tasks", {
+    data: { accountId: await personalAccountId("max"), title, dueDate },
+  });
+  expect(response.ok()).toBe(true);
+};
+
+const removeTask = async (page: Page, title: string) => {
+  const { tasks } = (await (await page.request.get("/api/tasks")).json()) as {
+    tasks: { id: string; title: string }[];
+  };
+  const task = tasks.find((one) => one.title === title);
+  expect((await page.request.delete(`/api/tasks/${task!.id}`)).ok()).toBe(true);
+};
+
+const tile = (page: Page, name: string) => page.getByRole("region", { name });
+const order = (page: Page) =>
+  page.getByRole("region").evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
+
+test.describe("Startseite", () => {
+  test("öffnet nach der Anmeldung und mit „0“; ein Link behält sein Ziel", async ({ page }) => {
+    await login(page, "max");
+    await page.goto("/");
+    await landsOnStart(page);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Max");
+    await page.keyboard.press("1");
+    await expect(page).toHaveURL(/\/mail\//);
+    await page.keyboard.press("0");
+    await landsOnStart(page);
+
+    await page.context().clearCookies();
+    await page.goto("/tasks");
+    await expect(page).toHaveURL(/\/login\?redirect=/);
+    await page.getByLabel("E-Mail-Adresse").fill(address("max"));
+    await page.getByLabel("Passwort").fill(DEV_PASSWORD);
+    await page.getByRole("button", { name: "Anmelden", exact: true }).click();
+    await expect(page).toHaveURL(/\/tasks$/);
+  });
+
+  test("öffnet auf Wunsch die Mail, je Gerät", async ({ page }) => {
+    await login(page, "max");
+    await page.goto("/settings?section=appearance");
+    await choose(page.getByLabel("Kontext öffnen mit"), "Mail");
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/mail\//);
+    // Die Startseite bleibt in der Leiste.
+    await page.getByRole("link", { name: "Start", exact: true }).click();
+    await landsOnStart(page);
+  });
+
+  test("zeigt eine neue Mail sofort und öffnet sie direkt", async ({ page }) => {
+    await somethingWaits();
+    const subject = unique("Kachelprobe neu");
+    await login(page, "max");
+    await page.goto("/start");
+    await expect(tile(page, "Neue Mails")).toBeVisible();
+    await addUnread("max", "max", subject);
+    await tile(page, "Neue Mails")
+      .getByRole("link", { name: new RegExp(subject) })
+      .click();
+    await expect(page.getByRole("heading", { name: subject })).toBeVisible();
+    // Gelesen steht sie nicht mehr da.
+    await page.goBack();
+    await expect(tile(page, "Neue Mails").getByText(subject)).toHaveCount(0);
+  });
+
+  test("zeigt eine mir zugewiesene Mail nur unter „Mir zugewiesen“", async ({ page }) => {
+    const subject = unique("Kachelprobe zugewiesen");
+    await addUnread("jonas", "info", subject, "jonas");
+    await login(page);
+    await page.goto("/start");
+    const mine = tile(page, "Mir zugewiesen").getByRole("link", { name: new RegExp(subject) });
+    await expect(mine).toBeVisible();
+    await expect(tile(page, "Neue Mails").getByText(subject)).toHaveCount(0);
+    await mine.click();
+    await expect(page.getByRole("heading", { name: subject })).toBeVisible();
+  });
+
+  test("hakt eine Aufgabe ab, „Rückgängig“ holt sie zurück", async ({ page }) => {
+    const title = unique("Kachelprobe Haken");
+    await login(page, "max");
+    await addTask(page, title, "2020-01-01");
+    await page.goto("/start");
+    const row = tile(page, "Aufgaben").getByRole("checkbox", { name: new RegExp(title) });
+    await row.click();
+    await expect(row).toHaveCount(0);
+    await page.getByRole("button", { name: "Rückgängig" }).click();
+    await expect(row).toBeVisible();
+    await row.click();
+    await expect(row).toHaveCount(0);
+    await removeTask(page, title);
+  });
+
+  test("zeigt die Termine von heute und führt zum Termin", async ({ page }) => {
+    await login(page);
+    await atSeedDay(page);
+    await page.goto("/start");
+    const today = tile(page, "Termine heute");
+    await today.getByRole("link", { name: /Baubesprechung Hoffmann/ }).click();
+    await expect(page).toHaveURL(/\/calendar\?.*event=/);
+    await expect(page.getByRole("heading", { name: /Baubesprechung Hoffmann/ })).toBeVisible();
+  });
+
+  test("lässt die anderen Kacheln stehen, wenn eine Quelle ausfällt", async ({ page }) => {
+    await somethingWaits();
+    await login(page, "max");
+    await page.route("**/api/tasks", (route) => route.fulfill({ status: 503, json: {} }));
+    await page.goto("/start");
+    const tasks = tile(page, "Aufgaben");
+    await expect(tasks.getByText("Der Server antwortet gerade nicht")).toBeVisible();
+    await expect(tile(page, "Neue Mails")).toBeVisible();
+    await expect(tile(page, "Neue Mails").getByText("antwortet gerade nicht")).toHaveCount(0);
+    await page.unroute("**/api/tasks");
+    await tasks.getByRole("button", { name: "Erneut versuchen" }).click();
+    await expect(tasks.getByText("antwortet gerade nicht")).toHaveCount(0);
+  });
+
+  test("ordnet und verbirgt Kacheln mit Maus und Tastatur und merkt es sich", async ({ page }) => {
+    await somethingWaits();
+    await login(page, "max");
+    await page.goto("/start");
+    await expect(tile(page, "Chat")).toBeVisible();
+    await page.getByRole("button", { name: "Startseite anpassen" }).click();
+    const dialog = page.getByRole("dialog", { name: "Startseite anpassen" });
+    const rows = dialog.getByRole("listitem");
+    await rows
+      .filter({ hasText: "Chat" })
+      .dragTo(rows.first(), { targetPosition: { x: 40, y: 4 } });
+    await expect(rows.first()).toContainText("Chat");
+
+    const down = dialog.getByRole("button", { name: "Termine heute nach unten" });
+    await down.focus();
+    await page.keyboard.press("Enter");
+    await expect(rows.nth(1)).toContainText("Neue Mails");
+    await expect(down).toBeFocused();
+    await dialog.getByRole("switch", { name: "Aufgaben" }).click();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+
+    await page.reload();
+    await expect(tile(page, "Chat")).toBeVisible();
+    await expect(tile(page, "Aufgaben")).toHaveCount(0);
+    // Reihum auf drei Spalten: Chat, Neue Mails und Termine stehen oben.
+    const tops = await Promise.all(
+      ["Chat", "Neue Mails", "Termine heute"].map((name) => tile(page, name).boundingBox()),
+    );
+    expect(new Set(tops.map((box) => box!.y)).size).toBe(1);
+    expect(tops.map((box) => box!.x)).toEqual(tops.map((box) => box!.x).sort((a, b) => a - b));
+  });
+
+  test("steht in der Suche über alles", async ({ page }) => {
+    await login(page, "max");
+    await page.getByRole("button", { name: "Alles durchsuchen" }).click();
+    await expect(page.getByRole("combobox")).toBeFocused();
+    await page.keyboard.type("Start");
+    await page
+      .getByRole("option", { name: /^Start/ })
+      .first()
+      .click();
+    await landsOnStart(page);
+  });
+
+  test("die Einführung beginnt hier und zeigt die Mail, wo sie hingehört", async ({ page }) => {
+    await login(page, "max", { tour: true });
+    await page.goto("/start");
+    const tour = page.getByRole("dialog").filter({ hasText: /Schritt \d+ von \d+/ });
+    await expect(tour).toBeVisible();
+    await landsOnStart(page);
+    await tour.getByRole("button", { name: "Weiter" }).click();
+    await tour.getByRole("button", { name: "Weiter" }).click();
+    await expect(tour.getByRole("heading", { name: "Neue E-Mail" })).toBeVisible();
+    await expect(page).toHaveURL(/\/mail\//);
+    await expect(page.locator("div.fixed.ring-2.ring-primary")).toBeVisible();
+  });
+});
+
+test.describe("Startseite am Handy @phone", () => {
+  test("passt auf 320 px, lässt sich mit dem Finger anpassen und führt zurück @phone", async ({
+    page,
+  }) => {
+    await somethingWaits();
+    await page.setViewportSize({ width: 320, height: 640 });
+    await login(page, "max");
+    await page.goto("/");
+    await landsOnStart(page);
+    const tabs = page.getByRole("navigation", { name: "Apps" });
+    await expect(tabs.getByRole("link", { name: "Start" })).toHaveAttribute("aria-current", "page");
+    await expect(tile(page, "Chat")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+    await page.getByRole("button", { name: "Startseite anpassen" }).tap();
+    const dialog = page.getByRole("dialog", { name: "Startseite anpassen" });
+    await dialog.getByRole("button", { name: "Neue Mails nach oben" }).tap();
+    await dialog.getByRole("switch", { name: "Chat" }).tap();
+    await dialog.getByRole("button", { name: "Fertig" }).tap();
+    await expect(tile(page, "Chat")).toHaveCount(0);
+    expect((await order(page))[0]).toBe("Neue Mails");
+  });
+});

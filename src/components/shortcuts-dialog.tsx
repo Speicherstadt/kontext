@@ -18,6 +18,7 @@ const GROUPS: [ShortcutGroup, () => string][] = [
 const ACTION_LABELS: Record<ShortcutAction, () => string> = {
   help: m.shortcuts_help,
   searchAll: m.search_all_open,
+  start: m.nav_start,
   apps: m.shortcuts_apps,
   compose: m.shortcuts_compose,
   send: m.shortcuts_send,

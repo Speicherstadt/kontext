@@ -1,6 +1,6 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { DEV_PASSWORD } from "../dev/config";
-import { address, login } from "./helpers";
+import { address, landsOnStart, login } from "./helpers";
 
 /** Edge on ChromeOS: a browser no other test signs in with, so its rows are this test's. */
 const OTHER_BROWSER =
@@ -14,7 +14,7 @@ const secondBrowser = async (browser: Browser, user: string): Promise<Page> => {
   await page.getByLabel("E-Mail-Adresse").fill(address(user));
   await page.getByLabel("Passwort").fill(DEV_PASSWORD);
   await page.getByRole("button", { name: "Anmelden", exact: true }).click();
-  await expect(page).toHaveURL(/\/mail\//);
+  await landsOnStart(page);
   return page;
 };
 
