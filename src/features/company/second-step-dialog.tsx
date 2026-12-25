@@ -32,9 +32,9 @@ const consequences = ({ secondStep, active, fullName: name }: Employee, self: bo
       .join(" "),
     self ? m.company_second_step_self() : m.company_second_step_signs_out({ name }),
     m.company_second_step_agents(),
-    m.company_second_step_mail_programs(),
+    active ? m.company_second_step_mail_programs() : null,
     m.company_second_step_password_too(),
-  ] satisfies string[];
+  ].filter((text) => text !== null);
 
 export const SecondStepDialog = ({
   employee,
