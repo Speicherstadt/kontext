@@ -8,6 +8,7 @@ import { useState } from "react";
 import { dateKey } from "@/lib/jscalendar";
 import { m } from "@/paraglide/messages";
 import { dutyDay, type SecondStepStatus, useSecondStepStatus } from "./api";
+import { useSetupBeforeDeadline } from "./before-deadline";
 
 const CLOSED_KEY = "kontext.secondStepNotice.closed";
 
@@ -32,7 +33,8 @@ const readClosed = (): string | null => {
 const LINK = "font-medium whitespace-nowrap text-fg underline underline-offset-2";
 
 export const SecondStepNotice = () => {
-  const { data } = useSecondStepStatus();
+  const { data, dataUpdatedAt } = useSecondStepStatus();
+  useSetupBeforeDeadline(data, dataUpdatedAt);
   const [closed, setClosed] = useState(readClosed);
   const notice = noticeOf(data);
   const today = dateKey(new Date());

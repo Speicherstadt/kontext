@@ -13,8 +13,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { dropDeletions, flushDeletions } from "@/features/calendar/pending-delete";
 import { signOutFrame } from "@/features/documents/frame-store";
 import { forgetKept, lockKept } from "@/features/pgp/kept-unlocked";
+import { goToSetup } from "@/features/second-step/go-to-setup";
 import type { JmapClient } from "@/jmap/client";
 import { flushDrafts } from "@/lib/draft-flush";
+import { hideAndLeave } from "@/lib/hide-and-leave";
 import { parseSearch, stringifySearch } from "@/lib/search-params";
 import { withinLimit } from "@/lib/within-limit";
 import { getLocale } from "@/paraglide/runtime";
@@ -91,10 +93,7 @@ const beforeSignOut = async () => {
 
 /** Ab dem Stichtag lässt der Server eine Sitzung ohne zweite Stufe nur noch zum Einrichten. */
 const onSecondStepRequired = () => {
-  if (routePath().startsWith("/second-step")) return;
-  const { pathname, search } = window.location;
-  const redirect = opensApp(pathname) ? pathname + search : "/";
-  window.location.assign(`/second-step?${new URLSearchParams({ redirect })}`);
+  if (!routePath().startsWith("/second-step")) goToSetup();
 };
 const makeClient = () => createAppClient(onUnauthorized, onSecondStepRequired);
 
@@ -121,18 +120,6 @@ const routerContext: { client: JmapClient | null; queryClient: QueryClient } = {
  */
 const showsAccount = () =>
   import.meta.env.MODE !== "demo" && routerContext.client !== null && opensApp(routePath());
-
-/**
- * Zu sehen und zu bedienen ist sofort nichts mehr. Vorher wird aber fertig, was ein offener Entwurf
- * gerade speichert; das Neuladen bräche es ab.
- */
-const hideAndLeave = (leave: () => void) => {
-  // Sonst löst die Eingabetaste noch den Knopf aus, der gerade den Fokus hat. Liegt der Fokus in
-  // einem Rahmen, ist das hier der Rahmen.
-  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-  document.body.hidden = true;
-  void flushDrafts().then(leave);
-};
 
 /**
  * Eine öffentliche Seite bleibt stehen. Geht es von ihr in die App, etwa über eine angeklickte
