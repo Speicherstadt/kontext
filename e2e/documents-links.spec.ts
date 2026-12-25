@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { berlinDay } from "./berlin";
 import { addAttendees, address, choose, login, unique } from "./helpers";
-import { openMailbox } from "./sidebar";
+import { openInquiry } from "./sidebar";
 
 /**
  * Files of Dokumente where they belong in Kontext: as a card in the chat, linked to a task, with
@@ -137,11 +137,7 @@ test.describe("Dokumente in Chat, Aufgaben, Terminen und Kontakten", () => {
     page,
   }) => {
     await login(page);
-    await openMailbox(page, "info");
-    await page
-      .getByRole("list", { name: "Posteingang" })
-      .getByText("Anfrage Wärmepumpe Neubau")
-      .click();
+    await openInquiry(page);
     await page.getByRole("button", { name: "„Grundriss-EG.svg“ in Dokumente ablegen" }).click();
     const dialog = page.getByRole("dialog", { name: "In Dokumente ablegen" });
     // It opens in the mailbox's own folder.
