@@ -224,6 +224,7 @@ const CASES: Record<string, Case> = {
       memberIds: ["1", "3"],
       readerIds: [],
       sentCopy: "both",
+      openDeadline: 2,
     },
     action: "mailboxes.change",
     targets: [INFO, ANNA, MAX, CHEF],
@@ -231,6 +232,7 @@ const CASES: Record<string, Case> = {
       accessFull: ["Max Becker", "Jonas Weber"],
       accessNone: ["Anna Weber"],
       sentCopy: "both",
+      openDeadline: 2,
     },
   },
   "PUT /mailboxes/:id/rules": {

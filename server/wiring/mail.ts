@@ -22,7 +22,10 @@ import { createRsvp } from "../invitations/rsvp";
 import { createRsvpTokens } from "../invitations/token";
 import { createAttempts } from "../mcp/attempts";
 import type { Importer } from "../migration/importer";
+import { createOverdueReminder } from "../overdue/reminder";
+import { createOverdueStore } from "../overdue/store";
 import type { Pusher } from "../push/pusher";
+import { createPushStore } from "../push/store";
 import { createScheduledMover } from "../scheduled/mover";
 import { createScheduledRoutes } from "../scheduled/routes";
 import { createScheduledStore } from "../scheduled/store";
@@ -61,7 +64,7 @@ export const mountExternalAccounts = async (
   );
 };
 
-/** Textbausteine, Wiedervorlage und geplante Mails (beides jede Minute), Abmelden, Bild-Absender. */
+/** Textbausteine, Wiedervorlage und geplante Mails (jede Minute), überfällige Mails, Abmelden, Bild-Absender. */
 export const mountMailHelpers = (
   app: Hono,
   deps: {
@@ -86,6 +89,14 @@ export const mountMailHelpers = (
   const mover = createScheduledMover({ store: scheduled, sessionsFor, jmapFor });
   setInterval(() => void mover.tick(), env.SNOOZE_TICK_MS).unref();
   app.route("/api/scheduled", createScheduledRoutes({ store: scheduled, infoOf, userOf }));
+  const overdue = createOverdueReminder({
+    store: createOverdueStore(db),
+    sessionsFor,
+    signIn: jmapFor,
+    mailboxesOff: createPushStore(db).mailboxesOff,
+    notify: deps.pusher.notify,
+  });
+  setInterval(() => void overdue.tick(), env.OVERDUE_TICK_MS).unref();
   app.route("/api/unsubscribe", createUnsubscribeRoutes({ env, grants, infoOf }));
   app.route("/api/image-senders", createImageSenderRoutes({ db, accountsOf }));
 };

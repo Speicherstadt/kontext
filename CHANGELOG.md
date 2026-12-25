@@ -8,6 +8,16 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Shared mailboxes: reminders of mails open for too long. Under Company → Mailboxes you set per mailbox after how many
+  working days (one, two, three or five; off at first) an open mail is overdue. It then carries a small hourglass in
+  the list, and the person in charge, or without one every member, is notified once. Weekends, newsletters and
+  automatic mails do not count (#410).
+- Shared mailboxes: internal notes. “Internal note” above a mail keeps a text for the team at the mail, with name and
+  time, for all members of the mailbox; you change and delete your own. A conversation shows the notes of all its
+  mails, the list a small sign. Notes are never part of a reply, a forwarded, printed or exported mail (#409).
+- Shared mailboxes: Kontext shows who else has a mail open right now and who is replying, above the mail and as a small
+  sign in the list, and asks once before you reply as well. Only people with access to the mailbox see it, nothing
+  is stored, and your own mailbox and one released to a deputy are left out (#408).
 - Mail: with the “External” hint on, the list marks mails from outside with a small globe instead of the word, so
   more of the text is visible; the explanation shows on hover, and screen readers hear it. The word stays when
   reading, and “First contact” and the red warnings keep their text in the list (#451, #562).
@@ -20,6 +30,8 @@ Versions without an entry are left out.
   through. The German “ganztägig” next to the all-day row is no longer cut off.
 - The German app now says “Sie” everywhere: settings, encryption, chat, notifications, messages from the server,
   invitation mails and the public pages. Before, it mixed “du” and “Sie”.
+- Mail and contacts: with the keyboard, “Select” now moves the focus to the selection bar, and clearing the selection
+  from there moves it back to the list, instead of to the top of the page (#751).
 - Search everything: Ctrl+K (Cmd+K on the Mac) or the magnifying glass opens one search field for mails, contacts,
   events, tasks and settings, and for jumping to an area of the app; on the phone it is above the mail list and under
   “More”. Results are grouped, with a way on to all results in the area. Settings are also found by the

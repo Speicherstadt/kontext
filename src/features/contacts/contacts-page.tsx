@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Loading, PlaceholderRows } from "@/components/ui/placeholder";
+import { focusFirst } from "@/components/use-bar-focus";
 import { useSearchWords } from "@/components/use-search-words";
 import { useShortcuts } from "@/components/use-shortcuts";
 import {
@@ -90,6 +91,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
       >
         {/* Am Handy scrollt der Kopf mit, am Desktop nur die Zeilen (#604). */}
         <div
+          ref={picking.frame}
           className={cn(
             "min-h-0 flex-1 max-md:overflow-y-auto",
             // Was den Fokus bekommt, rückt unter die stehende Leiste statt dahinter.
@@ -103,8 +105,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
                   <ContactSelectionBar
                     picked={picked}
                     allPicked={picked.length === people.length && people.length > 0}
-                    onPickAll={picking.pickAll}
-                    onClear={picking.clear}
+                    {...picking.bar}
                     cards={contacts}
                     books={books}
                     onDeleted={listMenu.leaveDeleted}
@@ -119,7 +120,10 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
               onText={setText}
               searchRef={searchRef}
             />
-            <div className="px-2 pb-3 max-md:mt-3 md:min-h-0 md:flex-1 md:overflow-y-auto">
+            <div
+              ref={picking.list}
+              className="px-2 pb-3 max-md:mt-3 md:min-h-0 md:flex-1 md:overflow-y-auto"
+            >
               {isPending ? (
                 <Loading>
                   <PlaceholderRows lines={2} />
@@ -241,12 +245,31 @@ const usePicking = (order: string[], scope: string) => {
   const selected = keepListed(picks.keys, order);
   const showBar = selecting || selected.size > 0;
   useShortcuts({ esc: showBar ? clear : undefined }, { onCheckbox: true });
+  const list = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
   return {
     selected,
     showBar,
+    list,
+    frame,
     start: () => setSelecting(true),
     clear,
-    pickAll: () => setPicks({ keys: new Set(order) }),
+    bar: {
+      onPickAll: () => setPicks({ keys: new Set(order) }),
+      onClear: clear,
+      // Der Fokus geht in die Liste: zuletzt gewählte Person, offene, oberste; sonst eine Gruppe.
+      onLeave: () =>
+        focusFirst(
+          list.current,
+          [
+            `[data-person=${JSON.stringify(picks.anchor ?? "")}] a`,
+            "[data-person] a[aria-current]",
+            "[data-person] a",
+            "a",
+          ],
+          frame.current,
+        ),
+    },
     pick: (key: string, shift: boolean) =>
       setPicks((current) => ({
         keys: shift

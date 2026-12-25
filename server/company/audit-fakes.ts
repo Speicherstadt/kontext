@@ -115,6 +115,8 @@ const settingsOf = () =>
     savePhishingReport: nothing,
     sentCopies: async () => ({}),
     saveSentCopy: nothing,
+    openDeadlines: async () => ({}),
+    saveOpenDeadline: nothing,
     assistant: async () => null,
     saveAssistant: nothing,
   }) as unknown as CompanyDeps["settings"];

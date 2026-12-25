@@ -16,6 +16,7 @@ const entry: AuditEntry = {
     { field: "partly", value: true },
     { field: "accessFull", value: ["Anna Weber", "Max Becker"] },
     { field: "sentCopy", value: "both" },
+    { field: "openDeadline", value: 2 },
   ],
 };
 
@@ -35,6 +36,7 @@ describe("Texte des Protokolls", () => {
       "Nur zum Teil gelungen",
       "Lesen und senden: Anna Weber, Max Becker",
       "Gesendete Mails ablegen: Im gemeinsamen Postfach und beim Absender",
+      "An offene Mails erinnern: Nach mehr als 2 Arbeitstagen",
     ]);
     expect(detailText({ field: "enabled", value: false })).toBe("Ausgeschaltet");
     expect(detailText({ field: "days", value: 365 })).toBe("Aufbewahrung: 1 Jahr");
@@ -56,7 +58,7 @@ describe("auditCsv", () => {
         "Postfach geändert",
         "Büro, anna@firma.de",
         "info@firma.de, anna@firma.de",
-        "Nur zum Teil gelungen; Lesen und senden: Anna Weber, Max Becker; Gesendete Mails ablegen: Im gemeinsamen Postfach und beim Absender",
+        "Nur zum Teil gelungen; Lesen und senden: Anna Weber, Max Becker; Gesendete Mails ablegen: Im gemeinsamen Postfach und beim Absender; An offene Mails erinnern: Nach mehr als 2 Arbeitstagen",
       ],
     ]);
   });

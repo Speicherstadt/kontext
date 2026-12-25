@@ -194,6 +194,7 @@ const ListHeader = ({ props, picks, showBar, searchRef }: HeaderProps) => {
             allPicked={picks.picked.length === rows.length && rows.length > 0}
             onPickAll={picks.pickAll}
             onClear={picks.clear}
+            onLeave={picks.leave}
             folderId={props.folderId}
             inJunk={props.inJunk ?? false}
             isDraft={props.isDraft}
@@ -324,8 +325,9 @@ export const ListFrame = (props: Props) => {
   // Also with the focus on the box just ticked.
   useShortcuts({ esc: showBar ? picks.clear : undefined }, { onCheckbox: true });
   const searchRef = useRef<SearchBoxHandle>(null);
-  const { frameRef, contentRef, listRef, virtualizer } = useListScroll(
+  const { contentRef, virtualizer } = useListScroll(
     rows,
+    picks,
     props.onNearEnd,
     JSON.stringify([routeAccount, props.folderId, title, search.q, search.unread, search.assigned]),
   );
@@ -346,7 +348,7 @@ export const ListFrame = (props: Props) => {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div
-        ref={frameRef}
+        ref={picks.frameRef}
         data-list-scroller
         className={cn(
           "min-h-0 flex-1 max-md:overflow-y-auto",
@@ -358,7 +360,7 @@ export const ListFrame = (props: Props) => {
           <ListHeader props={props} picks={picks} showBar={showBar} searchRef={searchRef} />
           <DeviceOffer />
           <div
-            ref={listRef}
+            ref={picks.listRef}
             {...fileDrop}
             className="flex-1 rounded-lg px-2 pb-3 md:min-h-0 md:overflow-y-auto data-[drop-over]:bg-hover data-[drop-over]:ring-1 data-[drop-over]:ring-accent data-[drop-over]:ring-inset"
           >

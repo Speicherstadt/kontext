@@ -199,6 +199,63 @@ gives every signed-in user the members of the mailboxes they are a member of the
 disabled accounts (`server/company/mailbox-members.ts`). If the response is missing, e.g. without company admin, the
 menu offers all people in the company.
 
+### Internal notes { #interne-notizen }
+
+Internal notes are stored like the [assignment](#mails-zuweisen), as shared JMAP Object Metadata on the mail
+(`src/lib/mail-notes.ts`): author (principal id), time, time of the last change, text. The following was tried on
+Stalwart 1.3.2:
+
+- **One namespace per note** (`<id>.notes.kontext.firsttris.github.io`). A namespace can only be patched once it
+  exists, so with one for all notes the first two written at the same moment overwrote each other, although
+  Stalwart had confirmed both (8 of 20 attempts). With one namespace each, no confirmed note was lost,
+  and an assignment and a note do not touch each other. Of several writes to the same mail at the same moment
+  Stalwart turns some away (`forbidden`, “Another process modified this message”); Kontext repeats those
+  (`src/jmap/mail-notes.ts`). As JMAP has no wildcard for namespaces, the app asks for all shared metadata of a mail.
+- **Limits:** 8 KiB per namespace, 128 namespaces and 64 KiB per mail. Kontext allows 2,000 characters per note, so
+  about 15 of the longest or well over 100 short ones fit; beyond that Stalwart refuses and the app says so.
+- **Moving and copying:** within the mailbox the notes stay on the mail. `Email/copy` into another account takes the
+  shared metadata along, so notes and assignment go with a mail moved from info@ to rechnung@ or into your own mailbox,
+  where they can still be read. They are also in the backup.
+- **Export:** the file of a mail (`.eml`, mbox, IMAP, forwarding as an attachment) does not contain metadata.
+  Replying, forwarding and printing build on the mail's text and headers only, and the tools for AI agents
+  hand on neither the assignment nor notes (`server/mcp/format.ts`).
+- **Search:** the full text index does not contain metadata, and Stalwart offers only exact comparison for it
+  (`metadataText` is “unsupported”).
+
+**Who wrote it** is what the app stored, not something Stalwart vouches for: it does not record who set a metadata
+value, and everyone who may write in the mailbox may write all of it. Kontext offers changing and deleting only for
+your own notes, but a member with another JMAP program could change a note or write one under a colleague's name. So a note is
+as trustworthy as the members of the mailbox, and no proof of who said what. Notes are shown as
+text only, never as HTML. Writing needs `maySetMetadata` in every folder of the mail, as for the assignment.
+
+### Mails open for too long { #offene-mails }
+
+The period per mailbox is a company setting (`openDeadlines` in `company_setting`); every signed-in user
+reads it with `GET /api/company/open-deadlines`, only the company admin changes it, and the audit log names the change.
+Which mails are overdue is decided in one place for the app's mark and the server's reminder: `src/lib/open-deadline.ts`
+turns “N working days ago” (Europe/Berlin, Monday to Friday, from eight) into a point in time, and
+`overdueIn` in `src/lib/overdue.ts` takes the inbox mails of a conversation that arrived before it, unless they
+or a later mail of the conversation were answered (`$answered`, or a mail in Sent) or done. A mail with `List-Id`,
+`List-Unsubscribe`, `Precedence: bulk`, `list`, `junk` or `auto_reply`, or `Auto-Submitted` other than `no` does not count.
+So a web form that marks its mails as automatic does not count either.
+
+`server/overdue/reminder.ts` looks every five minutes. Like [Snoozed](#wiedervorlage) it reads with the
+sign-in session of a member, not with the server's key, and it tells only people whose own session shows that they are
+a member right now. The person in charge who is signed out or has lost the mailbox is therefore not
+told, and nobody else is told in their place.
+
+- **Once per mail:** instead of a list of mails told of, the server keeps one point in time per mailbox
+  (`openDeadlinesTold`): every open mail that arrived before it has been told of. That limit only moves forward, so each
+  run asks for what lies between the last and the new one. It survives a restart, and a new mail id after merged
+  conversations does not matter. It is saved before the notifications go out: if the server stops in between, one is
+  missing, but none comes twice. If nobody is signed in or Stalwart does not answer, it does not move, and
+  the next run catches up. A mail that gets into the inbox later with an older date (moved, imported, back from Snoozed), is
+  reopened or is given to someone else later only has the mark.
+- **Load:** before eight and on weekends the limit does not move and nothing is asked. Otherwise a run asks for the few
+  mails of the last minutes. One run reads at most the newest 500; with more, the notification says “at least”. Measured on
+  Stalwart 1.3.2 with 5,000 mails in the inbox: 14 requests and about 25 ms for the first run,
+  2 requests and about 1 ms for the ones after it.
+
 ### Moving between mailboxes { #verschieben-zwischen-postfachern }
 
 “Move to …” shows the folders of all mailboxes, grouped by mailbox, the mail's own
@@ -1723,7 +1780,7 @@ flowchart LR
 Every open app keeps a connection `/api/live` (server-sent events, `server/live/`). The server
 only remembers who is connected (`hub.ts`) and sends each event to those who may see it: new
 messages, “is typing …”, read markers, changed channels, who is online, changed task boards, calls,
-phone calls and changed [shared data](#geteilte-daten). Stalwart still reports mail itself (JMAP Push), except in accounts that are only
+phone calls, changed [shared data](#geteilte-daten) and [who is at a shared mail](#wer-ist-an-der-mail). Stalwart still reports mail itself (JMAP Push), except in accounts that are only
 shared ([Deputy](#vertretung)).
 
 - A comment every 25 seconds so that proxies do not close the quiet connection; Caddy does not
@@ -1757,6 +1814,28 @@ so Stalwart reports nothing when they change. The server does (`server/live/shar
 - The app fetches this data once more each time it connects, including the first time, because something may
   have changed between loading the page and connecting.
 - Open forms keep what was typed. A snippet that a colleague deletes while you edit it keeps its form.
+
+### Who is at a mail { #wer-ist-an-der-mail }
+
+In shared mailboxes the app shows who else has a mail open or is replying to it. The server keeps this in
+memory only (`server/live/mail-readers.ts`); a restart forgets it, and there is no log.
+
+- **Reporting:** each window reports with `POST /api/mail-readers` which mail it shows and whether a reply
+  is being written, only after 0.7 seconds at the same mail, so leafing through reports nothing, and then
+  every 45 seconds that it still holds (`src/mail-core/mail-readers.ts`). Closing the window reports with
+  `keepalive`; a window in the background does not count as reading. Without a report for 100 seconds
+  (sleep, crash, no connection) the entry expires.
+- **Rights:** every report is checked: the account must be in the person's session and be a group
+  (`Principal/get`, type `group`), so not the own mailbox and not one released to a deputy. If the check
+  fails, what the window reported before is dropped.
+- **Passing on:** only when something changes for others, one `mail-readers` event with the
+  current list of that mailbox, through `publishChecked` as for [shared data](#geteilte-daten): the access
+  of each connection is asked for again, at most half a minute old. Several windows of a person count once, and
+  replying outranks reading. Events carry a number per mailbox, because two checks can overtake each other.
+  On connecting the app fetches the current state with `GET /api/mail-readers`, only for its own mailboxes.
+- **Asking:** the question comes when a reply is opened while someone else is replying in the same
+  conversation. Two people who start in the same second both only see the note above their reply. A
+  reply continued from Drafts reports nothing, as it no longer says which mail it answers.
 
 ## Printing { #drucken }
 
