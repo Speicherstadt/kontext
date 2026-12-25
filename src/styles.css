@@ -35,8 +35,7 @@
   --flag-strong: #ffe8cc;
   --flag-ink: #c2410c;
   /* Mir zugewiesen (assignment.tsx): Türkis, weil Blau in der Liste schon ungelesen und ausgewählt
-     heißt. `--mine` ist der Verlauf am Rand der Zeile, `--mine-fill` steht hinter weißem Text. */
-  --mine: #0d9488;
+     heißt. Steht hinter weißem Text. */
   --mine-fill: #0f766e;
   /* Chat bubbles: the others' grey, one's own a light accent tint, both with the normal text. */
   --bubble: #f4f4f5;
@@ -70,7 +69,6 @@
   --flag: #1f170c;
   --flag-strong: #2a1f10;
   --flag-ink: #f59e0b;
-  --mine: #14b8a6;
   --bubble: #1f1f23;
   /* Dark enough that a mention (accent-ink on accent/10) keeps 4.5:1 in it. */
   --bubble-own: #111e36;
@@ -100,7 +98,6 @@
   --color-flag: var(--flag);
   --color-flag-strong: var(--flag-strong);
   --color-flag-ink: var(--flag-ink);
-  --color-mine: var(--mine);
   --color-mine-fill: var(--mine-fill);
   --color-bubble: var(--bubble);
   --color-bubble-own: var(--bubble-own);

@@ -312,20 +312,6 @@ test.describe("Alle mir zugewiesenen", () => {
     await expect(list.getByText(fromInfo)).toHaveCount(0);
   });
 
-  test("Ein Klick am linken Rand des Textes öffnet auch eine mir zugewiesene Mail", async ({
-    page,
-  }) => {
-    const subject = unique("Getönter Rand");
-    await addMail("jonas", "info", subject);
-    await assign("jonas", "info", subject, await personalAccountId("jonas"));
-    await login(page, "jonas");
-    await openMailbox(page, "info");
-    // Die Tönung reicht 8 px über den Anfang des Links; sie darf den Klick nicht abfangen.
-    const row = inbox(page).getByRole("link", { name: new RegExp(subject) });
-    await row.click({ position: { x: 4, y: 30 } });
-    await expect(page.getByRole("heading", { name: subject })).toBeVisible();
-  });
-
   test("Archivieren hakt ab, „Rückgängig“ öffnet die Zuweisung wieder", async ({ page }) => {
     const subject = unique("Archiviert erledigt");
     await addMail("jonas", "info", subject);

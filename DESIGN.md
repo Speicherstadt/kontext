@@ -9,8 +9,7 @@ Regel kommt im selben Pull Request hierher wie die Änderung, die sie braucht.
 - **Betriebsmodus Operate & Read:** Arbeitswerkzeug für Mail, Kalender, Kontakte, Aufgaben, Chat, Telefonie und
   Dokumente. Ruhe, Scanbarkeit und kurze Wege zählen mehr als Dekoration.
 - **Ruhig und dicht:** klare Linien statt Schatten; Schatten nur an schwebenden Elementen (Dialoge, Popovers, Menüs).
-  Keine Verläufe als Schmuck oder von einer Farbe in eine andere. Eine Farbe darf in die Fläche auslaufen, wenn das
-  etwas sagt: am Rand einer mir zugewiesenen Mail (`--mine`, endet vor dem Text) und unter gekürzten Notizen.
+  Keine Verläufe.
 - **Eine Hauptaktion je Ansicht** (`primary`); sekundäre Aktionen sind `outline`, `ghost` oder `subtle`, Löschen ist
   `danger`.
 - **Maßstab shadcn/ui (new-york-v4):** Die Höhen der Bausteine (`md` 36 px, `sm` 32 px, Icon-Buttons 36/32 px)
@@ -35,7 +34,7 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 | `--accent`, `--accent-fill`, `--accent-ink` | Akzent (Blau); `--accent-fill` hinter weißem Text und `--accent-ink` auf blauer Fläche für WCAG-AA (4,5:1) |
 | `--ok`, `--warn`, `--danger` | Erfolg, Warnung, Fehler/Löschen; `--warn` hell so dunkel, dass Text auf seiner Tönung (`bg-warn/10`, `/15`) 4,5:1 hält |
 | `--flag`, `--flag-strong`, `--flag-ink` | Zeile einer markierten Mail (offen, ausgewählt oder unter der Maus `--flag-strong`) und ihre Flagge. Andere ausgewählte Zeilen tragen `bg-accent/8`, offen oder unter der Maus `/12`; `/15` ist für Nebentext zu dunkel |
-| `--mine`, `--mine-fill` | Mir zugewiesene Mail: Verlauf am linken Rand der Zeile (`--mine`, 40 %) und das Abzeichen mit weißem Text (`--mine-fill`). Nicht der Akzent: Blau heißt in der Liste ungelesen oder ausgewählt |
+| `--mine-fill` | Abzeichen einer mir zugewiesenen, offenen Mail, mit weißem Text. Nicht der Akzent: Blau heißt in der Liste ungelesen oder ausgewählt |
 | `--note`, `--noteborder` | Hinweise und Notizen |
 | `--bubble`, `--bubble-own` | Chat-Blasen (fremde grau, eigene leicht im Akzent, mit 4,5:1 auch für Erwähnungen) |
 

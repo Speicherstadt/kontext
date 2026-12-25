@@ -8,8 +8,8 @@ Versions without an entry are left out.
 
 ## Unreleased
 
-- Mail: in the list, open mails assigned to you now stand out in teal: with your name behind the sender
-  and a tint at the row's edge. The assignment always stands behind the sender, where a full row of
+- Mail: in the list, open mails assigned to you now stand out: your name behind the sender is a
+  filled teal badge. The assignment always stands behind the sender, where a full row of
   badges no longer cuts it off; what colleagues have is now grey, like what is done, which says “Done”.
   The badge over the open mail has the same colors. Under “Assigned to me” no row is marked, as all
   are yours.

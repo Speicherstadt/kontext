@@ -71,38 +71,33 @@ const renderRow = (email: EmailSummary, { shared = true, allMine = false } = {})
       menu={null}
     />,
   );
-  const tint = container.querySelector('[class*="from-mine"]');
-  return { tinted: tint !== null, tint };
+  return { marked: container.querySelector(".bg-mine-fill") !== null };
 };
 
 afterEach(cleanup);
 
 describe("Zuweisung in der Zeile", () => {
-  it("tönt den Rand und nennt mich hinter dem Absender", () => {
-    expect(renderRow(assignedTo("jonas")).tinted).toBe(true);
+  it("nennt mich hervorgehoben hinter dem Absender", () => {
+    expect(renderRow(assignedTo("jonas")).marked).toBe(true);
     expect(screen.getByRole("link").textContent).toMatch(/^Ungelesen, Thomas LangJonas/);
   });
 
-  it("lässt Klicks durch die Tönung, sie reicht über den Anfang des Links", () => {
-    expect(renderRow(assignedTo("jonas")).tint?.className).toContain("pointer-events-none");
-  });
-
-  it("nennt Kollegen ohne getönten Rand", () => {
-    expect(renderRow(assignedTo("anna")).tinted).toBe(false);
+  it("nennt Kollegen, ohne sie hervorzuheben", () => {
+    expect(renderRow(assignedTo("anna")).marked).toBe(false);
     expect(screen.getByText("Zugewiesen an Anna Weber")).toBeTruthy();
   });
 
-  it("tönt nicht mehr, was erledigt ist", () => {
-    expect(renderRow(assignedTo("jonas", "done")).tinted).toBe(false);
+  it("hebt nicht mehr hervor, was erledigt ist", () => {
+    expect(renderRow(assignedTo("jonas", "done")).marked).toBe(false);
   });
 
   it("trägt keine Marke, wo alle Zeilen mir zugewiesen sind", () => {
-    expect(renderRow(assignedTo("jonas"), { allMine: true }).tinted).toBe(false);
+    expect(renderRow(assignedTo("jonas"), { allMine: true }).marked).toBe(false);
     expect(screen.queryByText(/Zugewiesen an/)).toBeNull();
   });
 
   it("zeigt im eigenen Postfach nichts davon", () => {
-    expect(renderRow(assignedTo("jonas"), { shared: false }).tinted).toBe(false);
+    expect(renderRow(assignedTo("jonas"), { shared: false }).marked).toBe(false);
     expect(screen.queryByText(/Zugewiesen an/)).toBeNull();
   });
 });

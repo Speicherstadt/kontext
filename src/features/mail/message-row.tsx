@@ -7,7 +7,6 @@
  */
 import { Link, useParams } from "@tanstack/react-router";
 import type { MouseEvent, PointerEvent, ReactNode } from "react";
-import { usePersonalAccountId } from "@/account/queries";
 import { Highlighted } from "@/components/highlighted";
 import { ContextMenu } from "@/components/ui/context-menu";
 import { useLongPress } from "@/components/use-long-press";
@@ -15,7 +14,6 @@ import { useMediaQuery } from "@/components/use-media-query";
 import { useSwipe } from "@/components/use-swipe";
 import { isFlagged, isUnread } from "@/jmap/mail";
 import type { EmailSummary } from "@/jmap/types";
-import { isMine } from "@/lib/assignment";
 import { categoriesOn } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 import { displayName, formatAddressList } from "@/lib/format";
@@ -148,15 +146,6 @@ const useRowExtras = (email: EmailSummary, accountId: string | undefined) => {
   return { categories, hasTask: Boolean(task) };
 };
 
-/** Am Rand einer Mail, die mir zugewiesen ist. */
-const MineTint = () => (
-  // Hinter dem Bild, endet vor dem Text: Der steht weiter auf der Farbe der Zeile.
-  <span
-    aria-hidden="true"
-    className="pointer-events-none absolute inset-y-0 left-0 w-12 rounded-l-[10px] bg-linear-to-r from-mine/40 to-transparent"
-  />
-);
-
 /** Markiert oder ausgewählt: die ganze Zeile getönt, offen oder unter der Maus kräftiger. */
 const rowColors = ({
   flagged,
@@ -196,8 +185,6 @@ export const MessageRow = ({
   const { email, account } = row;
   const unread = group ? group.unread : isUnread(email);
   const flagged = isFlagged(email);
-  const me = usePersonalAccountId();
-  const marksAssignment = shared && !allMine;
   const subject = useShownSubject(email);
   const openedPreview = useOpenedPreview(email.id);
   const { categories, hasTask } = useRowExtras(email, account?.id);
@@ -237,7 +224,6 @@ export const MessageRow = ({
         )}
         style={offset ? { transform: `translateX(${offset}px)` } : undefined}
       >
-        {marksAssignment && isMine(email, me) ? <MineTint /> : null}
         <PickColumn
           boxShown={boxShown}
           selected={selected}
@@ -271,7 +257,7 @@ export const MessageRow = ({
                 who={who}
                 unread={unread}
                 group={group}
-                assignment={marksAssignment ? <AssignmentChip email={email} compact /> : null}
+                assignment={shared && !allMine ? <AssignmentChip email={email} compact /> : null}
               />
               <span className={cn("truncate", unread && "font-semibold")}>
                 <Highlighted text={subject || m.mail_no_subject()} terms={row.highlight} />
