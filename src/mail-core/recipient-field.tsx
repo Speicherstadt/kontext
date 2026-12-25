@@ -51,7 +51,8 @@ const useRecipientInput = ({
   value,
   onChange,
   suggestions,
-}: Pick<Props, "value" | "onChange" | "suggestions">) => {
+  boxed,
+}: Pick<Props, "value" | "onChange" | "suggestions" | "boxed">) => {
   const [text, setText] = useState("");
   const [highlight, setHighlight] = useState(0);
   // Escape closes the list until the text changes.
@@ -96,6 +97,10 @@ const useRecipientInput = ({
       } else if (text.trim()) {
         // Half-typed text never submits the form around the field.
         if (commit() || event.key === "Enter") event.preventDefault();
+      } else if (boxed && event.key === "Enter" && !event.ctrlKey && !event.metaKey) {
+        // In a dialog, one Enter too many (after an address or its "×") would save the appointment
+        // and send the invitations. The composer goes on to the next field instead.
+        event.preventDefault();
       }
     } else if (event.key === "Backspace" && !text && value.length > 0) {
       onChange(value.slice(0, -1));
@@ -234,7 +239,7 @@ export const RecipientField = ({
   boxed,
   placeholder,
 }: Props) => {
-  const input = useRecipientInput({ value, onChange, suggestions });
+  const input = useRecipientInput({ value, onChange, suggestions, boxed });
   const inside = useInsideDomains();
   const outside: Outside = (address) => inside !== null && isExternal(address, inside);
   const listId = useId();
