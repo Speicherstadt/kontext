@@ -140,9 +140,10 @@ const connectMax = async (page: Page, smtpPort: number) => {
 
 /**
  * "Jetzt abrufen" in the list's head: only with another mailbox, and a new mail at the provider is
- * in the list without a detour through the settings (#569).
+ * in the list without a detour through the settings (#569). `check` prüft weiter, solange die neue
+ * Mail ungelesen in der Liste steht.
  */
-const fetchFromList = async (page: Page, user: string) => {
+const fetchFromList = async (page: Page, user: string, check?: () => Promise<void>) => {
   const smtp = await startFakeSmtp({ user: address("max"), password: DEV_PASSWORD });
   try {
     await login(page, user);
@@ -161,6 +162,7 @@ const fetchFromList = async (page: Page, user: string) => {
     try {
       await fetchNow.click();
       await expect(inbox.getByText(fresh)).toBeVisible({ timeout: 20_000 });
+      await check?.();
     } finally {
       // Out of the inbox again: the lists of the tests after it show only their first rows.
       const client = jmapAs(user);
@@ -172,6 +174,33 @@ const fetchFromList = async (page: Page, user: string) => {
   } finally {
     await smtp.close();
   }
+};
+
+/**
+ * Mit allen Knöpfen im Kopf steht „Posteingang“ bei 390 px ungekürzt da; die Ungelesenen bleiben als
+ * Zahl am Titel zu sehen, vorgelesen wird „3 ungelesen“ (#598).
+ */
+const titleFits = async (page: Page) => {
+  const head = page.locator("header").filter({ has: page.getByRole("heading", { level: 1 }) });
+  const title = head.getByRole("heading", { name: "Posteingang" });
+  await expect(head.getByRole("button", { name: "Auswählen" })).toBeVisible();
+  const cut = () => title.evaluate((h1) => h1.scrollWidth - h1.clientWidth);
+  expect(await cut()).toBeLessThanOrEqual(0);
+  const spoken = head.getByText(/^\d+ ungelesen$/);
+  const count = Number.parseInt((await spoken.textContent()) ?? "", 10);
+  const badge = head.getByText(count > 99 ? "99+" : String(count), { exact: true });
+  await expect(badge).toBeVisible();
+  // Am Titel, nicht am Abrufen: „4 ⟳“ läse sich wie „4 abzurufen“.
+  const [end, start] = await Promise.all([
+    title.evaluate((h1) => h1.getBoundingClientRect().right),
+    badge.evaluate((element) => element.getBoundingClientRect().left),
+  ]);
+  expect(start - end).toBeLessThanOrEqual(8);
+  // Auch neben der breitesten Zahl.
+  await badge.evaluate((element) => {
+    element.textContent = "99+";
+  });
+  expect(await cut()).toBeLessThanOrEqual(0);
 };
 
 test.describe("Jetzt abrufen in der Mail-Liste", () => {
@@ -204,9 +233,10 @@ test.describe("Jetzt abrufen in der Mail-Liste", () => {
     await expect(fetchNow).toHaveCount(0);
   });
 
-  test("auch am Handy im Kopf der Liste @phone", async ({ page }) => {
+  test("auch am Handy im Kopf der Liste, neben dem ganzen Titel @phone", async ({ page }) => {
     test.setTimeout(60_000);
-    await fetchFromList(page, "anna");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await fetchFromList(page, "anna", () => titleFits(page));
   });
 });
 
@@ -214,9 +244,10 @@ test.describe("Jetzt abrufen im dunklen Design @phone", () => {
   test.use({ colorScheme: "dark" });
   test.afterEach(async ({ page }) => removeExternalAccounts(page).catch(() => undefined));
 
-  test("ist auch dunkel bedienbar", async ({ page }) => {
+  test("ist auch dunkel bedienbar, neben dem ganzen Titel", async ({ page }) => {
     test.setTimeout(60_000);
-    await fetchFromList(page, "anna");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await fetchFromList(page, "anna", () => titleFits(page));
   });
 });
 
