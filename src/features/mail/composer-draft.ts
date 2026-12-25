@@ -17,7 +17,7 @@ import { contentOf, useDiscardQuestion } from "./composer-discard";
 import type { OutgoingMail } from "./composer-files";
 import type { useComposerImages } from "./composer-images";
 import type { ComposerState } from "./composer-state";
-import { removeDraft, settleDraft } from "./draft-place";
+import { dropDraft, settleDraft } from "./draft-place";
 import { inTurn } from "./draft-queue";
 
 export type DraftInput = {
@@ -237,7 +237,7 @@ export const useComposerDraft = (input: DraftInput) => {
     await state.saving.current?.catch(() => undefined);
     const saved = state.savedDraft.current;
     if (saved) {
-      await removeDraft(client, saved).catch(() => undefined);
+      await dropDraft({ client, toast }, saved);
       void queryClient.invalidateQueries({ queryKey: [saved.accountId] });
     }
     await leave();
