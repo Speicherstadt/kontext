@@ -48,10 +48,13 @@ export type Call = <T>(calls: unknown[]) => Promise<(T | undefined)[]>;
  */
 export type Sees = (role: string) => Promise<boolean>;
 
-/** Throws unless a mail not found in these folders is certainly not there. */
+/** Der Fehler, wenn diese Anmeldung zu wenig sieht: Die nächste oder eine spätere entscheidet. */
+export const UNDECIDED = "Mit dieser Anmeldung nicht zu entscheiden";
+
+/** Throws `UNDECIDED` unless a mail not found in these folders is certainly not there. */
 export const assertSees = async (sees: Sees | undefined, roles: string[]): Promise<void> => {
   const seen = await Promise.all(roles.map((role) => sees?.(role) ?? true));
-  if (!seen.every(Boolean)) throw new Error("Mit dieser Anmeldung nicht zu entscheiden");
+  if (!seen.every(Boolean)) throw new Error(UNDECIDED);
 };
 
 export type WokenMail = {

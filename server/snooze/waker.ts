@@ -11,7 +11,7 @@ import type { Env } from "../env";
 import { onStalwart } from "../jmap";
 import type { Notice } from "../push/pusher";
 import { remind, type Unanswered } from "./follow-up";
-import { type Call, type Sees, type Snooze, wake } from "./snooze";
+import { type Call, type Sees, type Snooze, UNDECIDED, wake } from "./snooze";
 import type { DueSnooze, SnoozeStore } from "./store";
 
 const USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
@@ -21,7 +21,20 @@ type JmapSession = {
   accounts: Record<string, JmapSessionAccount & { isReadOnly?: boolean }>;
 };
 
+/** Eine Anmeldung bei Stalwart und die Konten, die sie sieht. */
+type SignIn = { authorization: string; apiUrl: string; accounts: JmapSession["accounts"] };
+
 type Access = { call: Call; sees: Sees };
+
+/** Fragt je Schlüssel nur einmal. */
+const once = <T>(ask: (key: string) => Promise<T>) => {
+  const answers = new Map<string, Promise<T>>();
+  return (key: string): Promise<T> => {
+    const answer = answers.get(key) ?? ask(key);
+    answers.set(key, answer);
+    return answer;
+  };
+};
 
 /** Where a notice leads: the mail in the inbox. One tag per mail, so a newer notice replaces it. */
 const inboxLink = (snooze: Snooze) => ({
@@ -96,34 +109,40 @@ export const createSnoozeWaker = ({
   notify: (memberIds: string[], notice: Notice) => Promise<void>;
   now?: () => Date;
 }) => {
-  /** JMAP calls in this account with the session's token, if it may write there, and what it sees. */
-  const accessFor = async (sessionId: string, accountId: string): Promise<Access | null> => {
+  const signInOf = async (sessionId: string): Promise<SignIn | null> => {
     const token = await grants.accessToken(sessionId);
     if (!token) return null;
-    const auth = { authorization: `Bearer ${token}` };
-    const response = await fetch(`${env.STALWART_URL}/jmap/session`, { headers: auth });
+    const authorization = `Bearer ${token}`;
+    const response = await fetch(`${env.STALWART_URL}/jmap/session`, {
+      headers: { authorization },
+    });
     if (!response.ok) return null;
-    const session = (await response.json()) as JmapSession;
-    const account = session.accounts[accountId];
+    const { apiUrl, accounts } = (await response.json()) as JmapSession;
+    return { authorization, apiUrl: onStalwart(env.STALWART_URL, apiUrl), accounts };
+  };
+
+  /** JMAP calls in this account with this sign-in, if it may write there, and what it sees. */
+  const accessTo = (accountId: string, signIn: SignIn | null): Access | null => {
+    const account = signIn?.accounts[accountId];
     if (!account || account.isReadOnly) return null;
-    const apiUrl = onStalwart(env.STALWART_URL, session.apiUrl);
+    const { apiUrl, authorization } = signIn;
     const call: Call = async <T>(calls: unknown[]) => {
       const answer = await fetch(apiUrl, {
         method: "POST",
-        headers: { ...auth, "content-type": "application/json" },
+        headers: { authorization, "content-type": "application/json" },
         body: JSON.stringify({ using: USING, methodCalls: calls }),
       });
       if (!answer.ok) throw new Error(`JMAP ${answer.status}`);
       const { methodResponses } = (await answer.json()) as { methodResponses: [string, T][] };
       return methodResponses.map(([name, result]) => (name === "error" ? undefined : result));
     };
-    return { call, sees: createSees(account, accountId, apiUrl, auth.authorization) };
+    return { call, sees: createSees(account, accountId, apiUrl, authorization) };
   };
 
-  const wakeOne = async (snooze: DueSnooze) => {
+  const wakeOne = async (snooze: DueSnooze, signInFor: typeof signInOf) => {
     const failures: Error[] = [];
     for (const { sessionId, userId } of await store.sessionsFor(snooze.userId)) {
-      const access = await accessFor(sessionId, snooze.accountId).catch(() => null);
+      const access = accessTo(snooze.accountId, await signInFor(sessionId).catch(() => null));
       if (!access) continue;
       // Brought back by a colleague: the one who put it away may have lost the mailbox since, so
       // the notice names neither sender nor subject.
@@ -137,7 +156,9 @@ export const createSnoozeWaker = ({
       return;
     }
     // Nobody signed in who may write there and can tell: it stays due and is tried again next time.
-    if (failures[0]) throw failures[0];
+    // Dass nur die passende Anmeldung fehlt, ist kein Fehler und stünde sonst jede Minute im Log.
+    const failure = failures.find(({ message }) => message !== UNDECIDED);
+    if (failure) throw failure;
   };
 
   // let: Sperre über die Takte hinweg, ein Durchgang, der noch läuft, lässt den nächsten aus
@@ -148,8 +169,10 @@ export const createSnoozeWaker = ({
       if (running) return;
       running = true;
       try {
+        // Was liegen bleibt, ist jedes Mal zuerst dran: Viele davon hielten sonst alle anderen auf.
+        const signInFor = once(signInOf);
         for (const snooze of await store.due(now())) {
-          await wakeOne(snooze).catch((error: Error) =>
+          await wakeOne(snooze, signInFor).catch((error: Error) =>
             console.warn(`Wiedervorlage ${snooze.emailId}: ${error.message}`),
           );
         }

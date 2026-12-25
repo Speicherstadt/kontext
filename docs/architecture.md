@@ -2057,7 +2057,8 @@ A mail “out of the way until …”: the button with the alarm clock above the
   (`Sees` in `server/snooze/snooze.ts`): that of the owner or a member of the shared mailbox, who see
   everything, even if Snoozed no longer exists, or one that may read Snoozed. Any other, and one that fails
   (a deputy who may only read), leaves the mail to the next session; if none is left, the time stays and the
-  server tries again a minute later.
+  server tries again a minute later. As such mails can wait for weeks and are always first in line, a run asks
+  each session only once which accounts it sees, and does not log that the right session is missing.
 - **Merged conversation:** if Stalwart merges the conversation with another, the mail gets a new id, as
   [described for scheduled mails](#geplant), while the time is stored under the old one. The server then looks
   for the mail in Snoozed by the part of the id that lasts and brings it back under the new id, which the
