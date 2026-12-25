@@ -4,6 +4,7 @@
  * Mail selbst: Wer sie löscht, muss zuerst den Versand stoppen.
  */
 import { copyOrigin } from "@/lib/copy-mark";
+import { lastingId } from "@/lib/mail-id";
 import { findRole } from "@/lib/mailboxes";
 import { m } from "@/paraglide/messages";
 import { SCHEDULED_NAME } from "../../server/scheduled/scheduled";
@@ -63,8 +64,8 @@ type Submission = { id: string; emailId: string; undoStatus: string };
 /**
  * Alle Versände dieser Mails, je mit der Kennung aus `emailIds`; wirft verständlich, wenn man sie
  * nicht sehen darf. Nach dem Zusammenlegen zweier Unterhaltungen nennt der Versand die Mail noch bei
- * der alten Kennung, die Suche findet ihn aber unter der neuen (Stalwart,
- * crates/jmap/src/submission/query.rs und get.rs): Dann sagt nur die Suche je Mail, wozu er gehört.
+ * der alten Kennung, die Suche findet ihn aber auch unter der neuen (Stalwart 1.3.2,
+ * crates/jmap/src/submission/query.rs und get.rs): Zugeordnet wird darum nach dem Teil, der bleibt.
  */
 const submissionsOf = async (
   client: JmapClient,
@@ -80,9 +81,11 @@ const submissionsOf = async (
   if (!ids.length) return [];
   const get = { accountId, ids, properties: ["emailId", "undoStatus"] };
   const { list } = await client.call<{ list: Submission[] }>("EmailSubmission/get", get, USING);
-  if (list.every(({ emailId }) => emailIds.includes(emailId))) return list;
-  if (emailIds.length === 1) return list.map((found) => ({ ...found, emailId: emailIds[0]! }));
-  return (await Promise.all(emailIds.map((id) => submissionsOf(client, accountId, [id])))).flat();
+  const idNow = new Map(emailIds.map((id) => [lastingId(id), id]));
+  return list.map((found) => ({
+    ...found,
+    emailId: idNow.get(lastingId(found.emailId)) ?? found.emailId,
+  }));
 };
 
 /**

@@ -6,6 +6,7 @@ import { useCallback, useMemo } from "react";
 import type { MailSearch } from "@/features/mail/search-params";
 import type { Mailbox } from "@/jmap/types";
 import { bySendTime, bySnooze, resurfacedFilter } from "@/lib/inboxes";
+import { mailKey } from "@/lib/mail-id";
 import { mailboxName, mailboxRights } from "@/lib/mailboxes";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { m } from "@/paraglide/messages";
@@ -62,7 +63,8 @@ export const CombinedList = ({ folder, sources, mailboxes, search, single = fals
     (row: Row): Row => {
       const box = folder.showsFolder ? folderOf(row) : undefined;
       const key = `${row.account?.id}/${row.email.id}`;
-      const sendAt = held.get(key) ?? sendTimes.get(key);
+      const sendKey = mailKey(row.account?.id ?? "", row.email.id);
+      const sendAt = held.get(sendKey) ?? sendTimes.get(sendKey);
       return {
         ...row,
         ...(single && row.account ? { account: { ...row.account, label: "" } } : {}),
