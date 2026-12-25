@@ -40,21 +40,11 @@ export const useSnooze = () => {
         await Promise.allSettled(undos.map((back) => back()));
         throw failed.reason;
       }
-      const undo = () => Promise.all(undos.map((back) => back()));
       const when = sendTimeLabel(until);
       toast.show(
         count === 1 ? m.mail_snoozed_toast({ when }) : m.mail_snoozed_toast_many({ count, when }),
         "info",
-        {
-          duration: 8000,
-          action: {
-            label: m.mail_undo(),
-            run: () =>
-              void undo().catch((error: Error) =>
-                toast.show(m.common_error({ message: error.message }), "error"),
-              ),
-          },
-        },
+        { undo: () => Promise.all(undos.map((back) => back())) },
       );
     } catch (error) {
       toast.show(m.common_error({ message: (error as Error).message }), "error");

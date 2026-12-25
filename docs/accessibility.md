@@ -16,7 +16,8 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
 
 - **Screen readers:** Every button without text has a name (“Reply”, “Mark as read”),
   icons next to it are hidden. Messages like “Sent” or errors are read aloud
-  (`role="status"` and `role="alert"`). Lists, select fields and the recipient field carry the
+  (`role="status"` and `role="alert"`). A message with “Undo” also names the key, Ctrl+Z or Cmd+Z; on the
+  phone and for other buttons it says that the button is at the end of the page. Lists, select fields and the recipient field carry the
   matching roles; the open mail, the selected day and the selected view are marked as
   current. In the mail list, an unread mail starts with “Unread”, before the sender. The hint below a
   field is read with the field; a wrong entry marks the field as invalid, and its message is read
@@ -43,6 +44,9 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   Whatever can be dragged also works without a mouse: mails via “Move to …” (as a file via “Save as .eml”), folders via “Move”, “Move up” and “Move down”, mailboxes via the latter two, tasks via
   their column in the task or “Status” in their right-click menu, appointments via date and time in the appointment, files via “Attach”, the width of the mail list with ← and → on its edge.
   On top of that, there are keyboard shortcuts like in Gmail; `?` shows them ([App, phone and account](app.md)).
+- **Enough time:** A message with a button stays for 10 seconds, and as long as the mouse is on it or the focus
+  is in it (WCAG 2.2.1); `z` or Ctrl+Z reaches “Undo” from anywhere outside a text field
+  ([Undo](app.md#ruckgangig)). “Undo send” ends when you have set it to, because the mail then leaves.
 - **Hints on buttons:** Buttons with an icon show their name in a small hint
   in the look of the app (light and dark), not in the browser's `title`. It appears after half
   a second above the mouse, on neighboring buttons right away after that, and also as soon as the button

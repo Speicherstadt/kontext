@@ -2,7 +2,7 @@
 import { getHTMLFromFragment } from "@tiptap/core";
 import Placeholder from "@tiptap/extension-placeholder";
 import { useEditor } from "@tiptap/react";
-import { type RefObject, useRef } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 import { useToast } from "@/components/ui/toast";
 import { words } from "@/lib/attachment-reminder";
 import { withoutSignatureMarks } from "@/lib/signature-html";
@@ -27,23 +27,23 @@ export const useComposerEditor = (
   signatureRestored: RefObject<() => void>,
 ) => {
   const toast = useToast();
+  /** Ohne den Editor gibt es nichts mehr, wohin „Rückgängig“ die Signatur zurücksetzen könnte. */
+  const closeNotice = useRef<(() => void) | undefined>(undefined);
+  useEffect(() => () => closeNotice.current?.(), []);
   /** Der Text der letzten Kopie aus diesem Editor. */
   const copied = useRef<string | null>(null);
   return useEditor({
     extensions: [
       ...richText({ autolink: true }),
       SignatureBlock.configure({
-        onRemoved: (restore) =>
-          toast.show(m.signature_block_removed(), "info", {
-            action: {
-              label: m.mail_undo(),
-              run: () => {
-                restore();
-                signatureRestored.current();
-              },
+        onRemoved: (restore) => {
+          closeNotice.current = toast.show(m.signature_block_removed(), "info", {
+            undo: () => {
+              restore();
+              signatureRestored.current();
             },
-            duration: 8000,
-          }),
+          });
+        },
       }),
       SignatureText,
       Placeholder.configure({ placeholder: m.mail_body_placeholder() }),

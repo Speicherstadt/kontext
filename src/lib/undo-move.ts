@@ -56,27 +56,3 @@ export const stillMoved = (
       : {}),
   };
 };
-
-/**
- * The last action that can be taken back, for `z`. A notice's "Rückgängig" takes back its own
- * action, even when a later one came since, and leaves the slot to that later one.
- */
-export const createUndoSlot = <T>() => {
-  // let: Der Platz selbst, er lebt zwischen set, take und drop, für `z` und die Hinweise.
-  let last: T | undefined;
-  return {
-    set: (undo: T) => {
-      last = undo;
-    },
-    /** The last one, once. */
-    take: (): T | undefined => {
-      const undo = last;
-      last = undefined;
-      return undo;
-    },
-    /** Forgets `undo` if it is the last one (its notice took it back). */
-    drop: (undo: T) => {
-      if (last === undo) last = undefined;
-    },
-  };
-};

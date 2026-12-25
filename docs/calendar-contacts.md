@@ -199,7 +199,7 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   A colleague's private event only offers “Open”; birthdays have no menu. Shift+right-click shows
   the browser's own menu; on the phone a long press opens no menu.
 - **Undo:** after deleting an appointment (also one date, “this and all following” or a series) a
-  notice offers **Undo** for 8 seconds; `z` or Ctrl/Cmd+Z do the same. Until the notice is gone
+  notice offers **Undo**; `z` or Ctrl+Z do the same ([how it works everywhere](app.md#ruckgangig)). Until the notice is gone
   the appointment is only hidden: nothing is deleted and no cancellation goes to the attendees.
   Signing out in this tab deletes right away. If you close or reload the tab during that time, the browser asks
   first; if you leave anyway, the appointment stays.

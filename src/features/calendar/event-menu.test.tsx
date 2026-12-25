@@ -25,7 +25,9 @@ vi.mock("./queries", async (actual) => ({
   useMyAddresses: () => ["jonas@weber.test"],
   useSeries: () => ({ data: state.series, isPending: false }),
 }));
-vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show: vi.fn() }) }));
+vi.mock("@/components/ui/toast", () => ({
+  useToast: () => ({ show: vi.fn(() => () => undefined) }),
+}));
 // Der Dialog der Aufgabe zeigt nur, wofür er offen ist.
 vi.mock("../tasks/task-dialog", () => ({
   TaskDialog: ({ starts }: { starts: { title: string }[] }) => (

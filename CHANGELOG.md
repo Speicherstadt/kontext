@@ -7,6 +7,13 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Undo: `z` and Ctrl+Z (Cmd+Z on a Mac) now work in every area, not only in mail and calendar: they take back
+  what the message at the bottom offers, for example a task ticked off in the calendar or a snoozed mail, while
+  the message is there. In mail, they no longer reach back after the message is gone. Messages with a button
+  stay for 10 seconds, and as long as the mouse or the keyboard focus is on them (after sending, exactly as long
+  as set under “Undo send”); screen readers hear the key. A deleted appointment waits just as long (#682).
+- Mail: “Undo” after removing the signature no longer adds it a second time when Ctrl+Z in the text had already
+  brought it back (#682).
 - Mail: archiving a mail from a shared mailbox that is assigned to you also ticks it off as “Done”, so
   it leaves “All assigned to me”; “Undo” takes back both. What is assigned to colleagues stays open, and
   so does a mail you archive while making a task from it.

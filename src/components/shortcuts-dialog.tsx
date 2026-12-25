@@ -1,6 +1,6 @@
 /** "?": all keyboard shortcuts, grouped by app. */
 import { Dialog } from "@/components/ui/dialog";
-import { Kbd } from "@/components/ui/kbd";
+import { ctrlKeyName, Kbd } from "@/components/ui/kbd";
 import { SHORTCUTS, type ShortcutAction, type ShortcutGroup } from "@/lib/shortcuts";
 import { m } from "@/paraglide/messages";
 
@@ -40,7 +40,6 @@ const ACTION_LABELS: Record<ShortcutAction, () => string> = {
   close: m.shortcuts_close,
   newEvent: m.shortcuts_newEvent,
   today: m.shortcuts_today,
-  undoDelete: m.shortcuts_undoDelete,
   prevNext: m.shortcuts_prevNext,
   views: m.shortcuts_views,
   newContact: m.shortcuts_newContact,
@@ -57,7 +56,7 @@ export const ShortcutList = () => (
               <dt className="text-[14px]">{ACTION_LABELS[shortcut.action]()}</dt>
               <dd className="m-0 flex gap-1">
                 {shortcut.keys.map((key) => (
-                  <Kbd key={key}>{key}</Kbd>
+                  <Kbd key={key}>{key.replace("Strg", ctrlKeyName())}</Kbd>
                 ))}
               </dd>
             </div>

@@ -1,5 +1,4 @@
 /** The calendar page's keys (src/lib/shortcuts.ts lists them). */
-import { useUndoShortcut } from "@/components/undo";
 import { usePrintKey } from "@/components/use-print-key";
 import { useShortcuts } from "@/components/use-shortcuts";
 
@@ -22,8 +21,6 @@ type Keys = {
 /** On a calendar's checkbox, too: its closed context menu leaves the focus there. */
 export const useCalendarKeys = ({ selected, phone, go, step, print }: Keys) => {
   usePrintKey(print);
-  // `z` und Strg/Cmd+Z: ein gerade gelöschter Termin kommt zurück, wie in Mail.
-  useUndoShortcut();
   useShortcuts(
     {
       c: () => go({ event: "new", start: `${selected}T09:00` }),

@@ -56,7 +56,6 @@ describe("ein wartendes Löschen", () => {
       scheduleDeletion({
         hides: (event) => event.id === "e1",
         run: async () => undefined,
-        delay: 8000,
         onStart: () => undefined,
       });
     });
@@ -69,15 +68,13 @@ describe("ein wartendes Löschen", () => {
 
 describe("flushDeletions und dropDeletions", () => {
   const schedule = (run: () => Promise<unknown>) =>
-    scheduleDeletion({ hides: () => true, run, delay: 8000, onStart: () => undefined });
+    scheduleDeletion({ hides: () => true, run, onStart: () => undefined });
 
-  it("löscht nach dem Aufgeben auch nach Ablauf der Zeit nicht", async () => {
-    vi.useFakeTimers();
+  it("löscht nach dem Aufgeben nicht, auch wenn die Meldung erst danach geht", async () => {
     const run = vi.fn(async () => undefined);
-    schedule(run);
+    const { commit } = schedule(run);
     dropDeletions();
-    await vi.advanceTimersByTimeAsync(10_000);
-    vi.useRealTimers();
+    await commit();
 
     expect(run).not.toHaveBeenCalled();
   });
@@ -88,7 +85,7 @@ describe("flushDeletions und dropDeletions", () => {
     const { result } = renderHook(() => useShownEvents(stored));
     const undo: { cancel?: () => void } = {};
     act(() => {
-      undo.cancel = schedule(run);
+      undo.cancel = schedule(run).cancel;
     });
     const flushed = [flushDeletions(), flushDeletions()];
     act(() => undo.cancel!());
