@@ -23,6 +23,22 @@ describe("Logos der Absender", () => {
     expect((await app.request("/ohne.de")).status).toBe(404);
   });
 
+  it("antwortet auf eine unbekannte Domain wie auf eine ohne Logo", async () => {
+    const { ask, app } = await switchedOn();
+    await ask("ohne.de");
+    const answers = await Promise.all(
+      ["ohne.de", "neu.de"].map(async (domain) => {
+        const list = await app.request("/", {
+          method: "POST",
+          body: JSON.stringify({ domains: [domain] }),
+        });
+        const image = await app.request(`/${domain}`);
+        return [list.status, await list.text(), image.status, await image.text()];
+      }),
+    );
+    expect(answers[0]).toEqual(answers[1]);
+  });
+
   it("fragt nur registrierte Domains ab, keine Hosts und keine Mailanbieter", async () => {
     const { ask, fetched } = await switchedOn();
     await ask(

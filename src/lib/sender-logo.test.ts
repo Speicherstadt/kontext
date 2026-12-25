@@ -74,6 +74,22 @@ describe("logoFinder", () => {
     expect(logo("info@fremd.de")).toBeUndefined();
   });
 
+  it("lässt sich von Domains, die eine bekannte nur enthalten oder nachahmen, nicht täuschen", () => {
+    for (const domain of [
+      "keller.de.angreifer.com",
+      "xn--kller-kva.de",
+      "kеller.de", // mit kyrillischem „е“
+      "keller.com",
+      "keller-de.com",
+    ])
+      expect(logo(`petra@${domain}`), domain).toBeUndefined();
+    // Bestätigt ist die Domain des Angreifers, nicht die im From.
+    const others = [
+      "mx.test; dmarc=pass header.from=angreifer.com; dkim=pass header.d=angreifer.com",
+    ];
+    expect(logo("petra@keller.de", "Petra", others)).toBeUndefined();
+  });
+
   it("nimmt eine eingetragene Subdomain nur für sich und was darunter liegt", () => {
     expect(logo("a@mail.partner.de")).toBe("/api/logos/partner.de?v=8");
     expect(logo("a@shop.partner.de")).toBeUndefined();
