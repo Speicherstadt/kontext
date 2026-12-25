@@ -61,7 +61,7 @@ export const SignatureInput = ({
             aria-pressed={mode === value}
             onClick={() => void switchTo(value)}
             className={cn(
-              "h-7 rounded-md px-3 text-[13px]",
+              "tap-area h-7 rounded-md px-3 text-[13px]",
               mode === value ? "bg-bg font-medium text-fg shadow-sm" : "text-muted hover:text-fg",
             )}
           >

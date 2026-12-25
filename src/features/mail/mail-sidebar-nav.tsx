@@ -55,7 +55,7 @@ const WAITING = new Set(["drafts", "snoozed", "scheduled"]);
 
 export const navClass = (active: boolean) =>
   cn(
-    "flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-left text-[14px] no-underline hover:bg-hover",
+    "flex h-8 pointer-coarse:h-11 items-center gap-2.5 rounded-lg px-2.5 text-left text-[14px] no-underline hover:bg-hover",
     // Eine Mail wird darüber gezogen (mail-drag.ts).
     "data-[drop-over]:bg-hover data-[drop-over]:text-fg data-[drop-over]:ring-1 data-[drop-over]:ring-accent",
     active ? "bg-subtle font-medium text-fg" : "text-muted",
@@ -253,7 +253,7 @@ const FolderItem = ({
             onClick={toggle}
             {...target}
             // Bei Touch ist die Trefferfläche größer als der Knopf: Daneben öffnet der Link.
-            className="absolute top-0.5 focus-visible:z-10 pointer-coarse:before:absolute pointer-coarse:before:-inset-x-2 pointer-coarse:before:-inset-y-0.5"
+            className="absolute top-0.5 focus-visible:z-10 pointer-coarse:top-2"
             style={{ left: rowPadding(node.depth).paddingLeft - 6 }}
           />
         ) : null}
@@ -370,7 +370,7 @@ export const NewFolderButton = ({
       aria-label={label}
       onClick={onClick}
       className={cn(
-        "flex size-6 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg",
+        "tap-area flex size-6 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg",
         className,
       )}
     >

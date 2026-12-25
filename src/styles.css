@@ -259,6 +259,26 @@
   /* biome-ignore-end lint/complexity/noImportantStyles: see above */
 }
 
+/* Tippziele (DESIGN.md): Bei Touch reagiert ein kleiner Knopf auf mindestens 44 × 44 px, gezeichnet
+   bleibt er so klein. Die Fläche ist ein leeres ::after, das je Seite um die Hälfte des Rests
+   hinausragt; was größer ist, behält seine Größe. In `components`, damit Klassen am Knopf
+   (`absolute`, `pointer-coarse:after:left-0`) gewinnen. Sie liegt hinter dem Inhalt: Die Checkbox in
+   einem Label nimmt den Tipp selbst. */
+@layer components {
+  @media (pointer: coarse) {
+    .tap-area {
+      position: relative;
+      isolation: isolate;
+    }
+    .tap-area::after {
+      content: "";
+      position: absolute;
+      inset: min(0px, calc(50% - 22px));
+      z-index: -1;
+    }
+  }
+}
+
 /* The compose editor (Tiptap): paragraphs and lists like in a mail. */
 .editor-content .ProseMirror {
   min-height: 100%;

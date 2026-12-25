@@ -230,7 +230,7 @@ const DomainsCard = ({ view }: { view: SsoView }) => {
                 <span className="text-[13px] text-muted">{m.company_sso_other_directory()}</span>
               ) : (
                 <div className="flex flex-wrap gap-x-5 gap-y-1 text-[14px]">
-                  <label className="flex items-center gap-2">
+                  <label className="flex pointer-coarse:min-h-11 items-center gap-2">
                     <Checkbox
                       checked={Boolean(choice?.sso)}
                       disabled={!view.directory}
@@ -239,7 +239,7 @@ const DomainsCard = ({ view }: { view: SsoView }) => {
                     />
                     {m.company_sso_column_sso()}
                   </label>
-                  <label className="flex items-center gap-2">
+                  <label className="flex pointer-coarse:min-h-11 items-center gap-2">
                     <Checkbox
                       checked={Boolean(choice?.scim)}
                       onChange={(e) => toggle(domain.id, "scim", e.target.checked)}

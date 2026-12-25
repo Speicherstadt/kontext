@@ -166,7 +166,7 @@ const SendButtons = ({ sending, canSend, encrypt, linkChoice, onSendLater }: Pro
         title={m.mail_send()}
         shortcut="send"
         tooltipSide="top"
-        className="rounded-r-none pointer-coarse:before:right-0!"
+        className="rounded-r-none"
       >
         {/* Both names on top of each other: the button keeps its width while sending. */}
         <span className="grid place-items-center">
@@ -191,10 +191,6 @@ const SendButtons = ({ sending, canSend, encrypt, linkChoice, onSendLater }: Pro
     </span>
   );
 };
-
-/** At a finger's touch the buttons take 44 px, 4 px around each: the gap between two is 8 px. */
-const TOUCH =
-  "pointer-coarse:[&_button]:relative pointer-coarse:[&_button]:before:absolute pointer-coarse:[&_button]:before:-inset-1";
 
 const AttachButton = ({ named, onAttach }: { named: string; onAttach: Props["onAttach"] }) => {
   const fileInput = useRef<HTMLInputElement>(null);
@@ -238,9 +234,10 @@ export const ComposerActions = (props: Props) => {
     <fieldset
       ref={bar}
       disabled={props.sending}
-      className={cn("@container m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0", TOUCH)}
+      className="@container m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0"
     >
-      <div className="flex flex-wrap items-center gap-2">
+      {/* At a finger's touch the icon buttons are 44 px wide, so the gap shrinks to keep one row. */}
+      <div className="flex flex-wrap items-center gap-2 pointer-coarse:gap-0.5">
         {/* First for Tab, right after the text; in sight at the far right (order-last). */}
         <SendButtons {...props} />
         {/* Discarding at the far left, away from sending at the far right. */}

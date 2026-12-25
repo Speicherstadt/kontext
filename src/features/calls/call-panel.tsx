@@ -217,7 +217,7 @@ export const CallPanel = ({ active, title }: { active: ActiveCall; title: string
             type="button"
             aria-label={expanded ? m.call_shrink() : m.call_expand()}
             onClick={() => setExpanded((value) => !value)}
-            className="hidden size-8 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-fg md:flex"
+            className="tap-area hidden size-8 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-fg md:flex"
           >
             {expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
           </button>

@@ -12,16 +12,18 @@ export type TourStepId = "welcome" | "mail" | "compose" | "shared" | "calendar" 
  * One step. `targets`: the `data-tour` names of what it points at, the first one shown on the
  * page wins; none shown (or none named) puts the card in the middle of the screen.
  */
-export type TourStep = { id: TourStepId; targets: readonly string[] };
+export type TourStep = {
+  id: TourStepId;
+  targets: readonly string[];
+  /** What it points at is only there in the mail; elsewhere the tour opens it first. */
+  inMail?: boolean;
+};
 
 /** The `data-tour` name of an app's place in the rail and in the tab bar. */
 export const appTarget = (to: string) => `app:${to}`;
 
 /** "Mehr" in the tab bar: where Chat sits on a phone that has not put it into the bar. */
 export const MORE_TARGET = "app:more";
-
-/** The steps that point into the mail sidebar, or into the phone's header of the mail list. */
-const MAIL_PLACES: readonly TourStepId[] = ["compose", "shared"];
 
 /**
  * The steps for a screen: the rail on a desktop, the tab bar on a phone (with "Mehr" when an app
@@ -38,14 +40,13 @@ export const tourSteps = (
   const steps: TourStep[] = [
     { id: "welcome", targets: [] },
     { id: "mail", targets: app("/mail") },
-    { id: "compose", targets: ["compose"] },
-    { id: "shared", targets: ["shared"] },
+    { id: "compose", targets: ["compose"], inMail: true },
+    { id: "shared", targets: ["shared"], inMail: true },
     { id: "calendar", targets: app("/calendar") },
     { id: "chat", targets: app("/chat") },
   ];
   const shown = (step: TourStep) =>
-    (shared || step.id !== "shared") &&
-    (screen === "phone" || sidebar || !MAIL_PLACES.includes(step.id));
+    (shared || step.id !== "shared") && (screen === "phone" || sidebar || !step.inMail);
   return steps.filter(shown);
 };
 

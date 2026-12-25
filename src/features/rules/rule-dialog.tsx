@@ -258,7 +258,7 @@ export const RuleDialog = ({
                       aria-pressed={on}
                       onClick={() => toggleCategory(category.keyword)}
                       className={cn(
-                        "flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px]",
+                        "tap-area flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px]",
                         on
                           ? cn("border-transparent font-medium", COLOR_STYLES[category.color].chip)
                           : "border-border text-muted hover:bg-hover",

@@ -59,7 +59,7 @@ const AdminCheckbox = ({
   const { describedBy, hint } = useHint(disabled ? m.company_admin_self() : undefined);
   return (
     <div className="flex flex-col gap-1">
-      <label className="flex min-h-9 items-center gap-2.5 text-[14px]">
+      <label className="flex pointer-coarse:min-h-11 min-h-9 items-center gap-2.5 text-[14px]">
         <Checkbox
           checked={checked}
           disabled={disabled}

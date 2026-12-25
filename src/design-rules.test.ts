@@ -5,6 +5,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { buttonVariants } from "@/components/ui/button";
 
 const FONT_SIZES = new Set([11, 12, 13, 14, 16, 18, 22, 30]);
 /** 10 only for a glyph inside a dot or a checkbox, 24 and 32 for empty states and large tiles. */
@@ -182,5 +183,72 @@ describe("design rules", () => {
         /boxed \? \(\s*<div className="[^"]*\bmin-h-(\d+)/,
       ),
     ).toBe(height("src/components/ui/input.tsx", /<input[\s\S]*?"h-(\d+) /));
+  });
+
+  /** Bei Touch: DESIGN.md, „Tippziele“. Der Desktop mit Maus bleibt, wie er ist. */
+  describe("Tippziele von 44 px bei Touch", () => {
+    const source = (file: string) => readFileSync(`src/components/ui/${file}`, "utf8");
+
+    it("legen um kleine Bedienelemente eine unsichtbare Fläche (`tap-area` in styles.css)", () => {
+      const css = readFileSync("src/styles.css", "utf8");
+      const rule = css.match(/@media \(pointer: coarse\) \{\s*\.tap-area \{[\s\S]*?\n {2}\}/)?.[0];
+      expect(rule).toMatch(/\.tap-area::after/);
+      // Die halbe Höhe minus 22 px: Was kleiner als 44 px ist, ragt um die Hälfte des Rests hinaus.
+      expect(rule).toMatch(/inset: min\(0px, calc\(50% - 22px\)\)/);
+    });
+
+    it("gelten für jede Größe von Button", () => {
+      const sizes = ["sm", "md", "lg", "icon", "iconSm", "iconLg"] as const;
+      for (const size of sizes)
+        expect(buttonVariants({ size }), size).toMatch(/(?<![\w:-])tap-area\b/);
+      // Was neben einem Feld steht, wird wirklich so hoch wie das Feld.
+      expect(buttonVariants({ size: "md" })).toContain("pointer-coarse:h-11");
+      expect(buttonVariants({ size: "icon" })).toContain("pointer-coarse:size-11");
+    });
+
+    it("gelten für Felder, Auswahl, Menüs und das Schließen-X", () => {
+      expect(source("input.tsx")).toMatch(/<input[\s\S]*?"h-9 pointer-coarse:h-11 /);
+      expect(source("select.tsx")).toMatch(/md: "h-9 pointer-coarse:h-11 /);
+      expect(source("select.tsx")).toMatch(/sm: "tap-area h-8 /);
+      expect(source("select.tsx")).toMatch(/min-h-9 pointer-coarse:min-h-11 /);
+      expect(source("menu.tsx")).toMatch(/"flex h-9 pointer-coarse:h-11 /);
+      expect(source("dialog.tsx")).toMatch(
+        /aria-label=\{m\.common_close\(\)\}\s*className="tap-area /,
+      );
+      expect(source("switch.tsx")).toMatch(/"tap-area /);
+      // Zeilen mit Checkbox oder Schalter wirklich, damit der Hinweis darunter frei bleibt.
+      expect(source("switch.tsx")).toMatch(/children \? "w-full pointer-coarse:min-h-11"/);
+      expect(source("field.tsx")).toMatch(/<label\s+className=\{cn\("[^"]*pointer-coarse:py-3"/);
+    });
+
+    it("kommen aus der Regel, nicht aus eigenen Höhen fürs Handy", () => {
+      expect(
+        offenders(
+          /(?<![\w:-])((?:min-)?h|size)-1[01]\b[^"]*\bmd:\1-(?:8|9|10)\b|max-md:(?:min-h|h|size)-1[01]\b/,
+        ),
+      ).toEqual([]);
+    });
+
+    it("hat jeder eigene kleine Knopf", () => {
+      // Gezeichnet unter 44 px, ohne `Button`: braucht die Fläche oder bei Touch die echte Größe.
+      const small = /(?<![\w:-])(?:h|size)-(?:[4-9]|10)\b/;
+      const found = files.flatMap((file) => {
+        const code = readFileSync(file, "utf8");
+        return [
+          ...code.matchAll(
+            /<button\b(?:(?!<\/?[a-zA-Z])[\s\S])*?className=(?:"([^"]*)"|\{cn\(\s*"([^"]*)")/g,
+          ),
+        ]
+          .filter((match) => {
+            const classes = match[1] ?? match[2] ?? "";
+            return (
+              small.test(classes) &&
+              !/\btap-area\b|pointer-coarse:(?:min-h|h|size)-11\b/.test(classes)
+            );
+          })
+          .map((match) => `${file}:${code.slice(0, match.index).split("\n").length}`);
+      });
+      expect(found).toEqual([]);
+    });
   });
 });

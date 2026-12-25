@@ -120,7 +120,7 @@ const SearchChips = ({ q, today }: { q: string; today: string }) => {
               })
             }
             className={cn(
-              "h-7 rounded-full border px-3 text-[13px]",
+              "tap-area h-7 pointer-coarse:h-9 rounded-full border px-3 text-[13px]",
               on ? "border-fg bg-fg text-bg" : "border-border text-muted hover:text-fg",
             )}
           >

@@ -96,7 +96,7 @@ export const TaskDetail = ({ task, onClose }: { task: Task; onClose?: () => void
           type="button"
           onClick={close}
           aria-label={m.mail_back()}
-          className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-hover md:hidden"
+          className="tap-area flex size-9 items-center justify-center rounded-lg text-muted hover:bg-hover md:hidden"
         >
           <ChevronLeft size={20} />
         </button>
@@ -142,7 +142,7 @@ export const TaskDetail = ({ task, onClose }: { task: Task; onClose?: () => void
                 aria-pressed={task.status === column.id}
                 onClick={() => void save({ status: column.id })}
                 className={cn(
-                  "h-7 rounded-md px-3 text-[13px]",
+                  "tap-area h-7 pointer-coarse:h-9 rounded-md px-3 text-[13px]",
                   task.status === column.id
                     ? "bg-bg font-medium text-fg shadow-sm"
                     : "text-muted hover:text-fg",

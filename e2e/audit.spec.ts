@@ -53,7 +53,7 @@ test.describe("Protokoll der Firmenverwaltung", () => {
       await expect(entry.locator("time")).toHaveAttribute("datetime", /^20\d\d-/);
     }
 
-    await choose(page.getByLabel("Art"), "Zugang");
+    await choose(page.getByRole("combobox", { name: "Art" }), "Zugang");
     await expect(entries(page)).toHaveCount(1);
     await expect(page.getByRole("status").filter({ hasText: "1 Eintrag" })).toBeVisible();
 
@@ -80,7 +80,7 @@ test.describe("Protokoll der Firmenverwaltung", () => {
       expect(saved.ok()).toBe(true);
     }
     await openAudit(page);
-    await choose(page.getByLabel("Art"), "Vorlagen und Aussehen");
+    await choose(page.getByRole("combobox", { name: "Art" }), "Vorlagen und Aussehen");
     await expect(page.getByText("Die neuesten 50 Einträge")).toBeVisible();
     await expect(entries(page)).toHaveCount(50);
     await page.getByRole("button", { name: "Weitere anzeigen" }).press("Enter");
@@ -155,6 +155,9 @@ test.describe("Protokoll der Firmenverwaltung", () => {
     }
     expect(await (await page.request.get(`${url}?limit=1`)).text()).toBe(before);
 
+    // Erst die App verlassen: Ohne Cookies ginge sie selbst nach /login und bräche die Anmeldung
+    // unten ab (net::ERR_ABORTED).
+    await page.goto("about:blank");
     await page.context().clearCookies();
     await login(page, "anna");
     expect((await page.request.get(url)).status()).toBe(403);

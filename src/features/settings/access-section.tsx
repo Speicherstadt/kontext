@@ -52,7 +52,7 @@ const Manage = ({ section }: { section: (typeof settingsSections)[number] }) => 
   <Link
     to="/settings"
     search={{ section }}
-    className="self-start text-[13px] font-medium text-accent-ink"
+    className="tap-area self-start text-[13px] font-medium text-accent-ink"
   >
     {m.access_manage()}
   </Link>

@@ -42,7 +42,7 @@ export const InputTray = ({ attachments }: { attachments: Attachments }) => {
                 type="button"
                 aria-label={m.chat_file_remove({ name: file.name })}
                 onClick={() => removeFile(file.key)}
-                className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-primary text-onprimary"
+                className="tap-area absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-primary text-onprimary"
               >
                 <X size={12} />
               </button>

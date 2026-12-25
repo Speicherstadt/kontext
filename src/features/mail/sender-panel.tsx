@@ -110,7 +110,7 @@ const PersonCard = ({ name, person, card, photo, onSave, saving }: CardProps) =>
       <Link
         to="/contacts"
         search={{ id: card.id, account: card.accountId }}
-        className="flex items-center gap-1 text-[12px] text-muted hover:text-fg"
+        className="tap-area flex items-center gap-1 text-[12px] text-muted hover:text-fg"
       >
         <UserRound size={14} /> {m.mail_person_open_contact()}
       </Link>
@@ -119,7 +119,7 @@ const PersonCard = ({ name, person, card, photo, onSave, saving }: CardProps) =>
         type="button"
         onClick={onSave}
         disabled={saving}
-        className="flex items-center gap-1 text-[12px] text-muted hover:text-fg"
+        className="tap-area flex items-center gap-1 text-[12px] text-muted hover:text-fg"
       >
         <UserPlus size={14} /> {m.mail_person_save_contact()}
       </button>

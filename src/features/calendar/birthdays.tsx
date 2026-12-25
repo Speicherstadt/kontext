@@ -37,7 +37,7 @@ export const BirthdaysToggle = ({ menu = false }: { menu?: boolean }) => {
   const show = (next: boolean) => setCalendarHidden(BIRTHDAYS_KEY, !next);
   const hintId = useId();
   const row = (
-    <label className="flex min-h-8 items-center gap-2.5">
+    <label className="flex min-h-8 pointer-coarse:min-h-11 items-center gap-2.5">
       <Checkbox
         checked={shown}
         aria-label={m.calendar_show({ name: m.calendar_birthdays() })}

@@ -11,6 +11,9 @@ Versions without an entry are left out.
 - Colors: categories, calendars, task columns and file types now share one palette, so “Teal” is the same
   teal everywhere. Some task columns and file types change color, for example “Waiting” from orange to
   yellow. The colors of your calendars stay as they are.
+- Mail and contacts on the phone: everything above the list (title, search, filters) now scrolls away with it, so
+  more of the list fits on the screen; at the very top it is back. While you are selecting, the bar with the actions
+  stays at the top. Opening a mail right after scrolling and going back no longer shows an empty list (#604).
 - Mail: in the list, open mails assigned to you now stand out: your name behind the sender is a
   filled teal badge. The assignment always stands behind the sender, where a full row of
   badges no longer cuts it off; what colleagues have is now grey, like what is done, which says “Done”.
@@ -26,6 +29,15 @@ Versions without an entry are left out.
 - Shared mailboxes: Kontext shows who else has a mail open right now and who is replying, above the mail and as a small
   sign in the list, and asks once before you reply as well. Only people with access to the mailbox see it, nothing
   is stored, and your own mailbox and one released to a deputy are left out (#408).
+- Phone and tablet: buttons, fields, selects, menus and list rows are now at least 44 pixels high for the finger, and
+  small buttons such as sorting, “…” or the close button also react to a tap just beside them. The bin of a
+  checklist item in a task is now visible without a mouse. With a mouse nothing changes (#471).
+- Start: Kontext now opens with a start page that shows on one page what is waiting for you: today's appointments and
+  open invitations, new mails from all inboxes, tasks (overdue ones first), mails assigned to you, missed calls and
+  unread chats. Each entry opens the mail, appointment, task, call or conversation directly, tasks can be ticked right
+  there. You choose which tiles you see and in which order, per device. “Start” is in the bar on the left and on `0`;
+  under Settings → Appearance Kontext can open with Mail as before. On the phone “Start” is now first in the tab bar
+  and Tasks is under “More”, unless you have put the bar together yourself (#330).
 - Mail: with the “External” hint on, the list marks mails from outside with a small globe instead of the word, so
   more of the text is visible; the explanation shows on hover, and screen readers hear it. The word stays when
   reading, and “First contact” and the red warnings keep their text in the list (#451, #562).
@@ -40,6 +52,8 @@ Versions without an entry are left out.
   invitation mails and the public pages. Before, it mixed “du” and “Sie”.
 - Mail and contacts: with the keyboard, “Select” now moves the focus to the selection bar, and clearing the selection
   from there moves it back to the list, instead of to the top of the page (#751).
+- Calendar: when you change an appointment, a colleague who has not answered the invitation yet no longer shows as
+  “outside working hours” because of that same appointment.
 - Search everything: Ctrl+K (Cmd+K on the Mac) or the magnifying glass opens one search field for mails, contacts,
   events, tasks and settings, and for jumping to an area of the app; on the phone it is above the mail list and under
   “More”. Results are grouped, with a way on to all results in the area. Settings are also found by the
@@ -57,9 +71,9 @@ Versions without an entry are left out.
   says that it is still in “Drafts”.
 - AI agents: when the mailbox is full, an agent now learns that nothing was saved and why, instead of “Internal error”.
 - Company admin: creating a SCIM token twice at the same moment no longer leaves two valid tokens.
-- Accessibility: with contrast themes on Windows, switches show whether they are on, and the dots for something new
-  are visible. In the activity log, the first new entry after “Show more” has the usual focus ring, and “Change
-  password” in your own employee entry is now a full-size button.
+- Accessibility: with contrast themes on Windows, switches show whether they are on and whether they can be used,
+  and the dots for something new are visible. In the activity log, the first new entry after “Show more” has the
+  usual focus ring, and “Change password” in your own employee entry is now a full-size button.
 - Chat: the time of a voice message stops when the recording ends.
 - Snooze: a snoozed mail no longer stays in “Snoozed” for good when you are signed out at the chosen time and only a
   deputy is signed in who does not see that folder, or who may only read. Kontext then tries the next signed-in

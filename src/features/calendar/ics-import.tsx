@@ -152,7 +152,7 @@ export const IcsImport = () => {
             type="file"
             aria-label={m.calendar_import_file()}
             accept=".ics,text/calendar"
-            className="pt-2 text-[13px]"
+            className="pt-2 pointer-coarse:pt-3 text-[13px]"
             onChange={(event) => setFile(event.target.files?.[0] ?? null)}
           />
         </Label>

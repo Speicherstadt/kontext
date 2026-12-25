@@ -136,7 +136,7 @@ export const SenderLine = ({
             type="button"
             aria-expanded={showDetails}
             onClick={toggleDetails}
-            className="flex items-center gap-1 text-[12px] text-muted hover:text-fg"
+            className="tap-area flex items-center gap-1 whitespace-nowrap text-[12px] text-muted hover:text-fg"
           >
             <ChevronDown
               size={14}

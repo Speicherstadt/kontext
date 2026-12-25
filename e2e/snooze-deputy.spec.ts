@@ -13,6 +13,7 @@ import {
   addMail,
   address,
   givenKeywords,
+  goOnToMail,
   jmapAs,
   login,
   mailboxWithRole,
@@ -59,7 +60,7 @@ const newVera = async (page: Page, browser: Browser) => {
   const vera = await newPage(browser);
   const signIn = async () => {
     await signInWith(vera, email, password);
-    await expect(vera).toHaveURL(/\/mail\//);
+    await goOnToMail(vera);
   };
   await signIn();
 

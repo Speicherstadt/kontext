@@ -50,10 +50,9 @@ import { calendarOf, calendarOption, useCalendarRefs, useMyAddresses } from "./q
 import { ReminderFields } from "./reminder-fields";
 import { RepeatFields } from "./repeat-fields";
 import { ResourceField, useResourceKinds } from "./resource-field";
+import { type Scope, ScopeField } from "./scope-field";
 import { useSplitSeries } from "./split-series";
 import { TimeFields } from "./time-fields";
-
-type Scope = "this" | "following" | "series";
 
 const PROBLEMS: Record<Exclude<FormProblem, null>, () => string> = {
   title: m.calendar_event_title_missing,
@@ -228,30 +227,7 @@ export const EventEditor = ({ event, series, start, end, copyOf, onDone, onCance
 
   return (
     <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
-      {instance ? (
-        <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-          <legend className="mb-1.5 p-0 text-[13px] text-muted">{m.calendar_scope()}</legend>
-          {(
-            [
-              ["this", m.calendar_scope_this()],
-              ["following", m.calendar_scope_following()],
-              ["series", m.calendar_scope_series()],
-            ] as const
-          ).map(([value, label]) => (
-            <label key={value} className="flex items-center gap-2 text-[14px]">
-              <input
-                type="radio"
-                name="scope"
-                value={value}
-                checked={scope === value}
-                onChange={() => setScope(value)}
-                className="size-4 accent-[var(--accent)]"
-              />
-              {label}
-            </label>
-          ))}
-        </fieldset>
-      ) : null}
+      {instance ? <ScopeField scope={scope} onChange={setScope} /> : null}
       <Label>
         {m.calendar_event_title()}
         <Input value={form.title} onChange={set("title")} autoFocus />
@@ -268,7 +244,7 @@ export const EventEditor = ({ event, series, start, end, copyOf, onDone, onCance
           />
         </Label>
       ) : null}
-      <label className="flex items-center gap-2 text-[14px]">
+      <label className="flex pointer-coarse:min-h-11 items-center gap-2 text-[14px]">
         <Checkbox
           checked={form.allDay}
           onChange={(e) => {

@@ -28,8 +28,8 @@ export const TaskChecklist = ({
           : m.tasks_checklist()}
       </legend>
       {items.map((item) => (
-        <div key={item.id} className="group flex items-center gap-2.5">
-          <label className="flex min-w-0 flex-1 items-center gap-2.5 text-[14px]">
+        <div key={item.id} className="group flex items-center gap-2.5 pointer-coarse:min-h-11">
+          <label className="flex pointer-coarse:min-h-11 min-w-0 flex-1 items-center gap-2.5 text-[14px]">
             <Checkbox
               checked={item.done}
               onChange={() =>
@@ -46,7 +46,7 @@ export const TaskChecklist = ({
             type="button"
             aria-label={m.tasks_checklist_remove({ text: item.text })}
             onClick={() => onChange(items.filter((other) => other.id !== item.id))}
-            className="flex size-7 items-center justify-center rounded-md text-muted opacity-0 group-hover:opacity-100 hover:bg-hover focus-visible:opacity-100"
+            className="tap-area flex size-7 items-center justify-center rounded-md text-muted opacity-0 pointer-coarse:opacity-100 group-hover:opacity-100 hover:bg-hover focus-visible:opacity-100"
           >
             <X size={14} />
           </button>
@@ -59,7 +59,7 @@ export const TaskChecklist = ({
           placeholder={m.tasks_checklist_add()}
           value={entry}
           onChange={(e) => setEntry(e.target.value)}
-          className="h-8 min-w-0 flex-1 border-0 bg-transparent text-[14px] text-fg outline-none"
+          className="h-8 pointer-coarse:h-11 min-w-0 flex-1 border-0 bg-transparent text-[14px] text-fg outline-none"
         />
       </form>
     </fieldset>

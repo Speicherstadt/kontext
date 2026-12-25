@@ -11,7 +11,8 @@ import { useClient } from "@/auth/auth";
 import { useMe } from "@/directory/queries";
 import { queryEmails } from "@/jmap/mail";
 import { addDays, type CalendarEvent, dateKey, eventKey, eventTimes } from "@/lib/jscalendar";
-import { type InboxMail, newMails, restOfToday } from "@/lib/notifications";
+import { type InboxMail, isRecent, newMails, restOfToday } from "@/lib/notifications";
+import { gaveNoAnswer } from "@/lib/query-answer";
 import { assignedToMe, dueTasks } from "@/lib/task-context";
 import { useInboxes } from "@/mail-core/accounts";
 import { isInvitation, useEvents, useMyAddresses } from "../calendar/queries";
@@ -40,6 +41,9 @@ export const useNow = (): Date => {
   return now;
 };
 
+/** So viele neue Mails je Posteingang; darüber ist „20+“ alles, was man wissen muss. */
+const NEW_MAIL_LIMIT = 20;
+
 export const useNotificationFeed = (now: Date) => {
   const client = useClient();
   const inboxes = useInboxes();
@@ -48,7 +52,13 @@ export const useNotificationFeed = (now: Date) => {
       // Under the account's "emails" key, so moving or reading a mail refreshes it.
       queryKey: [account.id, "emails", "unread-inbox", mailbox.id],
       queryFn: () =>
-        queryEmails(client, account.id, { mailboxId: mailbox.id, unreadOnly: true }, 0, 20),
+        queryEmails(
+          client,
+          account.id,
+          { mailboxId: mailbox.id, unreadOnly: true },
+          0,
+          NEW_MAIL_LIMIT,
+        ),
     })),
   });
   const mails: InboxMail[] = newMails(
@@ -63,7 +73,8 @@ export const useNotificationFeed = (now: Date) => {
   );
 
   const today = dateKey(now);
-  const { data: events, calendars } = useEvents(today, addDays(today, 60));
+  const eventsResult = useEvents(today, addDays(today, 60));
+  const { data: events, calendars } = eventsResult;
   const mine = useMyAddresses();
   const invitations = events
     .filter((event) => isInvitation(calendars, event, mine))
@@ -83,5 +94,23 @@ export const useNotificationFeed = (now: Date) => {
   const assigned = assignedToMe(tasks, me, now);
   const given = new Set(assigned.map((task) => task.id));
   const due = dueTasks(tasks, me, today).filter((task) => !given.has(task.id));
-  return { mails, invitations, appointments, coming, assigned, due };
+  return {
+    mails,
+    invitations,
+    appointments,
+    coming,
+    assigned,
+    due,
+    /** Für die Startseite: ob Mails und Termine noch laden, fehlen oder mehr sind als geladen. */
+    mailState: {
+      isPending: unread.some((result) => result.isPending),
+      noAnswer: unread.some(gaveNoAnswer),
+      // Die neuesten zuerst: Ist die letzte geladene schon alt, folgt keine neue mehr.
+      hasMore: unread.some(({ data }) => {
+        const last = data?.emails[NEW_MAIL_LIMIT - 1];
+        return last !== undefined && isRecent(last, now);
+      }),
+    },
+    eventState: { isPending: eventsResult.isPending, noAnswer: eventsResult.noAnswer },
+  };
 };

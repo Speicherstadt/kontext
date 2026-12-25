@@ -80,7 +80,7 @@ export const MonthView = ({
               key={day}
               data-month-day={day}
               className={cn(
-                "flex min-h-[72px] min-w-0 flex-col gap-0.5 border-r border-b border-border p-1 md:min-h-[96px]",
+                "relative flex min-h-[72px] min-w-0 flex-col gap-0.5 border-r border-b border-border p-1 md:min-h-[96px]",
                 day.slice(0, 7) !== month && "bg-side",
               )}
             >
@@ -92,6 +92,8 @@ export const MonthView = ({
                   "inline-flex size-6 items-center justify-center self-start rounded-full font-mono text-[12px] no-underline",
                   day === today ? "bg-accent-fill font-medium text-white" : "text-fg",
                   day.slice(0, 7) !== month && day !== today && "text-muted",
+                  // Am Handy stehen im Tag nur Punkte: Der ganze Tag öffnet ihn.
+                  compact && "pointer-coarse:after:absolute pointer-coarse:after:inset-0",
                 )}
               >
                 {Number(day.slice(8))}

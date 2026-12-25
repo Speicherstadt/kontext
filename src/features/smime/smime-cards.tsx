@@ -265,7 +265,7 @@ export const KnownCertsCard = () => {
           <Search size={16} /> {m.smime_lookup()}
         </Button>
       </form>
-      <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 self-start rounded-lg px-3 text-[14px] text-muted hover:bg-hover hover:text-fg">
+      <label className="inline-flex h-9 pointer-coarse:h-11 cursor-pointer items-center gap-1.5 self-start rounded-lg px-3 text-[14px] text-muted hover:bg-hover hover:text-fg">
         <Upload size={16} /> {m.smime_cert_import()}
         <input
           type="file"

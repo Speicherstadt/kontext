@@ -51,7 +51,7 @@ export const PhoneNote = ({
         className={
           explicitSave
             ? "w-full rounded-md border border-border bg-bg px-2 py-1 text-[13px]"
-            : "-mx-[5px] field-sizing-content resize-none rounded-md border border-transparent bg-transparent px-1 py-0.5 text-[13px] text-muted outline-none hover:border-border focus:border-muted focus:text-fg"
+            : "-mx-[5px] field-sizing-content resize-none rounded-md border border-transparent bg-transparent px-1 py-0.5 pointer-coarse:py-2.5 text-[13px] text-muted outline-none hover:border-border focus:border-muted focus:text-fg"
         }
       />
       {explicitSave ? (

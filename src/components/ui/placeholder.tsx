@@ -78,7 +78,7 @@ export const ListPlaceholder = ({ footer }: { footer?: ReactNode }) => (
           <Bar className="size-8 rounded-lg" />
         </div>
         <Bar className="h-6 w-36 rounded-md md:h-4 md:w-28" />
-        <Bar className="h-11 w-full rounded-xl md:h-9 md:rounded-lg" />
+        <Bar className="h-9 w-full rounded-xl md:rounded-lg pointer-coarse:h-11" />
         <Bar className="h-8 w-40 rounded-lg" />
       </div>
       <div className="px-2">

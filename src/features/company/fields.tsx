@@ -72,7 +72,10 @@ export const CheckList = ({
     <legend className="mb-1.5 p-0 text-[13px] text-muted">{legend}</legend>
     {options.length === 0 && empty ? <p className="m-0 text-[13px] text-muted">{empty}</p> : null}
     {options.map((option) => (
-      <label key={option.id} className="flex min-h-9 items-center gap-2.5 text-[14px]">
+      <label
+        key={option.id}
+        className="flex pointer-coarse:min-h-11 min-h-9 items-center gap-2.5 text-[14px]"
+      >
         <Checkbox
           checked={selected.includes(option.id)}
           onChange={(e) =>
@@ -190,7 +193,7 @@ export const AliasesField = ({
                 type="button"
                 aria-label={m.company_alias_remove({ address })}
                 onClick={() => onChange(aliases.filter((a) => a !== address))}
-                className="flex size-5 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-fg"
+                className="tap-area flex size-5 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-fg"
               >
                 <X size={12} />
               </button>
@@ -198,7 +201,8 @@ export const AliasesField = ({
           ))}
         </ul>
       ) : null}
-      <div className="flex gap-2">
+      {/* `relative`: über der Tippfläche des × darüber. */}
+      <div className="relative flex gap-2">
         <Input
           aria-label={m.company_alias_add()}
           aria-describedby={hint.describedBy}
