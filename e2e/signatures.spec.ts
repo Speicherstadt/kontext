@@ -19,6 +19,7 @@ import {
   removeMails,
   unique,
 } from "./helpers";
+import { giveKey, PASSPHRASE } from "./pgp-key";
 
 const LONG = "Jonas Weber, Geschäftsführer der Weber Haustechnik";
 const TEAM = "Ihr Team aus der Zentrale";
@@ -231,6 +232,43 @@ test("mit der Tastatur „Keine“, und eine unberührte Antwort gilt nicht als 
     await discardWritten(page);
   } finally {
     await removeMails("jonas", "jonas", [subject, `Re: ${subject}`]);
+  }
+});
+
+test("vertraulich gesendet kommt die gewählte an, nicht der Standard", async ({ page }) => {
+  await change("jonas", (book) => withSignature(book, SHORT));
+  const sealed = "Vertrauliche Nachricht";
+  try {
+    await login(page);
+    await giveKey(page, "jonas");
+    await page.goto("/compose");
+    await page.getByRole("combobox", { name: "An", exact: true }).fill(address("jonas"));
+    await page.keyboard.press("Enter");
+    await page.getByLabel("Betreff").fill(unique("Zählerstand"));
+    await expect(bodyOf(page)).toContainText(LONG);
+    await bodyOf(page).locator("p").first().click();
+    await page.keyboard.type("Der Zähler steht auf 4711.");
+    await page.getByRole("button", { name: "Vertraulich senden" }).click();
+    await said(page, "Verschlüsselt und unterschrieben");
+    await pick(page, "Kurz");
+    await page.getByRole("button", { name: "Senden", exact: true }).click();
+    const unlock = page.getByRole("dialog", { name: "Entsperren" });
+    await unlock.getByLabel("Passphrase Ihres Schlüssels").fill(PASSPHRASE);
+    await unlock.getByRole("button", { name: "Entsperren" }).click();
+    await said(page, "Mail gesendet");
+    await page.goto("/mail");
+    await page
+      .getByRole("list", { name: "Posteingang" })
+      .getByRole("link", { name: new RegExp(sealed) })
+      .first()
+      .click();
+    await page.getByLabel("Passphrase Ihres Schlüssels").fill(PASSPHRASE);
+    await page.getByRole("button", { name: "Entsperren" }).click();
+    const mail = page.frameLocator("iframe[title='Inhalt der Mail']");
+    await expect(mail.getByText(SHORT.text)).toBeVisible();
+    await expect(mail.getByText(LONG)).toHaveCount(0);
+  } finally {
+    await removeMails("jonas", "jonas", [sealed]);
   }
 });
 
