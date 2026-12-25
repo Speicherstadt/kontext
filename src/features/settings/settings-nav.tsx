@@ -4,7 +4,7 @@
  */
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
-import { useId } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { cn } from "@/lib/cn";
 import { m } from "@/paraglide/messages";
@@ -20,7 +20,7 @@ const SectionLink = ({ entry, current }: { entry: SettingsEntry; current: boolea
       aria-current={current ? "page" : undefined}
       // Mindesthöhe statt Höhe: Ein langer Name bricht um und schiebt den nächsten Eintrag weiter.
       className={cn(
-        "flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[16px] leading-5 text-fg no-underline hover:bg-hover md:min-h-8 md:text-[14px]",
+        "flex min-h-11 scroll-my-2 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[16px] leading-5 text-fg no-underline hover:bg-hover md:min-h-8 md:text-[14px]",
         current ? "md:bg-subtle md:font-medium" : "md:text-muted",
       )}
     >
@@ -70,8 +70,19 @@ export const SettingsNav = ({
 }) => {
   const { own, company } = useVisibleGroups();
   const companyHeading = useId();
+  const nav = useRef<HTMLElement>(null);
+  const opened = useRef(current);
+  const count = [...own, ...company].flatMap(({ entries }) => entries).length;
+  // Ein direkter Link kann auf einen Eintrag unter dem Rand zeigen. Wieder, wenn Einträge nachkommen
+  // (die der Firma, die mit Lizenz), aber nicht nach einem Klick: Dann bleibt die Übersicht stehen.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: nur, wenn sich die Zahl der Einträge ändert
+  useLayoutEffect(() => {
+    if (opened.current === current)
+      nav.current?.querySelector("[aria-current='page']")?.scrollIntoView({ block: "nearest" });
+  }, [count]);
   return (
     <nav
+      ref={nav}
       aria-label={m.nav_settings()}
       className={cn(
         "h-full w-full shrink-0 flex-col gap-4 border-border bg-bg px-3 py-4 md:w-sidebar md:border-r md:bg-side",

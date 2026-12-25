@@ -39,9 +39,15 @@ test.describe("Einstellungen", () => {
   test("ein direkter Link zeigt seinen Eintrag in der Übersicht, ein Klick verschiebt sie nicht", async ({
     page,
   }) => {
+    // Mit Lizenz kommen Firmenlogo und Firmenanmeldung dazu, hier erst nach den übrigen Einträgen.
+    await page.route("**/api/company/edition", async (route) => {
+      await expect(page.getByRole("link", { name: "Datensicherung" })).toBeAttached();
+      await route.fulfill({ json: { edition: "enterprise" } });
+    });
     await login(page, "jonas");
     await page.goto("/settings?section=company-backup");
     const nav = page.getByRole("navigation", { name: "Einstellungen" });
+    await expect(nav.getByRole("link", { name: "Serverzustand" })).toBeAttached();
     await expect(nav.locator("[aria-current='page']")).toHaveText("Datensicherung");
     await expect(nav.locator("[aria-current='page']")).toBeInViewport({ ratio: 1 });
 
