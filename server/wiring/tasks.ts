@@ -15,6 +15,7 @@ import type { Env } from "../env";
 import type { Hub } from "../live/hub";
 import type { McpDeps } from "../mcp/routes";
 import type { Pusher } from "../push/pusher";
+import type { SecondStepGate } from "../second-step-gate/gate";
 import type { createSessionInfo } from "../session-info";
 import type { SnoozeStore } from "../snooze/store";
 import { tokenOrUnavailable } from "../stalwart-away";
@@ -71,6 +72,7 @@ export const mountDav = (
     env: Env;
     db: Db;
     grants: Grants;
+    gate: SecondStepGate;
     tasks: TaskStore;
     snoozes: SnoozeStore;
     changed: (accountId: string) => void;
@@ -95,10 +97,16 @@ export const mountDav = (
   app.route(
     "/dav",
     createDavRoutes({
-      auth: createDavAuth(env, undefined, undefined, {
-        resolve: appPasswords.resolve,
-        tokenOf: (sessionId) => tokenOrUnavailable(grants, sessionId),
-      }),
+      auth: createDavAuth(
+        env,
+        undefined,
+        undefined,
+        {
+          resolve: appPasswords.resolve,
+          tokenOf: (sessionId) => tokenOrUnavailable(grants, sessionId),
+        },
+        deps.gate,
+      ),
       store: tasks,
       changed,
     }),

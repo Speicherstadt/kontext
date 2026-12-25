@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Hono } from "hono";
 import type { Authority } from "../smime/authorities";
+import { testDatabase } from "../test-database";
 import { type Roles, rolesValue, type StalwartAccount } from "./accounts";
 import { createMemoryAudit } from "./audit-memory";
 import type { CompanyDeps, Env } from "./context";
@@ -49,6 +50,7 @@ export const ACCOUNTS: StalwartAccount[] = [
 
 const done = async () => ({ ok: true as const, value: null });
 const nothing = async () => {};
+const DATABASE = testDatabase().db;
 
 /** Stalwarts Rechte „nur lesen“ an einem Ordner (sharing.ts). */
 const READER = { mayReadItems: true };
@@ -180,6 +182,12 @@ const enterpriseOf = () =>
     },
     branding: { read: async () => ({ known: true, logo: null }), setLogo: done },
     spamAi: { read: async () => ({}), save: done, remove: done },
+    secondStep: {
+      db: DATABASE,
+      secondStepNow: async () => "code" as const,
+      externalDirectory: async () => false,
+      recheck: nothing,
+    },
     sso: {
       stalwart: {
         read: async () => ({
@@ -220,6 +228,7 @@ export const companyWithAudit = (
       createAccount: async () => ({ ok: true, value: "neu" }),
       updateAccounts: done,
       destroyAccount: done,
+      externalDirectory: async () => false,
       indexQueue: async () => [],
     },
     mailstore: mailstoreOf(),

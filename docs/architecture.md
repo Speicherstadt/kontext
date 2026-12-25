@@ -3316,9 +3316,8 @@ with the refresh token when needed; Stalwart extends the latter as long as it is
 the app stays signed in on the phone until you sign out (session 90 days, renewed on use).
 
 **Which second step a session signed in with** is noted next to its tokens (`stalwart_grant.second_step`,
-`server/second-step.ts`): `code`, `passkey`, `sso` (company account) or empty when none is proven. Nothing
-depends on it yet; it prepares a required second step
-([#422](https://github.com/Speicherstadt/kontext/issues/422)). Stalwart accepts any code for an account that
+`server/second-step.ts`): `code`, `passkey`, `sso` (company account) or empty when none is proven. The
+[required second step](#zweite-stufe-pflicht) builds on it. Stalwart accepts any code for an account that
 has none, so a code sent along proves nothing: only then does the server ask Stalwart, with the new token,
 whether the account has one (`x:AccountPassword/get`, `otpUrl`), and then has it check the same code once
 more, because the person may have set theirs up in between. If that fails or takes longer than five
@@ -3327,6 +3326,28 @@ another account (`anna@…%admin`), because Stalwart then checks the other perso
 survives renewing the token. An app password or agent takes the note of the session it is created in; if that
 is empty, it gets `code` when the code asked for at that moment is proven in the same way. Sessions from before the update
 are `sso` if they have an issuer, otherwise empty.
+
+**A required second step**{ #zweite-stufe-pflicht } is one row in `company_setting` (`secondStepDuty`, the deadline;
+`server/second-step-duty/`; the lock itself is in `server/second-step-gate/`). From the deadline, a session without a noted second step is locked:
+
+- **One place, closed by default.** `middleware.ts` runs before every route and lets a locked session through only to
+  the routes in `OPEN_ROUTES`, by method and exact path (sign in and out, set up), and to the app's files. A test
+  goes through all registered routes, so a new one is closed until someone adds it there. The answer is 403 with the code
+  `second-step-required`, which takes the app to `/second-step`. Open event streams end within ten seconds.
+- **Work without a cookie** asks the same `gate.ts` where it fetches the Stalwart token (`grants.accessToken`):
+  agents, app passwords, push, snoozed mails. The main password is refused under `/dav`, as it proves no second step.
+- **No extra request to Stalwart.** Each request reads the deadline and the note from SQLite. If the deadline cannot be read, everyone stays out (503).
+- **Setting up** does not go through `/jmap`: `routes.ts` makes exactly the calls needed at Stalwart, with the
+  person's password, and only while the account has no second step, so that a stolen password cannot add one next to it. It
+  does not unlock the session; only signing in with the new code or passkey does. `notice.ts` writes the log entry and the mails.
+- **Set up elsewhere** (settings, `/jmap`, directly at Stalwart): `setup-watch.ts` compares what each account has with
+  the previous run of `recheck.ts` (`secondStepSeen` in `company_setting`) and reports what was added.
+- **Drafts:** from the deadline the server takes none, so an open app saves them twelve seconds before and goes to
+  `/second-step` itself (`before-deadline.ts`).
+- **The note says how someone signed in, not whether that still exists.** Every five minutes
+  (`SECOND_STEP_TICK_MS`), `recheck.ts` therefore compares the notes with the accounts and clears those whose code or passkey is
+  gone or whose passwords an external directory now checks. After the deadline it also signs people with
+  unproven sessions out of Documents, once.
 
 **A page that cannot be drawn or loaded** gives way to a note with “To the overview” (the same page without
 the open mail or event) and “Reload” (`src/shell/page-error.tsx`, the router's `defaultErrorComponent`); the

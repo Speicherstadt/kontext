@@ -53,6 +53,7 @@ import { createSubscriptionRoutes } from "../subscriptions/routes";
 import { createSubscriptionRunner } from "../subscriptions/runner";
 import { createSubscriptionStore } from "../subscriptions/store";
 import type { Logos } from "./logos";
+import { createCompanySecondStep } from "./second-step";
 import { endSessionsOf, type SignIn } from "./sign-in";
 
 type AccountsOf = (request: Request) => Promise<SessionAccount[] | null>;
@@ -154,8 +155,12 @@ export const mountCompany = async (app: Hono, deps: CompanyDeps) => {
       })
     : null;
   const signatureDetails = createSignatureDetails(db);
+  const audit = startAudit(db);
+  const sso = createStalwartSso(request);
+  const secondStep = createCompanySecondStep({ env, signIn, management, sso, audit, importer });
   const company = createCompanyRoutes({
-    audit: startAudit(db),
+    audit,
+    secondStep: secondStep.deps,
     categories,
     management,
     mailstore,
@@ -190,7 +195,7 @@ export const mountCompany = async (app: Hono, deps: CompanyDeps) => {
     archive: createArchive(request),
     deletedAccounts: createDeletedAccounts(request),
     sso: {
-      stalwart: createStalwartSso(request),
+      stalwart: sso,
       store: ssoStore,
       stalwartUrl: env.STALWART_URL,
       publicUrl: env.BETTER_AUTH_URL,
@@ -201,6 +206,8 @@ export const mountCompany = async (app: Hono, deps: CompanyDeps) => {
     /** Fetching for external accounts imports with the server's key, like a move. */
     importer,
     mailboxFolders,
+    /** Protokoll und Mail, wenn jemand die zweite Stufe einrichtet. */
+    secondStepNotice: secondStep.notice,
     /** The routes for one's own subscribed calendars and signature details. */
     mountPersonal: (accountsOf: AccountsOf) => {
       app.route("/api/calendar-subscriptions", subscriptionRoutes(accountsOf));

@@ -678,6 +678,23 @@ If the phone is lost, the boss resets the second step for the employee under *Se
 ([what that ends](company.md#zweite-stufe-zurucksetzen)); after that, the employee signs in with just the password
 again and sets up the code or a passkey anew.
 
+### If nobody gets past the required second step { #zweite-stufe-notausgang }
+
+If the company [requires a second step](company.md#zweite-stufe-pflicht) and nobody in Company admin gets in anymore, turn the
+requirement off on the server. It applies at once, without a restart; codes and passkeys that are set up stay, and
+the activity log notes it:
+
+```bash
+docker compose -f deploy/compose.yaml exec kontext bun server/second-step-off.ts
+podman exec -it kontext bun server/second-step-off.ts      # with Quadlet
+```
+
+With `--show` it only prints the deadline. If just one person is locked out, another admin
+[resets their second step](company.md#zweite-stufe-zurucksetzen) instead.
+
+If Kontext cannot read the deadline from its database, it lets nobody in and says so on the page; the same command
+helps there too.
+
 ### AI agents { #ki-agenten }
 
 Agents like Claude connect via MCP to `https://<KONTEXT_DOMAIN>/mcp`; there is nothing
@@ -1526,7 +1543,7 @@ image sets `PORT=3000`, `STATIC_DIR=/app/dist`, `DATABASE_PATH=/data/kontext.db`
 | `NODE_ENV` | – | `production` in the image; otherwise the server uses development values (a fixed secret, admin and LiveKit from `dev/config.ts`) |
 
 Only for tests: `MAIL_SYNC_ALLOW_PLAIN`, `UNSUBSCRIBE_ANY_TARGET`, `CALENDAR_SUBSCRIBE_ANY_TARGET`, `PUSH_ANY_ENDPOINT`,
-`SNOOZE_TICK_MS`, `REMINDER_TICK_MS`, `RULE_TASK_TICK_MS`, `OVERDUE_TICK_MS`, `M365_LOGIN_URL` and `GRAPH_URL`
+`SNOOZE_TICK_MS`, `SECOND_STEP_TICK_MS`, `REMINDER_TICK_MS`, `RULE_TASK_TICK_MS`, `OVERDUE_TICK_MS`, `M365_LOGIN_URL` and `GRAPH_URL`
 (see [Development](development.md)).
 
 **Variables that `compose.yaml` does not pass on** (`DOH_URL`, `SMIME_ROOTS`,

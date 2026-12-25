@@ -17,6 +17,7 @@ import { createSchreibzeug, type Person, type Schreibzeug } from "../documents/s
 import { endGrant } from "../end-grant";
 import type { Env } from "../env";
 import { registerClient, type SchreibzeugClient, schreibzeugClientOf } from "../oidc/provider";
+import { createSecondStepGate, withSecondStep } from "../second-step-gate/gate";
 import { createNameOf } from "../session-info";
 import { createProviderGrants } from "../sso/grants";
 import { createDiscoveryCache } from "../sso/oidc";
@@ -42,13 +43,17 @@ export const createSignIn = async (env: Env) => {
   // Sign-in with the company account (Stalwart Enterprise): the provider's client and documents.
   const ssoStore = createSsoStore(db, await createSealer(env.BETTER_AUTH_SECRET, "sso"));
   const ssoDiscovery = createDiscoveryCache();
-  const grants = createGrants(
-    db,
-    await createSealer(env.BETTER_AUTH_SECRET, "stalwart-grant"),
-    env.STALWART_URL,
-    undefined,
-    undefined,
-    createProviderGrants(ssoStore, ssoDiscovery),
+  const gate = createSecondStepGate(db);
+  const grants = withSecondStep(
+    createGrants(
+      db,
+      await createSealer(env.BETTER_AUTH_SECRET, "stalwart-grant"),
+      env.STALWART_URL,
+      undefined,
+      undefined,
+      createProviderGrants(ssoStore, ssoDiscovery),
+    ),
+    gate,
   );
   const auth = createAuth(env, db, grants, createNameOf(env), undefined, {
     store: ssoStore,
@@ -57,7 +62,7 @@ export const createSignIn = async (env: Env) => {
   const schreibzeug = schreibzeugClientOf(env);
   if (schreibzeug) await registerClient(db, schreibzeug);
   const documents = schreibzeug ? createSchreibzeugOf(env, auth, schreibzeug) : null;
-  return { db, ssoStore, grants, auth, documents };
+  return { db, ssoStore, gate, grants, auth, documents };
 };
 
 export type SignIn = Awaited<ReturnType<typeof createSignIn>>;
@@ -66,7 +71,7 @@ export type SignIn = Awaited<ReturnType<typeof createSignIn>>;
  * Meldet eine Person in Dokumente überall ab, wenn es Dokumente gibt. Ein Fehler steht nur im Log:
  * Das Abmelden bei Kontext gilt trotzdem, und createSchreibzeug wiederholt es selbst.
  */
-const signOutOfDocuments = async (
+export const signOutOfDocuments = async (
   documents: Schreibzeug | null,
   { id, email, name }: Person,
 ): Promise<void> => {

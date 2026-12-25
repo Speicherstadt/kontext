@@ -3,6 +3,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import type { Sealer } from "../crypto";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
+import type { SecondStepGate } from "../second-step-gate/gate";
 import { generateVapidKeys, type PushTarget, type VapidKeys } from "./webpush";
 
 export type PushStore = {
@@ -17,7 +18,11 @@ export type PushStore = {
   setMailbox: (memberId: string, accountId: string, on: boolean) => Promise<void>;
 };
 
-export const createPushStore = (db: Db): PushStore => ({
+/** `open`: ohne die Sitzungen, die ab dem Stichtag gesperrt sind (server/second-step-gate). */
+export const createPushStore = (
+  db: Db,
+  open: SecondStepGate["open"] = async (rows) => rows,
+): PushStore => ({
   save: async ({ endpoint, keys }, memberId, sessionId) => {
     const row = { endpoint, p256dh: keys.p256dh, auth: keys.auth, memberId, sessionId };
     await db
@@ -36,7 +41,7 @@ export const createPushStore = (db: Db): PushStore => ({
       .select()
       .from(schema.pushSubscriptions)
       .where(inArray(schema.pushSubscriptions.memberId, memberIds));
-    return rows.map(({ endpoint, p256dh, auth, memberId }) => ({
+    return (await open(rows)).map(({ endpoint, p256dh, auth, memberId }) => ({
       endpoint,
       keys: { p256dh, auth },
       memberId,
@@ -51,7 +56,7 @@ export const createPushStore = (db: Db): PushStore => ({
       .from(schema.pushSubscriptions)
       .orderBy(desc(schema.pushSubscriptions.createdAt));
     const seen = new Set<string>();
-    return rows.filter((row) => !seen.has(row.memberId) && seen.add(row.memberId));
+    return (await open(rows)).filter((row) => !seen.has(row.memberId) && seen.add(row.memberId));
   },
   mailboxesOff: async (memberId) =>
     (

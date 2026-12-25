@@ -41,6 +41,7 @@ import {
   mountMailHelpers,
 } from "./wiring/mail";
 import { mountPush } from "./wiring/push";
+import { mountSecondStep, mountSecondStepGate } from "./wiring/second-step";
 import { createSharedData } from "./wiring/shared-data";
 import { createSignIn, mountSignIn, type SignIn } from "./wiring/sign-in";
 import { mountStatic } from "./wiring/static";
@@ -150,12 +151,18 @@ const mountJmap = (
 
 export const createApp = async (env: Env) => {
   const signIn = await createSignIn(env);
-  const { db, auth, grants } = signIn;
+  const { db, auth, grants, gate } = signIn;
   const hub = createHub();
-  const { categories, snippets, snoozes, photos, logosChanged } = createSharedData(env, db, hub);
+  const { categories, snippets, snoozes, photos, logosChanged } = createSharedData(
+    env,
+    db,
+    hub,
+    gate,
+  );
   const logos = logosOf(env, db, logosChanged);
   const app = new Hono();
   guard(app, env);
+  mountSecondStepGate(app, signIn);
   const chat = createChat(env, db);
   app.get("/healthz", (c) => c.text("ok"));
   // Which Kontext runs here (package.json, raised by the release); the settings set it beside the
@@ -177,6 +184,7 @@ export const createApp = async (env: Env) => {
         chatPruner: chat.pruner,
       })
     : null;
+  mountSecondStep(app, env, signIn, company?.secondStepNotice ?? null);
   const session = createSessionInfo(env, auth, grants);
   company?.mountPersonal(session.accountsOf);
   if (company) {
@@ -193,7 +201,7 @@ export const createApp = async (env: Env) => {
     }),
   );
   mountMailReaders(app, hub, session);
-  const pusher = await mountPush(app, { env, db, grants, infoOf: session.infoOf });
+  const pusher = await mountPush(app, { env, db, grants, gate, infoOf: session.infoOf });
   const chatStore = createChatStore(db, chat.messages);
   const tasks = createTaskStore(db);
   /** A board got tasks the server made (telephony, CalDAV, rules): tell who sees it. */
@@ -222,7 +230,7 @@ export const createApp = async (env: Env) => {
   logos.runner.start().unref();
   mountEncryption(app, { env, db, pusher, session, smimeAuthorities });
   await mountInvitations(app, { env, grants, session });
-  mountDav(app, { env, db, grants, tasks, snoozes, changed: tasksChanged, signIn: mcp });
+  mountDav(app, { env, db, grants, gate, tasks, snoozes, changed: tasksChanged, signIn: mcp });
   mountCategories(app, categories, session);
   mountJmap(app, createJmapProxy(env, auth, grants), session);
   if (env.STATIC_DIR) mountStatic(app, env.STATIC_DIR);

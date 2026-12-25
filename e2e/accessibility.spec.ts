@@ -21,6 +21,7 @@ const PAGES = [
   "/settings",
   "/settings?section=company-audit",
   "/documents",
+  "/second-step",
 ];
 
 const violations = async (page: Page) => {

@@ -17,7 +17,7 @@ const ACTIONS = {
     "rulesApplied",
     "availability",
   ],
-  access: ["password", "twoFactor", "lock", "unlock"],
+  access: ["password", "twoFactor", "secondStepSetup", "lock", "unlock"],
   mailboxes: ["create", "change", "restore", "rules", "rulesApplied"],
   resources: ["create", "change", "delete"],
   security: [
@@ -35,6 +35,7 @@ const ACTIONS = {
     "smimeAdd",
     "smimeRemove",
     "idleLogout",
+    "secondStep",
     "sso",
     "ssoRemove",
     "ssoDomains",
@@ -119,6 +120,8 @@ export type AuditField =
   | "removed"
   | "minutes"
   | "time"
+  | "date"
+  | "secondStep"
   | "provider"
   | "model"
   | "address"

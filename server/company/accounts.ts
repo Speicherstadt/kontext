@@ -118,7 +118,7 @@ const hasCode = ([, credential]: CredentialEntry) =>
   credential["@type"] === "Password" && Boolean(credential.otpUrl);
 const isPasskey = ([, credential]: CredentialEntry) => credential["@type"] === "Passkey";
 
-const secondStepOf = (account: StalwartAccount): SecondStep => {
+export const secondStepOf = (account: StalwartAccount): SecondStep => {
   const entries = Object.entries(account.credentials ?? {});
   const [code, passkey] = [entries.some(hasCode), entries.some(isPasskey)];
   if (code && passkey) return "both";

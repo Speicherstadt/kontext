@@ -4,7 +4,7 @@
  */
 import { retentionText } from "@/lib/chat-threads";
 import { toCsv } from "@/lib/csv";
-import { csvDate } from "@/lib/format";
+import { csvDate, readingDate } from "@/lib/format";
 import { CSV_SEPARATOR } from "@/lib/locale";
 import type { SentCopy } from "@/lib/sent-copy";
 import { m } from "@/paraglide/messages";
@@ -43,6 +43,7 @@ export const ACTION_TEXT: Record<AuditAction, () => string> = {
   "people.availability": m.audit_people_availability,
   "access.password": m.audit_access_password,
   "access.twoFactor": m.audit_access_two_factor,
+  "access.secondStepSetup": m.audit_access_second_step_setup,
   "access.lock": m.audit_access_lock,
   "access.unlock": m.audit_access_unlock,
   "mailboxes.create": m.audit_mailboxes_create,
@@ -67,6 +68,7 @@ export const ACTION_TEXT: Record<AuditAction, () => string> = {
   "security.smimeAdd": m.audit_security_smime_add,
   "security.smimeRemove": m.audit_security_smime_remove,
   "security.idleLogout": m.audit_security_idle_logout,
+  "security.secondStep": m.audit_security_second_step,
   "security.sso": m.audit_security_sso,
   "security.ssoRemove": m.audit_security_sso_remove,
   "security.ssoDomains": m.audit_security_sso_domains,
@@ -150,6 +152,8 @@ const LABEL: Partial<Record<AuditField, () => string>> = {
   removed: m.audit_field_removed,
   minutes: m.audit_field_minutes,
   time: m.audit_field_time,
+  date: m.audit_field_date,
+  secondStep: m.audit_field_second_step,
   provider: m.audit_field_provider,
   model: m.audit_field_model,
   address: m.audit_field_address,
@@ -165,6 +169,9 @@ const valueText = ({ field, value }: AuditDetail): string => {
   if (field === "days") return value ? retentionText(Number(value)) : m.audit_field_off();
   if (field === "sentCopy") return SENT_COPY[value as SentCopy]?.() ?? String(value);
   if (field === "openDeadline") return openDeadlineText(Number(value));
+  if (field === "date") return readingDate(String(value));
+  if (field === "secondStep")
+    return value === "code" ? m.company_second_step_code() : m.company_second_step_passkey();
   if (field === "provider") return PROVIDERS.find(({ id }) => id === value)?.name ?? String(value);
   return String(value);
 };

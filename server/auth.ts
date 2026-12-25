@@ -24,6 +24,7 @@ import { attemptOf, createLoginFailures, type FailureLimit, loginKey } from "./f
 import { providerPlugins } from "./oidc/provider";
 import { type GrantOrigin, type NameOf, openSession } from "./open-session";
 import { provenSecondStep, type SecondStep } from "./second-step";
+import { createSecondStepGate, type SecondStepGate } from "./second-step-gate/gate";
 import { type SsoSignInDeps, ssoSignIn } from "./sso/sign-in";
 import {
   type Credentials,
@@ -206,6 +207,7 @@ const stalwartSignIn = (
   grants: Grants,
   nameOf: NameOf,
   failures: FailureLimit,
+  gate: Pick<SecondStepGate, "wouldLock">,
 ) =>
   ({
     id: "stalwart-sign-in",
@@ -240,8 +242,19 @@ const stalwartSignIn = (
           if (result.status === "mfa") return ctx.json({ status: "mfa" as const });
           if (login) failures.cleared(login);
           const { tokens } = result;
+          const secondStep = await provenSecondStep(stalwartUrl, credentials, tokens.accessToken);
+          // Mit `oauth_query` gäbe die Antwort schon einen Code für Dokumente oder einen Agenten heraus,
+          // bevor eine Sperre greift (Hook in @better-auth/oauth-provider). Die App meldet dann ohne
+          // die Anfrage an und führt zur Einrichtung (src/auth/auth.tsx).
+          if (ctx.body.oauth_query && (await gate.wouldLock(secondStep))) {
+            await revokeAtStalwart(stalwartUrl, tokens.refreshToken);
+            throw new APIError("FORBIDDEN", {
+              message: "Ihre Firma verlangt eine zweite Stufe bei der Anmeldung.",
+              code: "second-step-required",
+            });
+          }
           const opened = await openSession(ctx, { stalwartUrl, grants, nameOf }, tokens, {
-            secondStep: await provenSecondStep(stalwartUrl, credentials, tokens.accessToken),
+            secondStep,
           });
           return ctx.json({ status: "ok" as const, ...opened });
         },
@@ -267,6 +280,7 @@ export const createAuth = (
   failures: FailureLimit = createLoginFailures(),
   /** Sign-in with the company account (Stalwart Enterprise, sso/sign-in.ts); off without it. */
   sso?: Omit<SsoSignInDeps, "stalwartUrl" | "publicUrl" | "grants" | "nameOf">,
+  gate: Pick<SecondStepGate, "wouldLock"> = createSecondStepGate(db),
 ) =>
   betterAuth(
     withBaseline(
@@ -300,7 +314,7 @@ export const createAuth = (
           useSecureCookies: env.BETTER_AUTH_URL.startsWith("https://"),
         },
         plugins: [
-          stalwartSignIn(env.STALWART_URL, grants, nameOf, failures),
+          stalwartSignIn(env.STALWART_URL, grants, nameOf, failures, gate),
           ...(sso
             ? [
                 ssoSignIn({
