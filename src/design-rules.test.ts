@@ -93,6 +93,21 @@ describe("design rules", () => {
     expect(offenders(/(?<![(\w])["'`]italic["'`\s]|\sitalic(?=["'`\s])/)).toEqual([]);
   });
 
+  it("nehmen Farben aus den Tokens in styles.css, nicht aus Tailwinds Palette", () => {
+    const names =
+      "red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone";
+    const raw = new RegExp(`(?<![\\w-])[a-z]+(?:-[a-z]+)*-(?:${names})-\\d{2,3}(?!\\w)`);
+    // Auch .ts: Dort stehen Klassen in Tabellen, etwa die der Kategorien.
+    const code = readdirSync("src", { recursive: true, encoding: "utf8" })
+      .filter((file) => /\.tsx?$/.test(file) && !/\.test\.|^paraglide/.test(file))
+      .flatMap((file) => lines(`src/${file}`));
+    expect(
+      code
+        .filter(({ text }) => raw.test(text))
+        .map(({ where, text }) => `${where}: ${text.trim()}`),
+    ).toEqual([]);
+  });
+
   it("animate no layout and don't grow on hover", () => {
     expect(offenders(/transition-all|hover:scale/)).toEqual([]);
   });

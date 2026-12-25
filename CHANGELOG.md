@@ -7,6 +7,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Colors: categories, calendars, task columns and file types now use the same nine colors, so “Teal” is
+  the same teal everywhere. Calendars you gave a color keep it; one without a color of its own may show
+  a slightly different one.
 - Snooze: a snoozed mail no longer stays in “Snoozed” for good when you are signed out at the chosen time and only a
   deputy is signed in who does not see that folder, or who may only read. Kontext then tries the next signed-in
   colleague, and otherwise brings the mail back once you or someone who sees the folder signs in. The same goes for

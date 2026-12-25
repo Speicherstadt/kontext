@@ -13,8 +13,8 @@ import { setCalendarHidden, useHiddenCalendars } from "./hidden-calendars";
 
 const BIRTHDAYS_KEY = "birthdays";
 
-/** Its colour, apart from the palette of the server's calendars. */
-const BIRTHDAY_COLOR = "#e11d74";
+/** Its colour: the palette's pink, the last one a calendar without a colour gets. */
+const BIRTHDAY_COLOR = "#db2777";
 
 export const useBirthdaysShown = (): boolean => !useHiddenCalendars().has(BIRTHDAYS_KEY);
 
