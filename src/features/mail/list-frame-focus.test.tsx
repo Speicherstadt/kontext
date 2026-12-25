@@ -27,6 +27,7 @@ vi.mock("./message-row", () => ({
     </>
   ),
 }));
+vi.mock("../snooze/snooze-menu", () => ({ SnoozeMenu: () => null }));
 vi.mock("./selection-actions", () => ({
   useSelectionActions: () => ({ targets: [], accountId: null }),
 }));
@@ -43,7 +44,7 @@ vi.mock("./use-thread-info", () => ({
 }));
 vi.mock("@/components/shell/tab-bar-slot", () => ({ TabBar: () => null }));
 vi.mock("@/features/notifications/device-offer", () => ({ DeviceOffer: () => null }));
-vi.mock("@/features/photos/queries", () => ({ usePhotoOf: () => () => undefined }));
+vi.mock("@/features/photos/queries", () => ({ usePictureOf: () => () => ({}) }));
 vi.mock("@/mail-core/first-contact", () => ({ useListFirstContacts: () => new Set() }));
 vi.mock("@/mail-core/own-addresses", () => ({ useBadgeAddresses: () => () => [] }));
 vi.mock("@/mail-core/thread-view", () => ({ useThreadView: () => false }));

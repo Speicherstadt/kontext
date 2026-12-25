@@ -1798,15 +1798,15 @@ shared ([Deputy](#vertretung)).
 
 ### Shared data { #geteilte-daten }
 
-Categories, snippets and snooze times of a mailbox and the profile photos are in Kontext's own storage,
+Categories, snippets and snooze times of a mailbox, the profile photos and the company logos are in Kontext's own storage,
 so Stalwart reports nothing when they change. The server does (`server/live/shared-data.ts`):
 
 - It wraps the stores, not the routes, so changes the server makes itself are reported too, such as
   categories brought along by a migration or a snoozed mail that is back.
-- The event names the kind and the mailbox (`{"type":"categories","accountId":"…"}`), for photos only the
+- The event names the kind and the mailbox (`{"type":"categories","accountId":"…"}`), for photos and logos only the
   kind, never the content. The app then fetches exactly this data through the usual routes with their
   permissions, also in the person's other tabs.
-- Only those who can open the mailbox hear it; photos go to everyone signed in. Because a connection lives
+- Only those who can open the mailbox hear it; photos and logos go to everyone signed in. Because a connection lives
   for minutes, `publishChecked` (`hub.ts`) asks for the access again before each of these events, at most
   half a minute old as for every request. Whoever has lost the mailbox gets nothing. If the access cannot be
   determined (signed out, Stalwart unreachable), the server ends the connection instead; the app reconnects
@@ -2500,7 +2500,7 @@ seen in `login()` (`e2e/helpers.ts`), except with `{ tour: true }`.
 Keyboard shortcuts are single keys as in Gmail (and Ctrl+K, [Searching everything](#suche-ueber-alles)) and are listed in `src/lib/shortcuts.ts`; the help
 (`?` or the keyboard icon at the bottom of the bar) and the settings show the same list. While an
 input field or a dialog has focus, no key does anything. A checkbox counts as an input field, except
-for the keys of the calendar, of the contacts (not while editing) and of the app bar (`onCheckbox` in
+for the keys of the calendar, of the contacts (not while editing), of the app bar and for `/`, `j` and `k` in the mail list (`onCheckbox` in
 `src/components/use-shortcuts.ts`): closing the context menu of a calendar or a task leaves the focus
 on its checkbox. The same goes for Esc in mail and contacts: it first clears the selection; the open mail
 closes only with the next press (`last`), not while the key is held.
@@ -2646,9 +2646,51 @@ the mail may count as theirs (`fromSender`, see
 shows the same picture on every row (`src/lib/row-face.ts`): for this it loads
 `header:Authentication-Results:asText:all` with every mail (`SUMMARY_PROPERTIES`) and checks like the
 reading view. In “Sent” and “Drafts” it is the first recipient; for a conversation shown as one row, its
-last sender. `usePhotoOf()` runs once for the whole list, not per row, because it loads the address books.
-None of this asks an outside server: no company logos, favicons or BIMI, which would reveal when you look at
-which mail.
+last sender. `usePictureOf()` runs once for the whole list, not per row, because it loads the address books.
+None of this asks an outside server.
+
+### Company logos { #logos }
+
+Without a photo, a sender gets the logo of their company (`src/lib/sender-logo.ts`, `server/logos/`), once Company admin
+has turned it on. **Off is the default**, also for installations that update: the switch is `senderLogos` in
+`company_setting`, and only `on` counts; never set, unknown or unreadable means off. While it is off, the server
+contacts no website, notes no domain and serves no logo, not even a stored one. Turning it on works at once: the open
+apps hear it over the [live connection](#geteilte-daten) and ask. Turning it off aborts the running round with its open
+connections (`stop` in `runner.ts`) and empties the table. Without Company admin (`STALWART_ADMIN_KEY`) nobody could
+turn it off again, so there are no logos.
+
+**Fetching is independent of reading.** Only the server contacts the company's website, on its own schedule and for all
+known domains. Opening, listing or searching mail never triggers a request to the outside; the browser loads logos only
+from Kontext. So a logo cannot reveal who looks at which mail when.
+
+- **For whom:** SPF, DKIM and DMARC only prove that a mail comes from a domain, not whose domain it is; a lookalike
+  domain passes them too and can serve a copy of the real icon. So a logo needs all of this: the check confirms the
+  sender (`confirmedCheck`; a mail nobody checked, such as a migrated one, is not enough), the registered domain belongs
+  to a contact in a shared address book or the sender lies under a partner or trusted domain, and neither “Lookalike
+  domain” nor “Name mismatch” applies. The opened mail also knows the reply address and drops the logo next to any
+  warning (`useSenderPicture`); the list does not load it. The common mail providers, where anyone gets a mailbox, have
+  none. “Sent” and “Drafts” show no logos.
+- **Asking:** when it loads, the app sends `POST /api/logos` with all domains it knows from the shared address books and
+  the company's lists, never the domain of the mail being read. The answer names the logos the server has, with a
+  version; the app loads them from `/api/logos/<domain>?v=<version>`. What is missing, the server fetches afterwards,
+  and the [live connection](#geteilte-daten) tells the open apps. A domain without a logo gets the same answer as an
+  unknown one.
+- **What colleagues can find out:** the logos are the same for everyone, so whoever is signed in can ask for a domain
+  and see whether the server already has its logo. That would tell that someone in the company knows it. So the app
+  leaves out the domains of an address book its owner shares with nobody (`isShared` in
+  `src/features/photos/queries.ts`): what shows is only that the domain is in some shared address book or in the
+  company's lists, not in which one.
+- **Fetching** (`fetch-logo.ts`, `runner.ts`): from the domain's own website, without a service in between: the icon the
+  start page names (`icon-links.ts`), else `/apple-touch-icon.png` and `/favicon.ico`. Only registered domains and only
+  addresses on the internet (`server/internet-get.ts`, as for [calendars](#kalender-abonnieren)), only port 443, 20
+  seconds per domain, including DNS and all redirects. The first time is when a domain becomes known, such as with a new
+  contact; the server looks again after 30 days, after 7 where there was no logo. If the website is away, the old logo
+  stays.
+- **What counts as a logo** (`image.ts`): PNG and ICO by their first bytes, at most 100 KB and 512 px per side according
+  to the file's header. No SVG, which can carry scripts and links, and so no BIMI, whose logos are SVG. The answer
+  carries `nosniff` and a `sandbox` policy.
+- **Storage:** table `domain_logo`, one row per domain for the whole company, at most 3,000; a domain no app has asked
+  for in 90 days goes.
 
 ## Contact form { #kontaktformular }
 
@@ -2997,8 +3039,8 @@ Stalwart has no subscribed calendars (JMAP Calendars has none), so the Kontext s
 account, with `includeInAvailability: "none"`. The subscription itself (address, calendar, state) is stored
 in the table `calendar_subscription`.
 
-- **Fetching** (`fetch-calendar.ts`): `webcal://` counts as `https://`; only https on the internet
-  (`internet-host.ts`); the connection goes to exactly the checked address (`pinned-get.ts`, no
+- **Fetching** (`fetch-calendar.ts`, `server/internet-get.ts`): `webcal://` counts as `https://`; only https on the
+  internet (`internet-host.ts`); the connection goes to exactly the checked address (`pinned-get.ts`, no
   DNS rebinding), redirects are followed by hand and each one is checked, at most 5 MB and 15 seconds,
   and the response must start with `BEGIN:VCALENDAR`. This way the server cannot be pointed at Stalwart,
   the cloud's metadata or other machines on the network. When creating, the server fetches the file first:

@@ -10,8 +10,10 @@ import {
   groupsOf,
   marksFlagged,
   marksRead,
+  type OpenFolder,
   type Picked,
   singleAccount,
+  snoozeInBar,
   snoozeTargets,
 } from "@/lib/selection";
 import { mailLink, plainSubject } from "@/lib/tasks";
@@ -23,7 +25,14 @@ import { useMovedNotice } from "./moved-notice";
 import { useAllMailboxes, useMailAccounts } from "./queries";
 import { useOfferUndo, useSayMove } from "./undo";
 
-type Input = { picked: Picked[]; folderId?: string; inJunk: boolean; onClear: () => void };
+type Input = {
+  picked: Picked[];
+  folderId?: string;
+  /** Für die Leiste: wo sie steht, aus der Adresse. Dann hängen ihre Knöpfe am Ordner, nicht an der Auswahl. */
+  place?: { accountId?: string; mailboxId?: string };
+  inJunk: boolean;
+  onClear: () => void;
+};
 
 /** Runs for every group; a refusal (e.g. a mailbox only to read) is said once. */
 const useRunAll = (onClear: () => void) => {
@@ -78,7 +87,17 @@ const useTakeElsewhere = (picked: Picked[], onClear: () => void) => {
   return { tasks, setTasks, forwardAsFiles, taskStarts, makeTasks };
 };
 
-export const useSelectionActions = ({ picked, folderId, inJunk, onClear }: Input) => {
+type Mailboxes = ReturnType<typeof useAllMailboxes>;
+
+/** Der Ordner der Leiste; ein Sammelordner heißt in der Adresse wie seine Rolle (`/mail/all/sent`). */
+const openFolder = ({ folderId, place }: Input, mailboxes: Mailboxes): OpenFolder | undefined => {
+  if (!place) return undefined;
+  if (!folderId) return { role: place.mailboxId ?? null };
+  return mailboxes[place.accountId ?? ""]?.find((mailbox) => mailbox.id === folderId);
+};
+
+export const useSelectionActions = (input: Input) => {
+  const { picked, folderId, inJunk, onClear } = input;
   const actions = useMailActions();
   const accounts = useMailAccounts();
   const mailboxes = useAllMailboxes();
@@ -103,7 +122,8 @@ export const useSelectionActions = ({ picked, folderId, inJunk, onClear }: Input
           g.from,
         ),
       );
-  const scheduled = anyScheduled(groups, mailboxes);
+  const folder = openFolder(input, mailboxes);
+  const scheduled = folder?.role === "scheduled" || anyScheduled(groups, mailboxes);
   const archive = (keepAssigned = false) =>
     runMoves(
       ofGroups((account, ids, from) => actions.archive(account, ids, from, { keepAssigned })),
@@ -120,7 +140,7 @@ export const useSelectionActions = ({ picked, folderId, inJunk, onClear }: Input
     read,
     flag,
     targets,
-    toSnooze: snoozeTargets(groups, mailboxes),
+    toSnooze: snoozeInBar(snoozeTargets(groups, mailboxes), folder),
     // Aus „Geplant“ heraus nur löschen, das stoppt den Versand (mail-core/actions.ts).
     archive: scheduled ? undefined : () => void archive(),
     remove: () => void runMoves(ofGroups(actions.remove), m.mail_trashed()),

@@ -63,6 +63,7 @@ export const ACTION_TEXT: Record<AuditAction, () => string> = {
   "security.externalHint": m.audit_security_external_hint,
   "security.trustedDomains": m.audit_security_trusted_domains,
   "security.trustedDomainAdd": m.audit_security_trusted_domain_add,
+  "security.senderLogos": m.audit_security_sender_logos,
   "security.smimeAdd": m.audit_security_smime_add,
   "security.smimeRemove": m.audit_security_smime_remove,
   "security.idleLogout": m.audit_security_idle_logout,

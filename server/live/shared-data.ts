@@ -1,7 +1,7 @@
 /**
  * What several people share in Kontext's own database, told on the live connection once it is saved:
  * the categories, snippets and Wiedervorlagen of a mailbox to those who can open it, profile photos
- * to everyone signed in. The stores are wrapped, not the routes, so what the server changes itself
+ * and logos to everyone signed in. The stores are wrapped, not the routes, so what the server changes itself
  * (a move that brings categories, a mail that is back) is told, too. An event says only what to
  * fetch anew; the content comes through the routes with their rights.
  */
@@ -17,7 +17,10 @@ export const announceSharedData = (hub: Pick<Hub, "publishChecked">) => {
   const changed = (type: MailboxData, accountId: string) =>
     void hub.publishChecked({ type, accountId }, (viewer) => viewer.accountIds.includes(accountId));
   const photosChanged = () => void hub.publishChecked({ type: "photos" }, () => true);
+  const logosChanged = () => void hub.publishChecked({ type: "logos" }, () => true);
   return {
+    /** Neue Logos, einmal je Durchgang und nicht je Logo, oder der Schalter (wiring/logos.ts). */
+    logosChanged,
     categories: (store: CategoryStore): CategoryStore => ({
       ...store,
       update: async (accountId, change) => {

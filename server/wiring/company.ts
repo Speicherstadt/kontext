@@ -52,6 +52,7 @@ import { createSubscribedCalendars } from "../subscriptions/calendars";
 import { createSubscriptionRoutes } from "../subscriptions/routes";
 import { createSubscriptionRunner } from "../subscriptions/runner";
 import { createSubscriptionStore } from "../subscriptions/store";
+import type { Logos } from "./logos";
 import { endSessionsOf, type SignIn } from "./sign-in";
 
 type AccountsOf = (request: Request) => Promise<SessionAccount[] | null>;
@@ -61,6 +62,7 @@ export type CompanyDeps = {
   adminKey: string;
   signIn: SignIn;
   categories: CategoryStore;
+  senderLogos: Logos["senderLogos"];
   smimeAuthorities: AuthorityStore;
   chatRetention: ChatRetention;
   chatPruner: Pick<ReturnType<typeof createChatPruner>, "tick">;
@@ -165,6 +167,7 @@ export const mountCompany = async (app: Hono, deps: CompanyDeps) => {
     },
     settings,
     externalHint: createExternalHintStore(db),
+    senderLogos: deps.senderLogos,
     smimeAuthorities: deps.smimeAuthorities,
     signatureDetails,
     migrations,
