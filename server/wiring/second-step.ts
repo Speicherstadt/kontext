@@ -70,11 +70,25 @@ export const createCompanySecondStep = ({
   const externalDirectory = async () =>
     (await management.externalDirectory()) ||
     Boolean((await sso.read())?.domains.some(({ otherDirectory }) => otherDirectory));
+  const notice = createSetupNotice({
+    audit,
+    importer,
+    publicUrl: env.BETTER_AUTH_URL,
+    employees: async () => {
+      const [accounts, roles, domains] = await Promise.all([
+        management.listAccounts(),
+        management.loadRoles(),
+        management.listDomains(),
+      ]);
+      return toCompany(accounts, roles, domains).employees;
+    },
+  });
   const run = createSecondStepRecheck({
     db,
     listAccounts: (): Promise<StalwartAccount[]> => management.listAccounts(),
     externalDirectory,
     endDocuments: documents && ((person) => signOutOfDocuments(documents, person)),
+    report: notice,
   });
   const recheck = () =>
     run().catch((error: Error) => console.warn(`Zweite Stufe nachprüfen: ${error.message}`));
@@ -90,18 +104,9 @@ export const createCompanySecondStep = ({
       externalDirectory,
       recheck,
     },
-    notice: createSetupNotice({
-      audit,
-      importer,
-      publicUrl: env.BETTER_AUTH_URL,
-      employees: async () => {
-        const [accounts, roles, domains] = await Promise.all([
-          management.listAccounts(),
-          management.loadRoles(),
-          management.listDomains(),
-        ]);
-        return toCompany(accounts, roles, domains).employees;
-      },
-    }),
+    notice: (email, method, locked) => {
+      run.reported(email, method);
+      return notice(email, method, locked);
+    },
   };
 };

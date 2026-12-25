@@ -3,7 +3,8 @@
  * lässt sich ausschalten, ohne dass Stalwart eine Anmeldung beendet. Solange es die Pflicht gibt,
  * vergleicht der Server darum alle paar Minuten die Vermerke mit den Konten, mit einem Aufruf für alle,
  * und nimmt weg, was nicht mehr stimmt. Dazu endet am Stichtag, was in Dokumente (Schreibzeug) noch
- * angemeldet ist: Dokumente fragt Kontext nach der Anmeldung nicht mehr.
+ * angemeldet ist: Dokumente fragt Kontext nach der Anmeldung nicht mehr. Und er meldet eine neue zweite
+ * Stufe, die nicht auf der Seite zum Einrichten entstand (setup-watch.ts).
  *
  * - Antwortet Stalwart nicht, bleibt alles, wie es ist; der nächste Durchgang holt es nach.
  * - Prüft ein fremdes Verzeichnis (LDAP, SQL) die Passwörter, sieht sich Stalwart keinen Code an: Dann
@@ -15,8 +16,9 @@ import { type StalwartAccount, secondStepOf } from "../company/accounts";
 import type { Db } from "../db";
 import { session, stalwartGrant, user } from "../db/schema";
 import type { Person } from "../documents/schreibzeug";
-import type { SecondStep } from "../second-step";
+import { oneByOne } from "../in-turn";
 import { readDuty, saveDuty } from "./policy";
+import { createSetupWatch, METHODS_SET, type Report } from "./setup-watch";
 
 export type RecheckDeps = {
   db: Db;
@@ -25,14 +27,9 @@ export type RecheckDeps = {
   externalDirectory: () => Promise<boolean>;
   /** Meldet eine Person in Dokumente überall ab; null ohne Dokumente. */
   endDocuments: ((person: Person) => Promise<void>) | null;
+  /** Eine zweite Stufe ist dazugekommen (notice.ts). */
+  report?: Report;
   now?: () => number;
-};
-
-const SET: Record<ReturnType<typeof secondStepOf>, SecondStep[]> = {
-  none: [],
-  code: ["code"],
-  passkey: ["passkey"],
-  both: ["code", "passkey"],
 };
 
 /** So viele Sitzungen nennt eine Änderung (SQLite begrenzt die Werte je Anweisung). */
@@ -42,6 +39,11 @@ const personOf = { id: user.id, email: user.email, name: user.name };
 
 export const createSecondStepRecheck = (deps: RecheckDeps) => {
   const { db, listAccounts, externalDirectory, endDocuments, now = Date.now } = deps;
+  const watch = createSetupWatch(db, deps.report ?? (async () => {}));
+  const inForce = async () => {
+    const duty = await readDuty(db);
+    return duty !== null && Date.parse(duty.from) <= now();
+  };
 
   /** Alle Vermerke, die an der Einrichtung bei Stalwart hängen; „sso“ gilt beim Anmeldedienst. */
   const marks = (before: Date) =>
@@ -63,20 +65,22 @@ export const createSecondStepRecheck = (deps: RecheckDeps) => {
       );
 
   /** Nimmt überholte Vermerke weg; die Personen, die es trifft. */
-  const clearOutdated = async (): Promise<Person[]> => {
-    const before = new Date(now());
-    const [accounts, external] = await Promise.all([listAccounts(), externalDirectory()]);
+  const clearOutdated = async (
+    accounts: StalwartAccount[],
+    external: boolean,
+    before: Date,
+  ): Promise<Person[]> => {
     const has = new Map(
       accounts.map((account) => [
         account.emailAddress?.toLowerCase(),
-        external ? [] : SET[secondStepOf(account)],
+        external ? [] : METHODS_SET[secondStepOf(account)],
       ]),
     );
     // Ein Konto, das nicht (mehr) so heißt, sagt nichts über die Anmeldung; ist es weg, gilt sie bei
     // Stalwart ohnehin nicht mehr.
     const outdated = (await marks(before)).filter(({ email, secondStep }) => {
       const known = has.get(email.toLowerCase());
-      return known && secondStep && !known.includes(secondStep);
+      return known && secondStep && !known.some((method) => method === secondStep);
     });
     for (const piece of chunk(outdated, PIECE)) {
       const ids = piece.map(({ sessionId }) => sessionId);
@@ -111,11 +115,21 @@ export const createSecondStepRecheck = (deps: RecheckDeps) => {
       await saveDuty(db, { ...duty, documentsEnded: true });
   };
 
-  return async (): Promise<void> => {
-    if (!(await readDuty(db))) return;
+  const run = async (): Promise<void> => {
+    if (!(await readDuty(db))) return watch.forget();
     if (endDocuments) await endOldDocuments();
-    const people = await clearOutdated();
-    const duty = await readDuty(db);
-    if (duty && Date.parse(duty.from) <= now()) await endAll(people);
+    const before = new Date(now());
+    const compare = watch.start();
+    const [accounts, external] = await Promise.all([listAccounts(), externalDirectory()]);
+    const people = await clearOutdated(accounts, external, before);
+    if (await inForce()) await endAll(people);
+    await compare(accounts, await inForce());
   };
+
+  // Takt und Anstoß können zusammenfallen; nebeneinander meldeten beide dasselbe.
+  const inTurn = oneByOne();
+  return Object.assign(() => inTurn(run), {
+    /** Schon gemeldet: Die Seite zum Einrichten tut das selbst, sofort (routes.ts). */
+    reported: watch.reported,
+  });
 };
