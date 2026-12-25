@@ -66,6 +66,26 @@ Versions without an entry are left out.
   “Undo” takes back the others.
 - Mail: if the old draft cannot be deleted when you send through a shared mailbox or discard a mail, a message now
   says that it is still in “Drafts”.
+- Mail: leaving a mail with “Send confidentially” on now asks first, because such a text is never saved as a draft.
+  Before, it was lost without a word when you went to another page.
+- Mail: a reply or forwarded mail you open and do not change no longer becomes a draft.
+- Mail: when saving a draft hangs and you have already left the mail, the message no longer claims that the mail
+  stays open.
+- Mail: a text file forwarded from an encrypted mail keeps its character set, too.
+- Shared mailboxes: when you change the same internal note in two tabs, the second one now asks before it overwrites
+  the text of the first.
+- AI agents: when an agent cannot create a draft because the mailbox belongs to someone you stand in for, it now gets
+  a message it can understand and pass on (#732).
+- Calendar: screen readers read the free hours with a readable date, “Monday 21 December” instead of “2026-12-21”
+  (#688).
+- Calendar: when planning, a colleague who has not answered or has declined another appointment at that time no longer
+  shows as “Outside working hours” but as “Unavailable”. The mail server does not say which of the reasons it is.
+- Calendar on the phone: “+” no longer covers the last entry, and on very narrow screens the time moves below the date
+  instead of out of the dialog.
+- Start: after you tick the last task, the keyboard focus stays on the page; a mail assigned to you no longer appears
+  twice when a shared mailbox does not answer; and an invitation to a series is one entry, here and in the bell.
+- Shared mailboxes: screen readers now announce when someone starts to reply while you are reading, and the badge of a
+  mailbox with a hyphen in its address stays on one line.
 - AI agents: when the mailbox is full, an agent now learns that nothing was saved and why, instead of “Internal error”.
 - Company admin: creating a SCIM token twice at the same moment no longer leaves two valid tokens.
 - Accessibility: with contrast themes on Windows, switches show whether they are on and whether they can be used,
