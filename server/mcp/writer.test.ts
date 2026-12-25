@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { runTool } from "@speicherstadt/mcp";
 import { describe, expect, it, vi } from "vitest";
 import type { JmapClient } from "@/jmap/client";
 import type { Identity } from "@/model/jmap";
@@ -230,6 +231,38 @@ describe("writing in a mailbox", () => {
     await expect(
       w.createAppointment({ accountId: "zz", title: "x", start: "2026-11-03" }),
     ).rejects.toThrow("Unbekanntes Konto");
+  });
+});
+
+describe("writing in a full mailbox", () => {
+  /** Wie Stalwart v1.3.2 bei vollem Speicher antwortet, für Mail, Kontakt und Termin gleich. */
+  const full = {
+    call: async (method: string, args: Record<string, unknown>) => {
+      if (method === "Identity/get") return { list: [identity(account().name)] };
+      if (method === "Mailbox/get") return { list: [{ id: "dr", role: "drafts" }] };
+      if (method.endsWith("/set")) {
+        const refused = { type: "overQuota", description: "You have exceeded your account quota." };
+        const ids = Object.keys({ ...(args.create as object), ...(args.update as object) });
+        const failed = Object.fromEntries(ids.map((id) => [id, refused]));
+        return args.update ? { notUpdated: failed } : { notCreated: failed };
+      }
+      return { list: [{ id: "x", name: "Mein", isDefault: true }] };
+    },
+  } as unknown as JmapClient;
+  const w = createWriter({
+    client: full,
+    reader: { accounts: async () => [account()], colleagues: async () => [] } as unknown as Reader,
+    taskApi: async () => ({ status: 200, body: {} }),
+  });
+
+  it.each([
+    ["Entwurf", () => w.createDraft({ to: ["a@b.test"], text: "x" })],
+    ["Kontakt", () => w.createCard({ given: "A" })],
+    ["geänderter Kontakt", () => w.updateCard({ accountId: "d", contactId: "x", given: "A" })],
+    ["Termin", () => w.createAppointment({ title: "x", start: "2026-11-03" })],
+  ])("says so to the agent: %s", async (_what, write) => {
+    const answer = await runTool(write, vi.fn());
+    expect(JSON.stringify(answer)).toContain("Speicher von jonas@weber-haustechnik.test ist voll");
   });
 });
 
