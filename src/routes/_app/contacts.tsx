@@ -11,6 +11,7 @@ export const Route = createFileRoute("/_app/contacts")({
     /** Only this address book (`accountId:bookId`). */
     book: z.string().optional().catch(undefined),
     edit: z.boolean().optional().catch(undefined),
+    /** Wonach gesucht werden soll (components/use-search-words.ts). */
     q: z.string().optional().catch(undefined),
     /** "Weitere Kontakte" or "Zusammenführen und korrigieren" instead of a contact. */
     manage: z.enum(["other", "cleanup"]).optional().catch(undefined),

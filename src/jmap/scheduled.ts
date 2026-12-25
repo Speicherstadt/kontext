@@ -5,11 +5,10 @@
  */
 import { copyOrigin } from "@/lib/copy-mark";
 import { lastingId } from "@/lib/mail-id";
-import { findRole } from "@/lib/mailboxes";
 import { m } from "@/paraglide/messages";
 import { SCHEDULED_NAME } from "../../server/scheduled/scheduled";
 import { CAPABILITIES, isJmapError, type JmapClient } from "./client";
-import { createMailbox } from "./mail-change";
+import { roleFolder } from "./role-folder";
 import { cancelSubmissions } from "./submissions";
 import type { Mailbox } from "./types";
 
@@ -19,26 +18,12 @@ const USING = [CAPABILITIES.core, CAPABILITIES.mail, CAPABILITIES.submission];
  * Der Ordner „Geplant“, beim ersten Mal angelegt: mit den Freigaben von „Gesendet“, damit
  * Vertretungen und wer nur liest, ihn auch sehen.
  */
-export const scheduledFolder = async (
-  client: JmapClient,
-  accountId: string,
-  mailboxes: Mailbox[],
-): Promise<string> => {
-  const existing = findRole(mailboxes, "scheduled");
-  if (existing) return existing.id;
-  const sent = findRole(mailboxes, "sent");
-  const { list } = await client.call<{ list: { shareWith?: Record<string, unknown> | null }[] }>(
-    "Mailbox/get",
-    { accountId, ids: sent ? [sent.id] : [], properties: ["shareWith"] },
-  );
-  const shareWith = list[0]?.shareWith ?? undefined;
-  // Stalwart lehnt zwei Ordner gleichen Namens ab (crates/jmap/src/mailbox/set.rs).
-  const taken = mailboxes.some(
-    ({ name, parentId }) => !parentId && name.toLowerCase() === SCHEDULED_NAME.toLowerCase(),
-  );
-  const name = taken ? `${SCHEDULED_NAME} (Kontext)` : SCHEDULED_NAME;
-  return createMailbox(client, accountId, name, null, { role: "scheduled", shareWith });
-};
+export const scheduledFolder = (client: JmapClient, accountId: string, mailboxes: Mailbox[]) =>
+  roleFolder(client, accountId, mailboxes, {
+    role: "scheduled",
+    name: SCHEDULED_NAME,
+    sharedLike: "sent",
+  });
 
 /**
  * Wie Stalwart jemandem antwortet, der kein Mitglied des Kontos ist: Eine Vertretung hat das Konto,

@@ -36,6 +36,7 @@ import {
   myParticipation,
 } from "@/lib/jscalendar";
 import { participationStatus } from "@/lib/participation";
+import { gaveNoAnswer } from "@/lib/query-answer";
 import { m } from "@/paraglide/messages";
 import { CALENDAR_COLORS } from "./calendar-colors";
 import { forgetHiddenCalendar, useHiddenCalendars } from "./hidden-calendars";
@@ -109,7 +110,11 @@ const paletteColors = (colors: (string | null | undefined)[]): string[] => {
 export const listKey = (accountId: string) => [accountId, "calendars"] as const;
 
 /** All calendars the user can read: own ones first, then shared mailboxes and colleagues. */
-export const useCalendarRefs = (): { calendars: CalendarRef[]; isPending: boolean } => {
+export const useCalendarRefs = (): {
+  calendars: CalendarRef[];
+  isPending: boolean;
+  noAnswer: boolean;
+} => {
   const client = useClient();
   const accounts = useCalendarAccounts();
   const { data: principals = [] } = usePrincipals();
@@ -146,7 +151,7 @@ export const useCalendarRefs = (): { calendars: CalendarRef[]; isPending: boolea
   );
   const isPending = results.some((result) => result.isPending);
   useMoveHiddenCalendars(isPending ? [] : calendars, hidden);
-  return { calendars, isPending };
+  return { calendars, isPending, noAnswer: results.some(gaveNoAnswer) };
 };
 
 /**
@@ -323,7 +328,7 @@ export const useEvents = (from: string, to: string) => {
  */
 export const useEventSearch = (words: string) => {
   const client = useClient();
-  const { calendars } = useCalendarRefs();
+  const { calendars, isPending, noAnswer } = useCalendarRefs();
   const shown = calendars.filter((calendar) => calendar.visible);
   const results = useQueries({
     queries: shown.map((calendar) => ({
@@ -341,7 +346,8 @@ export const useEventSearch = (words: string) => {
   );
   return {
     hits: orderHits(useShownEvents(found), new Date()),
-    isFetching: results.some((result) => result.isFetching),
+    isFetching: isPending || results.some((result) => result.isFetching),
+    noAnswer: noAnswer || results.some(gaveNoAnswer),
   };
 };
 

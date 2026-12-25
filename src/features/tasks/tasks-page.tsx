@@ -10,6 +10,7 @@ import { useState } from "react";
 import { SearchField } from "@/components/search-field";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Button } from "@/components/ui/button";
+import { useSearchWords } from "@/components/use-search-words";
 import { useMe, usePeople } from "@/directory/queries";
 import type { TasksSearch } from "@/features/tasks/search-params";
 import { cn } from "@/lib/cn";
@@ -85,7 +86,7 @@ export const TasksPage = ({ search }: { search: TasksSearch }) => {
   const hideDone = useHideDone();
   /** The board dialog: a new board, or the open project to rename or delete. */
   const [boardDialog, setBoardDialog] = useState<"new" | "edit" | null>(null);
-  const [words, setWords] = useState("");
+  const [words, setWords] = useSearchWords(search.q);
   const people = usePeople();
 
   const board = search.board

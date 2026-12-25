@@ -4,6 +4,7 @@
  * employees the provider manages.
  */
 import { useQuery } from "@tanstack/react-query";
+import { send as sendCompany, unlessDenied } from "@/company-core/api";
 import { useStalwartEdition } from "@/company-core/edition";
 import type { NewScimKey } from "../../../server/company/sso";
 import type { ConnectionTest, SsoView } from "../../../server/company/sso-routes";
@@ -28,19 +29,10 @@ export type DomainChoice = { id: string; sso: boolean; scim: boolean };
 
 export const SSO_KEY = ["company", "sso"];
 
-const send = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
-  const response = await fetch(`/api/company/sso${path}`, {
-    method,
-    credentials: "same-origin",
-    headers: body === undefined ? undefined : { "content-type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const result = (await response.json().catch(() => ({}))) as T & { error?: string };
-  if (!response.ok) throw new Error(result.error ?? String(response.status));
-  return result;
-};
+const send = <T>(method: string, path: string, body?: unknown) =>
+  sendCompany<T>(method, `/sso${path}`, body);
 
-export const getSso = () => send<SsoView>("GET", "");
+export const getSso = () => unlessDenied(send<SsoView>("GET", ""));
 export const saveSso = (settings: SsoSettings) => send<SsoView>("PUT", "", settings);
 export const removeSso = () => send<SsoView>("DELETE", "");
 export const saveSsoDomains = (domains: DomainChoice[]) =>
@@ -53,6 +45,14 @@ export const removeScimToken = () => send<SsoView>("DELETE", "/scim-token");
 export const useSso = () => {
   const enterprise = useStalwartEdition() === "enterprise";
   return useQuery({ queryKey: SSO_KEY, queryFn: getSso, enabled: enterprise, retry: false }).data;
+};
+
+/** Die Domains mit SSO und SCIM; undefined, solange nicht feststeht, ob es welche gibt. */
+export const useSsoDomains = (): SsoView["domains"] | undefined => {
+  const edition = useStalwartEdition();
+  const sso = useSso();
+  if (edition === "community") return [];
+  return edition === "enterprise" ? sso?.domains : undefined;
 };
 
 /** What the provider takes over for an employee, by the domain of the address. */

@@ -1,4 +1,5 @@
 /** Creating a person, and changing one: name, addresses, mailboxes, rights, password, access. */
+import { Link } from "@tanstack/react-router";
 import { ListFilter } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import {
@@ -6,7 +7,6 @@ import {
   createEmployee,
   type Employee,
   resetPassword,
-  resetTwoFactor,
   updateEmployee,
 } from "@/company-core/api";
 import { useStalwartEdition } from "@/company-core/edition";
@@ -32,7 +32,13 @@ import {
 import { type Managed, useManagedBy } from "./sso-api";
 
 /** What the person's dialog opens in its place. */
-export type EmployeeSubDialog = "vacation" | "rules" | "offboarding" | "deleted" | "delete";
+export type EmployeeSubDialog =
+  | "vacation"
+  | "rules"
+  | "offboarding"
+  | "deleted"
+  | "delete"
+  | "second-step";
 
 const mailboxOptions = (company: Company) =>
   company.mailboxes.map((mailbox) => ({
@@ -154,6 +160,20 @@ const ManagedNotice = ({ managed }: { managed: Managed }) =>
     </p>
   ) : null;
 
+/** Statt „Passwort zurücksetzen“ beim eigenen Konto: Das meldete ab, bevor das neue zu sehen ist. */
+const OwnPassword = () => (
+  <div className="flex flex-col gap-1 text-[13px]">
+    <p className="m-0 text-muted">{m.company_password_own()}</p>
+    <Link
+      to="/settings"
+      search={{ section: "security" }}
+      className="self-start font-medium text-accent-ink"
+    >
+      {m.settings_password_change()}
+    </Link>
+  </div>
+);
+
 export const EmployeeDialog = ({
   company,
   employee,
@@ -181,7 +201,6 @@ export const EmployeeDialog = ({
     updateEmployee(employee.id, change),
   );
   const reset = useCompanyChange(() => resetPassword(employee.id));
-  const resetCode = useCompanyChange(() => resetTwoFactor(employee.id));
   const name = employee.fullName;
   const managed = useManagedBy(employee.email);
 
@@ -203,7 +222,7 @@ export const EmployeeDialog = ({
     }, m.company_saved());
   };
 
-  const busy = save.isPending || reset.isPending || resetCode.isPending;
+  const busy = save.isPending || reset.isPending;
   const domain = company.domains[0]?.name ?? "";
 
   return (
@@ -254,6 +273,7 @@ export const EmployeeDialog = ({
               })
             : m.company_storage({ used: formatSize(employee.usedBytes) })}
         </p>
+        {self && !managed.sso ? <OwnPassword /> : null}
         {password ? <PasswordNotice name={name} password={password} /> : null}
         <div className="flex flex-wrap items-start gap-2">
           <Button disabled={busy} onClick={() => onOpen("vacation")}>
@@ -271,7 +291,7 @@ export const EmployeeDialog = ({
               {m.company_offboarding()}
             </Button>
           )}
-          {managed.sso ? null : (
+          {self || managed.sso ? null : (
             <ConfirmButton
               label={m.company_password_reset()}
               question={m.company_password_reset_confirm({ name })}
@@ -281,15 +301,10 @@ export const EmployeeDialog = ({
               }
             />
           )}
-          {employee.twoFactor && !managed.sso ? (
-            <ConfirmButton
-              label={m.company_code_reset()}
-              question={m.company_code_reset_hint({ name })}
-              disabled={busy}
-              onConfirm={() =>
-                void run(() => resetCode.mutateAsync(undefined), m.company_code_reset_done())
-              }
-            />
+          {employee.secondStep !== "none" && !managed.sso ? (
+            <Button disabled={busy} onClick={() => onOpen("second-step")}>
+              {m.company_second_step_reset()}
+            </Button>
           ) : null}
           {self || managed.scim ? null : employee.active ? (
             <ConfirmButton

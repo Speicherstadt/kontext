@@ -1,6 +1,6 @@
 /**
  * Die Übersicht der Einstellungen: jeder Bereich in der Gruppe, in der man ihn sucht. Die eigenen
- * für alle, die der Firma nur mit dem Recht für die Firmenverwaltung (settings-nav.tsx).
+ * für alle, die der Firma nur mit dem Recht für die Firmenverwaltung (section-list.ts).
  */
 import {
   Activity,

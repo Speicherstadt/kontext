@@ -1,6 +1,6 @@
 /** The frame of every logged-in page: the app rail on the left (desktop), the page beside it. */
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Compass, Ellipsis, Keyboard, LogOut, Phone, Settings } from "lucide-react";
+import { Compass, Ellipsis, Keyboard, LogOut, Phone, Search, Settings } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useAuth } from "@/auth/auth";
 import { useSession } from "@/auth/session";
@@ -11,6 +11,7 @@ import {
   usePhoneNav,
   useTabItems,
 } from "@/components/shell/nav-items";
+import { openSearch } from "@/components/shell/open-search";
 import { TabBarProvider } from "@/components/shell/tab-bar-slot";
 import { ShortcutsDialog } from "@/components/shortcuts-dialog";
 import {
@@ -28,6 +29,7 @@ import { useFrameState } from "@/features/documents/frame-store";
 import { useDocumentsUrl } from "@/features/documents/queries";
 import { useAppBadges } from "@/features/notifications/app-badges";
 import { usePhone } from "@/features/phone/queries";
+import { GlobalSearch } from "@/features/search/global-search";
 import { restartTour } from "@/features/tour/seen";
 import { Tour } from "@/features/tour/tour";
 import { cn } from "@/lib/cn";
@@ -192,6 +194,16 @@ const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
         </Tooltip>
       ) : null}
       <div className="flex-1" />
+      <Tooltip label={m.search_all_open()} shortcut="searchAll" side="right">
+        <button
+          type="button"
+          onClick={openSearch}
+          aria-label={m.search_all_open()}
+          className={railButton(false)}
+        >
+          <Search size={20} />
+        </button>
+      </Tooltip>
       {bell}
       <Tooltip label={m.shortcuts_open()} shortcut="help" side="right">
         <button
@@ -269,6 +281,7 @@ const ShellFrame = ({ children, bell }: { children: ReactNode; bell?: ReactNode 
         <TabBarProvider tabBar={<ShellTabBar />}>{children}</TabBarProvider>
       </div>
       <ShortcutsDialog open={help} onOpenChange={setHelp} />
+      <GlobalSearch />
       <Tour />
     </div>
   );
@@ -309,6 +322,9 @@ const MoreMenu = ({ badges }: { badges: AppBadges }) => {
         <MenuLabel>{session?.username ?? ""}</MenuLabel>
         <StorageSummary />
         <MenuSeparator />
+        <MenuItem onSelect={openSearch}>
+          <Search size={16} /> {m.search_all_open()}
+        </MenuItem>
         {moreItems.map(({ to, label, icon: Icon }) => (
           <MenuItem key={to} asChild>
             <Link to={to} className="text-fg no-underline">

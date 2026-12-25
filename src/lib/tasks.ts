@@ -24,6 +24,7 @@ import {
   TASK_PRIORITIES,
   TASK_STATUSES,
 } from "../../server/model/tasks";
+import { containsWords } from "./contains-words";
 import { displayName } from "./format";
 import { addDays, dateKey } from "./jscalendar";
 import { LOCALE } from "./locale";
@@ -115,13 +116,8 @@ export const inView = (task: Task, view: TaskView, me: string, today: string): b
  * person it is assigned to, in any case ("hoffmann rückruf").
  */
 export const taskMatches = (task: Task, words: string, assignee: string | null): boolean => {
-  const text = [task.title, task.notes, ...task.checklist.map((item) => item.text), assignee ?? ""]
-    .join(" ")
-    .toLocaleLowerCase("de");
-  return words
-    .toLocaleLowerCase("de")
-    .split(/\s+/)
-    .every((word) => text.includes(word));
+  const text = [task.title, task.notes, ...task.checklist.map((item) => item.text), assignee ?? ""];
+  return containsWords(text.join(" "), words);
 };
 
 export type DueGroup = "overdue" | "today" | "week" | "later" | "none";

@@ -5,38 +5,11 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { useId } from "react";
-import { useStalwartEdition } from "@/company-core/edition";
-import { useIsCompanyAdmin } from "@/company-core/queries";
 import { TabBar } from "@/components/shell/tab-bar-slot";
-import { useExternalAccounts } from "@/external-accounts/queries";
-import { usePhone } from "@/features/phone/queries";
 import { cn } from "@/lib/cn";
 import { m } from "@/paraglide/messages";
-import {
-  COMPANY_GROUPS,
-  OWN_GROUPS,
-  type Section,
-  type SettingsEntry,
-  type SettingsGroup,
-} from "./settings-groups";
-
-/** Wiederherstellen, Serverzustand, Firmenlogo und Anmeldung über das Firmenkonto. */
-const ENTERPRISE_ONLY: Section[] = ["deleted", "company-health", "company-branding", "company-sso"];
-
-/** Ob es einen Bereich auf diesem Server gibt. */
-const useIsAvailable = () => {
-  // Other mailboxes need the server's Stalwart key; without it the entry is left out.
-  const { data: external } = useExternalAccounts();
-  // Masked addresses are in every edition since Stalwart 1.1.1; their page says so where an older
-  // Stalwart refuses them.
-  const enterprise = useStalwartEdition() === "enterprise";
-  // Telephony needs LiveKit on the server; without it the section has nothing to set.
-  const phone = usePhone().enabled;
-  return ({ id }: SettingsEntry) =>
-    (id !== "accounts" || external !== null) &&
-    (id !== "phone" || phone) &&
-    (!ENTERPRISE_ONLY.includes(id) || enterprise);
-};
+import { useVisibleGroups } from "./section-list";
+import type { Section, SettingsEntry, SettingsGroup } from "./settings-groups";
 
 const SectionLink = ({ entry, current }: { entry: SettingsEntry; current: boolean }) => {
   const { id, label, icon: Icon } = entry;
@@ -95,11 +68,8 @@ export const SettingsNav = ({
   current: Section;
   hiddenOnPhone: boolean;
 }) => {
-  const admin = useIsCompanyAdmin();
-  const isAvailable = useIsAvailable();
+  const { own, company } = useVisibleGroups();
   const companyHeading = useId();
-  const available = (groups: SettingsGroup[]) =>
-    groups.map((group) => ({ ...group, entries: group.entries.filter(isAvailable) }));
   return (
     <nav
       aria-label={m.nav_settings()}
@@ -113,10 +83,10 @@ export const SettingsNav = ({
       </h1>
       {/* Own sections and the Firmenverwaltung are taller than a phone: they scroll, the tab bar stays. */}
       <div className="-mx-3 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3">
-        {available(OWN_GROUPS).map((group) => (
+        {own.map((group) => (
           <Group key={group.label()} group={group} current={current} />
         ))}
-        {admin ? (
+        {company.length > 0 ? (
           <>
             <div
               id={companyHeading}
@@ -124,7 +94,7 @@ export const SettingsNav = ({
             >
               {m.company_heading()}
             </div>
-            {available(COMPANY_GROUPS).map((group) => (
+            {company.map((group) => (
               <Group key={group.label()} group={group} current={current} under={companyHeading} />
             ))}
           </>

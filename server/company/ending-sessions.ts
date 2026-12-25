@@ -1,6 +1,6 @@
 /**
  * Änderungen, nach denen sich eine Person neu anmelden muss: sperren, Austritt, löschen, neues
- * Passwort.
+ * Passwort, zweite Stufe zurückgesetzt.
  */
 import type { Result } from "./accounts";
 import type { CompanyDeps } from "./context";

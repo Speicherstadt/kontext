@@ -55,7 +55,7 @@ export const splitQuestion = (question: string): { title: string; text?: string 
  * Where the focus goes back to: what had it when the question came, or, for an item of a "…"
  * menu that goes away with the menu, the menu's button (Radix names the menu after it).
  */
-const returnTarget = (): HTMLElement | null => {
+export const returnTarget = (): HTMLElement | null => {
   const active = document.activeElement;
   if (!(active instanceof HTMLElement) || active === document.body) return null;
   const menu = active.closest('[role="menu"]');

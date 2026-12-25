@@ -18,6 +18,7 @@ import type { Account, EmailSummary, Mailbox } from "@/jmap/types";
 import { type AccountFolder, foldersWithRole } from "@/lib/inboxes";
 import { type MailAccount, sortMailAccounts } from "@/lib/mail-accounts";
 import { mailboxOrderOf } from "@/lib/mailbox-order";
+import { gaveNoAnswer } from "@/lib/query-answer";
 
 /** `mayCreateTopLevelMailbox` aus den Mail-Fähigkeiten des Kontos; undefined, wo es fehlt. */
 const mayCreateTopLevel = (capabilities: Record<string, unknown>): boolean | undefined => {
@@ -81,8 +82,7 @@ export const useMailAccountState = (): { accounts: MailAccount[]; ready: boolean
 
 export const useMailAccounts = (): MailAccount[] => useMailAccountState().accounts;
 
-/** The folders of every mail account, by account id (same cache as each folder list). */
-export const useAllMailboxes = (): Record<string, Mailbox[] | undefined> => {
+const useMailboxLists = () => {
   const client = useClient();
   const accounts = useMailAccounts();
   const results = useQueries({
@@ -91,8 +91,17 @@ export const useAllMailboxes = (): Record<string, Mailbox[] | undefined> => {
       queryFn: () => listMailboxes(client, account.id),
     })),
   });
+  return { accounts, results };
+};
+
+/** The folders of every mail account, by account id (same cache as each folder list). */
+export const useAllMailboxes = (): Record<string, Mailbox[] | undefined> => {
+  const { accounts, results } = useMailboxLists();
   return Object.fromEntries(accounts.map((account, index) => [account.id, results[index]?.data]));
 };
+
+/** Ob die Ordner eines Kontos fehlen, weil der Server nicht antwortet. */
+export const useMailboxesUnanswered = (): boolean => useMailboxLists().results.some(gaveNoAnswer);
 
 /** The inbox of every mail account (own first), for the badges and notifications. */
 export const useInboxes = (): AccountFolder[] =>
