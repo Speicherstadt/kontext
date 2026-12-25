@@ -23,11 +23,16 @@ type DialogProps = {
   onCloseAutoFocus?: (event: Event) => void;
 };
 
-/** Escape in a field with an open suggestion list closes the list, not the dialog around it. */
+/**
+ * Escape in a field with an open suggestion list closes the list, not the dialog around it; the same
+ * for the suggestions of an input method.
+ */
 const keepOpenForList = (event: KeyboardEvent) => {
   const target = event.target;
-  if (target instanceof HTMLElement && target.closest('[role="combobox"][aria-expanded="true"]'))
-    event.preventDefault();
+  const inList =
+    target instanceof HTMLElement &&
+    target.closest('[role="combobox"][aria-expanded="true"]') !== null;
+  if (inList || event.isComposing) event.preventDefault();
 };
 
 /**

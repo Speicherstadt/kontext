@@ -43,6 +43,8 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   how recipients without a key get the mail, it is on “More actions”.
   Whatever can be dragged also works without a mouse: mails via “Move to …” (as a file via “Save as .eml”), folders via “Move”, “Move up” and “Move down”, mailboxes via the latter two, tasks via
   their column in the task or “Status” in their right-click menu, appointments via date and time in the appointment, files via “Attach”, the width of the mail list with ← and → on its edge.
+  Ctrl+K (Cmd+K) opens the [search over everything](app.md#alles-durchsuchen): the focus stays in the field, ↑ and ↓
+  choose, a screen reader hears the chosen result, its group and how many there are.
   On top of that, there are keyboard shortcuts like in Gmail; `?` shows them ([App, phone and account](app.md)).
 - **Enough time:** A message with a button stays for 10 seconds, and as long as the mouse is on it or the focus
   is in it (WCAG 2.2.1); `z` or Ctrl+Z reaches “Undo” from anywhere outside a text field

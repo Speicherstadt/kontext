@@ -26,6 +26,7 @@ import { principalName } from "@/jmap/principals";
 import { mergePlan } from "@/lib/contact-duplicates";
 import { idsByAccount } from "@/lib/contact-selection";
 import type { ContactCard } from "@/lib/jscontact";
+import { gaveNoAnswer } from "@/lib/query-answer";
 import type { ShareWith } from "@/lib/sharing";
 import { m } from "@/paraglide/messages";
 
@@ -68,7 +69,7 @@ const bookName = (book: AddressBook, own: boolean, owner: string): string =>
   /^Stalwart Address Book/.test(book.name) ? (own ? m.contacts_my_book() : owner) : book.name;
 
 /** All address books the user can read: own ones first, then shared mailboxes and colleagues. */
-export const useBooks = (): { books: BookRef[]; isPending: boolean } => {
+export const useBooks = (): { books: BookRef[]; isPending: boolean; noAnswer: boolean } => {
   const client = useClient();
   const accounts = useContactAccounts();
   const { data: principals = [] } = usePrincipals();
@@ -96,7 +97,11 @@ export const useBooks = (): { books: BookRef[]; isPending: boolean } => {
         }),
       );
   });
-  return { books, isPending: results.some((result) => result.isPending) };
+  return {
+    books,
+    isPending: results.some((result) => result.isPending),
+    noAnswer: results.some(gaveNoAnswer),
+  };
 };
 
 /** One book's cards; the same cache for the contacts app and the photos (features/photos). */
@@ -108,7 +113,7 @@ export const contactsQuery = (client: JmapClient, book: BookRef) => ({
 /** The contacts of all readable address books, or of one (`bookKey`). */
 export const useContacts = (bookKey?: string) => {
   const client = useClient();
-  const { books, isPending: booksPending } = useBooks();
+  const { books, isPending: booksPending, noAnswer } = useBooks();
   const shown = bookKey ? books.filter((book) => book.key === bookKey) : books;
   const results = useQueries({ queries: shown.map((book) => contactsQuery(client, book)) });
   const seen = new Set<string>();
@@ -125,6 +130,7 @@ export const useContacts = (bookKey?: string) => {
     data: contacts,
     books,
     isPending: booksPending || results.some((result) => result.isPending),
+    noAnswer: noAnswer || results.some(gaveNoAnswer),
   };
 };
 
