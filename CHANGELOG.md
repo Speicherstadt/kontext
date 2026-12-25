@@ -18,6 +18,12 @@ Versions without an entry are left out.
 - Shared mailboxes: Kontext shows who else has a mail open right now and who is replying, above the mail and as a small
   sign in the list, and asks once before you reply as well. Only people with access to the mailbox see it, nothing
   is stored, and your own mailbox and one released to a deputy are left out (#408).
+- Start: Kontext now opens with a start page that shows on one page what is waiting for you: today's appointments and
+  open invitations, new mails from all inboxes, tasks (overdue ones first), mails assigned to you, missed calls and
+  unread chats. Each entry opens the mail, appointment, task, call or conversation directly, tasks can be ticked right
+  there. You choose which tiles you see and in which order, per device. “Start” is in the bar on the left and on `0`;
+  under Settings → Appearance Kontext can open with Mail as before. On the phone “Start” is now first in the tab bar
+  and Tasks is under “More”, unless you have put the bar together yourself (#330).
 - Mail: with the “External” hint on, the list marks mails from outside with a small globe instead of the word, so
   more of the text is visible; the explanation shows on hover, and screen readers hear it. The word stays when
   reading, and “First contact” and the red warnings keep their text in the list (#451, #562).

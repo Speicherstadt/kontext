@@ -63,6 +63,7 @@ In brief per area; the details are on the linked page of the [documentation](htt
 
 | Area | What Kontext does |
 |---|---|
+| 🏠 [Start](https://kontext.email/app.html#startseite) | One page with what is waiting for you: appointments, new mails, tasks, assigned mails, missed calls and chats, in the order you choose |
 | ✉️ [Mail](https://kontext.email/mail.html) | Shared mailboxes like info@, assigning mails, internal notes, who is replying right now, reminders of mails open for too long, lists over all mailboxes (“All inboxes”, “All assigned to me”, “All flagged”, “All snoozed”, “All scheduled”, “All sent”), deputies, rules and categories, a reminder when a sent mail gets no reply, search inside attachments, warnings about risky attachments, masked addresses |
 | 📅 [Calendar](https://kontext.email/calendar-contacts.html) | Team calendars, answering invitations with one click, “Who's free?”, booking rooms and equipment, a video meeting per appointment |
 | 👥 [Contacts](https://kontext.email/calendar-contacts.html#kontakte) | The customer at a glance: latest mails, next appointments, open tasks and calls |
