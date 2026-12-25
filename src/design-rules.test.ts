@@ -23,6 +23,12 @@ const lines = (file: string): Line[] =>
 
 const all = files.flatMap(lines);
 
+/** Auch .ts: Dort stehen Klassen in Tabellen, etwa die der Kategorien. */
+const allCode = () =>
+  readdirSync("src", { recursive: true, encoding: "utf8" })
+    .filter((file) => /\.tsx?$/.test(file) && !/\.test\.|^paraglide/.test(file))
+    .flatMap((file) => lines(`src/${file}`));
+
 /** The lines where `pattern` finds something `bad`. */
 const offenders = (pattern: RegExp, bad: (match: RegExpExecArray) => boolean = () => true) =>
   all.flatMap(({ where, text }) =>
@@ -104,14 +110,24 @@ describe("design rules", () => {
     for (const text of ["text-red-600", "bg-(--color-red-500)", "bg-[var(--color-taupe-500)]"]) {
       expect(text).toMatch(raw);
     }
-    // Auch .ts: Dort stehen Klassen in Tabellen, etwa die der Kategorien.
-    const code = readdirSync("src", { recursive: true, encoding: "utf8" })
-      .filter((file) => /\.tsx?$/.test(file) && !/\.test\.|^paraglide/.test(file))
-      .flatMap((file) => lines(`src/${file}`));
     expect(
-      code
+      allCode()
         .filter(({ text }) => raw.test(text))
         .map(({ where, text }) => `${where}: ${text.trim()}`),
+    ).toEqual([]);
+  });
+
+  it("nennen nur Farben der Palette, die es gibt, und nicht mehr --ok", () => {
+    // Für eine unbekannte Klasse erzeugt Tailwind nichts: Die Farbe fehlte, ohne dass etwas rot wird.
+    const css = readFileSync("src/styles.css", "utf8");
+    const classes =
+      /(?<![\w-])(?:text|bg|border|ring|outline|fill|stroke)-(hue-[a-z]+(?:-[a-z]+)*|ok)(?![\w-])/g;
+    const used = allCode().flatMap(({ where, text }) =>
+      [...text.matchAll(classes)].map(([name, token]) => ({ where: `${where}: ${name}`, token })),
+    );
+    expect(used.length).toBeGreaterThan(20);
+    expect(
+      used.filter(({ token }) => !css.includes(`--color-${token}:`)).map(({ where }) => where),
     ).toEqual([]);
   });
 
