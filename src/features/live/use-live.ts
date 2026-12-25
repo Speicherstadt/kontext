@@ -2,7 +2,7 @@
  * The live connection to Kontext's server (/api/live, Server-Sent Events): chat messages, typing,
  * read marks, presence, changed tasks, calls and shared data (categories, snippets, Wiedervorlagen,
  * photos, logos) and who reads or answers a shared mail reach the open views at once. The browser reconnects by itself; after a reconnect everything
- * live is fetched again, in case something was missed, and calls and shared data also after the first
+ * live is fetched again, in case something was missed, and calls, tasks and shared data also after the first
  * connect, as the page may have fetched them before the server listened.
  */
 import { type QueryClient, type QueryFilters, useQueryClient } from "@tanstack/react-query";
@@ -172,17 +172,17 @@ export const useLive = (me: string, onMessage?: (message: Message) => void) => {
     const connect = () => {
       source = new EventSource("/api/live", { withCredentials: true });
       source.onopen = () => {
-        // What happened before the server listened for this page is not in its events: calls and
-        // shared data are fetched once more now that it does.
+        // What happened before the server listened for this page is not in its events: calls,
+        // tasks and shared data are fetched once more now that it does.
         fetchAnew(queryClient, { queryKey: CALLS_KEY });
         fetchAnew(queryClient, { queryKey: PHONE_KEY });
         fetchAnew(queryClient, SHARED_DATA);
+        fetchAnew(queryClient, { queryKey: TASKS_KEY });
         void catchUpReaders();
         connected.current = true;
         if (!lost) return;
         lost = false;
         void queryClient.invalidateQueries({ queryKey: CHAT_KEY });
-        void queryClient.invalidateQueries({ queryKey: TASKS_KEY });
       };
       source.onerror = () => {
         lost = true;
