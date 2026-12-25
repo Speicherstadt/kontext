@@ -21,7 +21,12 @@ vi.mock("@tanstack/react-router", () => ({
   ),
 }));
 const cards = vi.hoisted(() =>
-  ["Anna", "Berta", "Clara"].map((full) => ({ id: full, accountId: "a", name: { full } })),
+  ["Anna", "Berta", "Clara", "Team"].map((full) => ({
+    id: full,
+    accountId: "a",
+    name: { full },
+    kind: full === "Team" ? "group" : undefined,
+  })),
 );
 vi.mock("@/contacts-core/queries", async (original) => ({
   ...(await original<object>()),
@@ -37,7 +42,10 @@ vi.mock("./books-dialog", () => ({ BooksDialog: () => null }));
 vi.mock("./contact-menu", () => ({ contactMenu: () => () => null }));
 vi.mock("./contact-detail", () => ({ ContactDetail: () => null }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const show = (search: { id?: string } = {}) =>
   render(
@@ -79,4 +87,17 @@ it("ein Fokus auf dem Kästchen bleibt dort", () => {
   fireEvent.keyDown(box("Berta"), { key: "Escape" });
   expect(screen.queryByText("1 ausgewählt")).toBeNull();
   expect(document.activeElement).toBe(box("Berta"));
+});
+
+it("sind nur Gruppen zu sehen, geht der Fokus an eine Gruppe", () => {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    if (this.tagName !== "A") return new DOMRect(0, 0, 300, 200);
+    return new DOMRect(0, this.textContent?.includes("Team") ? 40 : 300, 300, 60);
+  });
+  show();
+  fireEvent.click(screen.getByRole("button", { name: "Auswählen" }));
+  fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+  expect(focused()).toContain("Team");
 });

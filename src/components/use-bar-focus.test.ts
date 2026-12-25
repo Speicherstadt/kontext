@@ -34,3 +34,15 @@ it.each(["#r0 a", "#nicht-gezeichnet a"])(
     expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
   },
 );
+
+it("auch eine gewählte Zeile unter dem sichtbaren Teil zieht den Fokus nicht zu sich", () => {
+  focusFirst(list(0), ["#r4 a", "li a"]);
+  expect(document.activeElement?.textContent).toBe("0");
+});
+
+it("in einer Liste, niedriger als eine halbe Zeile, nimmt ihn die angeschnittene Zeile", () => {
+  const ul = list(0);
+  vi.spyOn(ul, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 300, 35));
+  focusFirst(ul, ["#nicht-gezeichnet a", "li a"]);
+  expect(document.activeElement?.textContent).toBe("0");
+});
