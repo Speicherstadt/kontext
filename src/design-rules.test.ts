@@ -118,11 +118,15 @@ describe("design rules", () => {
     ).toEqual([]);
   });
 
-  it("nennen nur Farben der Palette, die es gibt, und nicht mehr --ok", () => {
+  it("nennen nur Farben, die es gibt, und nicht mehr --ok", () => {
     // Für eine unbekannte Klasse erzeugt Tailwind nichts: Die Farbe fehlte, ohne dass etwas rot wird.
     const css = readFileSync("src/styles.css", "utf8");
-    const classes =
-      /(?<![\w-])(?:text|bg|border|ring|outline|fill|stroke)-(hue-[a-z]+(?:-[a-z]+)*|ok)(?![\w-])/g;
+    // Jeder Name, der wie ein Token beginnt (`accent-…`, `hue-…`), muss selbst eines sein.
+    const stems = new Set([...css.matchAll(/--color-([a-z]+)/g)].map(([, stem]) => stem));
+    const classes = new RegExp(
+      `(?<![\\w-])(?:text|bg|border|ring|outline|fill|stroke)-((?:${[...stems].join("|")}|ok)(?:-[a-z]+)*)(?![\\w-])`,
+      "g",
+    );
     const used = allCode().flatMap(({ where, text }) =>
       [...text.matchAll(classes)].map(([name, token]) => ({ where: `${where}: ${name}`, token })),
     );
