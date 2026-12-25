@@ -98,6 +98,41 @@ describe("closing a mail that cannot be saved", () => {
   });
 });
 
+describe("the autosave", () => {
+  it("leaves an answer as it was opened alone, and saves it once something is written", async () => {
+    vi.useFakeTimers();
+    const { result, rerender, draftMail } = writing({ mode: "reply" }, undefined, "", false);
+    act(() => {
+      result.current.state.setSubject("Re: Angebot");
+      result.current.state.initialized.current = true;
+    });
+    rerender();
+    await act(() => vi.advanceTimersByTimeAsync(2500));
+    expect(draftMail).not.toHaveBeenCalled();
+    act(() => result.current.state.setChanges((n) => n + 1));
+    await act(() => vi.advanceTimersByTimeAsync(2500));
+    vi.useRealTimers();
+    expect(draftMail).toHaveBeenCalledOnce();
+  });
+
+  it("brings a draft it has written back to what the mail holds again", async () => {
+    vi.useFakeTimers();
+    const { result, rerender, draftMail } = writing({ mode: "reply" }, undefined, "", false);
+    act(() => {
+      result.current.state.setSubject("Re: Angebot");
+      result.current.state.initialized.current = true;
+    });
+    rerender();
+    act(() => result.current.state.setSubject("Re: Angebot 2"));
+    await act(() => vi.advanceTimersByTimeAsync(2500));
+    result.current.state.savedDraft.current = { accountId: "info", id: "m1" };
+    act(() => result.current.state.setSubject("Re: Angebot"));
+    await act(() => vi.advanceTimersByTimeAsync(2500));
+    vi.useRealTimers();
+    expect(draftMail).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("leaving the form for another area", () => {
   const leaving = () => act(() => way.blocked());
 
