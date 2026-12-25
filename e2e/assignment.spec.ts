@@ -340,6 +340,8 @@ test.describe("Alle mir zugewiesenen", () => {
     await dialog.getByLabel("Mail danach archivieren").check();
     await dialog.getByRole("button", { name: "Aufgabe erstellen" }).click();
     await expect(dialog).toBeHidden();
+    // Aus der Liste ist sie sofort; „Rückgängig“ kommt erst, wenn der Server geantwortet hat.
+    await expect(page.getByRole("button", { name: "Rückgängig" })).toBeVisible();
     await expect(inbox(page).getByText(subject)).toHaveCount(0);
     expect(await assignmentOn("jonas", "info", subject)).toEqual({ assignee: jonas });
   });
