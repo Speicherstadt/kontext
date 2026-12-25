@@ -202,6 +202,7 @@
   "mail_discard_hint": "Der Text und ein gespeicherter Entwurf gehen verloren.",
   "mail_save_draft": "Als Entwurf speichern",
   "mail_draft_not_saved": "Der Entwurf ließ sich nicht speichern: {message}. Die Mail bleibt offen; „Verwerfen“ schließt sie ohne Entwurf.",
+  "mail_draft_lost": "Der Entwurf ließ sich nicht speichern: {message}. Was Sie zuletzt geschrieben haben, ist verloren.",
   "mail_draft_left_behind": "Der alte Entwurf ließ sich nicht löschen und liegt noch unter „Entwürfe“.",
   "mail_draft_no_place": "Absenderadresse oder Entwurfsordner fehlt",
   "mail_draft_saved": "Entwurf gespeichert",

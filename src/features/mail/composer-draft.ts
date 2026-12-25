@@ -81,6 +81,18 @@ const useLeave = (state: ComposerState, mode: ComposeMode) => {
   };
 };
 
+/** Ob das Formular noch zu sehen ist: Ein Speichern, das hängt, kann es überleben (`limit`). */
+const useShown = () => {
+  const shown = useRef(true);
+  useEffect(() => {
+    shown.current = true;
+    return () => {
+      shown.current = false;
+    };
+  }, []);
+  return shown;
+};
+
 /** Antwortet der Server nicht, geht es nach dieser Zeit trotzdem weiter. */
 const limit = () =>
   new Promise<boolean>((resolve) => setTimeout(() => resolve(true), FLUSH_LIMIT_MS));
@@ -204,6 +216,7 @@ const useAutosave = (
 export const useComposerDraft = (input: DraftInput) => {
   const { state, client, queryClient, toast } = input;
   const leave = useLeave(state, input.mode);
+  const shown = useShown();
   const isEmpty = () => nothingWritten(input);
   // A save that waited its turn writes the mail as it is then, with the blobs its files have then.
   const latest = useRef(input);
@@ -223,7 +236,9 @@ export const useComposerDraft = (input: DraftInput) => {
       await saveNow();
       return true;
     } catch (error) {
-      toast.show(m.mail_draft_not_saved({ message: (error as Error).message }), "error");
+      const { message } = error as Error;
+      const text = shown.current ? m.mail_draft_not_saved : m.mail_draft_lost;
+      toast.show(text({ message }), "error");
       return false;
     }
   };
