@@ -16,7 +16,13 @@ const fresh = () => ({
   },
   tasks: { tasks: [] as unknown[], isPending: false, noAnswer: false },
   chat: { channels: [] as unknown[], online: [], isPending: false, noAnswer: false },
-  phone: { enabled: false, allowed: false, calls: [] as unknown[] },
+  phone: {
+    enabled: false,
+    allowed: false,
+    calls: [] as unknown[],
+    isPending: false,
+    noAnswer: false,
+  },
   assigned: { exists: true, mails: [] as unknown[], total: 0, isPending: false, noAnswer: false },
   me: "me",
   update: vi.fn(async () => undefined),
@@ -149,6 +155,21 @@ describe("Startseite", () => {
     expect(screen.getAllByRole("button", { name: "Erneut versuchen" })).toHaveLength(1);
   });
 
+  it("sagt nicht „Alles erledigt“, solange unklar ist, ob jemand angerufen hat", () => {
+    state.current.phone.isPending = true;
+    const { unmount } = render(<StartPage />);
+    expect(screen.queryByText("Alles erledigt")).toBeNull();
+    unmount();
+    state.current.phone = { ...state.current.phone, isPending: false, noAnswer: true };
+    const failed = render(<StartPage />);
+    expect(screen.queryByText("Alles erledigt")).toBeNull();
+    failed.unmount();
+    // Wer die Kachel ausblendet, dem fehlt nichts.
+    tileChoice.set({ order: [], hidden: ["calls"] });
+    render(<StartPage />);
+    screen.getByText("Alles erledigt");
+  });
+
   it("zeigt eine mir zugewiesene ungelesene Mail nur unter „Mir zugewiesen“", () => {
     const mine = mail("1", "Angebot", { assignee: "me" });
     state.current.feed.mails = [mine, mail("2", "Rechnung")];
@@ -178,6 +199,28 @@ describe("Startseite", () => {
     render(<StartPage />);
     expect(within(tile("Neue Mails")).getAllByRole("listitem")).toHaveLength(5);
     within(tile("Neue Mails")).getByText("7+");
+    screen.getByText(/7\+ neue Mails$/);
+  });
+
+  it("zeigt eine verschlüsselte Mail mit Schloss und dem Betreff der Mailliste, ohne Inhalt", () => {
+    const sealed = mail("1", "Vertrauliche Nachricht");
+    state.current.feed.mails = [
+      {
+        ...sealed,
+        email: {
+          ...sealed.email,
+          preview: "-----BEGIN PGP MESSAGE----- hQEMA0geheim",
+          "header:Content-Type": "multipart/encrypted",
+        },
+      },
+      mail("2", "Rechnung"),
+    ];
+    render(<StartPage />);
+    const [locked, plain] = within(tile("Neue Mails")).getAllByRole("listitem");
+    within(locked!).getByRole("img", { name: "Verschlüsselt" });
+    within(locked!).getByText("Vertrauliche Nachricht");
+    expect(locked!.textContent).not.toMatch(/PGP|geheim/);
+    expect(within(plain!).queryByRole("img", { name: "Verschlüsselt" })).toBeNull();
   });
 
   it("nennt einen fremden privaten Termin nur „Privat“", () => {
@@ -241,6 +284,28 @@ describe("letzter Besuch", () => {
     state.current.me = "me";
     rerender(<StartPage />);
     screen.getByText("1 seit Ihrem letzten Besuch");
+  });
+});
+
+describe("letzter Besuch in einem verdeckten Tab", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("endet mit dem Verdecken, nicht erst mit der Abmeldung nach Inaktivität", () => {
+    const seen = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    const clock = vi.spyOn(Date, "now").mockReturnValue(1_000);
+    const { unmount } = render(<StartPage />);
+    seen.mockReturnValue("hidden");
+    fireEvent(document, new Event("visibilitychange"));
+    clock.mockReturnValue(9_000);
+    unmount();
+    expect(localStorage.getItem("kontext.start.visit")).toBe("me 1000");
+  });
+
+  it("endet mit einem anderen Bereich, solange der Tab zu sehen ist", () => {
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    vi.spyOn(Date, "now").mockReturnValue(9_000);
+    render(<StartPage />).unmount();
+    expect(localStorage.getItem("kontext.start.visit")).toBe("me 9000");
   });
 });
 
