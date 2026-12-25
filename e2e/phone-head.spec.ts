@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { addMail, address, login, removeMails, unique } from "./helpers";
+import { addMail, address, jmapAs, login, personalAccountId, removeMails, unique } from "./helpers";
 
 /** Der Bereich, der eine Liste scrollt: am Handy samt Kopf, am Desktop nur die Zeilen (#604). */
 const scrollerOf = async (list: Locator) =>
@@ -109,8 +109,18 @@ test.describe("Kopf der Mail-Liste am Handy @phone", () => {
     await expect(page.getByRole("button", { name: "Archivieren" })).toBeInViewport({ ratio: 1 });
     expect((await line.boundingBox())!.y).toBe(before.y);
     await scroller.evaluate((element) => element.scrollBy(0, 100));
+    // Die Zeilen laufen unter der Leiste durch, nie darüber.
+    const onTop = await page.getByRole("button", { name: "Archivieren" }).evaluate((button) => {
+      const bar = button.closest("header > div")!;
+      const { left, top, width, height } = bar.getBoundingClientRect();
+      return [0.1, 0.3, 0.5, 0.7, 0.9].every((x) =>
+        [0.1, 0.3, 0.5, 0.7, 0.9].every((y) =>
+          bar.contains(document.elementFromPoint(left + width * x, top + height * y)),
+        ),
+      );
+    });
+    expect(onTop).toBe(true);
     await focusStaysVisible(page);
-    // Bedienbar, nicht unter den Zeilen.
     await page.getByRole("button", { name: "Auswahl aufheben" }).click();
     await expect(page.getByText("1 ausgewählt")).toBeHidden();
   });
@@ -147,6 +157,47 @@ test.describe("Kopf der Mail-Liste am Handy @phone", () => {
     await expect(page.getByRole("heading", { name: "Alle Posteingänge" })).toBeInViewport({
       ratio: 1,
     });
+  });
+
+  test("ein Ordner mit gleichem Namen beginnt oben", async ({ page }) => {
+    const client = jmapAs("max");
+    const accountId = await personalAccountId("max");
+    const folder = async (name: string, parentId: string | null) => {
+      const { created } = await client.call<{ created: { box: { id: string } } }>("Mailbox/set", {
+        accountId,
+        create: { box: { name, parentId } },
+      });
+      return created.box.id;
+    };
+    const parents = [await folder(unique("Kunde A"), null), await folder(unique("Kunde B"), null)];
+    const years = [await folder("2026", parents[0]!), await folder("2026", parents[1]!)];
+    try {
+      for (const id of years) {
+        const mail = (_: unknown, index: number) => [
+          `m${index}`,
+          { mailboxIds: { [id]: true }, keywords: { $seen: true }, subject: `${id} Mail ${index}` },
+        ];
+        const create = Object.fromEntries(Array.from({ length: 20 }, mail));
+        await client.call("Email/set", { accountId, create });
+      }
+      await login(page, "max");
+      const list = page.getByRole("list", { name: "2026" });
+      const pathOf = (id: string) => `/mail/${accountId}/${id}`;
+      await page.goto(pathOf(years[0]!));
+      await expect(list.getByText(`${years[0]} Mail`).first()).toBeVisible();
+      const scroller = await scrollDown(page, list, 500);
+      expect(await scroller.evaluate((element) => element.scrollTop)).toBeGreaterThan(400);
+      // In der offenen App gewechselt, wie über die Ordnerliste, ohne neu zu laden.
+      await page.evaluate((to) => history.pushState({}, "", to), pathOf(years[1]!));
+      await expect(list.getByText(`${years[1]} Mail`).first()).toBeVisible();
+      expect(await scroller.evaluate((element) => element.scrollTop)).toBe(0);
+    } finally {
+      await client.call("Mailbox/set", {
+        accountId,
+        destroy: [...years, ...parents],
+        onDestroyRemoveEmails: true,
+      });
+    }
   });
 
   test("eine Mail aus einem anderen Ordner verschiebt die Liste nicht", async ({ page }) => {
@@ -216,6 +267,8 @@ test.describe("Kopf der Mail-Liste am Handy @phone", () => {
       await login(page, "max");
       const list = page.getByRole("list", { name: "Posteingang" });
       await expect(list.getByRole("listitem").first()).toBeVisible();
+      // Auch am Handy steht nur im DOM, was im Bild ist, nicht der ganze Ordner.
+      expect(await list.getByRole("listitem").count()).toBeLessThan(30);
       const scroller = await scrollDown(page, list, 2000);
       // Ohne Pause: Das Ende des Scrollens meldet der Browser erst, wenn die Mail offen ist.
       await scroller.evaluate((element) => {
