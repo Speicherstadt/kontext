@@ -14,6 +14,29 @@ switches under *Settings → Appearance*, and they apply to that one device.
 
 ![Kontext on the phone: inbox with tab bar](screenshots/phone-mail.png){ width="260" }
 
+## Start page { #startseite }
+
+Kontext opens with “Start”: one page with what is waiting for you, up to five entries per tile.
+
+- **Today's appointments** with the time and the place, below them invitations that still need your answer.
+- **New mails** from all your inboxes, and how many came since your last visit on this device. A mail assigned to
+  you is only under “Assigned to me”.
+- **Tasks:** overdue ones first and in red, then today's and the next ones. You can tick them right here; “Undo”
+  brings a task back.
+- **Assigned to me:** open mails colleagues have given you in shared mailboxes.
+- **Missed calls** of the last three days, with [telephony](telephony.md). Once you have spoken to the number, the
+  call disappears.
+- **Chat:** unread conversations, first those that mention you.
+
+A click on an entry opens exactly that; the heading of a tile leads to everything in that area. New things appear
+without reloading. If one area does not answer, its tile says so and offers “Try again”; the others stay. When
+nothing is waiting, the page says “All done” and names your next appointment.
+
+- **Choose the tiles:** the button at the top right shows and hides tiles and sorts them, by dragging or with the
+  arrows; per device.
+- **Open with mail instead:** under *Settings → Appearance → Open Kontext with*, per device. “Start” stays in the
+  bar on the left; `0` leads there.
+
 ## Tour on first start { #einfuhrung-beim-ersten-start }
 
 On first start Kontext shows a short tour in four to six steps: where mail,
@@ -91,7 +114,7 @@ bar on the left does the same; on the phone it is above the mail list and in eve
 ## On the phone { #am-handy }
 
 - Each view is a screen of its own; at the bottom is the **tab bar** with four apps and
-  “More”, at first Mail, Calendar, Chat and Tasks. Under *Settings → Appearance →
+  “More”, at first Start, Mail, Calendar and Chat. Under *Settings → Appearance →
   Tab bar on phone* you choose an app per slot; all others are under “More”.
   “Reset” restores the bar to how it was at first.
 - A number on the app in the tab bar shows where a notification belongs: unread
@@ -118,6 +141,7 @@ bar on the left does the same; on the phone it is above the mail list and in eve
 
 ## Appearance { #darstellung }
 
+- **Open Kontext with:** “Start” or “Mail”, per device (see [Start page](#startseite)).
 - **Color theme:** “Same as device”, “Light” or “Dark”, per device.
 - **Language:** “Same as device” (the browser's language), “Deutsch” or “English”, per device;
   when you switch, Kontext reloads. Dates, times and numbers follow the language (English with

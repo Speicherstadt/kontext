@@ -47,13 +47,8 @@ const mailboxPatch = z.object({
 
 const knownPeople = (loaded: Loaded, people: string[]) => people.every((id) => userOf(loaded, id));
 
-export const mailboxRoutes = ({
-  management,
-  mailstore,
-  categories,
-  settings,
-  mailboxChanged,
-}: CompanyDeps) => {
+/** Schreibt, wer ein Postfach hat und wer darin liest. */
+const createSetAccess = ({ management, mailstore, mailboxChanged }: CompanyDeps) => {
   const writeAccess = async (
     c: Ctx,
     groupId: string,
@@ -86,12 +81,37 @@ export const mailboxRoutes = ({
    * Mitglieder und Leser eines Postfachs; wer in beiden Listen steht, ist Mitglied. Sein Ordner in
    * Dokumente folgt dem Stand in Stalwart, auch wenn nur ein Teil geschrieben ist.
    */
-  const setAccess = (...change: Parameters<typeof writeAccess>) =>
+  return (...change: Parameters<typeof writeAccess>) =>
     withFollowUp(
       () => writeAccess(...change),
       (answered) => mailboxChanged?.(change[1], answered),
     );
+};
 
+/** Was Kontext selbst je Postfach speichert; nur eine echte Änderung kommt ins Protokoll. */
+const saveChoices = async (
+  settings: CompanyDeps["settings"],
+  c: Ctx,
+  id: string,
+  change: Pick<z.infer<typeof mailboxPatch>, "sentCopy" | "openDeadline">,
+) => {
+  if (change.sentCopy && change.sentCopy !== sentCopyOf(await settings.sentCopies(), id)) {
+    await settings.saveSentCopy(id, change.sentCopy);
+    c.set("about", { ...c.get("about"), sentCopy: change.sentCopy });
+  }
+  const { openDeadline } = change;
+  if (
+    openDeadline !== undefined &&
+    openDeadline !== deadlineOf(await settings.openDeadlines(), id)
+  ) {
+    await settings.saveOpenDeadline(id, openDeadline);
+    c.set("about", { ...c.get("about"), openDeadline });
+  }
+};
+
+export const mailboxRoutes = (deps: CompanyDeps) => {
+  const { management, mailstore, categories, settings } = deps;
+  const setAccess = createSetAccess(deps);
   const app = new Hono<Env>();
 
   app.post("/", async (c) => {
@@ -145,18 +165,7 @@ export const mailboxRoutes = ({
       const access = await setAccess(c, id, change);
       if (!access.ok) return bad(access.error);
     }
-    if (change.sentCopy && change.sentCopy !== sentCopyOf(await settings.sentCopies(), id)) {
-      await settings.saveSentCopy(id, change.sentCopy);
-      c.set("about", { ...c.get("about"), sentCopy: change.sentCopy });
-    }
-    const { openDeadline } = change;
-    if (
-      openDeadline !== undefined &&
-      openDeadline !== deadlineOf(await settings.openDeadlines(), id)
-    ) {
-      await settings.saveOpenDeadline(id, openDeadline);
-      c.set("about", { ...c.get("about"), openDeadline });
-    }
+    await saveChoices(settings, c, id, change);
     return c.json({ ok: true });
   });
 

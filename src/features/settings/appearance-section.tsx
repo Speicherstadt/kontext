@@ -1,5 +1,5 @@
 /**
- * Per device: light or dark, the language, the apps in the phone's tab bar, the mail list as single mails or
+ * Per device: light or dark, the language, the page Kontext opens with, the apps in the phone's tab bar, the mail list as single mails or
  * conversations, the conversation in the reading pane as cards or one mail, what swiping a mail does, the working hours in the calendar, Kontext as an app, notifications; and the keyboard shortcuts for reference.
  */
 import { Monitor, Moon, Sun } from "lucide-react";
@@ -25,6 +25,7 @@ import { DeviceSwitch } from "../notifications/device-switch";
 import { AppSection } from "./app-section";
 import { ConversationCard } from "./conversation-card";
 import { LanguageCard } from "./language-card";
+import { OpenWithCard } from "./open-with-card";
 import { SwipeCard } from "./swipe-card";
 import { TabBarSection } from "./tab-bar-section";
 import { WorkHoursCard } from "./work-hours-card";
@@ -115,6 +116,7 @@ export const AppearanceSection = () => {
         </fieldset>
       </SettingsCard>
       <LanguageCard />
+      <OpenWithCard />
       <TabBarSection />
       <AppSection />
       <MailCard />

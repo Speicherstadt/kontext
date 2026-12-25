@@ -8,6 +8,7 @@ import {
   choose,
   givenKeywords,
   jmapAs,
+  landsOnStart,
   login,
   personalAccountId,
   recentMails,
@@ -288,7 +289,7 @@ test.describe("Umzug", () => {
     expect(givenKeywords(asked!.keywords)).toEqual(["$flagged", "grosskunde", "rechnung"]);
     const asPetra = await (await page.context().browser()!.newContext()).newPage();
     await signInWith(asPetra, address(local), password);
-    await expect(asPetra).toHaveURL(/\/mail\//);
+    await landsOnStart(asPetra);
     const categories = await asPetra.evaluate(async () => (await fetch("/api/categories")).json());
     expect(Object.values(categories)[0]).toEqual(
       expect.arrayContaining([
