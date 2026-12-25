@@ -142,7 +142,7 @@ test.describe("Chat: bearbeiten, löschen, suchen, stummschalten", () => {
       .click();
     const channels = page.getByRole("navigation", { name: "Kanäle" }).first();
     await expect(channels.getByRole("link", { name: slug })).toHaveCount(0);
-    // The conversation and its "…" are gone: the focus is on a neighbour in the list.
+    // Das Gespräch und sein „…“ sind weg: Der Fokus steht bei einem Nachbarn in der Liste.
     await expect(channels.locator("a:focus")).toHaveCount(1);
   });
 });

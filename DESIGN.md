@@ -167,9 +167,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Öffnen auf „Abbrechen“, `Escape` bricht ab, danach kehrt der Fokus zum Auslöser zurück, bei einem Menüeintrag zum
   Knopf des Menüs, nach einem Rechtsklick-Menü zum Bedienelement der Zeile (bei einem Kalender die Checkbox).
   Ist er mit dem Gelöschten weg, geht der Fokus von selbst zum nächsten, sonst zum vorigen Link oder Knopf der
-  Liste (`src/lib/focus.ts`). Ein Bereich, der den Fokus beim Schließen selbst weitergibt (Schreiben einer Mail), trägt
-  `data-own-focus`.
-  Die Rolle ist `alertdialog`, damit Screenreader sie als Warnung ansagen. Eine Frage an Ort und
+  Liste (`src/lib/focus.ts`), in einer Liste nur aus Checkboxen zur nächsten Checkbox. Ein Bereich, der den Fokus
+  beim Schließen selbst weitergibt (Schreiben einer Mail), trägt `data-own-focus`. Die Rolle ist `alertdialog`, damit Screenreader sie als Warnung ansagen. Eine Frage an Ort und
   Stelle, die den Knopf ersetzt, bis man antwortet, bleibt `ConfirmButton` (`src/features/company/fields.tsx`).
 - **Meldungen (`src/components/ui/toast.tsx`):** ohne Aktion 4 s, mit Aktion 10 s und nicht, solange Maus oder Fokus
   darauf sind; mit eigener Frist (`duration`, „Senden rückgängig“) genau so lange. „Rückgängig“ immer über `undo`, nie als `action`: Dazu gehören `z` und Strg+Z und die Ansage für

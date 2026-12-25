@@ -154,7 +154,7 @@ export const ActionSheet = ({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   actions: MessageActions;
-  /** The id of the message's button for it: there a question goes back to (confirm.tsx). */
+  /** Die id des Knopfs an der Nachricht: Dorthin kehrt eine Rückfrage zurück (confirm.tsx). */
   opener: string;
 }) => {
   // "+": every emoji in place of the actions, until the sheet closes.

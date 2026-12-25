@@ -15,7 +15,7 @@ import { useChatActions } from "./actions";
 type Props = {
   channel: ChannelSummary;
   me: string;
-  /** The name without the channel's "# ": the questions put it in quotes instead. */
+  /** Der Name ohne „# “: Die Rückfragen setzen ihn in Anführungszeichen. */
   title: string;
 };
 

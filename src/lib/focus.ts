@@ -1,35 +1,43 @@
 /**
- * Keeps the keyboard's place on the page: which elements take the focus, and where it goes when
- * the one that had it is deleted.
+ * Hält den Platz der Tastatur auf der Seite: welche Elemente den Fokus nehmen und wohin er geht,
+ * wenn das Element gelöscht wird, das ihn hatte.
  */
 
 /**
- * Whether an element takes the focus: not a hidden input, not a disabled one (also through a
- * `fieldset`), not one out of the tab order, not one the browser does not show (it would not take
- * the focus).
- * `opacity: 0` counts as shown. A browser without `checkVisibility` (Safari before 17.4, jsdom)
- * counts all as shown.
+ * Ob ein Element den Fokus nimmt: kein verstecktes Feld, kein gesperrtes (auch durch ein
+ * `fieldset`), keines außerhalb der Tab-Reihenfolge und keines, das der Browser nicht zeigt.
+ * `opacity: 0` zählt als sichtbar. Ohne `checkVisibility` (Safari vor 17.4, jsdom) zählen alle als
+ * sichtbar.
  */
 export const takesFocus = (element: HTMLElement) =>
   !element.matches(":disabled, [tabindex^='-'], input[type='hidden']") &&
   (element.checkVisibility?.({ visibilityProperty: true }) ?? true);
 
 /**
- * What may stand in: a link or button. Not a field, although it takes the focus: the shortcuts
- * rest there (use-shortcuts.ts), and on a phone the keyboard would come up.
+ * Was einspringt. Kein Textfeld, obwohl es den Fokus nimmt: Dort ruhen die Tastenkürzel
+ * (use-shortcuts.ts), und am Handy ginge die Tastatur auf.
  */
 const STAND_IN = "a[href], button";
-/** The chat's channels are a `nav` of links. */
+/**
+ * Springt nur in der Liste des Auslösers ein und erst nach deren Links und Knöpfen, weil die
+ * Kürzel auch hier meist ruhen. Die Kalender der Seitenleiste haben nichts anderes.
+ */
+const CHECKBOX = "input[type='checkbox']";
+/** Die Kanäle im Chat sind ein `nav` aus Links. */
 const LIST = "ul, ol, nav, [role='list']";
 const DIALOG = "[role='dialog'], [role='alertdialog']";
-/** The app's own bars (app-shell.tsx): from there one leaves the page, so nothing there stands in. */
+/** Die Leisten der App (app-shell.tsx): Sie führen von der Seite weg, dort springt nichts ein. */
 const APP_BAR = "[data-app-bar]";
-/** Hands the focus on itself when it closes: writing a mail (composer-draft.ts, `useFocusAfter`). */
+/** Gibt den Fokus beim Schließen selbst weiter: das Schreiben einer Mail (composer-draft.ts). */
 const OWN_FOCUS = "[data-own-focus]";
 
-/** The links and buttons of `place`, first those after `from`, then those before, nearest first. */
-const neighbours = (from: HTMLElement, place: Element | null): HTMLElement[] => {
-  const all = Array.from(place?.querySelectorAll<HTMLElement>(STAND_IN) ?? []);
+/** Was in `place` einspringen kann: erst die nach `from`, dann die davor, je das nächste zuerst. */
+const neighbours = (
+  from: HTMLElement,
+  place: Element | null,
+  selector = STAND_IN,
+): HTMLElement[] => {
+  const all = Array.from(place?.querySelectorAll<HTMLElement>(selector) ?? []);
   const isAfter = (element: HTMLElement) =>
     Boolean(from.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING);
   const others = all.filter((element) => element !== from && !element.closest(APP_BAR));
@@ -37,36 +45,39 @@ const neighbours = (from: HTMLElement, place: Element | null): HTMLElement[] => 
 };
 
 /**
- * What can take the focus in place of `owner` once it is gone, best first: its neighbours in its
- * list; those in its dialog or in the page's content; those of the entry marked as open, for
- * an `owner` that belongs to it ("…" over the open channel); any on the page. All of them, hidden
- * ones too: a row's other buttons go with it, and a phone shows the list only once the entry closes.
- * None in what hands the focus on itself.
+ * Was den Fokus statt `owner` nehmen kann, wenn es ihn nicht mehr gibt, das beste zuerst: seine
+ * Nachbarn in der Liste, dann die im Dialog oder im Inhalt der Seite, dann die des offenen
+ * Eintrags (für „…“ über dem offenen Kanal), dann alles auf der Seite. Auch Verborgenes zählt mit:
+ * Die übrigen Knöpfe der Zeile gehen mit ihr, und am Handy erscheint die Liste erst, wenn der
+ * Eintrag schließt. Nichts in einem Bereich, der den Fokus selbst weitergibt.
  */
 export const standInsFor = (owner: HTMLElement): HTMLElement[] => {
   if (owner.closest(OWN_FOCUS)) return [];
-  // The last one is the innermost: the sidebar's view comes before the entry in its list.
+  const list = owner.closest(LIST);
+  // Der letzte ist der innerste: Die Ansicht in der Seitenleiste steht vor dem Eintrag ihrer Liste.
   const opened = Array.from(
     document.querySelectorAll<HTMLElement>("[aria-current='page'], [aria-current='true']"),
   ).reverse();
   return [
-    ...neighbours(owner, owner.closest(LIST)),
+    ...neighbours(owner, list),
+    ...neighbours(owner, list, CHECKBOX),
     ...neighbours(owner, owner.closest(`${DIALOG}, main`)),
     ...opened.flatMap((entry) => neighbours(entry, entry.closest(LIST))),
     ...neighbours(owner, document.body),
   ];
 };
 
-/** The browser drops the focus of a removed element; Radix moves it to the dialog around it. */
+/** Verschwindet ein Element, verwirft der Browser den Fokus; Radix setzt ihn auf den Dialog darum. */
 const isFocusLost = () => {
   const active = document.activeElement;
   return !active || active === document.body || active.matches(DIALOG);
 };
 
 /**
- * Focuses `owner`, or the first stand-in if it is gone. What a question deletes often goes only
- * with the server's answer, so it goes on watching: gone with the focus still on it, the next one
- * takes it, until the focus moves elsewhere. False if nothing is left to focus.
+ * Fokussiert `owner` oder, wenn es ihn nicht mehr gibt, den ersten Ersatz. Was eine Rückfrage
+ * löscht, verschwindet oft erst mit der Antwort des Servers. Deshalb schaut es weiter zu:
+ * Verschwindet das Ziel mit dem Fokus, nimmt ihn der nächste, bis ihn jemand woanders hinsetzt.
+ * `false`, wenn nichts mehr da ist.
  */
 export const holdFocus = (owner: HTMLElement, standIns: HTMLElement[]): boolean => {
   const target = owner.isConnected
@@ -77,17 +88,20 @@ export const holdFocus = (owner: HTMLElement, standIns: HTMLElement[]): boolean 
   const stop = () => {
     observer.disconnect();
     document.removeEventListener("focusin", onMoved);
+    document.removeEventListener("click", onMoved, true);
   };
   const observer = new MutationObserver(() => {
     if (target.isConnected) return;
     stop();
     if (isFocusLost()) holdFocus(target, standIns);
   });
-  // With the target gone it is Radix that moved it, see above; the observer decides then.
+  // Ist das Ziel schon weg, hat Radix den Fokus gesetzt (siehe oben); dann entscheidet `observer`.
   const onMoved = () => {
-    if (target.isConnected) stop();
+    if (target.isConnected && document.activeElement !== target) stop();
   };
   observer.observe(document.body, { childList: true, subtree: true });
   document.addEventListener("focusin", onMoved);
+  // Ein Klick ins Leere nimmt den Fokus weg, ohne `focusin`; ein Tipp am Handy lässt ihn stehen.
+  document.addEventListener("click", onMoved, true);
   return true;
 };

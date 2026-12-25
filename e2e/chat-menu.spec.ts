@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { colleague, messageIn, newChannel, openChannel, write } from "./chat-helpers";
-import { login, longPressMenu, unique } from "./helpers";
+import { login, longPress, longPressMenu, unique } from "./helpers";
 
 /** At the start of the text: the bar over the message's corner may lie over its middle. */
 const rightAtStart = { button: "right", position: { x: 4, y: 8 } } as const;
@@ -47,7 +47,7 @@ test.describe("Rechtsklick im Chat", () => {
     await expect(page.getByRole("list", { name: "Nachrichten" }).first()).toContainText(
       "Nachricht gelöscht",
     );
-    // The message's own buttons are gone with it: the focus is at the one before it.
+    // Mit der Nachricht sind ihre Knöpfe weg: Der Fokus steht bei der davor.
     await expect(messageIn(page, before).locator(":focus")).toHaveCount(1);
   });
 
@@ -74,7 +74,7 @@ test.describe("Rechtsklick im Chat", () => {
       .getByRole("button", { name: "Kanal verlassen", exact: true })
       .click();
     await expect(row).toHaveCount(0);
-    // On a neighbour in the list, not at the top of the page.
+    // Bei einem Nachbarn in der Liste, nicht am Anfang der Seite.
     await expect(channels.locator("a:focus")).toHaveCount(1);
     // Max was in #allgemein, not in the channel he left: that stays open.
     await expect(max.getByRole("heading", { name: "# allgemein" })).toBeVisible();
@@ -94,5 +94,32 @@ test.describe("Chat am Handy @phone", () => {
     await expect(channel).toBeVisible();
     expect(await longPressMenu(channel)).toBe(false);
     await expect(page.getByRole("menu")).toHaveCount(0);
+  });
+
+  test("nach dem Löschen steht der Fokus bei der Nachricht davor, dann in der Kanalliste @phone", async ({
+    page,
+  }) => {
+    await login(page);
+    const slug = await newChannel(page, ["Max Becker"]);
+    const before = unique("Bleibt stehen");
+    await write(page, before);
+    const typo = unique("Angebt");
+    await write(page, typo);
+    await longPress(messageIn(page, typo));
+    await page
+      .getByRole("dialog", { name: "Aktionen zur Nachricht" })
+      .getByRole("button", { name: "Löschen" })
+      .click();
+    const question = page.getByRole("alertdialog");
+    await question.getByRole("button", { name: "Löschen", exact: true }).click();
+    await expect(messageIn(page, typo)).toHaveCount(0);
+    await expect(messageIn(page, before).locator(":focus")).toHaveCount(1);
+
+    await page.getByRole("button", { name: "Mehr zum Kanal" }).click();
+    await page.getByRole("menuitem", { name: "Kanal löschen" }).click();
+    await question.getByRole("button", { name: "Kanal löschen", exact: true }).click();
+    const channels = page.getByRole("navigation", { name: "Kanäle" });
+    await expect(channels.getByRole("link", { name: slug })).toHaveCount(0);
+    await expect(channels.locator("a:focus")).toHaveCount(1);
   });
 });

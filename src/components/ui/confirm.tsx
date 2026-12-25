@@ -31,7 +31,7 @@ type Confirm = (options: ConfirmOptions) => Promise<boolean>;
 type Question = ConfirmOptions & {
   answer: (yes: boolean) => void;
   returnTo: HTMLElement | null;
-  /** What takes the focus if `returnTo` is deleted with what the question was about. */
+  /** Was den Fokus nimmt, wenn `returnTo` mit dem Gelöschten verschwindet. */
   standIns: HTMLElement[];
   /** A new question is a new dialog, with the focus on its "Abbrechen" again. */
   id: number;

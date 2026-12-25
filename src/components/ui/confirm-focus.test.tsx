@@ -77,6 +77,37 @@ const Split = () => {
   );
 };
 
+/** Zeilen, die nur eine Checkbox haben (die Kalender in der Seitenleiste), neben einer Ansicht. */
+const Boxes = () => {
+  const [names, setNames] = useState(["A", "B", "C"]);
+  const confirm = useConfirm();
+  const remove = async (name: string) => {
+    if (await confirm({ title: `${name} löschen?`, action: "Löschen" }))
+      pending.push(() => setNames((all) => all.filter((other) => other !== name)));
+  };
+  return (
+    <>
+      <nav>
+        <a href="#woche">Woche</a>
+        <a href="#monat" aria-current="page">
+          Monat
+        </a>
+      </nav>
+      <ul>
+        {names.map((name) => (
+          <li key={name}>
+            <input
+              type="checkbox"
+              aria-label={name}
+              onKeyDown={(event) => event.key === "Delete" && remove(name)}
+            />
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+};
+
 const page = (children: ReactNode) => render(<ConfirmProvider>{children}</ConfirmProvider>);
 const button = (name: string) => screen.getByRole("button", { name });
 
@@ -100,6 +131,18 @@ it("geht zum nächsten Knopf der Liste, nicht in ein Feld davor", async () => {
   await confirmRemoval("B");
   await gone("B");
   expect(document.activeElement).toBe(button("C ändern"));
+});
+
+it("bleibt in einer Liste, deren Zeilen nur eine Checkbox haben", async () => {
+  page(<Boxes />);
+  const box = screen.getByRole("checkbox", { name: "B" });
+  box.focus();
+  fireEvent.keyDown(box, { key: "Delete" });
+  const question = await screen.findByRole("alertdialog");
+  fireEvent.click(within(question).getByRole("button", { name: "Löschen" }));
+  await waitFor(() => expect(document.activeElement).toBe(box));
+  await act(async () => pending.shift()?.());
+  expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: "C" }));
 });
 
 it("geht am Ende der Liste zum vorigen, über die Knöpfe der eigenen Zeile hinweg", async () => {
@@ -159,6 +202,24 @@ it("lässt den Fokus, wo ihn jemand inzwischen hingesetzt hat", async () => {
   act(() => screen.getByRole("textbox", { name: "Suche" }).focus());
   await gone("A");
   expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Suche" }));
+});
+
+it("holt den Fokus nach einem Klick ins Leere nicht zurück", async () => {
+  page(<Rows names={["A", "B"]} />);
+  await confirmRemoval("A");
+  // Wie im Browser: Der Klick auf eine leere Stelle nimmt den Fokus weg, ohne ihn weiterzugeben.
+  button("A löschen").blur();
+  fireEvent.click(document.body);
+  await gone("A");
+  expect(document.activeElement).toBe(document.body);
+});
+
+it("rückt nach, wenn ein Tipp den Fokus stehen ließ", async () => {
+  page(<Rows names={["A", "B"]} />);
+  await confirmRemoval("A");
+  fireEvent.click(document.body);
+  await gone("A");
+  expect(document.activeElement).toBe(button("B ändern"));
 });
 
 it("bleibt in dem Dialog, aus dem gefragt wurde", async () => {

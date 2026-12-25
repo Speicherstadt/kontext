@@ -209,7 +209,7 @@ const PhoneRow = ({
       to="/chat"
       search={{ channel: channel.id }}
       state={FROM_PARENT}
-      // Hidden behind the open conversation: once that closes, the focus finds its place here.
+      // Hinter dem offenen Gespräch verborgen: Schließt es, findet der Fokus hier seinen Platz.
       aria-current={active ? "page" : undefined}
       className="flex items-center gap-3 rounded-xl p-2.5 text-fg no-underline active:bg-hover"
     >

@@ -36,7 +36,7 @@ const formatDay = (iso: string) => day.format(new Date(iso));
 const titleOf = (item: ArchivedItem) =>
   item.title || (item.kind === "Email" ? m.deleted_no_subject() : m.deleted_untitled());
 
-/** Deletes an item for good after asking. For the list, not its row: that is gone by the answer. */
+/** Löscht ein Element nach Rückfrage endgültig. Für die Liste, die Zeile ist bei der Antwort weg. */
 const useDestroy = (accountId: string) => {
   const toast = useToast();
   const confirm = useConfirm();
@@ -48,10 +48,13 @@ const useDestroy = (accountId: string) => {
       destructive: true,
     });
     if (!yes) return;
-    destroy.mutate([item.id], {
-      onSuccess: () => toast.show(m.deleted_destroyed()),
-      onError: (error) => toast.show(m.common_error({ message: error.message }), "error"),
-    });
+    // Nicht `mutate` mit Rückrufen: Die kämen bei zwei schnellen Löschungen nur für die letzte.
+    try {
+      await destroy.mutateAsync([item.id]);
+      toast.show(m.deleted_destroyed());
+    } catch (error) {
+      toast.show(m.common_error({ message: (error as Error).message }), "error");
+    }
   };
 };
 

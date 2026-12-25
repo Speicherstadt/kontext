@@ -22,18 +22,25 @@ const item = (title: string): ArchivedItem => ({
   restorable: true,
 });
 
-/** Der Server mit zwei Elementen; `fails`: Er lehnt das Löschen ab. */
-const startServer = ({ fails = false } = {}) => {
+/**
+ * Der Server mit zwei Elementen. `fails`: Das Löschen dieses Elements lehnt er ab; `late`: Seine
+ * Antwort zu „Angebot“ kommt erst dann an.
+ */
+const startServer = ({ fails = "", late = Promise.resolve() } = {}) => {
   const state = { items: [item("Angebot"), item("Rechnung")], destroyed: [] as string[] };
   vi.stubGlobal("fetch", async (path: string, { method, body }: RequestInit) => {
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    if (method === "POST" && fails) return Response.json({ error: "gesperrt" }, { status: 500 });
-    if (method === "POST" && path.endsWith("/destroy")) {
-      const { ids } = JSON.parse(String(body)) as { ids: string[] };
+    const { ids } = JSON.parse(String(body ?? '{"ids":[]}')) as { ids: string[] };
+    const rejected = ids.includes(fails);
+    if (method === "POST" && path.endsWith("/destroy") && !rejected) {
       state.destroyed.push(...ids);
       state.items = state.items.filter(({ id }) => !ids.includes(id));
     }
-    return Response.json({ items: state.items });
+    const answer = rejected
+      ? Response.json({ error: "gesperrt" }, { status: 500 })
+      : Response.json({ items: state.items });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    if (ids.includes("Angebot")) await late;
+    return answer;
   });
   return state;
 };
@@ -46,6 +53,27 @@ const ask = async (title: string) => {
   trigger.focus();
   fireEvent.click(trigger);
   return screen.findByRole("alertdialog", { name: `„${title}“ endgültig löschen?` });
+};
+
+const destroy = async (title: string) => {
+  const question = await ask(title);
+  fireEvent.click(within(question).getByRole("button", { name: "Endgültig löschen" }));
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+};
+
+/** Löscht beide kurz nacheinander; erst danach kommt die Antwort zum ersten an. */
+const destroyBoth = async (server: { fails?: string } = {}) => {
+  let arrive = () => {};
+  const late = new Promise<void>((resolve) => {
+    arrive = resolve;
+  });
+  startServer({ ...server, late });
+  openList();
+  await destroy("Angebot");
+  await destroy("Rechnung");
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  arrive();
+  await waitFor(() => expect(toast).toHaveBeenCalledTimes(2));
 };
 
 const openList = () =>
@@ -87,7 +115,7 @@ it("löscht nach dem Ja, sagt es, und der Fokus steht beim nächsten Element", a
 });
 
 it("sagt, wenn der Server das Löschen ablehnt; das Element bleibt", async () => {
-  startServer({ fails: true });
+  startServer({ fails: "Angebot" });
   openList();
   const question = await ask("Angebot");
   fireEvent.click(within(question).getByRole("button", { name: "Endgültig löschen" }));
@@ -95,4 +123,16 @@ it("sagt, wenn der Server das Löschen ablehnt; das Element bleibt", async () =>
     expect(toast).toHaveBeenCalledWith(expect.stringContaining("gesperrt"), "error"),
   );
   expect(screen.getByText("Angebot")).toBeTruthy();
+});
+
+it("sagt bei zwei schnellen Löschungen auch, dass die erste abgelehnt wurde", async () => {
+  await destroyBoth({ fails: "Angebot" });
+  expect(toast).toHaveBeenCalledWith(expect.stringContaining("gesperrt"), "error");
+  expect(toast).toHaveBeenCalledWith("Endgültig gelöscht.");
+  expect(screen.queryByText("Rechnung")).toBeNull();
+});
+
+it("zeigt nach zwei schnellen Löschungen keines der beiden wieder an", async () => {
+  await destroyBoth();
+  expect(await screen.findByText("Keine gelöschten Elemente.")).toBeTruthy();
 });
