@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { updateIdentity } from "../src/jmap/settings";
 import { jmapAs, login, mailsWithSubject, personalAccountId, unique } from "./helpers";
 
 /** Senden, wenn sich der Entwurf auf dem Server gerade ändert: Die Mail geht genau einmal hinaus. */
@@ -126,4 +127,40 @@ test("lässt sich der Entwurf nicht speichern, bleibt die Mail offen", async ({ 
   await page.getByRole("link", { name: "Kalender", exact: true }).first().click();
   await expect(page.getByText(/Entwurf ließ sich nicht speichern/)).toBeVisible();
   await expect(page.getByLabel("Betreff")).toHaveValue(subject);
+});
+
+test("wer nichts geschrieben hat, hinterlässt keinen Entwurf, auch mit Signatur", async ({
+  page,
+}) => {
+  const client = jmapAs("jonas");
+  const accountId = await personalAccountId("jonas");
+  const { list } = await client.call<{
+    list: { id: string; email: string; htmlSignature?: string; textSignature?: string }[];
+  }>("Identity/get", { accountId, ids: null });
+  const own = list.find(({ email }) => email.startsWith("jonas@"))!;
+  const sign = (htmlSignature: string, textSignature: string) =>
+    updateIdentity(client, accountId, own.id, { htmlSignature, textSignature });
+  const greeting = unique("Gruß");
+  await sign(`<p>${greeting}</p>`, greeting);
+  try {
+    await login(page);
+    await page.goto("/compose");
+    await expect(text(page)).toContainText(greeting);
+    await page.getByRole("link", { name: "Kalender", exact: true }).first().click();
+    await expect(page).toHaveURL(/\/calendar/);
+    const { ids } = await client.call<{ ids: string[] }>("Email/query", {
+      accountId,
+      filter: { hasKeyword: "$draft" },
+      sort: [{ property: "receivedAt", isAscending: false }],
+      limit: 5,
+    });
+    const newest = await client.call<{ list: { preview: string }[] }>("Email/get", {
+      accountId,
+      ids,
+      properties: ["preview"],
+    });
+    expect(newest.list.map(({ preview }) => preview).join()).not.toContain(greeting);
+  } finally {
+    await sign(own.htmlSignature ?? "", own.textSignature ?? "");
+  }
 });
