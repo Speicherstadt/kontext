@@ -10,6 +10,7 @@ import {
   mailboxAccountId,
   mailsWithSubject,
   personalAccountId,
+  removeMails,
   unique,
 } from "./helpers";
 import { atSeedDay } from "./seed-day";
@@ -20,8 +21,16 @@ const METADATA = [
   "urn:ietf:params:jmap:metadata",
 ];
 
+/** Was ein Test angelegt hat, geht danach wieder: Ungelesenes zählen auch andere Specs. */
+const added: { user: string; mailbox: string; subject: string }[] = [];
+test.afterEach(async () => {
+  for (const { user, mailbox, subject } of added.splice(0))
+    await removeMails(user, mailbox, [subject]);
+});
+
 /** Eine ungelesene Mail im Posteingang, auf Wunsch gleich jemandem zugewiesen. */
 const addUnread = async (user: string, mailbox: string, subject: string, assignee?: string) => {
+  added.push({ user, mailbox, subject });
   await addMail(user, mailbox, subject);
   const accountId = await mailboxAccountId(user, mailbox);
   const client = jmapAs(user);
@@ -36,6 +45,9 @@ const addUnread = async (user: string, mailbox: string, subject: string, assigne
   };
   await client.call("Email/set", { accountId, update: { [email!.id]: change } }, METADATA);
 };
+
+/** Damit Kacheln da sind: Steht bei Max nichts an, zeigt die Seite nur „Alles erledigt“. */
+const somethingWaits = () => addUnread("max", "max", unique("Startseite wartet"));
 
 const addTask = async (page: Page, title: string, dueDate: string) => {
   const response = await page.request.post("/api/tasks", {
@@ -80,7 +92,8 @@ test.describe("Startseite", () => {
   });
 
   test("zeigt eine neue Mail sofort und öffnet sie direkt", async ({ page }) => {
-    const subject = unique("Heizung tropft");
+    await somethingWaits();
+    const subject = unique("Startseite neu");
     await login(page, "max");
     await page.goto("/start");
     await expect(tile(page, "Neue Mails")).toBeVisible();
@@ -95,7 +108,7 @@ test.describe("Startseite", () => {
   });
 
   test("zeigt eine mir zugewiesene Mail nur unter „Mir zugewiesen“", async ({ page }) => {
-    const subject = unique("Angebot Dachrinne");
+    const subject = unique("Startseite zugewiesen");
     await addUnread("jonas", "info", subject, "jonas");
     await login(page);
     await page.goto("/start");
@@ -107,7 +120,7 @@ test.describe("Startseite", () => {
   });
 
   test("hakt eine Aufgabe ab, „Rückgängig“ holt sie zurück", async ({ page }) => {
-    const title = unique("Dichtung bestellen");
+    const title = unique("Startseite Aufgabe");
     await login(page, "max");
     await addTask(page, title, "2020-01-01");
     await page.goto("/start");
@@ -131,6 +144,7 @@ test.describe("Startseite", () => {
   });
 
   test("lässt die anderen Kacheln stehen, wenn eine Quelle ausfällt", async ({ page }) => {
+    await somethingWaits();
     await login(page, "max");
     await page.route("**/api/tasks", (route) => route.fulfill({ status: 503, json: {} }));
     await page.goto("/start");
@@ -144,6 +158,7 @@ test.describe("Startseite", () => {
   });
 
   test("ordnet und verbirgt Kacheln mit Maus und Tastatur und merkt es sich", async ({ page }) => {
+    await somethingWaits();
     await login(page, "max");
     await page.goto("/start");
     await expect(tile(page, "Chat")).toBeVisible();
@@ -205,6 +220,7 @@ test.describe("Startseite am Handy @phone", () => {
   test("passt auf 320 px, lässt sich mit dem Finger anpassen und führt zurück @phone", async ({
     page,
   }) => {
+    await somethingWaits();
     await page.setViewportSize({ width: 320, height: 640 });
     await login(page, "max");
     await page.goto("/");
