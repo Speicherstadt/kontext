@@ -2,7 +2,7 @@ import { ListChecks } from "lucide-react";
 import { m } from "@/paraglide/messages";
 
 /**
- * Starts picking where no mouse can hover the pictures: a word on phones, an icon on tablets, whose
+ * Starts picking without a mouse, over the lists of mails and contacts: a word on phones, an icon on tablets, whose
  * narrow column has no room for the word.
  */
 export const SelectButton = ({ onStart }: { onStart: () => void }) => (

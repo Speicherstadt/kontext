@@ -131,21 +131,24 @@ export const anyScheduled = (
 /**
  * The picked mails to put on Wiedervorlage, per account and folder, or null when one of the
  * folders does not allow it (drafts, scheduled, sent, or a shared folder only to read): then the whole
- * selection is left alone rather than only a part of it.
+ * selection is left alone rather than only a part of it. Ohne Auswahl entscheidet der offene Ordner:
+ * Der Knopf steht dann schon da, und die daneben rücken bei der ersten Mail nicht weiter.
  */
 export const snoozeTargets = (
   groups: Group[],
   mailboxes: Record<string, Mailbox[] | undefined>,
+  folder?: { accountId: string; id: string },
 ): { accountId: string; ids: string[]; from: string }[] | null => {
-  const allowed = groups.every(({ accountId, from }) => {
-    const folder = mailboxes[accountId]?.find((mailbox) => mailbox.id === from);
+  const allows = (accountId: string, id: string) => {
+    const found = mailboxes[accountId]?.find((mailbox) => mailbox.id === id);
     return (
-      folder !== undefined &&
-      !NOT_SNOOZABLE.has(folder.role ?? "") &&
-      folder.myRights?.mayRemoveItems !== false
+      found !== undefined &&
+      !NOT_SNOOZABLE.has(found.role ?? "") &&
+      found.myRights?.mayRemoveItems !== false
     );
-  });
-  return allowed && groups.length
+  };
+  if (!groups.length) return !folder || allows(folder.accountId, folder.id) ? [] : null;
+  return groups.every(({ accountId, from }) => allows(accountId, from))
     ? groups.map(({ accountId, from, emails }) => ({
         accountId,
         from,

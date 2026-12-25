@@ -23,7 +23,14 @@ import { useMovedNotice } from "./moved-notice";
 import { useAllMailboxes, useMailAccounts } from "./queries";
 import { useOfferUndo, useSayMove } from "./undo";
 
-type Input = { picked: Picked[]; folderId?: string; inJunk: boolean; onClear: () => void };
+type Input = {
+  picked: Picked[];
+  folderId?: string;
+  /** Das Konto von `folderId`: Ordner verschiedener Postfächer können dieselbe Id haben. */
+  folderAccount?: string;
+  inJunk: boolean;
+  onClear: () => void;
+};
 
 /** Runs for every group; a refusal (e.g. a mailbox only to read) is said once. */
 const useRunAll = (onClear: () => void) => {
@@ -78,7 +85,8 @@ const useTakeElsewhere = (picked: Picked[], onClear: () => void) => {
   return { tasks, setTasks, forwardAsFiles, taskStarts, makeTasks };
 };
 
-export const useSelectionActions = ({ picked, folderId, inJunk, onClear }: Input) => {
+export const useSelectionActions = (input: Input) => {
+  const { picked, folderId, folderAccount, inJunk, onClear } = input;
   const actions = useMailActions();
   const accounts = useMailAccounts();
   const mailboxes = useAllMailboxes();
@@ -120,7 +128,11 @@ export const useSelectionActions = ({ picked, folderId, inJunk, onClear }: Input
     read,
     flag,
     targets,
-    toSnooze: snoozeTargets(groups, mailboxes),
+    toSnooze: snoozeTargets(
+      groups,
+      mailboxes,
+      folderId && folderAccount ? { accountId: folderAccount, id: folderId } : undefined,
+    ),
     // Aus „Geplant“ heraus nur löschen, das stoppt den Versand (mail-core/actions.ts).
     archive: scheduled ? undefined : () => void archive(),
     remove: () => void runMoves(ofGroups(actions.remove), m.mail_trashed()),

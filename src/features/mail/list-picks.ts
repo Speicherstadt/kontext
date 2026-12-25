@@ -130,8 +130,6 @@ export const useListKeys = ({
   };
   useShortcuts({
     c: () => void navigate({ to: ".", search: { compose: "new" } }),
-    j: () => step(1),
-    k: () => step(-1),
     // x: the open mail into the selection, as in Gmail.
     x: () => {
       const open = rows.find((row) => isOpen(row, search));
@@ -139,5 +137,5 @@ export const useListKeys = ({
     },
   });
   // Auch direkt nach dem Ankreuzen, wenn der Fokus noch auf dem Kästchen steht.
-  useShortcuts({ "/": onSearch }, { onCheckbox: true });
+  useShortcuts({ "/": onSearch, j: () => step(1), k: () => step(-1) }, { onCheckbox: true });
 };

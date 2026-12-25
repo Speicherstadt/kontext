@@ -116,6 +116,12 @@ describe("snoozeTargets", () => {
     expect(snoozeTargets(sent, mailboxes)).toBeNull();
     const readOnly = groupsOf([{ accountId: "info", email: email("b", ["ro"]) }]);
     expect(snoozeTargets(readOnly, mailboxes)).toBeNull();
-    expect(snoozeTargets([], mailboxes)).toBeNull();
+  });
+
+  it("lets the open folder decide while nothing is picked", () => {
+    expect(snoozeTargets([], mailboxes, { accountId: "own", id: "in" })).toEqual([]);
+    expect(snoozeTargets([], mailboxes, { accountId: "own", id: "sent" })).toBeNull();
+    expect(snoozeTargets([], mailboxes, { accountId: "info", id: "ro" })).toBeNull();
+    expect(snoozeTargets([], mailboxes)).toEqual([]);
   });
 });

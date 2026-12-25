@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { EmailSummary } from "@/jmap/types";
 import { SelectionBar } from "./selection-bar";
 
+vi.mock("@tanstack/react-router", () => ({ useParams: () => ({ accountId: "jonas" }) }));
 vi.mock("./selection-actions", () => ({
   useSelectionActions: () => ({ targets: [], accountId: null }),
 }));

@@ -2,11 +2,13 @@
  * The middle column's frame: title, search, filter and the virtualized rows. The data comes from
  * one folder (`MessageList`) or from a folder of all accounts (`CombinedList`).
  */
+
 import { Link, useParams } from "@tanstack/react-router";
 import type { Virtualizer } from "@tanstack/react-virtual";
 import { Users } from "lucide-react";
 import { type ReactNode, type RefObject, useRef } from "react";
 import { flushSync } from "react-dom";
+import { SelectButton } from "@/components/select-button";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Loading, PlaceholderRows } from "@/components/ui/placeholder";
 import { useShortcuts } from "@/components/use-shortcuts";
@@ -31,7 +33,6 @@ import { PhoneBar } from "./phone-bar";
 import { useAllMailboxes, useMailAccounts } from "./queries";
 import { useRowMenu } from "./row-menu";
 import { SearchBox, type SearchBoxHandle } from "./search-box";
-import { SelectButton } from "./select-button";
 import { SelectionBar } from "./selection-bar";
 import { SortMenu } from "./sort-menu";
 import { useSwipeAction } from "./swipe-action";

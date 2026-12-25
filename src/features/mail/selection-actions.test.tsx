@@ -90,7 +90,13 @@ describe("useSelectionActions", () => {
   it("hält ohne Auswahl den Platz für „Wiedervorlage“ frei, wo es sie gibt", () => {
     const snooze = (folderId?: string) =>
       renderHook(() =>
-        useSelectionActions({ picked: [], folderId, inJunk: false, onClear: vi.fn() }),
+        useSelectionActions({
+          picked: [],
+          folderId,
+          folderAccount: "jonas",
+          inJunk: false,
+          onClear: vi.fn(),
+        }),
       ).result.current.toSnooze;
     expect(snooze("in")).toEqual([]);
     expect(snooze()).toEqual([]);

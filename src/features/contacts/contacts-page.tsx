@@ -1,7 +1,9 @@
 /** Contacts: the list on the left, the selected contact with mails and appointments on the right. */
+
 import { Link, useNavigate } from "@tanstack/react-router";
 import { BookUser, Plus, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { SelectButton } from "@/components/select-button";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Button } from "@/components/ui/button";
 import { Loading, PlaceholderRows } from "@/components/ui/placeholder";
@@ -21,7 +23,7 @@ import { cn } from "@/lib/cn";
 import { byLetter } from "@/lib/contact-selection";
 import { isGroup } from "@/lib/groups";
 import { matchesSearch } from "@/lib/jscontact";
-import { addRange, keepListed, toggleKey } from "@/lib/selection";
+import { type Anchor, addRange, keepListed, rangeStart, toggleKey } from "@/lib/selection";
 import { m } from "@/paraglide/messages";
 import { BooksDialog } from "./books-dialog";
 import { Cleanup } from "./cleanup";
@@ -78,6 +80,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
   const picking = usePicking(
     byLetter(people).flatMap(([, cards]) => cards.map(contactKey)),
     `${search.book ?? ""}/${text}/${pickable}`,
+    selected && contactKey(selected),
   );
   const picked = people.filter((card) => picking.selected.has(contactKey(card)));
   const listMenu = useListMenu(search.book, picking.clear, { contacts, books, selected, picked });
@@ -108,16 +111,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
                 {m.contacts_title()}
               </h1>
               <div className="flex gap-1.5">
-                {/* Phones have no hover: picking starts with this (or a long press). */}
-                {people.length && pickable ? (
-                  <button
-                    type="button"
-                    onClick={picking.start}
-                    className="mr-1 self-center text-[14px] font-medium text-accent md:hidden"
-                  >
-                    {m.mail_select_mode()}
-                  </button>
-                ) : null}
+                {people.length && pickable ? <SelectButton onStart={picking.start} /> : null}
                 <Button
                   variant="outline"
                   size="iconSm"
@@ -262,10 +256,10 @@ const useListMenu = (
 
 /**
  * Which people are picked, in list order (`order`), as the mail list does it. Another book or
- * search (`scope`) starts without a selection.
+ * search (`scope`) starts without a selection. `open` ist der geöffnete Kontakt.
  */
-const usePicking = (order: string[], scope: string) => {
-  const [picks, setPicks] = useState<{ keys: Set<string>; anchor?: string }>({ keys: new Set() });
+const usePicking = (order: string[], scope: string, open: string | undefined) => {
+  const [picks, setPicks] = useState<{ keys: Set<string>; anchor?: Anchor }>({ keys: new Set() });
   const [selecting, setSelecting] = useState(false);
   const clear = () => {
     setPicks({ keys: new Set() });
@@ -289,7 +283,7 @@ const usePicking = (order: string[], scope: string) => {
       // Der Fokus geht in die Liste: zuletzt gewählte Person, offene, oberste; sonst eine Gruppe.
       onLeave: () =>
         focusFirst(list.current, [
-          `[data-person=${JSON.stringify(picks.anchor ?? "")}] a`,
+          `[data-person=${JSON.stringify(picks.anchor?.key ?? "")}] a`,
           "[data-person] a[aria-current]",
           "[data-person] a",
           "a",
@@ -298,9 +292,14 @@ const usePicking = (order: string[], scope: string) => {
     pick: (key: string, shift: boolean) =>
       setPicks((current) => ({
         keys: shift
-          ? addRange(keepListed(current.keys, order), order, current.anchor, key)
+          ? addRange(
+              keepListed(current.keys, order),
+              order,
+              rangeStart(order, current.anchor, open),
+              key,
+            )
           : toggleKey(keepListed(current.keys, order), key),
-        anchor: key,
+        anchor: { key, open },
       })),
   };
 };

@@ -40,6 +40,7 @@ type Props = {
 
 export const ContactRow = ({ card, active, ownAccount, book, group, picking, menu }: Props) => {
   const phone = !useMediaQuery("(min-width: 768px)");
+  const finger = useMediaQuery("(pointer: coarse)");
   const press = useLongPress(() => picking?.onPick(false));
   const boxShown = Boolean(picking && (picking.on || picking.selected));
   const onClick = (event: MouseEvent) => {
@@ -50,7 +51,7 @@ export const ContactRow = ({ card, active, ownAccount, book, group, picking, men
       shift: event.shiftKey,
       ctrl: event.ctrlKey || event.metaKey,
       picking: picking.on,
-      touch: phone,
+      touch: phone || finger,
     });
     if (does === "open") return;
     event.preventDefault();
