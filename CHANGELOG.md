@@ -8,6 +8,8 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Security: a website behind a subscribed calendar can no longer stop the Kontext server with an invalid answer.
+  Kontext also recognizes more internal network addresses and does not fetch anything from them. Please update.
 - Mail and contacts on the phone: everything above the list (title, search, filters) now scrolls away with it, so
   more of the list fits on the screen; at the very top it is back. While you are selecting, the bar with the actions
   stays at the top. Opening a mail right after scrolling and going back no longer shows an empty list (#604).
@@ -254,6 +256,9 @@ Versions without an entry are left out.
 - Mail: folders and mailboxes in the sidebar can be reordered, with “Move up” and “Move down” in their
   menu or by dragging; a folder can also be dragged into another one or to another level. The order of the folders in a shared mailbox applies to everyone, the order of the
   mailboxes to you on all your devices.
+- Sign-in: Kontext now notes with which second step (code, passkey, company account) a session was signed in, in
+  preparation for a required second step (#422). Nothing changes yet; whoever signs in with a second step from this
+  version on should not have to sign in again for it later.
 
 ## 0.1.51 – 2026-12-19
 

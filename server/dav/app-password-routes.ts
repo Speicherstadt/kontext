@@ -7,6 +7,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Grants } from "../auth";
+import type { SecondStepFor } from "../second-step";
 import type { LoginResult } from "../stalwart";
 import type { AppPasswords } from "./app-passwords";
 
@@ -16,6 +17,8 @@ export type AppPasswordDeps = {
   /** The signed-in person (cookie session), or null. */
   userOf: (request: Request) => Promise<{ id: string; email: string } | null>;
   login: (credentials: { email: string; password: string; code?: string }) => Promise<LoginResult>;
+  /** The second step to note for the new access (server/second-step.ts). */
+  secondStepFor: SecondStepFor;
   /** Whether this person may try a password once more now (server/mcp/attempts.ts). */
   mayTryPassword: (userId: string) => boolean;
 };
@@ -31,7 +34,7 @@ const newSchema = z.object({
 });
 
 export const createAppPasswordRoutes = (deps: AppPasswordDeps) => {
-  const { appPasswords, grants, userOf, login, mayTryPassword } = deps;
+  const { appPasswords, grants, userOf, login, secondStepFor, mayTryPassword } = deps;
   const app = new Hono();
 
   app.get("/", async (c) => {
@@ -49,15 +52,17 @@ export const createAppPasswordRoutes = (deps: AppPasswordDeps) => {
     if (!mayTryPassword(user.id)) {
       return c.json({ error: "Zu viele Versuche – bitte in einer Minute noch einmal." }, 429);
     }
-    const result = await login({ email: user.email, password, code });
+    const credentials = { email: user.email, password, code };
+    const result = await login(credentials);
     if (result.status === "mfa") return c.json({ status: "mfa" as const });
     if (result.status === "failed") return c.json({ error: "Passwort oder Code falsch." }, 401);
     if (result.status === "unavailable") {
       return c.json({ error: "Der Mailserver antwortet gerade nicht." }, 503);
     }
+    const secondStep = await secondStepFor(c.req.raw, credentials, result.tokens.accessToken);
     const sessionId = await appPasswords.openSession(user.id, name);
     try {
-      await grants.save(sessionId, result.tokens);
+      await grants.save(sessionId, result.tokens, { secondStep });
     } catch (error) {
       await appPasswords.dropSession(sessionId);
       throw error;
