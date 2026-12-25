@@ -66,6 +66,11 @@ Stalwart's admin interface and without IT skills.
   right away. A line whose value is missing is left out – nobody has “Mobil:” without a number.
   A logo and a finished signature as HTML work as in [your own signature](mail.md#abwesenheit-und-signaturen);
   `[Name]` and the other fields work in the HTML too, and the preview fills them with sample details.
+  With “Another template” there can be several, each with a name; you choose which one is the default for new mails and
+  which one for replies and forwarded mails. Employees see changes only after “Apply to everyone”. It puts the
+  default into every sender address; a signature somebody wrote themselves is kept under
+  “More signatures” in their settings. If that fails for somebody, for example because the mailbox is full, their signature
+  stays as it was and they are listed as failed.
 
   ![Details for the signature in the profile: position, department, phone, mobile](screenshots/signature-details.png)
 

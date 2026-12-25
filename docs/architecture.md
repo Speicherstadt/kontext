@@ -716,6 +716,18 @@ with its own API key and allows only what the company admin needs.
   although the sender had one, it was deleted and nothing is inserted. A draft from before the mark keeps its
   signature. Stalwart gives the account of a shared mailbox identities of its own, usually without a signature; then the one of
   the own identity with the same address applies (`withOwnSignature` in `src/lib/compose.ts`, as for “Reply to”).
+- **Several signatures** (`src/lib/signature-book.ts`, `src/jmap/signature-book.ts`): the default for new mails stays in the
+  JMAP `Identity`, so that other programs see it. The others and the choices per address are in one JSON file,
+  `kontext-signatures.json`, at the top level of the person's own file storage in Stalwart (`FileNode`). The private mailbox metadata
+  in Stalwart 1.3 hold only 8,192 bytes, too few for a logo; a file may have 25 MB, and Kontext stops at 5 MB. Writes carry
+  `ifInState` and are repeated on a conflict, so two devices do not overwrite each other. A file Kontext cannot
+  read is never overwritten. Without the file everything is as with one signature; an older version ignores it.
+  The mark in the mail (`data-signature-text`, `data-signature-html`) carries the id of the chosen signature, so a draft
+  knows its choice (`src/mail-core/signature/choice.ts`). The company's templates are in `company_setting`:
+  `signature` (the default for new mails, as before), `signatureTemplates` (the others and the default for
+  replies) and `signaturePublished` (what was last applied; employees get only that, `/api/signature-details/templates`).
+  “Apply to everyone” first puts a signature of their own into the person's file
+  (`server/company/signature-apply.ts`); if that fails, the identity stays as it is.
 - **“External” hint:** The switch is in `company_setting`, the partner domains in the
   table `partner_domain`, the trusted domains in `trusted_domain` (`server/company/external-hint.ts`).
   `GET /api/company/external-hint` may be read by every signed-in user – the app needs your own domains for it

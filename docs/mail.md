@@ -465,6 +465,14 @@ IMAP and SMTP.
     - **Changing the sender:** if you choose another address under “From”, its signature takes the place of the
       previous one, also in a draft you open again; the rest of the text stays. If you changed the signature in this mail
       by hand, Kontext asks before it replaces it. One you deleted does not come back.
+    - **Several signatures:** under “More signatures” you create, edit, duplicate and delete further ones, each with a
+      name, for example a short one or one in English. For every address you then choose the default for
+      new mails and the one for replies and forwarded mails, “None” included. With a single signature nothing
+      changes: it applies to both. While writing, “Choose signature” in the bar swaps only the signature; your text
+      and the quote stay. A draft keeps your choice, and so does the mail when you change the sender. If you changed
+      the signature in this mail by hand, Kontext asks before it replaces it. Deleting a signature that is a default
+      leaves that address without one. All of them together may take 5 MB. They are in your mailbox, in the file
+      `kontext-signatures.json`; please do not delete it. Other mail programs see only the default for new mails.
     - **Logo and pictures:** “Insert picture” in the bar, or paste or drop one. It appears at most 240
       pixels wide at first, and Kontext shrinks a large photo to match. Click a picture and choose “Edit picture” for its
       alternative text, width and link. Pictures go out inside the mail, so the recipient sees
@@ -487,7 +495,8 @@ IMAP and SMTP.
       whole; one written in the editor can still be changed in the mail. Text copied from another mail never counts as
       your signature.
 - **Company signature:** If the company administration creates one and applies it for everyone, it replaces
-  the signatures of all employees, including ones they changed themselves.
+  the signatures of all employees. One they wrote themselves is not lost: it is kept under “More signatures”. If the
+  company has several templates, they are in the menu “Choose signature” too.
 
 ## Security { #sicherheit }
 
