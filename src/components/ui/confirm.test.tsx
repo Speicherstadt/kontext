@@ -185,7 +185,7 @@ describe("splitQuestion", () => {
     });
     expect(splitQuestion(m.chat_leave_confirm({ name: "Was? Nun" }))).toEqual({
       title: "Was? Nun verlassen?",
-      text: "Du siehst den Verlauf dann nicht mehr.",
+      text: "Sie sehen den Verlauf dann nicht mehr.",
     });
   });
 });

@@ -418,6 +418,9 @@ integration tests can connect.
   build cache), each with the tags `X.Y.Z`, `X.Y` and `latest` (a release candidate only `X.Y.Z-rc…` and
   `next`). It also creates the GitHub release and then sets `KONTEXT_VERSION` in
   `deploy/.env.example` and the image in `deploy/quadlet/kontext.container` to the new version
-  (commit “deploy: images of vX.Y.Z” on `main`). The workflows come from
+  (commit “deploy: images of vX.Y.Z” on `main`). The same commit moves the changelog entries that the tag had
+  under “Unreleased” into a section with the version and date (`dev/changelog.ts`); what came to `main` after the
+  tag stays under “Unreleased”, and a release candidate moves nothing. If that fails, the version is set anyway
+  and the run shows a warning; add the section by hand then. The workflows come from
   [firsttris/workflows](https://github.com/firsttris/workflows) (`docker-release.yml`,
   `bump-version.yml`).

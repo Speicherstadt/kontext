@@ -88,8 +88,8 @@ describe("Rückfrage vor dem Abmelden eines anderen Browsers", () => {
   it("nennt Dokumente, wenn Kontext dort anmeldet", () => {
     mocks.documents = true;
     expect(questions()).toEqual([
-      "Edge auf Windows abmelden? In Dokumente wirst du dabei überall abgemeldet, auch hier.",
-      "Alle anderen Browser abmelden? In Dokumente wirst du dabei überall abgemeldet, auch hier.",
+      "Edge auf Windows abmelden? In Dokumente werden Sie dabei überall abgemeldet, auch hier.",
+      "Alle anderen Browser abmelden? In Dokumente werden Sie dabei überall abgemeldet, auch hier.",
     ]);
   });
 
@@ -108,13 +108,13 @@ describe("Alle anderen abmelden", () => {
     mocks.others = 0;
     expect(askedAndShown()).toEqual({
       question: "In Dokumente überall abmelden, auch hier?",
-      shown: ["Du wirst in Dokumente überall abgemeldet"],
+      shown: ["Sie werden in Dokumente überall abgemeldet"],
     });
   });
 
   it.each([
     ["andere dazukamen", true, 0, 1, "1 abgemeldet"],
-    ["keine anderen mehr da sind", true, 1, 0, "Du wirst in Dokumente überall abgemeldet"],
+    ["keine anderen mehr da sind", true, 1, 0, "Sie werden in Dokumente überall abgemeldet"],
     ["keine anderen mehr da sind, ohne Dokumente", false, 1, 0, "0 abgemeldet"],
   ])(
     "meldet, was der Server beendet hat, wenn inzwischen %s",
@@ -127,7 +127,7 @@ describe("Alle anderen abmelden", () => {
   it("nennt auch die Browser, solange die Liste fehlt", () => {
     mocks.others = null;
     expect(askedAndShown().question).toBe(
-      "Alle anderen Browser abmelden? In Dokumente wirst du dabei überall abgemeldet, auch hier.",
+      "Alle anderen Browser abmelden? In Dokumente werden Sie dabei überall abgemeldet, auch hier.",
     );
   });
 

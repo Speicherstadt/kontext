@@ -125,7 +125,7 @@ test.describe("Einladungen", () => {
 
     // Both get Kontext's mail in Jonas's name, with the calendar part for their programs.
     const toCustomer = await sentTo(`Einladung: ${title}`, CUSTOMER);
-    expect(toCustomer.html).toContain("Jonas Weber lädt dich ein");
+    expect(toCustomer.html).toContain("Jonas Weber lädt Sie ein");
     expect(toCustomer.calendar).toContain("METHOD:REQUEST");
     expect(toCustomer.calendar.replace(/\r?\n /g, "")).toContain(
       `ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:${CUSTOMER}`,
@@ -151,7 +151,7 @@ test.describe("Einladungen", () => {
       .toBe(true);
     await anna.getByText(`Einladung: ${title}`).first().click();
     const body = anna.frameLocator("iframe[title='Inhalt der Mail']");
-    await expect(body.getByText("Jonas Weber lädt dich ein")).toBeVisible();
+    await expect(body.getByText("Jonas Weber lädt Sie ein")).toBeVisible();
     await expect(body.getByRole("link", { name: "Ja", exact: true })).toBeVisible();
     await expect(body.getByRole("link", { name: "Vielleicht" })).toBeVisible();
     await anna.goto(`/calendar?date=${berlinDay(1)}`);
@@ -160,7 +160,7 @@ test.describe("Einladungen", () => {
     // The customer clicks "Ja": no account, the answer goes into Jonas's event.
     const customer = await outsider(browser);
     await customer.goto(answerLink(toCustomer, "accepted"));
-    await expect(customer.getByRole("status")).toHaveText("Du hast zugesagt.");
+    await expect(customer.getByRole("status")).toHaveText("Sie haben zugesagt.");
     await expect(customer.getByRole("heading", { name: title })).toBeVisible();
     await expect(customer.getByText("Einladung von Jonas Weber")).toBeVisible();
     await expect
@@ -268,7 +268,7 @@ const invitesAsInfo = async (page: Page, browser: Browser, phone: boolean) => {
 
   const customer = await outsider(browser, phone);
   await customer.goto(answerLink(mail, "accepted"));
-  await expect(customer.getByRole("status")).toHaveText("Du hast zugesagt.");
+  await expect(customer.getByRole("status")).toHaveText("Sie haben zugesagt.");
   await expect.poll(() => answerInInfo(title), { timeout: 20_000 }).toBe("accepted");
 };
 
@@ -282,10 +282,12 @@ test.describe("Einladungen am Handy @phone", () => {
 
     const customer = await outsider(browser, true);
     await customer.goto(answerLink(mail, "declined"));
-    await expect(customer.getByRole("status")).toHaveText("Du hast abgesagt.");
+    await expect(customer.getByRole("status")).toHaveText("Sie haben abgesagt.");
     await expect(customer.getByText("Hauptstraße 41, Ettlingen")).toBeVisible();
     await customer.getByRole("button", { name: "Vielleicht" }).click();
-    await expect(customer.getByRole("status")).toHaveText("Du hast mit „Vielleicht“ geantwortet.");
+    await expect(customer.getByRole("status")).toHaveText(
+      "Sie haben mit „Vielleicht“ geantwortet.",
+    );
     await expect(customer.getByRole("button", { name: "Vielleicht" })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -316,7 +318,7 @@ test.describe("Einladungen am Handy @phone", () => {
 
     const customer = await outsider(browser, true);
     await customer.goto(answerLink(mail, "accepted"));
-    await expect(customer.getByRole("status")).toHaveText("Du hast zugesagt.");
+    await expect(customer.getByRole("status")).toHaveText("Sie haben zugesagt.");
     const notes = customer.frameLocator("iframe[title='Notizen']");
     await expect(notes.getByRole("link", { name: "Besprechung jetzt beitreten" })).toHaveAttribute(
       "href",

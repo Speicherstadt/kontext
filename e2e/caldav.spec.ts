@@ -90,7 +90,7 @@ test.describe("Aufgaben über CalDAV", () => {
     await page.goto("/settings?section=sync");
     const card = page.getByRole("region", { name: "App-Passwörter" });
     await card.getByLabel("Name").fill(name);
-    await card.getByLabel("Dein Passwort").fill(DEV_PASSWORD);
+    await card.getByLabel("Ihr Passwort").fill(DEV_PASSWORD);
     await card.getByRole("button", { name: "App-Passwort erstellen" }).click();
     const password = (await card.getByTestId("app-password").textContent()) ?? "";
     expect(password).toMatch(/^([a-z2-9]{4}-){4}[a-z2-9]{4}$/);

@@ -1,10 +1,63 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { DEV_PASSWORD } from "../dev/config";
 import packageJson from "../package.json" with { type: "json" };
 import { totp } from "../src/lib/totp";
 import { address, choose, inboxMails, jmapAs, login, unique } from "./helpers";
 
+/** Die Übersicht: Gruppen mit Namen, und kein Eintrag ragt in den nächsten. */
+const overviewInGroups = async (page: Page) => {
+  await login(page, "jonas");
+  await page.goto("/settings");
+  const nav = page.getByRole("navigation", { name: "Einstellungen" });
+  const group = (name: string) => nav.getByRole("list", { name, exact: true });
+  await expect(group("Mail").getByRole("link", { name: "Signatur" })).toBeAttached();
+  await expect(group("Sicherheit").getByRole("link", { name: "Zugänge" })).toBeAttached();
+  await expect(
+    group("Firma Personen und Postfächer").getByRole("link", { name: "Mitarbeiter" }),
+  ).toBeAttached();
+  await expect(group("Firma Sicherheit").getByRole("link", { name: "Protokoll" })).toBeAttached();
+
+  // „Aufgaben in anderen Apps“ braucht zwei Zeilen: Sein Text bleibt im eigenen Eintrag.
+  const outside = await nav.getByRole("listitem").evaluateAll((items) =>
+    items
+      .filter((item) => {
+        const text = document.createRange();
+        text.selectNodeContents(item.querySelector("a > span")!);
+        const [inner, outer] = [text.getBoundingClientRect(), item.getBoundingClientRect()];
+        return inner.top < outer.top || inner.bottom > outer.bottom || inner.right > outer.right;
+      })
+      .map((item) => item.textContent),
+  );
+  expect(outside).toEqual([]);
+};
+
 test.describe("Einstellungen", () => {
+  test("die Übersicht ist in Gruppen geordnet", async ({ page }) => {
+    await overviewInGroups(page);
+  });
+
+  test("ein direkter Link zeigt seinen Eintrag in der Übersicht, ein Klick verschiebt sie nicht", async ({
+    page,
+  }) => {
+    // Mit Lizenz kommen Firmenlogo und Firmenanmeldung dazu, hier erst nach den übrigen Einträgen.
+    await page.route("**/api/company/edition", async (route) => {
+      await expect(page.getByRole("link", { name: "Datensicherung" })).toBeAttached();
+      await route.fulfill({ json: { edition: "enterprise" } });
+    });
+    await login(page, "jonas");
+    await page.goto("/settings?section=company-backup");
+    const nav = page.getByRole("navigation", { name: "Einstellungen" });
+    await expect(nav.getByRole("link", { name: "Serverzustand" })).toBeAttached();
+    await expect(nav.locator("[aria-current='page']")).toHaveText("Datensicherung");
+    await expect(nav.locator("[aria-current='page']")).toBeInViewport({ ratio: 1 });
+
+    const other = nav.getByRole("link", { name: "Team-Chat" });
+    const before = await other.boundingBox();
+    await other.click();
+    await expect(other).toHaveAttribute("aria-current", "page");
+    expect(await other.boundingBox()).toEqual(before);
+  });
+
   test("Signatur erscheint in neuen Mails", async ({ page }) => {
     await login(page, "sandra");
     await page.goto("/settings?section=signature");
@@ -234,6 +287,10 @@ test.describe("Tab-Leiste am Handy @phone", () => {
 });
 
 test.describe("Einstellungen am Handy @phone", () => {
+  test("die Übersicht ist in Gruppen geordnet @phone", async ({ page }) => {
+    await overviewInGroups(page);
+  });
+
   test("die Übersicht lässt sich bis zum letzten Eintrag scrollen @phone", async ({ page }) => {
     await login(page, "jonas");
     await page.goto("/settings");

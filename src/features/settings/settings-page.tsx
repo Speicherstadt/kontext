@@ -3,9 +3,8 @@
  * password and 2FA, who has access, AI agents, look, about Kontext.
  */
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { lazy, type ReactNode, Suspense } from "react";
-import { TabBar } from "@/components/shell/tab-bar-slot";
 import { AgentsSection } from "@/features/agents/agents-section";
 import { AssistantSection } from "@/features/company/assistant-section";
 import { AuditSection } from "@/features/company/audit-section";
@@ -42,8 +41,9 @@ import { AppearanceSection } from "./appearance-section";
 import { DeputySection } from "./deputy-section";
 import { MaskedEmailSection } from "./masked-email-section";
 import { ProfileSection } from "./profile-section";
-import { COMPANY, type Entry, OWN, type Section, useVisibleSections } from "./section-list";
 import { SecuritySection } from "./security-section";
+import { COMPANY_GROUPS, OWN_GROUPS, type Section } from "./settings-groups";
+import { SettingsNav } from "./settings-nav";
 import { SignatureDetailsCard } from "./signature-details-card";
 import { SyncSection } from "./sync-section";
 import { VacationSection } from "./vacation-section";
@@ -132,60 +132,18 @@ const CONTENT: Record<Section, () => ReactNode> = {
   migration: () => <MigrationSection />,
 };
 
-const SectionLinks = ({ entries, current }: { entries: Entry[]; current: Section }) => (
-  <ul className="m-0 flex list-none flex-col gap-px p-0">
-    {entries.map(({ id, label, icon: Icon }) => (
-      <li key={id}>
-        <Link
-          to="/settings"
-          search={{ section: id }}
-          aria-current={id === current ? "page" : undefined}
-          className={cn(
-            "flex h-11 items-center gap-2.5 rounded-lg px-2.5 text-[16px] no-underline hover:bg-hover md:h-8 md:text-[14px]",
-            id === current ? "md:bg-subtle md:font-medium md:text-fg" : "md:text-muted",
-            "text-fg",
-          )}
-        >
-          <Icon size={16} />
-          <span className="flex-1">{label()}</span>
-          <ChevronRight size={16} className="text-muted md:hidden" />
-        </Link>
-      </li>
-    ))}
-  </ul>
-);
+/** Der Name eines Bereichs, wie ihn die Übersicht nennt. */
+const titleOf = (section: Section) =>
+  [...OWN_GROUPS, ...COMPANY_GROUPS]
+    .flatMap((group) => group.entries)
+    .find((entry) => entry.id === section)!
+    .label();
 
 export const SettingsPage = ({ section }: { section: Section | undefined }) => {
   const current = section ?? "profile";
-  const { own, company } = useVisibleSections();
-  const title = [...OWN, ...COMPANY].find((s) => s.id === current)!.label();
   return (
     <>
-      <nav
-        aria-label={m.nav_settings()}
-        className={cn(
-          "h-full w-full shrink-0 flex-col gap-4 border-border bg-bg px-3 py-4 md:w-sidebar md:border-r md:bg-side",
-          section ? "hidden md:flex" : "flex",
-        )}
-      >
-        <h1 className="m-0 px-2.5 text-[30px] leading-tight font-semibold md:text-[18px]">
-          {m.nav_settings()}
-        </h1>
-        {/* Own sections and the Firmenverwaltung are taller than a phone: they scroll, the tab bar stays. */}
-        <div className="-mx-3 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3">
-          <div className="px-2.5 text-[12px] font-medium text-muted">{m.settings_my_account()}</div>
-          <SectionLinks entries={own} current={current} />
-          {company.length > 0 ? (
-            <div className="flex flex-col gap-1">
-              <div className="px-2.5 text-[12px] font-medium text-muted">{m.company_heading()}</div>
-              <SectionLinks entries={company} current={current} />
-            </div>
-          ) : null}
-        </div>
-        <div className="-mx-3 -mb-4">
-          <TabBar />
-        </div>
-      </nav>
+      <SettingsNav current={current} hiddenOnPhone={Boolean(section)} />
       <main
         className={cn(
           "h-full min-w-0 flex-1 overflow-y-auto",
@@ -200,7 +158,7 @@ export const SettingsPage = ({ section }: { section: Section | undefined }) => {
           >
             <ChevronLeft size={20} /> {m.nav_settings()}
           </Link>
-          <h2 className="m-0 text-[22px] font-semibold">{title}</h2>
+          <h2 className="m-0 text-[22px] font-semibold">{titleOf(current)}</h2>
           <Suspense fallback={<p className="m-0 text-[14px] text-muted">{m.common_loading()}</p>}>
             {CONTENT[current]()}
           </Suspense>

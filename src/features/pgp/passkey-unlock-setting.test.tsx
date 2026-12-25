@@ -63,7 +63,7 @@ describe("„Mit Passkey entsperren“ in the settings", () => {
     offered.prf = false;
     renderSetting(own(["AQID"]));
     const list = await screen.findByRole("list", {
-      name: "Passkeys, die deinen Schlüssel entsperren",
+      name: "Passkeys, die Ihren Schlüssel entsperren",
     });
     expect(list.textContent).toContain("eingerichtet am");
     expect(screen.queryByRole("button", { name: SET_UP })).toBeNull();

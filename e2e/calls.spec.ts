@@ -54,10 +54,10 @@ test.describe("Anrufe", () => {
     await expect(panel.getByRole("listitem", { name: /^Anna Weber/ })).toBeVisible();
     await expect(annasPanel.getByRole("listitem", { name: /^Jonas Weber/ })).toBeVisible();
     // Jonas' camera is on (he called with video), so his own tile shows it.
-    await expect(panel.getByRole("listitem", { name: /^Du/ }).locator("video")).toBeVisible();
+    await expect(panel.getByRole("listitem", { name: /^Sie/ }).locator("video")).toBeVisible();
     // Two people: Anna fills the space, Jonas' own camera sits small in her corner.
     const annasTile = await panel.getByRole("listitem", { name: /^Anna Weber/ }).boundingBox();
-    const ownTile = await panel.getByRole("listitem", { name: /^Du/ }).boundingBox();
+    const ownTile = await panel.getByRole("listitem", { name: /^Sie/ }).boundingBox();
     expect(ownTile && annasTile && ownTile.width < annasTile.width / 2).toBe(true);
     expect(ownTile && annasTile && ownTile.x + ownTile.width <= annasTile.x + annasTile.width).toBe(
       true,
@@ -181,7 +181,7 @@ test.describe("Anrufe am Handy @phone", () => {
     expect(box?.height).toBe(viewport?.height);
     // Alone in it, one's own picture takes the width and most of the height, not a small strip.
     // The tile comes once the call is joined, and then grows into its place: asked until then.
-    const ownTile = panel.getByRole("listitem", { name: /^Du/ });
+    const ownTile = panel.getByRole("listitem", { name: /^Sie/ });
     await expect(ownTile).toBeVisible();
     await expect
       .poll(async () => (await ownTile.boundingBox())?.width ?? 0)
@@ -224,7 +224,7 @@ test.describe("Videobesprechung per Link", () => {
     const guest = await (await browser.newContext()).newPage();
     await guest.goto(path);
     await expect(guest.getByRole("status")).toContainText("noch nicht begonnen");
-    await guest.getByLabel("Dein Name").fill("Frau Hoffmann");
+    await guest.getByLabel("Ihr Name").fill("Frau Hoffmann");
     await expect(guest.getByRole("button", { name: "Beitreten" })).toBeDisabled();
 
     await page.goto(path);
@@ -242,7 +242,7 @@ test.describe("Videobesprechung per Link", () => {
     });
 
     await guest.getByRole("button", { name: "Auflegen" }).click();
-    await expect(guest.getByRole("status")).toHaveText("Du hast die Besprechung verlassen.");
+    await expect(guest.getByRole("status")).toHaveText("Sie haben die Besprechung verlassen.");
     await room.getByRole("button", { name: "Auflegen" }).click();
     await guest.context().close();
   });

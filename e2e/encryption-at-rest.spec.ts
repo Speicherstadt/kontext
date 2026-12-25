@@ -53,7 +53,7 @@ test.describe("Verschlüsselung: Mails auf dem Server verschlüsselt", () => {
 
     await page.goto("/mail");
     await page.getByRole("list", { name: "Posteingang" }).getByText(subject).first().click();
-    await page.getByLabel("Passphrase deines Schlüssels").fill(PASSPHRASE);
+    await page.getByLabel("Passphrase Ihres Schlüssels").fill(PASSPHRASE);
     await page.getByRole("button", { name: "Entsperren" }).click();
     await expect(
       page.frameLocator("iframe[title='Inhalt der Mail']").getByText("Zähler 4711 steht bei 815."),
@@ -93,7 +93,7 @@ test.describe("Verschlüsselung: Mails auf dem Server verschlüsselt", () => {
     expect(await getEncryptionAtRest(jmapAs("sandra"))).toEqual({ "@type": "Disabled" });
     const ids = await registeredKeyIds();
     expect(ids).not.toContain(before["@type"] === "Enabled" ? before.publicKey : "");
-    await expect(page.getByText("Dafür brauchst du zuerst einen eigenen Schlüssel")).toBeVisible();
+    await expect(page.getByText("Dafür brauchen Sie zuerst einen eigenen Schlüssel")).toBeVisible();
   });
 
   test("lässt sich am Handy einschalten @phone", async ({ page }) => {

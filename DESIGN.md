@@ -150,7 +150,14 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   wählen denselben Zustand, nie zwei Zeilen zugleich.
 - **Tooltips & Kürzel:** `Button` zeigt `title` über die eigene `Tooltip`-Komponente statt Browser-Tooltip, optional mit
   Tastenkürzel (`shortcut`). Kürzel-Hilfe über `ShortcutsDialog`.
-- **Einstellungen:** Abschnitte in Karten (`src/components/settings-card.tsx`).
+- **Einstellungen:** Abschnitte in Karten (`src/components/settings-card.tsx`). Die Übersicht ist in Gruppen
+  geordnet (`src/features/settings/settings-groups.ts`): Ein neuer Bereich kommt in die Gruppe, in der man ihn sucht,
+  eine Gruppe hat höchstens acht Einträge. Ein langer Name bricht um, sein Eintrag wächst mit.
+- **„Extern“ in der Mailliste:** nur der Globus in `--muted` mit `Tooltip` und `sr-only`-Text, denn fast jede Mail trägt
+  ihn; ausgeschrieben beim Lesen. Sicherheitshinweise („Erster Kontakt“, „Ähnliche Domain“, „Name passt nicht“)
+  behalten in der Liste ihren Text.
+- **Termine im Zeitraster:** nur ganze Zeilen. Was in der Höhe nicht passt (zuerst der Ort, dann die Zeit), fehlt
+  ganz; eine Stunde zeigt Titel, Zeit und Ort.
 - **Composer (Tiptap):** eigene Stile unter `.editor-content .ProseMirror` in `src/styles.css` (`15px`, `line-height:
   1.6`, Tabellen scrollbar, Bild-Größengriffe bei Hover/Auswahl).
 
@@ -188,5 +195,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 
 - Oberfläche zweisprachig in `messages/de.json` und `messages/en.json` über Paraglide (`m.*`), geprüft durch
   `src/messages-usage.test.ts`; Datum und Zahlen über `src/lib/locale.ts`.
+- **Anrede „Sie“:** Die deutsche Oberfläche siezt, auch in Meldungen des Servers, Push-Nachrichten, Mails und
+  öffentlichen Seiten, denn Kunden und Partner lesen sie mit. Eine Aufforderung heißt „Wählen Sie …“ oder steht in der
+  Grundform („Datei wählen“), nie „Wähle …“. `src/messages-address.test.ts` meldet einen „du“-Text in
+  `messages/de.json`. Was Personen selbst schreiben (Chat, Mails, Fragen an den Assistenten), bleibt, wie es ist.
 - Screenshots (`bun run screenshots`, `e2e/screenshots.spec.ts`) nur mit den ausgedachten Testdaten „Weber
   Haustechnik“ (`dev/seed-data.ts`, `dev/seed-pim.ts`).

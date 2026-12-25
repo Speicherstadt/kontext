@@ -169,7 +169,7 @@ test.describe("Chat: Formatierung in einer vertraulichen Unterhaltung", () => {
     await dialog.getByText("Max Becker").click();
     await dialog.getByLabel(/Vertraulich – Ende-zu-Ende verschlüsselt/).check();
     await dialog.getByRole("button", { name: "Chat beginnen" }).click();
-    await page.getByLabel("Passphrase deines Schlüssels").fill(PASSPHRASE);
+    await page.getByLabel("Passphrase Ihres Schlüssels").fill(PASSPHRASE);
     await page.getByRole("button", { name: "Entsperren" }).click();
 
     const word = unique("Gehaltsrunde");
@@ -200,7 +200,7 @@ test.describe("Chat: Formatierung in einer vertraulichen Unterhaltung", () => {
       .getByRole("link", { name: /Anna Weber/ })
       .filter({ has: max.getByRole("img", { name: "Vertraulich" }) })
       .click();
-    await max.getByLabel("Passphrase deines Schlüssels").fill(PASSPHRASE);
+    await max.getByLabel("Passphrase Ihres Schlüssels").fill(PASSPHRASE);
     await max.getByRole("button", { name: "Entsperren" }).click();
     await expect(messageIn(max, word).locator("strong")).toHaveText(word);
     await max.context().close();

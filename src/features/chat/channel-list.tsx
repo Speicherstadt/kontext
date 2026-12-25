@@ -103,7 +103,7 @@ const PersonIcon = ({
   </span>
 );
 
-/** "Du: Danke dir!", "Anna: Herr Lang ruft an"; in a direct conversation the other without name. */
+/** "Sie: Danke dir!", "Anna: Herr Lang ruft an"; in a direct conversation the other without name. */
 const lastLine = (channel: ChannelSummary, me: string, nameOf: (id: string) => string) => {
   if (!channel.last) return "";
   const { authorId, text } = channel.last;

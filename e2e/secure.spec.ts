@@ -117,7 +117,7 @@ test.describe("Vertraulich senden", () => {
     const entry = page.getByRole("link", { name: new RegExp(customer) });
     await expect(entry).toContainText("1 neu");
     await entry.click();
-    await page.getByLabel("Passphrase deines Schlüssels").fill(PASSPHRASE);
+    await page.getByLabel("Passphrase Ihres Schlüssels").fill(PASSPHRASE);
     await page.getByRole("button", { name: "Entsperren" }).click();
     await expect(page.getByRole("heading", { name: subject })).toBeVisible();
     await expect(page.getByRole("region", { name: "Antworten" })).toContainText("Danke, passt so.");
@@ -154,7 +154,7 @@ test.describe("Vertraulich senden ohne Schlüssel", () => {
     await lock.click();
     await page.getByRole("button", { name: "Per Link mit Code senden" }).click();
     await expect(
-      page.getByRole("status").filter({ hasText: "den Code gibst du selbst weiter" }),
+      page.getByRole("status").filter({ hasText: "den Code geben Sie selbst weiter" }),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: "Senden", exact: true })).toBeEnabled();
     await discardWritten(page);

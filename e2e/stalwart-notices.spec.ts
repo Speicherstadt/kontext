@@ -165,7 +165,7 @@ test.describe("Hinweise von Stalwart in der Glocke", () => {
       // changes of the own account and its groups only (crates/common/src/storage/state.rs), so
       // Anna's new calendar may not be loaded here yet.
       const shares = changes.getByRole("link", {
-        name: /Anna Weber hat dir einen Kalender freigegeben/,
+        name: /Anna Weber hat Ihnen einen Kalender freigegeben/,
       });
       const shared = shares.first();
       await expect(shared).toBeVisible();
