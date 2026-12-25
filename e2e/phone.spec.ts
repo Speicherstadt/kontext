@@ -251,7 +251,19 @@ test.describe("Telefonie über die Telefonbox", () => {
     await expect(page.getByRole("dialog", { name: /^Anruf von/ })).toHaveCount(0);
 
     await page.getByRole("link", { name: "Telefon", exact: true }).click();
-    await page.getByRole("button", { name: "Verpasst" }).click();
+    // Von der Startseite geht es genau zu diesem Anruf.
+    await page.goto("/start");
+    await page
+      .getByRole("region", { name: "Verpasste Anrufe" })
+      .getByRole("listitem")
+      .first()
+      .getByRole("link")
+      .click();
+    await expect(page.getByRole("button", { name: "Verpasst" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.locator('li[aria-current="true"]')).toBeInViewport();
     const missed = page.getByRole("list", { name: "Letzte Anrufe" }).getByRole("listitem").first();
     await expect(missed).toContainText("Verpasst");
     await missed.getByLabel("Notiz").fill("Wegen Termin zurückrufen");

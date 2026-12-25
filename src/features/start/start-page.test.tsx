@@ -44,7 +44,10 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@/directory/queries", () => ({
   useMe: () => state.current.me,
-  usePeople: () => [{ id: "me", name: "Jonas Weber", email: "" }],
+  usePeople: () => [
+    { id: "me", name: "Jonas Weber", email: "" },
+    { id: "anna", name: "Anna Weber", email: "" },
+  ],
 }));
 vi.mock("@/chat-core/queries", () => ({ useChannels: () => state.current.chat }));
 vi.mock("@/chat-core/use-chat-names", () => ({
@@ -272,6 +275,92 @@ describe("Startseite", () => {
     localStorage.setItem("kontext.start.visit", `anna ${Date.parse("2026-12-15T06:00:00Z")}`);
     render(<StartPage />);
     expect(screen.queryByText(/seit Ihrem letzten Besuch/)).toBeNull();
+  });
+});
+
+describe("was die Kacheln voraussetzen", () => {
+  it("steht eine Einladung offen, ist nicht alles erledigt", () => {
+    state.current.feed.invitations = [
+      event("i", "Abnahme", "2026-12-17T09:00:00Z", "2026-12-17T10:00:00Z"),
+    ];
+    render(<StartPage />);
+    expect(screen.queryByText("Alles erledigt")).toBeNull();
+    within(tile("Termine heute")).getByText("Abnahme");
+  });
+
+  it("lässt Kacheln weg, die es für diese Person nicht gibt", () => {
+    state.current.tasks.isPending = true;
+    state.current.phone.enabled = true;
+    state.current.assigned.exists = false;
+    render(<StartPage />);
+    expect(tiles()).toEqual(["Termine heute", "Neue Mails", "Aufgaben", "Chat"]);
+  });
+
+  it("nennt im Kopf und als nächsten Termin nichts aus ausgeblendeten Kacheln", () => {
+    state.current.feed.coming = [
+      event("e", "Heizung prüfen", "2026-12-16T07:30:00Z", "2026-12-16T08:30:00Z"),
+    ];
+    state.current.tasks.tasks = [task("Pumpe", "2026-12-14")];
+    tileChoice.set({ order: [], hidden: ["events", "tasks"] });
+    render(<StartPage />);
+    screen.getByText("Alles erledigt");
+    expect(screen.queryByText(/Heizung prüfen/)).toBeNull();
+    expect(screen.queryByText(/überfällig/)).toBeNull();
+  });
+});
+
+describe("wohin ein Eintrag führt", () => {
+  const goes = (link: HTMLElement) => [link.getAttribute("href"), JSON.parse(link.dataset.go!)];
+
+  it("öffnet die Mail in ihrem Ordner, die Überschrift alle zugewiesenen", () => {
+    const mine = { ...mail("m1", "Angebot"), folder: "kunden" };
+    state.current.assigned = { ...state.current.assigned, mails: [mine], total: 1 };
+    render(<StartPage />);
+    const box = within(tile("Mir zugewiesen"));
+    expect(goes(box.getByRole("link", { name: /Angebot/ }))).toEqual([
+      "/mail/$accountId/$mailboxId",
+      { params: { accountId: "info", mailboxId: "kunden" }, search: { email: "m1" } },
+    ]);
+    expect(goes(box.getByRole("link", { name: /^Mir zugewiesen/ }))[1].params).toEqual({
+      accountId: "all",
+      mailboxId: "assigned",
+    });
+  });
+
+  it("öffnet genau den Anruf und genau die Unterhaltung", () => {
+    state.current.phone = {
+      ...state.current.phone,
+      enabled: true,
+      allowed: true,
+      calls: [
+        {
+          id: "c7",
+          direction: "in",
+          outcome: "missed",
+          remote: "+491701234567",
+          startedAt: "2026-12-15T07:40:00Z",
+        },
+      ],
+    };
+    state.current.chat.channels = [
+      { id: "k3", kind: "channel", name: "allgemein", members: [], unread: 2, mentions: 0 },
+    ];
+    render(<StartPage />);
+    expect(goes(screen.getByRole("link", { name: /0170 1234567/ }))).toEqual([
+      "/phone",
+      { search: { calls: "missed", call: "c7" } },
+    ]);
+    expect(goes(screen.getByRole("link", { name: /allgemein/ }))).toEqual([
+      "/chat",
+      { search: { channel: "k3" } },
+    ]);
+  });
+
+  it("sagt bei einer neu zugewiesenen Aufgabe, von wem sie kommt", () => {
+    const given = { assigneeId: "me", assignedBy: "anna", assignedAt: "2026-12-15T07:00:00Z" };
+    state.current.tasks.tasks = [{ ...task("Pumpe", "2026-12-16"), ...given }];
+    render(<StartPage />);
+    within(tile("Aufgaben")).getByText("Neu von Anna");
   });
 });
 
