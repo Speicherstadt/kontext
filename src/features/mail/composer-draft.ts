@@ -160,6 +160,7 @@ const useAutosave = (
   latestKey.current = changeKey;
   useEffect(() => {
     if (!state.initialized.current || state.sending || changeKey === lastSaved.current) return;
+    if (nothingToKeep()) return;
     const timer = setTimeout(() => void save().catch(() => undefined), 2000);
     return () => clearTimeout(timer);
   });
@@ -211,7 +212,9 @@ export const useComposerDraft = (input: DraftInput) => {
     inTurn(state.saving, () => writeDraft(latest.current, onTaken));
   const { written, mayDiscard } = useDiscardQuestion(state, input.mode, input.identity, isEmpty);
   // Eine Antwort, nur geöffnet, oder eine neue Mail mit nichts als der Signatur wird kein Entwurf.
-  const nothingToKeep = () => isEmpty() || (input.mode !== "draft" && !written());
+  // Gibt es schon einen, zählt auch die Rückkehr zum Anfang: Sonst bliebe das Zurückgenommene darin.
+  const nothingToKeep = () =>
+    isEmpty() || (input.mode !== "draft" && !state.savedDraft.current && !written());
   const { save, saveNow, markSaved } = useAutosave(input, autosave, nothingToKeep);
 
   /** Whether what changed is saved as a draft now; else the reason shows. */
