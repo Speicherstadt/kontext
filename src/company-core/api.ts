@@ -254,7 +254,7 @@ const auditQuery = (filter: AuditFilter, limit: number, before: number | null) =
 export const listAudit = (filter: AuditFilter, before: number | null, limit = 50) =>
   send<AuditPage>("GET", `/audit?${auditQuery(filter, limit, before)}`);
 
-export const getAuditSetup = () => send<AuditSetup>("GET", "/audit/setup");
+export const getAuditSetup = () => unlessDenied(send<AuditSetup>("GET", "/audit/setup"));
 
 export const saveAuditRetention = (days: number) =>
   send<{ days: number; removed: number }>("PUT", "/audit/retention", { days });
@@ -268,7 +268,8 @@ export const createMailbox = (mailbox: NewMailbox) =>
 export type { NewResource, Resource, ResourceBooking, ResourceKind, ResourceUpdate };
 
 /** Räume und Geräte (server/company/resources.ts). */
-export const getResources = () => send<{ resources: Resource[] }>("GET", "/resources");
+export const getResources = () =>
+  unlessDenied(send<{ resources: Resource[] }>("GET", "/resources"));
 
 export const createResource = (resource: NewResource) =>
   send<{ id: string }>("POST", "/resources", resource);
@@ -296,7 +297,7 @@ export const setAccountRules = (owner: RulesOwner, rules: Rule[]) =>
 export const applyAccountRule = (owner: RulesOwner, rule: Rule) =>
   send<{ changed: number }>("POST", `${rulesPath(owner)}/apply`, { rule });
 
-export const listMigrations = () => send<Migration[]>("GET", "/migrations");
+export const listMigrations = () => unlessDenied(send<Migration[]>("GET", "/migrations"));
 
 export const createMigration = (input: { accountId: string; fileName: string; size: number }) =>
   send<Migration>("POST", "/migrations", input);
@@ -315,7 +316,7 @@ export const sendPiece = async (id: string, offset: number, piece: Blob) => {
 export const retryMigration = (id: string) =>
   send<{ status: string }>("POST", `/migrations/${encodeURIComponent(id)}/retry`);
 
-export const listSyncs = () => send<MailSync[]>("GET", "/syncs");
+export const listSyncs = () => unlessDenied(send<MailSync[]>("GET", "/syncs"));
 
 export const createSync = (input: {
   accountId: string;

@@ -5,7 +5,8 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { getAuditSetup, listAudit } from "@/company-core/api";
+import { getAuditSetup, listAudit, unlessDenied } from "@/company-core/api";
+import { useCompany } from "@/company-core/queries";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -22,27 +23,36 @@ import {
   type AuditFilter,
   type AuditParty,
 } from "../../../server/company/audit-actions";
+import type { AuditSetup } from "../../../server/company/audit-routes";
 import { AuditRetention } from "./audit-retention";
 import { AREA_TEXT, actionText, auditCsv, detailText, partyText } from "./audit-text";
-import { CompanyGate } from "./gate";
+import { LoadedGate, together } from "./gate";
 
-export const AuditSection = () => <CompanyGate>{() => <Audit />}</CompanyGate>;
-
-const Audit = () => {
-  const { data: setup } = useQuery({
+export const AuditSection = () => {
+  const company = useCompany();
+  const setup = useQuery({
     queryKey: ["company", "audit", "setup"],
     queryFn: getAuditSetup,
     staleTime: 0,
+    retry: false,
   });
+  return (
+    <LoadedGate query={together(company, setup)}>
+      {([, loaded]) => <Audit setup={loaded} />}
+    </LoadedGate>
+  );
+};
+
+const Audit = ({ setup }: { setup: AuditSetup }) => {
   const [filter, setFilter] = useState<AuditFilter>({});
   return (
     <div className="flex max-w-[720px] flex-col gap-6">
       <p className="m-0 text-[13px] text-muted">{m.audit_hint()}</p>
       <div className="flex flex-col gap-4">
-        <Filters filter={filter} parties={setup?.parties ?? []} onChange={setFilter} />
+        <Filters filter={filter} parties={setup.parties} onChange={setFilter} />
         <EntryList filter={filter} />
       </div>
-      {setup ? <AuditRetention days={setup.days} /> : null}
+      <AuditRetention days={setup.days} />
     </div>
   );
 };
@@ -135,13 +145,13 @@ const shownText = (count: number, more: boolean): string => {
 const EntryList = ({ filter }: { filter: AuditFilter }) => {
   const { data, error, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteQuery({
     queryKey: ["company", "audit", "entries", filter],
-    queryFn: ({ pageParam }) => listAudit(filter, pageParam),
+    queryFn: ({ pageParam }) => unlessDenied(listAudit(filter, pageParam)),
     initialPageParam: null as number | null,
-    getNextPageParam: (last) => last.next,
+    getNextPageParam: (last) => last?.next,
     // Jeder andere Abschnitt schreibt hier hinein: Beim Öffnen gilt nie die Liste von eben.
     staleTime: 0,
   });
-  const entries = data?.pages.flatMap((page) => page.entries) ?? [];
+  const entries = data?.pages.flatMap((page) => page?.entries ?? []) ?? [];
   // „Weitere anzeigen“ rückt nach unten oder verschwindet: Der Fokus geht auf den ersten neuen Eintrag.
   // Gemerkt mit dem Filter: Nach einem Wechsel gehört der Fokus der Auswahl, auch wenn die Seite noch kommt.
   const list = useRef<HTMLUListElement>(null);
@@ -152,6 +162,8 @@ const EntryList = ({ filter }: { filter: AuditFilter }) => {
     setFirstNew(null);
   }, [entries.length, filter, firstNew]);
 
+  if (data?.pages.includes(null))
+    return <p className="m-0 text-[14px] text-muted">{m.company_forbidden()}</p>;
   const problem = error ? (
     <p role="alert" className="m-0 text-[13px] text-danger">
       {m.common_error({ message: error.message })}
