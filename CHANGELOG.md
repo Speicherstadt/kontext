@@ -9,8 +9,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 - Mail: in the list, open mails assigned to you now stand out in teal: with your name behind the sender
   and a tint at the row's edge. The assignment always stands behind the sender, where a full row of
-  badges no longer cuts it off; what colleagues have or is done stays grey. Under “Assigned to me” no
-  row is marked, as all are yours.
+  badges no longer cuts it off; what colleagues have is now grey, like what is done, which says “Done”.
+  The badge over the open mail has the same colors. Under “Assigned to me” no row is marked, as all
+  are yours.
 - Search everything: Ctrl+K (Cmd+K on the Mac) or the magnifying glass opens one search field for mails, contacts,
   events, tasks and settings, and for jumping to an area of the app; on the phone it is above the mail list and under
   “More”. Results are grouped, with a way on to all results in the area. Settings are also found by the

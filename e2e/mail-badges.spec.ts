@@ -18,7 +18,7 @@ const METADATA = [
 
 /**
  * Das Abzeichen eines gemeinsamen Postfachs in „Alle Posteingänge“ (#562): Ein Screenreader liest,
- * welches Postfach es ist, und in voller Zeile neben einer Zuweisung bleibt der Name bis zum @,
+ * welches Postfach es ist, und in voller Zeile bleibt der Name bis zum @,
  * statt bis aufs Symbol zu schrumpfen. Eine Kategorie dahinter kürzt sich dafür mit „…“, statt
  * mitten im Wort abgeschnitten zu werden (am Handy geprüft).
  */
