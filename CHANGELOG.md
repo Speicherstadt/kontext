@@ -27,6 +27,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 - Mail: “Send confidentially” to your own address now sends the mail: it arrives encrypted in your
   inbox and in “Sent”. Before, Kontext said it was sent and the text was gone; next to other
   recipients, your own address was dropped silently (#616).
+- Mail: the line that shows where a link leads also keeps clear of a picture or button that the mail
+  places away from the link's text, and no longer moves aside for hidden content. A link with
+  thousands of parts no longer freezes the page (#676).
 - Checkboxes: the border of an empty one is easier to see, and with forced colors (contrast themes on
   Windows) ticked ones show their tick, and open tasks in the calendar no longer look done.
 - Mail: screen readers now say “Unread” before the sender of an unread mail in the list, and the blue dot

@@ -674,6 +674,146 @@ test.describe("Linkziel und täuschende Links", () => {
     }
   });
 
+  /**
+   * Zeigt auf `#ziel` im Link `html`, das `below` px unter den Rand der Leseansicht reicht, 15 px
+   * über diesem Rand: dort, wo die Statuszeile links läge. Bei niedriger Schrift (je nach System)
+   * beginnt der Link erst darunter, dann knapp unter seiner Oberkante.
+   */
+  const pointAtBottom = async (page: Page, subject: string, html: string, below = 4) => {
+    const frame = await openMail(page, subject, `${FILLER}${html}${FILLER}`);
+    const pane = page.locator("article").filter({ has: page.locator("iframe") });
+    const target = frame.locator("#ziel");
+    const at = await target.boundingBox();
+    const view = await pane.boundingBox();
+    if (!at || !view) throw new Error("not laid out");
+    const edge = view.y + view.height;
+    await pane.evaluate((element, by) => element.scrollBy(0, by), at.y + at.height - edge - below);
+    const link = await target.boundingBox();
+    const mail = await page.locator("iframe[title='Inhalt der Mail']").boundingBox();
+    if (!link || !mail) throw new Error("not laid out");
+    const pointer = { x: link.x + 5, y: Math.max(edge - 15, link.y + 1) };
+    await page.mouse.move(pointer.x, pointer.y);
+    const line = statusLine(page, "portal.example");
+    await expect(line).toBeVisible();
+    const shown = await line.boundingBox();
+    if (!shown) throw new Error("not laid out");
+    // Die Vorbedingung, sonst beweist der Test nichts: Links läge die Zeile auf dem Zeiger.
+    expect(pointer.x).toBeLessThan(mail.x + shown.width);
+    return { shown, link, mail, pointer };
+  };
+
+  const picture = (width: string, height: number, style = "") =>
+    `<img id="ziel" alt="Aktion" style="width:${width};height:${height}px;${style}" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' fill='teal'/%3E%3C/svg%3E">`;
+  const linked = (inner: string) => `<p><a href="https://portal.example/aktion">${inner}</a></p>`;
+
+  for (const [name, html] of [
+    ["ein Bild", linked(picture("200px", 60))],
+    ["größere Schrift", linked(`<span id="ziel" style="font-size:48px">Los</span>`)],
+    [
+      "ein Knopf aus inline-block",
+      linked(`<span id="ziel" style="display:inline-block;padding:20px">Los</span>`),
+    ],
+    [
+      "ein gesetztes Bild",
+      `<div style="position:relative;height:90px">${linked(picture("200px", 60, "position:absolute;left:0;top:30px"))}</div>`,
+    ],
+  ] as const)
+    test(`hält die Stelle unter dem Mauszeiger frei, wenn der Link höher ist als seine Zeile: ${name}`, async ({
+      page,
+    }) => {
+      // Das <a> selbst ist nur so hoch wie seine Schrift und liegt hier schon unter dem Rand; in
+      // der Höhe der Statuszeile steht nur noch sein Inhalt (#676).
+      const subject = unique("Ihre Aktion");
+      try {
+        const { shown, link } = await pointAtBottom(page, subject, html, 40);
+        expect(overlap(shown, link)).toBe(false);
+        expect(shown.x).toBeGreaterThan(link.x + link.width);
+      } finally {
+        await removeMails("jonas", "jonas", [subject]);
+      }
+    });
+
+  test("weicht unter einem breiten Bild dem schmalen aus, dessen Zeile unter dem Rand liegt", async ({
+    page,
+  }) => {
+    // Newsletter stapeln Bilder bei `line-height:0`: Der Textstreifen des oberen ragt ins untere.
+    const subject = unique("Ihre Aktion");
+    const html = `<p style="line-height:0"><a href="https://portal.example/aktion">${picture("100%", 100).replace(' id="ziel"', "")}<br>${picture("150px", 100)}</a></p>`;
+    try {
+      const { shown, link } = await pointAtBottom(page, subject, html, 60);
+      expect(overlap(shown, link)).toBe(false);
+      expect(shown.x).toBeGreaterThan(link.x + link.width);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("bleibt links unten, wenn neben einem hohen Bild kein Platz ist", async ({ page }) => {
+    const subject = unique("Ihre Aktion");
+    try {
+      const { shown, mail, pointer } = await pointAtBottom(
+        page,
+        subject,
+        linked(picture("100%", 200)),
+      );
+      expect(Math.abs(shown.x - mail.x)).toBeLessThan(1);
+      expect(shown.y + shown.height).toBeGreaterThan(pointer.y);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  for (const [name, hidden] of [
+    [
+      "abgeschnitten",
+      `<span style="display:inline-block;width:20px;height:20px;overflow:hidden"><b style="display:block;width:3000px">x</b></span>`,
+    ],
+    ["herausgeschoben", `<b style="position:absolute;left:-9999px;width:9999px">x</b>`],
+    ["durchsichtig", `<b style="position:absolute;left:0;width:100%;opacity:0">x</b>`],
+    ["unsichtbar", `<b style="position:absolute;left:0;width:100%;visibility:hidden">x</b>`],
+  ] as const)
+    test(`weicht nicht vor Unsichtbarem im Link aus: ${name}`, async ({ page }) => {
+      // Zählte es mit, wäre neben dem Link kein Platz und die Zeile rückte über ihn.
+      const subject = unique("Ihre Aktion");
+      try {
+        const { shown, link, pointer } = await pointAtBottom(
+          page,
+          subject,
+          linked(`<span id="ziel">hier</span>${hidden}`),
+        );
+        expect(shown.x).toBeGreaterThan(link.x + link.width);
+        expect(shown.y + shown.height).toBeGreaterThan(pointer.y);
+      } finally {
+        await removeMails("jonas", "jonas", [subject]);
+      }
+    });
+
+  test("zeigt das Ziel auch bei einem Link aus Tausenden Teilen ohne Hängen", async ({ page }) => {
+    // Vier Teile, die alle über 5000 Zeilen reichen: Jeder mit jeder verglichen hing die Seite.
+    const subject = unique("Ihre Aktion");
+    const lines = "<br><b>w</b>".repeat(5000);
+    try {
+      const { shown, link, pointer } = await pointAtBottom(
+        page,
+        subject,
+        linked(`<b><i><u><span id="ziel">Los</span>${lines}</u></i></b>`),
+      );
+      // Verglichen dauerte jede Bewegung Sekunden, gemessen nur, was zu sehen ist, Millisekunden.
+      const before = Date.now();
+      await page.mouse.move(pointer.x + 2, pointer.y);
+      expect(Date.now() - before).toBeLessThan(1500);
+      const view = page.viewportSize();
+      if (!view) throw new Error("no viewport");
+      expect(overlap(shown, link)).toBe(false);
+      expect(shown.x).toBeGreaterThanOrEqual(0);
+      expect(shown.y).toBeGreaterThanOrEqual(0);
+      expect(shown.x + shown.width).toBeLessThanOrEqual(view.width);
+      expect(shown.y + shown.height).toBeLessThanOrEqual(view.height);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
   test("misst die Statuszeile nach dem Scrollen neu", async ({ page }) => {
     // Der fokussierte Link wandert beim Scrollen in die unterste Zeile; die Zeile weicht dann aus.
     const subject = unique("Ihre Unterlagen");
