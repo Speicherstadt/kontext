@@ -72,7 +72,7 @@ export const SmimeSignatureNote = ({
           : trust?.chain === "trusted"
             ? [
                 ShieldCheck,
-                "text-ok",
+                "text-success",
                 trust.revocation === "good"
                   ? m.smime_signed_checked({ sender, issuer })
                   : m.smime_signed_valid({ sender, issuer }),

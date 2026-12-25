@@ -82,7 +82,7 @@ export const IncomingCall = () => {
               {m.call_decline()}
             </Button>
             <Button
-              className="flex-1 border-ok text-ok"
+              className="flex-1 border-success text-success"
               onClick={() => void answer(false)}
               disabled={answering}
             >

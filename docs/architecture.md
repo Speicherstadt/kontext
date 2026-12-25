@@ -2465,6 +2465,8 @@ by `src/design-rules.test.ts`; the guideline is the skill
   and 500; 600 only for titles, the logo and unread items.
 - **Labels** in normal case, no all caps and no wide or tight letter spacing, nothing in italics.
   Capitals only for codes in monospace and file extensions.
+- **Colors** only from the tokens in `src/styles.css`, never from Tailwind's palette (`red-600`).
+  Categories, calendars, task columns and file types share the nine `--hue-…` colors.
 - **Icons** (lucide) 12, 14, 16, 20 px, 24 and 32 for empty states and large tiles, 10 only inside
   a dot or box. The stroke width is set once in `styles.css`: 1.25 px on screen, the same at every
   size (`vector-effect: non-scaling-stroke`), and no icon sets its own. Icons take the color of

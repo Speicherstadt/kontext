@@ -46,7 +46,7 @@ export const SignatureNote = ({ signature, sender }: { signature: Signature; sen
   if (signature.state === "none") return null;
   const [Icon, tone, text] =
     signature.state === "valid"
-      ? [ShieldCheck, "text-ok", m.pgp_signed_valid({ sender })]
+      ? [ShieldCheck, "text-success", m.pgp_signed_valid({ sender })]
       : signature.state === "invalid"
         ? [ShieldAlert, "text-danger", m.pgp_signed_invalid()]
         : [ShieldQuestion, "text-muted", m.pgp_signed_unknown({ sender })];

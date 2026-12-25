@@ -46,17 +46,17 @@ import { useAttachmentRisk, useRiskyDownloads } from "./risky-attachments";
 import { useUnpackedAttachments } from "./winmail";
 
 const LOOK: Record<AttachmentKind, { icon: LucideIcon; tone: string }> = {
-  pdf: { icon: FileText, tone: "text-red-600 bg-red-500/10 dark:text-red-400" },
-  word: { icon: FileText, tone: "text-blue-600 bg-blue-500/10 dark:text-blue-400" },
+  pdf: { icon: FileText, tone: "text-hue-red-ink bg-hue-red/12" },
+  word: { icon: FileText, tone: "text-hue-blue-ink bg-hue-blue/12" },
   sheet: {
     icon: FileSpreadsheet,
-    tone: "text-emerald-600 bg-emerald-500/10 dark:text-emerald-400",
+    tone: "text-hue-green-ink bg-hue-green/12",
   },
-  slides: { icon: Presentation, tone: "text-orange-600 bg-orange-500/10 dark:text-orange-400" },
-  archive: { icon: FileArchive, tone: "text-amber-600 bg-amber-500/10 dark:text-amber-400" },
-  calendar: { icon: CalendarDays, tone: "text-violet-600 bg-violet-500/10 dark:text-violet-400" },
-  contact: { icon: Contact, tone: "text-sky-600 bg-sky-500/10 dark:text-sky-400" },
-  image: { icon: Image, tone: "text-fuchsia-600 bg-fuchsia-500/10 dark:text-fuchsia-400" },
+  slides: { icon: Presentation, tone: "text-hue-orange-ink bg-hue-orange/12" },
+  archive: { icon: FileArchive, tone: "text-hue-yellow-ink bg-hue-yellow/12" },
+  calendar: { icon: CalendarDays, tone: "text-hue-violet-ink bg-hue-violet/12" },
+  contact: { icon: Contact, tone: "text-hue-teal-ink bg-hue-teal/12" },
+  image: { icon: Image, tone: "text-hue-pink-ink bg-hue-pink/12" },
   text: { icon: FileText, tone: "text-muted bg-subtle" },
   other: { icon: File, tone: "text-muted bg-subtle" },
 };

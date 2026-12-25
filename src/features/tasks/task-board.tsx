@@ -33,13 +33,13 @@ import { TaskContextMenu } from "./task-menu";
 import { dueTone } from "./task-row";
 
 const DOTS: Record<string, string> = {
-  open: "bg-zinc-400",
-  doing: "bg-blue-500",
-  waiting: "bg-amber-500",
-  done: "bg-emerald-500",
+  open: "bg-hue-gray",
+  doing: "bg-hue-blue",
+  waiting: "bg-hue-yellow",
+  done: "bg-hue-green",
 };
 /** Columns a team added take these in turn. */
-const OWN_DOTS = ["bg-violet-500", "bg-sky-500", "bg-rose-500", "bg-teal-500", "bg-orange-500"];
+const OWN_DOTS = ["bg-hue-violet", "bg-hue-orange", "bg-hue-pink", "bg-hue-teal", "bg-hue-red"];
 
 type Drop = { status: TaskStatus; index: number };
 

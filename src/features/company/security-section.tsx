@@ -56,7 +56,7 @@ const CheckRow = ({ check }: { check: Check }) => {
         className={cn(
           "mt-0.5 shrink-0",
           check.state === "ok"
-            ? "text-ok"
+            ? "text-success"
             : check.state === "warn"
               ? "text-warn"
               : check.state === "missing"

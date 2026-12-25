@@ -14,19 +14,16 @@ import { lookup } from "./lookup";
 
 export { CATEGORY_COLORS, type Category, type CategoryChanges, type CategoryColor };
 
-/** Full class names, so Tailwind finds them. */
+/** From the palette in styles.css (`--hue-…`); full class names, so Tailwind finds them. */
 export const COLOR_STYLES: Record<CategoryColor, { dot: string; chip: string }> = {
-  red: { dot: "bg-red-500", chip: "bg-red-500/12 text-red-700 dark:text-red-300" },
-  orange: { dot: "bg-orange-500", chip: "bg-orange-500/12 text-orange-800 dark:text-orange-300" },
-  yellow: { dot: "bg-amber-400", chip: "bg-amber-400/18 text-amber-800 dark:text-amber-300" },
-  green: {
-    dot: "bg-emerald-500",
-    chip: "bg-emerald-500/12 text-emerald-800 dark:text-emerald-300",
-  },
-  teal: { dot: "bg-teal-500", chip: "bg-teal-500/12 text-teal-800 dark:text-teal-300" },
-  blue: { dot: "bg-blue-500", chip: "bg-blue-500/12 text-blue-700 dark:text-blue-300" },
-  violet: { dot: "bg-violet-500", chip: "bg-violet-500/12 text-violet-700 dark:text-violet-300" },
-  gray: { dot: "bg-zinc-400", chip: "bg-zinc-500/12 text-zinc-700 dark:text-zinc-300" },
+  red: { dot: "bg-hue-red", chip: "bg-hue-red/12 text-hue-red-ink" },
+  orange: { dot: "bg-hue-orange", chip: "bg-hue-orange/12 text-hue-orange-ink" },
+  yellow: { dot: "bg-hue-yellow", chip: "bg-hue-yellow/12 text-hue-yellow-ink" },
+  green: { dot: "bg-hue-green", chip: "bg-hue-green/12 text-hue-green-ink" },
+  teal: { dot: "bg-hue-teal", chip: "bg-hue-teal/12 text-hue-teal-ink" },
+  blue: { dot: "bg-hue-blue", chip: "bg-hue-blue/12 text-hue-blue-ink" },
+  violet: { dot: "bg-hue-violet", chip: "bg-hue-violet/12 text-hue-violet-ink" },
+  gray: { dot: "bg-hue-gray", chip: "bg-hue-gray/12 text-hue-gray-ink" },
 };
 
 export const COLOR_NAMES: Record<CategoryColor, () => string> = {

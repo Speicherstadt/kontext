@@ -23,7 +23,7 @@ import { Note } from "./availability-timeline";
 import type { Planning, PlanningRow } from "./use-planning";
 
 const DOT: Record<PlanningRow["status"]["kind"], string> = {
-  free: "bg-ok",
+  free: "bg-success",
   busy: "bg-warn",
   unavailable: "bg-muted",
   unknown: "border-[1.5px] border-muted",
@@ -175,7 +175,7 @@ const Schedule = ({
         {suggested ? (
           <span
             aria-hidden="true"
-            className="absolute right-0 left-9 rounded-md border-2 border-dashed border-ok bg-ok/5"
+            className="absolute right-0 left-9 rounded-md border-2 border-dashed border-success bg-success/5"
             style={suggested}
           />
         ) : null}

@@ -21,7 +21,7 @@ export const AppSection = () => {
     <SettingsCard title={m.pwa_title()} description={m.pwa_hint()}>
       {installed ? (
         <p className="m-0 flex items-center gap-2 text-[14px]">
-          <Check size={16} className="text-ok" /> {m.pwa_installed()}
+          <Check size={16} className="text-success" /> {m.pwa_installed()}
         </p>
       ) : install ? (
         <Button variant="primary" className="self-start" onClick={() => void install()}>
