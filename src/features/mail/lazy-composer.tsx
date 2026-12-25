@@ -2,9 +2,9 @@
  * The composer, loaded when a mail is written: its editor (Tiptap and ProseMirror, about 1 MB)
  * is not needed to read mail, and on a phone that is most of the time.
  */
-import { type ComponentProps, lazy, Suspense, useState } from "react";
+import { type ComponentProps, lazy, Suspense } from "react";
+import { NeedsNetwork } from "@/components/needs-network";
 import { Button } from "@/components/ui/button";
-import { readingOffline } from "@/lib/reading-offline";
 import { m } from "@/paraglide/messages";
 import { useCloseMail } from "./message-toolbar-actions";
 
@@ -22,15 +22,10 @@ const NoComposer = () => {
   );
 };
 
-export const Composer = (props: ComponentProps<typeof Loaded>) => {
-  const reading = readingOffline.use();
-  // Einmal offen bleibt er offen, mit allem, was schon geschrieben ist.
-  const [open, setOpen] = useState(!reading);
-  if (!open && !reading) setOpen(true);
-  if (!open) return <NoComposer />;
-  return (
+export const Composer = (props: ComponentProps<typeof Loaded>) => (
+  <NeedsNetwork fallback={<NoComposer />}>
     <Suspense fallback={<p className="m-0 p-6 text-[14px] text-muted">{m.common_loading()}</p>}>
       <Loaded {...props} />
     </Suspense>
-  );
-};
+  </NeedsNetwork>
+);

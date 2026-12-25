@@ -64,10 +64,12 @@ const Banner = ({ children }: { children: React.ReactNode }) => (
   </div>
 );
 
-export const PwaStatus = () => {
+/** `inApp`: die Seite trägt den Rahmen der App, also auch deren Hinweis ohne Netz. */
+export const PwaStatus = ({ inApp = true }: { inApp?: boolean }) => {
   const online = useOnline();
-  // Dann steht es oben, mit dem Stand (features/offline/offline-bar.tsx).
   const reading = readingOffline.use();
+  // In der App steht es dann oben, mit dem Stand (features/offline/offline-bar.tsx).
+  const offline = reading ? !inApp : !online;
   useWorkerNavigation();
   const {
     needRefresh: [needRefresh],
@@ -84,12 +86,12 @@ export const PwaStatus = () => {
 
   return (
     <>
-      {online || reading ? null : (
+      {offline ? (
         <Banner>
           <WifiOff size={16} className="shrink-0 text-muted" />
           <span className="flex-1">{m.pwa_offline()}</span>
         </Banner>
-      )}
+      ) : null}
       {needRefresh ? (
         <Banner>
           <RefreshCw size={16} className="shrink-0 text-accent" />

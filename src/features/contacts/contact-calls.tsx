@@ -1,4 +1,5 @@
 import { useChatNames } from "@/chat-core/use-chat-names";
+import { EmptyText } from "@/components/needs-network";
 import type { Contact } from "@/contacts-core/queries";
 import { useMe } from "@/directory/queries";
 import { usePhone } from "@/features/phone/queries";
@@ -43,7 +44,9 @@ export const ContactCalls = ({ card }: { card: Contact }) => {
           ))}
         </ul>
       ) : (
-        <p className="m-0 text-[14px] text-muted">{m.contacts_no_recent_calls()}</p>
+        <p className="m-0 text-[14px] text-muted">
+          <EmptyText text={m.contacts_no_recent_calls()} />
+        </p>
       )}
     </section>
   );

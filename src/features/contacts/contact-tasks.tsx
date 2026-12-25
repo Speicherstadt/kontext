@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useClient } from "@/auth/auth";
+import { EmptyText } from "@/components/needs-network";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import type { Contact } from "@/contacts-core/queries";
@@ -89,7 +90,9 @@ export const ContactTasks = ({
         </Button>
       </div>
       {list.length === 0 ? (
-        <p className="m-0 text-[14px] text-muted">{m.contacts_no_tasks()}</p>
+        <p className="m-0 text-[14px] text-muted">
+          <EmptyText text={m.contacts_no_tasks()} />
+        </p>
       ) : (
         <ul className="m-0 flex list-none flex-col p-0">
           {list.slice(0, SHOWN).map((task) => (
