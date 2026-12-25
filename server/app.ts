@@ -11,6 +11,7 @@ import { viewerOf } from "./chat/routes";
 import { createChatStore } from "./chat/store";
 import { attachClientIp, createKontextClientIp, remoteAddressOf } from "./client-ip";
 import { createCsrfCheck } from "./csrf";
+import type { Db } from "./db";
 import { createSessionBlobs } from "./documents/blobs";
 import type { MailboxFolders } from "./documents/mailboxes";
 import { createDocumentsRoutes } from "./documents/routes";
@@ -124,17 +125,35 @@ const mountPlacesAndPhotos = (
   app.route("/api/photos", createPhotoRoutes({ store: photos, accountsOf: session.accountsOf }));
 };
 
+/** Die Logos der Absender; sie holt der Server nur, wenn die Firmenverwaltung es einschaltet. */
+const logosOf = (env: Env, db: Db, changed: () => void) =>
+  createLogos({
+    db,
+    hasCompany: Boolean(env.STALWART_ADMIN_KEY),
+    userAgent: USER_AGENT,
+    changed,
+  });
+
+/** JMAP, durchgereicht an Stalwart; die Sitzung liest auch der Server danach neu. */
+const mountJmap = (
+  app: Hono,
+  proxy: ReturnType<typeof createJmapProxy>,
+  session: ReturnType<typeof createSessionInfo>,
+) => {
+  app.get("/jmap/session", async (c) => {
+    await session.forget(c.req.raw);
+    return proxy(c.req.raw);
+  });
+  app.all("/jmap", (c) => proxy(c.req.raw));
+  app.all("/jmap/*", (c) => proxy(c.req.raw));
+};
+
 export const createApp = async (env: Env) => {
   const signIn = await createSignIn(env);
   const { db, auth, grants } = signIn;
   const hub = createHub();
   const { categories, snippets, snoozes, photos, logosChanged } = createSharedData(env, db, hub);
-  const logos = createLogos({
-    db,
-    hasCompany: Boolean(env.STALWART_ADMIN_KEY),
-    userAgent: USER_AGENT,
-    changed: logosChanged,
-  });
+  const logos = logosOf(env, db, logosChanged);
   const app = new Hono();
   guard(app, env);
   const chat = createChat(env, db);
@@ -205,13 +224,7 @@ export const createApp = async (env: Env) => {
   await mountInvitations(app, { env, grants, session });
   mountDav(app, { env, db, grants, tasks, snoozes, changed: tasksChanged, signIn: mcp });
   mountCategories(app, categories, session);
-  const proxy = createJmapProxy(env, auth, grants);
-  app.get("/jmap/session", async (c) => {
-    await session.forget(c.req.raw);
-    return proxy(c.req.raw);
-  });
-  app.all("/jmap", (c) => proxy(c.req.raw));
-  app.all("/jmap/*", (c) => proxy(c.req.raw));
+  mountJmap(app, createJmapProxy(env, auth, grants), session);
   if (env.STATIC_DIR) mountStatic(app, env.STATIC_DIR);
   return { app, auth, db };
 };
