@@ -58,6 +58,21 @@ const saveCategories = async (store: Store, request: Request, accountId: string)
 
 /** What the server answers when a module is not set up, or has nothing yet. */
 const FIXED: Record<string, (store: Store) => unknown> = {
+  "GET /api/second-step": () => ({
+    from: null,
+    locked: false,
+    secondStep: null,
+    email: "",
+    agents: [],
+    appPasswords: [],
+  }),
+  "GET /api/company/second-step": () => ({
+    from: null,
+    proven: false,
+    external: false,
+    agents: 0,
+    appPasswords: 0,
+  }),
   "GET /api/calls": () => ({ enabled: false, calls: [] }),
   // Schreibzeug's own demo (Speicherstadt/schreibzeug, src/demo), static like this one; not connected:
   // files cannot go between mail and documents without both servers.

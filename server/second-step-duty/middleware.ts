@@ -6,6 +6,7 @@
  */
 import type { Context, MiddlewareHandler } from "hono";
 import { matchedRoutes } from "hono/route";
+import { SECOND_STEP_REQUIRED } from "@/lib/second-step-required";
 import type { SecondStepGate } from "./gate";
 
 /** Anmelden, abmelden, einrichten; dazu, was ohne Anmeldung jeder sieht. */
@@ -26,8 +27,6 @@ export const OPEN_ROUTES: ReadonlySet<string> = new Set([
   "POST /api/second-step/passkey/options",
 ]);
 
-/** Woran die App erkennt, dass sie zur Einrichtung führen soll (src/jmap/client.ts). */
-export const SECOND_STEP_REQUIRED = "second-step-required";
 const SETUP_PAGE = "/second-step";
 
 /** Unter diesen Mustern hängen nur die Middleware und die Dateien der App (wiring/static.ts). */
@@ -38,11 +37,12 @@ const isStatic = (c: Context) =>
 /** So oft fragt eine offene Verbindung nach, auch wenn nichts kommt. */
 const CHECK_EVERY_MS = 10_000;
 
-const unreadable = () =>
+export const unreadable = () =>
   Response.json(
     {
       error:
         "Kontext kann gerade nicht feststellen, ob die zweite Stufe Pflicht ist, und lässt deshalb niemanden hinein. Bitte wenden Sie sich an die Person, die den Server betreut.",
+      code: SECOND_STEP_REQUIRED,
     },
     { status: 503 },
   );

@@ -9,7 +9,7 @@ import { Bar, ListPlaceholder, PlaceholderNav } from "@/components/ui/placeholde
 import { cn } from "@/lib/cn";
 
 /** Pages without the app's frame: the sign-in and what people outside open from a link. */
-const PUBLIC_PAGES = new Set(["login", "rsvp", "s", "meet", "agent-consent"]);
+const PUBLIC_PAGES = new Set(["login", "rsvp", "s", "meet", "agent-consent", "second-step"]);
 
 /**
  * Whether the path leads into the logged-in app, so the start screen has its shape. The demo's

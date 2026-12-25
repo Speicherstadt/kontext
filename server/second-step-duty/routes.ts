@@ -19,6 +19,7 @@ import { clientWith } from "../mcp/routes";
 import { isStalwartUnavailable, unavailable } from "../stalwart-away";
 import { unprovenAccess } from "./access";
 import type { SecondStepGate } from "./gate";
+import { unreadable } from "./middleware";
 import type { Method } from "./notice";
 import { readDuty } from "./policy";
 
@@ -122,13 +123,14 @@ export const createSecondStepRoutes = (deps: SecondStepRouteDeps) => {
   app.get("/", async (c) => {
     const person = await sessionOf(c.req.raw);
     if (!person) return signedOut(c);
-    const [duty, locked, secondStep, access] = await Promise.all([
-      readDuty(db),
-      gate.locked(person.id),
+    const state = await Promise.all([readDuty(db), gate.locked(person.id)]).catch(() => null);
+    if (!state) return unreadable();
+    const [duty, locked] = state;
+    const [secondStep, access] = await Promise.all([
       deps.secondStepOf(person.id),
       unprovenAccess(db, person.userId),
     ]);
-    return c.json({ from: duty?.from ?? null, locked, secondStep, ...access });
+    return c.json({ from: duty?.from ?? null, locked, secondStep, email: person.email, ...access });
   });
 
   app.get("/methods", (c) => asPerson(c, async (setup) => c.json(await methodsOf(setup))));

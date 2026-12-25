@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/toast";
 import { CopyField } from "@/features/agents/agents-section";
 import { CredentialFields, type Credentials } from "@/features/agents/credential-fields";
 import { ConfirmButton } from "@/features/company/fields";
+import { UnprovenHint } from "@/features/second-step/notice";
 import { readingDate } from "@/lib/format";
 import { m } from "@/paraglide/messages";
 import {
@@ -35,6 +36,7 @@ export const AppPasswordRow = ({ entry }: { entry: AppPasswordInfo }) => {
             ? m.agents_used({ date: readingDate(entry.lastUsedAt) })
             : m.agents_never_used()}
         </span>
+        <UnprovenHint kind="appPasswords" id={entry.id} />
       </div>
       <ConfirmButton
         danger

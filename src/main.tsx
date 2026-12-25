@@ -88,7 +88,15 @@ const beforeSignOut = async () => {
   await lockKept();
   await Promise.all([deletions, drafts]);
 };
-const makeClient = () => createAppClient(onUnauthorized);
+
+/** Ab dem Stichtag lässt der Server eine Sitzung ohne zweite Stufe nur noch zum Einrichten. */
+const onSecondStepRequired = () => {
+  if (routePath().startsWith("/second-step")) return;
+  const { pathname, search } = window.location;
+  const redirect = opensApp(pathname) ? pathname + search : "/";
+  window.location.assign(`/second-step?${new URLSearchParams({ redirect })}`);
+};
+const makeClient = () => createAppClient(onUnauthorized, onSecondStepRequired);
 
 // Nach dem Abmelden gilt die Anmeldung als beendet, auch wenn der Server nicht zu erreichen war;
 // der nächste Start holt es zuerst nach und zeigt die Anmeldung, bis es gelingt.

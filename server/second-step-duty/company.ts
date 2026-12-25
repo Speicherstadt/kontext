@@ -36,7 +36,13 @@ export const secondStepCompanyRoutes = (deps: SecondStepCompanyDeps) => {
       externalDirectory(),
       unprovenAccess(db),
     ]);
-    return c.json({ from: duty?.from ?? null, proven: own !== null, external, ...access });
+    return c.json({
+      from: duty?.from ?? null,
+      proven: own !== null,
+      external,
+      agents: access.agents.length,
+      appPasswords: access.appPasswords.length,
+    });
   });
 
   app.put("/", async (c) => {

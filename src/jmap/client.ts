@@ -2,7 +2,9 @@
  * A small JMAP client (RFC 8620) built from functions. It is used by the app in the browser and
  * by the dev scripts under Bun, so it only relies on `fetch`.
  */
+
 import { bytesToBase64 } from "@/lib/bytes";
+import { asksSecondStep } from "@/lib/second-step-required";
 import { z } from "@/lib/zod";
 import { fillTemplate } from "../../server/jmap";
 
@@ -107,6 +109,8 @@ type ClientOptions = {
   credentials?: Credentials;
   /** Called when the server answers 401, e.g. because the session ended. */
   onUnauthorized?: () => void;
+  /** Called when the company demands a second step and this sign-in has none. */
+  onSecondStepRequired?: () => void;
   fetch?: typeof fetch;
   wait?: (ms: number) => Promise<unknown>;
 };
@@ -218,6 +222,7 @@ export const createJmapClient = ({
   origin,
   credentials,
   onUnauthorized,
+  onSecondStepRequired,
   fetch: baseFetch = fetch,
   wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 }: ClientOptions) => {
@@ -243,6 +248,7 @@ export const createJmapClient = ({
   const doFetch = async (input: string, init: RequestInit = {}): Promise<Response> => {
     const response = await fetchUntilFree(input, init, BUSY_RETRY_MS);
     if (response.status === 401) onUnauthorized?.();
+    if (onSecondStepRequired && (await asksSecondStep(response))) onSecondStepRequired();
     return response;
   };
 

@@ -13,6 +13,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as AgentConsentRouteImport } from './routes/agent-consent'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RsvpRouteImport } from './routes/rsvp'
+import { Route as SecondStepRouteImport } from './routes/second-step'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppCalendarRouteImport } from './routes/_app/calendar'
 import { Route as AppChatRouteImport } from './routes/_app/chat'
@@ -46,6 +47,11 @@ const LoginRoute = LoginRouteImport.update({
 const RsvpRoute = RsvpRouteImport.update({
   id: '/rsvp',
   path: '/rsvp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SecondStepRoute = SecondStepRouteImport.update({
+  id: '/second-step',
+  path: '/second-step',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -130,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/agent-consent': typeof AgentConsentRoute
   '/login': typeof LoginRoute
   '/rsvp': typeof RsvpRoute
+  '/second-step': typeof SecondStepRoute
   '/calendar': typeof AppCalendarRoute
   '/chat': typeof AppChatRoute
   '/compose': typeof AppComposeRoute
@@ -149,6 +156,7 @@ export interface FileRoutesByTo {
   '/agent-consent': typeof AgentConsentRoute
   '/login': typeof LoginRoute
   '/rsvp': typeof RsvpRoute
+  '/second-step': typeof SecondStepRoute
   '/calendar': typeof AppCalendarRoute
   '/chat': typeof AppChatRoute
   '/compose': typeof AppComposeRoute
@@ -171,6 +179,7 @@ export interface FileRoutesById {
   '/agent-consent': typeof AgentConsentRoute
   '/login': typeof LoginRoute
   '/rsvp': typeof RsvpRoute
+  '/second-step': typeof SecondStepRoute
   '/_app/calendar': typeof AppCalendarRoute
   '/_app/chat': typeof AppChatRoute
   '/_app/compose': typeof AppComposeRoute
@@ -194,6 +203,7 @@ export interface FileRouteTypes {
     | '/agent-consent'
     | '/login'
     | '/rsvp'
+    | '/second-step'
     | '/calendar'
     | '/chat'
     | '/compose'
@@ -213,6 +223,7 @@ export interface FileRouteTypes {
     | '/agent-consent'
     | '/login'
     | '/rsvp'
+    | '/second-step'
     | '/calendar'
     | '/chat'
     | '/compose'
@@ -234,6 +245,7 @@ export interface FileRouteTypes {
     | '/agent-consent'
     | '/login'
     | '/rsvp'
+    | '/second-step'
     | '/_app/calendar'
     | '/_app/chat'
     | '/_app/compose'
@@ -256,6 +268,7 @@ export interface RootRouteChildren {
   AgentConsentRoute: typeof AgentConsentRoute
   LoginRoute: typeof LoginRoute
   RsvpRoute: typeof RsvpRoute
+  SecondStepRoute: typeof SecondStepRoute
   MeetIdRoute: typeof MeetIdRoute
   SIdRoute: typeof SIdRoute
 }
@@ -288,6 +301,13 @@ declare module '@tanstack/react-router' {
       path: '/rsvp'
       fullPath: '/rsvp'
       preLoaderRoute: typeof RsvpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/second-step': {
+      id: '/second-step'
+      path: '/second-step'
+      fullPath: '/second-step'
+      preLoaderRoute: typeof SecondStepRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -447,6 +467,7 @@ const rootRouteChildren: RootRouteChildren = {
   AgentConsentRoute: AgentConsentRoute,
   LoginRoute: LoginRoute,
   RsvpRoute: RsvpRoute,
+  SecondStepRoute: SecondStepRoute,
   MeetIdRoute: MeetIdRoute,
   SIdRoute: SIdRoute,
 }
