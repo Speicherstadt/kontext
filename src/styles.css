@@ -26,7 +26,7 @@
   /* Amber 800: "Extern" (text-warn on bg-warn/10, 15) keeps 4.5:1 even on a hovered or active row;
      amber 700 gave 4.4:1 on white and 4.0:1 on hover. */
   --warn: #92400e;
-  --ok: #15803d;
+  --success: #15803d;
   --note: #fefce8;
   --noteborder: #fde68a;
   /* Zeile einer markierten Mail (message-row.tsx), kräftiger offen, ausgewählt oder unter der Maus.
@@ -60,7 +60,7 @@
   --accent-ink: #4f8ff7;
   --danger: #f87171;
   --warn: #f59e0b;
-  --ok: #22c55e;
+  --success: #22c55e;
   --note: #1c1a10;
   --noteborder: #3f3a1d;
   --flag: #1f170c;
@@ -89,7 +89,7 @@
   --color-accent-ink: var(--accent-ink);
   --color-danger: var(--danger);
   --color-warn: var(--warn);
-  --color-ok: var(--ok);
+  --color-success: var(--success);
   --color-note: var(--note);
   --color-noteborder: var(--noteborder);
   --color-flag: var(--flag);

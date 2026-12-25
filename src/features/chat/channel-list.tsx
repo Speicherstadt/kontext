@@ -97,7 +97,7 @@ const PersonIcon = ({
       <span
         role="img"
         aria-label={m.chat_online()}
-        className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-bg bg-ok"
+        className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-bg bg-success"
       />
     ) : null}
   </span>

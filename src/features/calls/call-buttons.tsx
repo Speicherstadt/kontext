@@ -39,7 +39,7 @@ export const CallButtons = ({ channel }: { channel: ChannelSummary }) => {
     return (
       <Button
         size="sm"
-        className="border-ok text-ok"
+        className="border-success text-success"
         disabled={joining}
         onClick={() => void start(call.video)}
         title={m.call_running({ count: call.participants.length })}

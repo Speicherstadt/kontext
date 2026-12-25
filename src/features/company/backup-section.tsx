@@ -49,7 +49,7 @@ const LastRun = ({ view, now }: { view: BackupView; now: Date }) => {
   return (
     <span className="flex flex-col gap-0.5">
       <span className="flex items-center gap-1.5">
-        <Icon size={16} className={last.ok ? "text-ok" : "text-danger"} />
+        <Icon size={16} className={last.ok ? "text-success" : "text-danger"} />
         {[
           dayAndTime(last.start, now),
           last.ok ? m.backup_ok() : m.backup_failed(),

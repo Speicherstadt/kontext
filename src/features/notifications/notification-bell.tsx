@@ -171,7 +171,7 @@ export const NotificationBell = ({ className }: { className: string }) => {
         <div className="flex flex-col gap-3 overflow-y-auto p-2">
           {empty ? (
             <p className="m-0 flex flex-col items-center gap-2 px-6 py-8 text-center text-[13px] text-muted">
-              <CheckCheck size={24} className="text-ok" />
+              <CheckCheck size={24} className="text-success" />
               {m.notifications_empty()}
             </p>
           ) : null}

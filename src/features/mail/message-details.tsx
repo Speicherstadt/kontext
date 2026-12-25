@@ -118,10 +118,10 @@ const ResultChip = ({ label, result }: { label: string; result: MethodResult }) 
       <Icon
         size={14}
         aria-hidden="true"
-        className={cn(passed ? "text-ok" : failed ? "text-danger" : "text-muted")}
+        className={cn(passed ? "text-success" : failed ? "text-danger" : "text-muted")}
       />
       <span className="font-medium">{label}</span>
-      <span className={cn(passed ? "text-ok" : failed ? "text-danger" : "text-muted")}>
+      <span className={cn(passed ? "text-success" : failed ? "text-danger" : "text-muted")}>
         {lookup(RESULT_WORDS, result.result)?.() ?? result.result}
       </span>
       {result.domain ? <span className="text-muted">· {result.domain}</span> : null}
