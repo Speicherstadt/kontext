@@ -13,7 +13,7 @@ import { Loading, PlaceholderRows } from "@/components/ui/placeholder";
 import { useShortcuts } from "@/components/use-shortcuts";
 import type { MailSearch } from "@/features/mail/search-params";
 import { DeviceOffer } from "@/features/notifications/device-offer";
-import { usePhotoOf } from "@/features/photos/queries";
+import { usePictureOf } from "@/features/photos/queries";
 import type { EmailSummary } from "@/jmap/types";
 import { cn } from "@/lib/cn";
 import { type MailAccount, mailboxNotice } from "@/lib/mail-accounts";
@@ -245,7 +245,7 @@ const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: str
     anyScheduled(groupsOf([{ accountId: accountOf(row), email: row.email }], folderId), mailboxes);
   const threads = useThreadInfo(rows, accountOf, grouped);
   // Once for the list, not per row: it loads the address books.
-  const photoOf = usePhotoOf();
+  const pictureOf = usePictureOf();
   const addressesOf = useBadgeAddresses();
   const personal = new Set(
     useMailAccounts()
@@ -253,13 +253,13 @@ const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: str
       .map((account) => account.id),
   );
   const firstContacts = useListFirstContacts(rows.map((row) => [accountOf(row), row.email]));
-  return { ...threads, swipe, isScheduled, photoOf, personal, addressesOf, firstContacts };
+  return { ...threads, swipe, isScheduled, pictureOf, personal, addressesOf, firstContacts };
 };
 
 /** The rows the virtualizer shows, each with its heading where a part of the list begins. */
 const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor }: RowsProps) => {
   const { rows, title, search, dragMail } = props;
-  const { swipe, isScheduled, answers, groups, photoOf, personal, addressesOf, firstContacts } =
+  const { swipe, isScheduled, answers, groups, pictureOf, personal, addressesOf, firstContacts } =
     info;
   return (
     <ul
@@ -302,7 +302,7 @@ const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor
                 props.showRecipient ? null : addressBadge(row.email, addressesOf(accountOf(row)))
               }
               firstContact={firstContacts.has(key)}
-              photoOf={photoOf}
+              pictureOf={pictureOf}
               onSwipe={(action) => swipe(accountOf(row), row.email, action, groups.get(key))}
               scheduled={isScheduled(row)}
               menu={menuFor(row)}

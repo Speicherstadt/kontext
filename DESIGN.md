@@ -90,6 +90,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   `class-variance-authority`: `Button` (`primary`, `outline`, `ghost`, `subtle`, `danger`; Größen `sm`, `md`, `lg`,
   `icon`, `iconSm`, `iconLg`), `Dialog` + `DialogActions`, `Menu`, `Popover`, `Select`, `Checkbox`, `Switch`, `Input`,
   `DateInput`, `TimeInput`, `Tooltip`, `Toast`, `Kbd`, `Avatar`.
+- **Bilder neben Namen (`src/components/ui/avatar.tsx`):** Personen sind rund, Firmenlogos eckig (`rounded-md`), damit man
+  beides unterscheidet; Logos stehen auch im Dunkelmodus auf Weiß, weil sie dafür gemacht sind.
 - **Felder mit Hinweis oder Fehler (`src/components/ui/field.tsx`):** `Field` hält Label, Feld, Hinweis und Fehler
   zusammen. Der Hinweis steht unter dem Feld (12 px, `--muted`) und beschreibt es (`aria-describedby`), der Fehler
   darunter in `--danger` mit `role="alert"` (`aria-invalid`, `aria-errormessage`) beschreibt es ebenfalls, weil viele

@@ -1,7 +1,7 @@
 /**
  * The live connection to Kontext's server (/api/live, Server-Sent Events): chat messages, typing,
  * read marks, presence, changed tasks, calls and shared data (categories, snippets, Wiedervorlagen,
- * photos) and who reads or answers a shared mail reach the open views at once. The browser reconnects by itself; after a reconnect everything
+ * photos, logos) and who reads or answers a shared mail reach the open views at once. The browser reconnects by itself; after a reconnect everything
  * live is fetched again, in case something was missed, and calls and shared data also after the first
  * connect, as the page may have fetched them before the server listened.
  */
@@ -26,7 +26,12 @@ import type { LiveEvent } from "../../../server/live/hub";
 
 const TASKS_KEY = ["tasks"];
 /** Shared data asked for as a whole, by the event that tells of it; Wiedervorlagen go by account. */
-const WHOLE = { categories: ["categories"], snippets: ["snippets"], photos: ["photos"] };
+const WHOLE = {
+  categories: ["categories"],
+  snippets: ["snippets"],
+  photos: ["photos"],
+  logos: ["logos"],
+};
 /** Everything the shared-data events tell of (server/live/shared-data.ts). */
 const SHARED_DATA: QueryFilters = {
   predicate: ({ queryKey }) => String(queryKey[0]) in WHOLE || queryKey[1] === "snoozes",
@@ -99,6 +104,7 @@ export const applyLiveEvent = (queryClient: QueryClient, me: string, event: Live
     case "categories":
     case "snippets":
     case "photos":
+    case "logos":
       fetchAnew(queryClient, { queryKey: WHOLE[event.type] });
       return;
     case "snoozes":
@@ -134,6 +140,7 @@ const EVENT_TYPES: LiveEvent["type"][] = [
   "snippets",
   "snoozes",
   "photos",
+  "logos",
   "mail-readers",
   "call",
   "call-declined",

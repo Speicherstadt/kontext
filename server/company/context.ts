@@ -38,6 +38,8 @@ export type CompanyDeps = {
   settings: CompanySettings;
   /** Hinweis „Extern“: the switch and the partner domains (external-hint.ts). */
   externalHint: ExternalHintStore;
+  /** Logos der Absender (sender-logos.ts): der Schalter. */
+  senderLogos?: Pick<import("../logos/store").LogoStore, "enabled" | "setEnabled">;
   /** S/MIME authorities the company trusts beyond Mozilla's list (smime/authorities.ts). */
   smimeAuthorities?: import("../smime/authorities").AuthorityStore;
   /** What each person entered for the signature ([Telefon], [Mobil] …). */

@@ -6,8 +6,9 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { SessionAccount } from "../categories/routes";
+import type { FetchDeps } from "../internet-get";
 import type { SubscribedCalendars } from "./calendars";
-import { type FetchDeps, fetchCalendar } from "./fetch-calendar";
+import { fetchCalendar } from "./fetch-calendar";
 import type { SubscriptionRunner } from "./runner";
 import type { Subscription, SubscriptionStore } from "./store";
 

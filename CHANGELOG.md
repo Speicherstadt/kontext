@@ -8,12 +8,19 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Mail: next to mail from companies you know, the list, the start page and the mail can show their logo when there is
+  no photo.
+  This is off until you turn it on in Company admin under *Settings → External recipients*; until then the server asks
+  no website. The domain has to be in a shared address book, a partner domain or a trusted domain, the sender has to be
+  verified, and there is no logo next to a warning (the list does not know the reply address, the opened mail does).
+  Turned on, the server fetches the logos from the companies' websites on its own schedule, never because someone opens
+  a mail, so nobody outside learns who reads what when.
+- Security: a website behind a subscribed calendar can no longer stop the Kontext server with an invalid answer.
+  Kontext also recognizes more internal network addresses and does not fetch anything from them. Please update.
 - Colors: categories, calendars, task columns and file types now share one palette, so “Teal” is the same
   teal everywhere. Some task columns and file types change color, for example “Waiting” from orange to
   yellow. In the calendar only orange changes, it is brighter now.
 - Settings: the selected days under your working hours now have white text on blue and are easier to read.
-- Security: a website behind a subscribed calendar can no longer stop the Kontext server with an invalid answer.
-  Kontext also recognizes more internal network addresses and does not fetch anything from them. Please update.
 - Mail and contacts on the phone: everything above the list (title, search, filters) now scrolls away with it, so
   more of the list fits on the screen; at the very top it is back. While you are selecting, the bar with the actions
   stays at the top. Opening a mail right after scrolling and going back no longer shows an empty list (#604).

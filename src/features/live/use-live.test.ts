@@ -72,7 +72,14 @@ describe("applyLiveEvent", () => {
 });
 
 describe("applyLiveEvent: geteilte Daten", () => {
-  const KEYS = [["categories"], ["snippets"], ["photos"], ["info", "snoozes"], ["anna", "snoozes"]];
+  const KEYS = [
+    ["categories"],
+    ["snippets"],
+    ["photos"],
+    ["logos"],
+    ["info", "snoozes"],
+    ["anna", "snoozes"],
+  ];
   const stale = (queryClient: QueryClient) =>
     KEYS.filter((queryKey) => queryClient.getQueryState(queryKey)?.isInvalidated);
 
@@ -81,6 +88,7 @@ describe("applyLiveEvent: geteilte Daten", () => {
     [{ type: "snippets", accountId: "info" } as const, ["snippets"]],
     [{ type: "snoozes", accountId: "info" } as const, ["info", "snoozes"]],
     [{ type: "photos" } as const, ["photos"]],
+    [{ type: "logos" } as const, ["logos"]],
   ])("holt nach %o genau diese Daten neu", async (event, key) => {
     const queryClient = new QueryClient();
     for (const queryKey of KEYS) queryClient.setQueryData(queryKey, []);
@@ -189,7 +197,7 @@ describe("useLive", () => {
       },
     );
     const queryClient = new QueryClient();
-    const keys = [["categories"], ["snippets"], ["photos"], ["info", "snoozes"]];
+    const keys = [["categories"], ["snippets"], ["photos"], ["logos"], ["info", "snoozes"]];
     const load = () => {
       for (const queryKey of keys) queryClient.setQueryData(queryKey, []);
     };
@@ -204,7 +212,9 @@ describe("useLive", () => {
     const wrapper = ({ children }: { children: ReactNode }) =>
       createElement(QueryClientProvider, { client: queryClient }, children);
     renderHook(() => useLive("anna"), { wrapper });
-    expect(heard).toEqual(expect.arrayContaining(["categories", "snippets", "snoozes", "photos"]));
+    expect(heard).toEqual(
+      expect.arrayContaining(["categories", "snippets", "snoozes", "photos", "logos"]),
+    );
     act(() => opened[0]!.onopen?.());
     await allStale();
     load();
