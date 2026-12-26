@@ -115,6 +115,8 @@ test.describe("Mailprogramme mit der Pflicht zur zweiten Stufe", () => {
     const { person, own } = await newPerson(page, browser, "Nora Neu");
     setDeadline(PAST);
     await reaches(person, person.password, []);
+    // Erst weg von der App: Ohne Sitzung liefe sie selbst nach /login und bräche page.goto ab.
+    await own.goto("about:blank");
     await own.context().clearCookies();
     await signInWith(own, person.email, person.password);
     await expect(heading(own)).toBeVisible();

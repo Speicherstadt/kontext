@@ -79,6 +79,8 @@ test.describe("Startseite", () => {
     await page.keyboard.press("0");
     await landsOnStart(page);
 
+    // Erst weg von der App: Ohne Sitzung liefe sie selbst nach /login und bräche page.goto ab.
+    await page.goto("about:blank");
     await page.context().clearCookies();
     await page.goto("/tasks");
     await expect(page).toHaveURL(/\/login\?redirect=/);

@@ -78,6 +78,8 @@ const signedInWithKept = async (page: Page, user: string, to?: string) => {
     return true;
   }
   sessions.delete(user);
+  // Erst weg von einer noch offenen App: Ohne Sitzung liefe sie selbst nach /login und bräche page.goto ab.
+  await page.goto("about:blank");
   await page.context().clearCookies();
   return false;
 };
