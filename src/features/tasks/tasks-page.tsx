@@ -33,6 +33,59 @@ const chip = (active: boolean) =>
     active ? "bg-primary text-onprimary" : "border border-border text-muted",
   );
 
+/** Am Handy über der Liste, was die Seitenleiste sonst zeigt. */
+const PhoneChips = ({
+  view,
+  board,
+  boards,
+  onNewBoard,
+}: {
+  view: TaskView;
+  /** Die Id des offenen Boards. */
+  board: string | undefined;
+  boards: { id: string; name: string }[];
+  onNewBoard: () => void;
+}) => (
+  <nav
+    aria-label={m.tasks_title()}
+    className="-mx-4 flex gap-1.5 overflow-x-auto px-4 md:hidden pointer-coarse:-my-1.5 pointer-coarse:py-1.5"
+  >
+    {VIEWS.map(({ view: key, label }) => {
+      const active = !board && view === key;
+      return (
+        <Link
+          key={key}
+          to="/tasks"
+          search={{ show: key }}
+          aria-current={active ? "page" : undefined}
+          className={chip(active)}
+        >
+          {label()}
+        </Link>
+      );
+    })}
+    {boards.map(({ id, name }) => (
+      <Link
+        key={id}
+        to="/tasks"
+        search={{ board: id }}
+        aria-current={board === id ? "page" : undefined}
+        className={chip(board === id)}
+      >
+        {name}
+      </Link>
+    ))}
+    <button
+      type="button"
+      onClick={onNewBoard}
+      aria-label={m.tasks_board_new()}
+      className={cn(chip(false), "px-2.5")}
+    >
+      <Plus size={16} />
+    </button>
+  </nav>
+);
+
 const ModeSwitch = ({ board, mode }: { board: string; mode: "list" | "board" }) => (
   <div className="flex gap-0.5 rounded-[10px] bg-subtle p-1">
     {(
@@ -132,34 +185,12 @@ export const TasksPage = ({ search }: { search: TasksSearch }) => {
       : { accountId: me, assigneeId: null, ...(view === "today" ? { dueDate: today } : {}) };
 
   const phoneChips = (
-    <nav
-      aria-label={m.tasks_title()}
-      className="-mx-4 flex gap-1.5 overflow-x-auto px-4 md:hidden pointer-coarse:-my-1.5 pointer-coarse:py-1.5"
-    >
-      {VIEWS.map(({ view: key, label }) => (
-        <Link key={key} to="/tasks" search={{ show: key }} className={chip(!board && view === key)}>
-          {label()}
-        </Link>
-      ))}
-      {boards.map((entry) => (
-        <Link
-          key={entry.id}
-          to="/tasks"
-          search={{ board: entry.id }}
-          className={chip(board?.id === entry.id)}
-        >
-          {entry.name}
-        </Link>
-      ))}
-      <button
-        type="button"
-        onClick={() => setBoardDialog("new")}
-        aria-label={m.tasks_board_new()}
-        className={cn(chip(false), "px-2.5")}
-      >
-        <Plus size={16} />
-      </button>
-    </nav>
+    <PhoneChips
+      view={view}
+      board={board?.id}
+      boards={boards}
+      onNewBoard={() => setBoardDialog("new")}
+    />
   );
 
   const closeTask = () =>

@@ -99,6 +99,8 @@ const signOut = async () => {
 beforeEach(() => {
   vi.stubGlobal("BroadcastChannel", FakeChannel);
   vi.stubGlobal("scrollTo", () => undefined);
+  // Ein Browser-Tab, keine installierte App.
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
   watchReload();
   serve();
 });

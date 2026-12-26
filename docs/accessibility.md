@@ -76,8 +76,11 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
 - **Contrast:** Text has at least 4.5 : 1 against its background, the border of a checkbox and the
   ring around the chosen color 3 : 1, in light and dark. With forced colors (contrast themes on
   Windows) the system draws the checkboxes; switches and the dots for something new show in system
-  colors, and the color pickers of categories and calendars keep their colors
-  (`e2e/forced-colors.spec.ts`).
+  colors, and the color pickers of categories and calendars keep their colors. Whatever is
+  selected, open or highlighted (menus, lists, filters, navigation, the chosen color) has a frame in
+  the system's highlight color; the size and color menus of the editor do not show the current
+  choice yet. Disabled controls take the system's color for disabled text (`src/styles.css`,
+  `e2e/forced-colors.spec.ts`).
 - **Reduced motion:** If “Reduce motion” is on in the system settings, sheets,
   hints and dialogs appear without animation.
 - **Light and dark** follow the device or the choice under *Settings → Appearance*.

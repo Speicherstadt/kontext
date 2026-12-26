@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { EmptyText } from "@/components/needs-network";
 import { useDocumentsUrl } from "@/features/documents/queries";
 import { m } from "@/paraglide/messages";
 
@@ -13,7 +14,7 @@ function DocumentsRoute() {
   if (url) return <Outlet />;
   return (
     <main className="flex flex-1 items-center justify-center p-8 text-[14px] text-muted">
-      {m.documents_missing()}
+      <EmptyText text={m.documents_missing()} />
     </main>
   );
 }

@@ -17,6 +17,7 @@ import { isInlineInvitation } from "@/lib/mail-invitation";
 import { mailboxRights } from "@/lib/mailboxes";
 import { addressBadge } from "@/lib/own-addresses";
 import { pgpKind } from "@/lib/pgp-mail";
+import { readingOffline } from "@/lib/reading-offline";
 import { signedOverEncrypted, smimeKind } from "@/lib/smime";
 import { tasksOfMail } from "@/lib/tasks";
 import { useEmailActions } from "@/mail-core/actions";
@@ -65,7 +66,9 @@ export const useMarkRead = (
 ) => {
   const actions = useEmailActions(accountId);
   const markedFor = useRef<string | null>(null);
-  const { canMarkSeen } = mailboxRights(mailbox);
+  // Ohne Netz erst, wenn es wieder da ist: Solange bleibt sie ungelesen, wie auf dem Server.
+  const reading = readingOffline.use();
+  const canMarkSeen = mailboxRights(mailbox).canMarkSeen && !reading;
   useEffect(() => {
     // Mit ihr ihre ungelesenen Kopien in anderen Ordnern (eine Karte zeigt eine davon).
     const unread = email ? [email, ...copies].filter(isUnread).map((mail) => mail.id) : [];

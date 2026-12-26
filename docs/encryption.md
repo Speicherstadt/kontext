@@ -397,6 +397,9 @@ What Kontext deliberately doesn't protect, or can't do (yet):
   a reload it says “Encrypted” there again until you open it again. Likewise, the
   S/MIME certificate stays unlocked only until then, and so does the key; [“Keep
   unlocked”](#entsperrt-lassen) can keep it across a reload, but not past signing out.
+- **The copy for reading without a network** ([installed app](architecture.md#app-pwa)): it holds normal mails,
+  appointments and contacts on the device, protected by the device's lock and disk encryption, not by a key
+  of Kontext's own: such a key would have to lie beside it. Encrypted mails and what was decrypted never get into it.
 - **Attachments of encrypted mails:** While “Send confidentially” is on, attachments and
   images in the text stay in the browser until they are encrypted with the mail; only the
   finished encrypted mail goes to Stalwart (`src/lib/held-files.ts`, `use-held-files.ts`). This also applies to

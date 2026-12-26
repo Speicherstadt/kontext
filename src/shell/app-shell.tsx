@@ -28,6 +28,7 @@ import { useVisibleHeight } from "@/components/use-visible-height";
 import { useFrameState } from "@/features/documents/frame-store";
 import { useDocumentsUrl } from "@/features/documents/queries";
 import { useAppBadges } from "@/features/notifications/app-badges";
+import { OfflineBar } from "@/features/offline/offline-bar";
 import { usePhone } from "@/features/phone/queries";
 import { GlobalSearch } from "@/features/search/global-search";
 import { restartTour } from "@/features/tour/seen";
@@ -267,6 +268,7 @@ const ShellFrame = ({ children, bell, notice }: ShellProps) => {
   return (
     <div className="flex h-[var(--app-height,100dvh)] flex-col overflow-hidden bg-bg text-fg safe-top md:pt-0">
       <SkipToContent />
+      <OfflineBar />
       {notice}
       <div className="flex min-h-0 flex-1">
         <Rail onHelp={() => setHelp(true)} bell={bell} />

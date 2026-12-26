@@ -22,6 +22,8 @@ export const DayStrip = ({
         to="/calendar"
         search={(prev) => ({ ...prev, date: day })}
         aria-current={day === selected ? "date" : undefined}
+        // Mit erzwungenen Farben der Rahmen (styles.css).
+        data-on={day === selected || undefined}
         className={cn(
           "flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-fg no-underline",
           day === selected && "bg-primary text-onprimary",

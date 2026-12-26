@@ -24,6 +24,11 @@ Versions without an entry are left out.
   teal everywhere. Some task columns and file types change color, for example “Waiting” from orange to
   yellow. In the calendar only orange changes, it is brighter now.
 - Settings: the selected days under your working hours now have white text on blue and are easier to read.
+- Installed app: read without a network. The inbox, the mails you opened in the last seven days, appointments from
+  yesterday to two weeks ahead and contacts stay readable; a line at the top says from when they are. Changes need the
+  network, and once it is back everything refreshes by itself. Encrypted mails, attachments and chat are not kept.
+  Every sign-out, also after inactivity, deletes the copy from the device, and so does being locked for lack of a
+  required second step; in a browser tab nothing is kept (#421).
 - Mail: in the list, open mails assigned to you now stand out: your name behind the sender is a
   filled teal badge. The assignment always stands behind the sender, where a full row of
   badges no longer cuts it off; what colleagues have is now grey, like what is done, which says “Done”.
@@ -105,6 +110,9 @@ Versions without an entry are left out.
   mailbox with a hyphen in its address stays on one line.
 - AI agents: when the mailbox is full, an agent now learns that nothing was saved and why, instead of “Internal error”.
 - Company admin: creating a SCIM token twice at the same moment no longer leaves two valid tokens.
+- Accessibility: with contrast themes on Windows, you can now see what is selected, open or highlighted in menus,
+  lists, filters and the navigation, and disabled buttons are no longer half transparent. Screen readers
+  no longer announce “All” as current while the mail list shows only unread mails (#770).
 - Accessibility: with contrast themes on Windows, switches show whether they are on and whether they can be used,
   and the dots for something new are visible. In the activity log, the first new entry after “Show more” has the
   usual focus ring, and “Change password” in your own employee entry is now a full-size button.
