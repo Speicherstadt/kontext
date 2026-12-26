@@ -29,6 +29,15 @@ describe("Sperre ohne zweite Stufe", () => {
     expect(await world.gate.locked("ohne")).toBe(false);
   });
 
+  it("wartet nur auf die Einrichtung, wo der Zugang noch da ist und der Vermerk fehlt", async () => {
+    expect(await world.gate.awaitsSetup("ohne")).toBe(false);
+    await saveDuty(world.db, { from: FROM });
+    expect(await world.gate.awaitsSetup("ohne")).toBe(true);
+    for (const id of ["code", "passkey", "sso", "ohne-zugang"])
+      expect(await world.gate.awaitsSetup(id)).toBe(false);
+    expect(await world.gate.locked("ohne-zugang")).toBe(true);
+  });
+
   it("sperrt vor dem Stichtag niemanden, ab genau dann jede Sitzung ohne Vermerk", async () => {
     await saveDuty(world.db, { from: FROM });
     const before = createSecondStepGate(world.db, () => Date.parse(FROM) - 1);

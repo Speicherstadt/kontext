@@ -6,6 +6,9 @@ import { createGrants } from "./auth";
 import type { Sealer } from "./crypto";
 import type { Db } from "./db";
 import { readEnv } from "./env";
+import { createSecondStepGate, withSecondStep } from "./second-step-gate/gate";
+import { saveDuty } from "./second-step-gate/policy";
+import { addSession, testDatabase } from "./test-database";
 
 vi.mock("./db", async () => ({
   schema: { ...(await import("./db/schema")), ...(await import("./db/oauth-schema")) },
@@ -39,7 +42,10 @@ const auth = {
   api: { getSession: async () => ({ session: { id: "s1", token: "cookie" }, user: {} }) },
 } as unknown as Auth;
 
-const unlocked = { locked: async () => false };
+// let: je Test eine frische Datenbank, in der ein Zugang mit zweiter Stufe steht
+let marked: ReturnType<typeof testDatabase>;
+
+const unlocked = { awaitsSetup: async () => false };
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -130,7 +136,7 @@ describe("the JMAP proxy", () => {
       env,
       { api: { ...auth.api, revokeSession } } as unknown as Auth,
       { ...createGrants(db, sealer, env.STALWART_URL), accessToken, forget },
-      { locked: async () => true },
+      { awaitsSetup: async () => true },
     );
     const response = await proxy(new Request("https://kontext.test/jmap/session"));
     expect(revokeSession).not.toHaveBeenCalled();
@@ -139,6 +145,42 @@ describe("the JMAP proxy", () => {
     expect(await response.json()).toMatchObject({ code: SECOND_STEP_REQUIRED });
   });
 
+  // Ohne Zeile in `stalwart_grant` ist jede Sitzung „gesperrt“, auch eine mit zweiter Stufe.
+  it.each([
+    ["Stalwart erneuert ihn nicht", 1, async () => new Response("", { status: 401 })],
+    [
+      "Stalwart kennt ihn nicht mehr, und eine zweite Anfrage merkte es zuerst",
+      Date.now() + 3_600_000,
+      async () => {
+        marked.sqlite.exec("DELETE FROM stalwart_grant");
+        return new Response("", { status: 401 });
+      },
+    ],
+  ])(
+    "meldet nach dem Stichtag ab, wer mit zweiter Stufe den Zugang verliert: %s",
+    async (_why, expires, upstream) => {
+      marked = testDatabase();
+      addSession(marked.sqlite, { id: "s1", user: "max", mark: "code" });
+      marked.sqlite.prepare("UPDATE stalwart_grant SET access_expires_at = ?").run(expires);
+      await saveDuty(marked.db, { from: "2020-01-01T00:00:00.000Z" });
+      const gate = createSecondStepGate(marked.db);
+      const grants = createGrants(marked.db, sealer, env.STALWART_URL, async () => ({
+        status: "rejected",
+      }));
+      vi.stubGlobal("fetch", upstream);
+      const revokeSession = vi.fn();
+      const proxy = createJmapProxy(
+        env,
+        { api: { ...auth.api, revokeSession } } as unknown as Auth,
+        withSecondStep(grants, gate),
+        gate,
+      );
+      const response = await proxy(new Request("https://kontext.test/jmap/session"));
+      expect(response.status).toBe(401);
+      expect(revokeSession).toHaveBeenCalledOnce();
+    },
+  );
+
   it("meldet auch niemanden ab, wenn sich der Stichtag dann nicht lesen lässt", async () => {
     const revokeSession = vi.fn();
     const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -146,7 +188,7 @@ describe("the JMAP proxy", () => {
       env,
       { api: { ...auth.api, revokeSession } } as unknown as Auth,
       { ...createGrants(db, sealer, env.STALWART_URL), accessToken: async () => null },
-      { locked: () => Promise.reject(new Error("nicht lesbar")) },
+      { awaitsSetup: () => Promise.reject(new Error("nicht lesbar")) },
     );
     const response = await proxy(new Request("https://kontext.test/jmap/session"));
     expect(revokeSession).not.toHaveBeenCalled();

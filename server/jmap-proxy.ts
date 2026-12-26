@@ -45,7 +45,7 @@ const startAtOnce = (events: ReadableStream<Uint8Array>): ReadableStream<Uint8Ar
   );
 
 export const createJmapProxy =
-  (env: Env, auth: Auth, grants: Grants, gate: Pick<SecondStepGate, "locked">) =>
+  (env: Env, auth: Auth, grants: Grants, gate: Pick<SecondStepGate, "awaitsSetup">) =>
   async (request: Request): Promise<Response> => {
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session) return Response.json({ error: "Nicht angemeldet" }, { status: 401 });

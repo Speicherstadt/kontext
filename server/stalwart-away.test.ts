@@ -55,7 +55,7 @@ describe("Stalwart briefly unavailable while the access token is renewed", () =>
         revokeSession,
       },
     } as unknown as Auth;
-    const proxy = createJmapProxy(env, auth, grants, { locked: async () => false });
+    const proxy = createJmapProxy(env, auth, grants, { awaitsSetup: async () => false });
     const response = await proxy(new Request("https://kontext.test/jmap/session"));
     // The grant survives (the commit's intent) ...
     expect(deleted).toEqual([]);
@@ -77,7 +77,7 @@ describe("Stalwart unreachable (connection refused) while the token is renewed",
       },
     } as unknown as Auth;
     vi.stubGlobal("fetch", async () => Promise.reject(new Error("ECONNREFUSED")));
-    const proxy = createJmapProxy(env, auth, grants, { locked: async () => false });
+    const proxy = createJmapProxy(env, auth, grants, { awaitsSetup: async () => false });
     const response = await proxy(new Request("https://kontext.test/jmap/session"));
     vi.unstubAllGlobals();
     vi.stubGlobal("Bun", { file: () => null });
@@ -98,7 +98,7 @@ describe("Stalwart refuses a token that has not run out (a move to a new Stalwar
       },
     } as unknown as Auth;
     vi.stubGlobal("fetch", async () => new Response("Unauthorized", { status: 401 }));
-    const proxy = createJmapProxy(env, auth, grants, { locked: async () => false });
+    const proxy = createJmapProxy(env, auth, grants, { awaitsSetup: async () => false });
     const response = await proxy(new Request("https://kontext.test/jmap/session"));
     vi.unstubAllGlobals();
     vi.stubGlobal("Bun", { file: () => null });

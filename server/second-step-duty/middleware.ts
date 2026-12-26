@@ -69,12 +69,15 @@ const refusalIf = (locked: Promise<boolean>, request: Request): Promise<Response
     },
   );
 
-/** Dasselbe für eine Anfrage, die schon hinter der Sperre ist (jmap-proxy.ts). */
+/**
+ * Dasselbe für eine Anfrage, die schon hinter der Sperre ist (jmap-proxy.ts). Null auch für eine Sitzung,
+ * deren Zugang zu Stalwart endete: Sie ist zu Ende, mit oder ohne zweite Stufe.
+ */
 export const lockedResponse = (
-  gate: Pick<SecondStepGate, "locked">,
+  gate: Pick<SecondStepGate, "awaitsSetup">,
   sessionId: string,
   request: Request,
-): Promise<Response | null> => refusalIf(gate.locked(sessionId), request);
+): Promise<Response | null> => refusalIf(gate.awaitsSetup(sessionId), request);
 
 /** Der Strom endet, sobald `closed` es sagt: vor jedem Stück und in festen Abständen. */
 const untilClosed = (
