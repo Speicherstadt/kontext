@@ -58,6 +58,8 @@ info@ – whoever may open the mailbox opens the mail, nothing is copied.
   conversation. There it plays directly, with a waveform for jumping that fills evenly
   while playing, the duration and speed 1×, 1.5× or 2×; only one plays at a time. In the
   list and in notifications it says “Voice message”.
+- **Back where you were:** after a look at the mail or calendar, “Chat” opens the conversation you had
+  open last. If you went back to the list on the phone, it opens the list; reloading the page forgets it.
 - **Search** across all channels; edit and delete your own messages; mute,
   leave, delete.
 - **Retention** is set by the company admin (30 days to 5 years or unlimited).

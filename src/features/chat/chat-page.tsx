@@ -18,6 +18,7 @@ import { useChatActions } from "./actions";
 import { ChannelScreen, ChannelSidebar } from "./channel-list";
 import { ChatDialog } from "./chat-dialog";
 import { Conversation } from "./conversation";
+import { useRememberChat } from "./last-chat";
 
 type Editing = { channel?: Channel } | null;
 
@@ -30,6 +31,7 @@ export const ChatPage = ({
   messageId?: string;
   threadId?: string;
 }) => {
+  useRememberChat(channelId);
   const navigate = useNavigate();
   const { channels, online, isPending } = useChannels();
   const { me, people } = useChatNames();

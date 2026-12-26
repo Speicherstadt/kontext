@@ -25,6 +25,7 @@ import {
 import { Tooltip } from "@/components/ui/tooltip";
 import { useShortcuts } from "@/components/use-shortcuts";
 import { useVisibleHeight } from "@/components/use-visible-height";
+import { useAppSearch } from "@/features/chat/last-chat";
 import { useFrameState } from "@/features/documents/frame-store";
 import { useDocumentsUrl } from "@/features/documents/queries";
 import { useAppBadges } from "@/features/notifications/app-badges";
@@ -38,6 +39,7 @@ import { type AppBadges, badgeSum } from "@/lib/notifications";
 import { appTarget, MORE_TARGET } from "@/lib/tour";
 import { m } from "@/paraglide/messages";
 import { AccountAvatar, StorageSummary, storageText, useOwnQuota } from "./account-avatar";
+import { AppName, badgeLabel, UnreadBadge } from "./app-name";
 import { MenuVersion } from "./menu-version";
 import { SkipToContent } from "./skip-to-content";
 
@@ -100,40 +102,6 @@ export const railButton = (active: boolean) =>
     active ? "bg-subtle text-fg" : "text-muted hover:text-fg",
   );
 
-/** Hidden from screen readers: the app's name already says the count (`AppName`). */
-const UnreadBadge = ({ count, className }: { count: number; className?: string }) =>
-  count > 0 ? (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "absolute rounded-full bg-accent-fill px-1 font-mono text-[11px] leading-[15px] font-medium text-white",
-        className,
-      )}
-    >
-      {count > 99 ? "99+" : count}
-    </span>
-  ) : null;
-
-/** An app's name with what waits there: unread mail and messages, new invitations and tasks. */
-const badgeLabel = (to: string, label: string, count: number) => {
-  if (count === 0) return label;
-  return to === "/mail" || to === "/chat"
-    ? m.nav_unread({ label, count })
-    : m.nav_new({ label, count });
-};
-
-/**
- * An app's name under its icon, with what waits there for screen readers. Not an aria-label: the
- * name seen with its badge reads "Mail7" to axe, which an aria-label "Mail, 7 ungelesen" does not
- * contain (WCAG 2.5.3, label in name); built from the content, the name is the spoken text.
- */
-const AppName = ({ label, spoken }: { label: string; spoken: string }) => (
-  <>
-    <span aria-hidden="true">{label}</span>
-    <span className="sr-only">{spoken}</span>
-  </>
-);
-
 /** The rail's name of an app, with what waits there. */
 const railLabel = (to: string, label: string, badges: AppBadges, unsavedDocuments: boolean) =>
   to === "/documents" && unsavedDocuments
@@ -143,6 +111,7 @@ const railLabel = (to: string, label: string, badges: AppBadges, unsavedDocument
 const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const badges = useAppBadges();
+  const searchOf = useAppSearch();
   const phone = usePhoneNav();
   const { unsaved } = useFrameState();
   return (
@@ -163,6 +132,7 @@ const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
           <Tooltip key={to} label={label()} side="right">
             <Link
               to={to}
+              search={searchOf(to)}
               data-tour={appTarget(to)}
               aria-label={railLabel(to, label(), badges, unsaved)}
               aria-current={active ? "page" : undefined}
@@ -257,11 +227,15 @@ const ShellFrame = ({ children, bell, notice }: ShellProps) => {
   const [help, setHelp] = useState(false);
   // "?" shows all shortcuts, 0 opens the start page, 1–6 switch between the apps.
   const items = useNavItems();
+  const searchOf = useAppSearch();
   useShortcuts(
     {
       "?": () => setHelp(true),
       ...Object.fromEntries(
-        items.map(({ to }, index) => [String(index), () => void navigate({ to })]),
+        items.map(({ to }, index) => [
+          String(index),
+          () => void navigate({ to, search: searchOf(to) }),
+        ]),
       ),
     },
     { onCheckbox: true },
@@ -293,6 +267,7 @@ const MoreMenu = ({ badges }: { badges: AppBadges }) => {
   const { data: session } = useSession();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const moreItems = useMoreItems();
+  const searchOf = useAppSearch();
   const active = [...moreItems.map((entry) => entry.to), "/settings"].some((to) =>
     pathname.startsWith(to),
   );
@@ -324,7 +299,7 @@ const MoreMenu = ({ badges }: { badges: AppBadges }) => {
         </MenuItem>
         {moreItems.map(({ to, label, icon: Icon }) => (
           <MenuItem key={to} asChild>
-            <Link to={to} className="text-fg no-underline">
+            <Link to={to} search={searchOf(to)} className="text-fg no-underline">
               <Icon size={16} />{" "}
               <AppName label={label()} spoken={badgeLabel(to, label(), countOf(to))} />
               {countOf(to) > 0 ? (
@@ -360,6 +335,7 @@ export const ShellTabBar = () => {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const badges = useAppBadges();
   const items = useTabItems();
+  const searchOf = useAppSearch();
   return (
     <nav
       aria-label="Apps"
@@ -373,6 +349,7 @@ export const ShellTabBar = () => {
           <Link
             key={to}
             to={to}
+            search={searchOf(to)}
             data-tour={appTarget(to)}
             aria-current={active ? "page" : undefined}
             className={cn(
