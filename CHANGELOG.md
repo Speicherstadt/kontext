@@ -8,6 +8,9 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- iPhone: pulling down at the top of a list or an open mail no longer drags the whole app along and makes it
+  shake (#783).
+
 ## 0.2.1 – 2026-12-26
 
 - Contacts: importing works right after opening *Address books*. Before, the button could stay disabled until the
