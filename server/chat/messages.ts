@@ -4,11 +4,13 @@
  * its sender was talked about before.
  */
 import { and, asc, count, desc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import type { EmojiUse } from "../../src/lib/emoji-ranking";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
 import { type CallRecord, type Card, fold, MAIL_COPY_TYPE, type Message } from "./chat";
 import type { ChatFiles } from "./files";
 import {
+  emojiUses,
   foldedOf,
   pruneBefore,
   reactionsOf,
@@ -53,6 +55,8 @@ export type MessageStore = {
   /** Who wrote in a thread, its first message included. */
   threadPeople: (parentId: string) => Promise<string[]>;
   react: (id: string, memberId: string, emoji: string, on: boolean) => Promise<Message>;
+  /** Womit jemand seit `since` reagiert hat, das Älteste zuerst. */
+  emojiUses: (memberId: string, since: Date) => Promise<EmojiUse[]>;
   /** Takes out what is older than the company keeps; returns how many messages went. */
   prune: (cutoff: Date) => Promise<number>;
   post: (post: NewPost) => Promise<Message>;
@@ -216,6 +220,7 @@ export const createMessageStore = (db: Db, files: ChatFiles): MessageStore => {
       await setReaction(db, id, memberId, emoji, on);
       return (await get(id))!;
     },
+    emojiUses: (memberId, since) => emojiUses(db, memberId, since),
     prune: (cutoff) => pruneBefore(db, files, cutoff),
     post: async ({
       channelId,

@@ -16,8 +16,8 @@ import {
   Trash2,
 } from "lucide-react";
 import type { KeyboardEvent } from "react";
+import { useEmojiRanking } from "@/chat-core/use-emoji-ranking";
 import { MenuItem, MenuSeparator } from "@/components/ui/menu";
-import { QUICK_REACTIONS } from "@/lib/chat-threads";
 import { cn } from "@/lib/cn";
 import { m } from "@/paraglide/messages";
 
@@ -55,15 +55,16 @@ const alongRow = (event: KeyboardEvent<HTMLElement>) => {
 const emojiItem =
   "flex size-8 pointer-coarse:size-11 cursor-pointer items-center justify-center rounded-full outline-none data-[highlighted]:bg-hover";
 
-const ReactionRow = ({ onReact, reacted = [], onMoreEmojis }: MessageActions) =>
-  onReact ? (
+const ReactionRow = ({ onReact, reacted = [], onMoreEmojis }: MessageActions) => {
+  const { quick } = useEmojiRanking();
+  return onReact ? (
     <>
       <Menu.Group
         aria-label={m.chat_react()}
         onKeyDown={alongRow}
         className="flex justify-between gap-0.5 px-0.5 py-0.5"
       >
-        {QUICK_REACTIONS.map((emoji) => (
+        {quick.map((emoji) => (
           <Menu.CheckboxItem
             key={emoji}
             checked={reacted.includes(emoji)}
@@ -91,6 +92,7 @@ const ReactionRow = ({ onReact, reacted = [], onMoreEmojis }: MessageActions) =>
       <MenuSeparator />
     </>
   ) : null;
+};
 
 const PhotoItems = ({ onOpen, onCopy, onSave }: PhotoActions) => (
   <>

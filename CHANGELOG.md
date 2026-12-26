@@ -12,6 +12,8 @@ Versions without an entry are left out.
   the mouse on its smiley opens the emojis, so reacting takes one click. “…” and a right-click
   open the same menu, with the quick reactions on top.
 - Chat on the PC: a right-click on a photo opens a menu of its own to open, copy or save it, react or reply.
+- Chat: the quick reactions now follow the emojis you use most and used last, the same on all your devices. All
+  emojis start with “Frequently used”.
 - Chat: the frame of a wide photo is no longer wider than the photo.
 
 ## 0.2.2 – 2026-12-26

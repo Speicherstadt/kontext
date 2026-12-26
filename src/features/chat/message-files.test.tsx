@@ -2,6 +2,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MessageFiles } from "./message-files";
 
+vi.mock("@/chat-core/use-emoji-ranking", () => ({
+  useEmojiRanking: () => ({ quick: ["👍", "❤️", "🎉"], frequent: [] }),
+}));
+
 const photo = { id: "f1", name: "IMG_3639.jpg", type: "image/jpeg", size: 853_000 };
 const urls = { f1: "blob:photo" };
 

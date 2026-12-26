@@ -2849,6 +2849,7 @@
   "company_trusted": "Trusted domains",
   "company_trusted_placeholder": "schmitt-bau.de",
   "company_trusted_hint": "One domain per line. A domain here (and its subdomains) no longer counts as a lookalike of an own or a partner domain when the sender is verified. It stays external, and every other check stays: unverified sender, different reply address, “Name mismatch”, links, attachments, spam filter and AI.",
+  "emoji_frequent": "Frequently used",
   "emoji_faces": "Smileys",
   "emoji_people": "People and gestures",
   "emoji_nature": "Animals and nature",

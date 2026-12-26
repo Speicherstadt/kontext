@@ -1,13 +1,14 @@
 /**
  * Any emoji for a reaction: a search field (English or German words), a row of categories and
- * the emojis of src/lib/emoji.ts in a grid. In the popover beside a message (reactions.tsx) and
+ * the emojis of src/lib/emoji.ts in a grid, the ones one uses often on top. In the popover beside a message (reactions.tsx) and
  * in the sheet a long press opens on a phone (message-actions.tsx).
  */
 import { Search } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { type Ref, useMemo, useRef, useState } from "react";
+import { useEmojiRanking } from "@/chat-core/use-emoji-ranking";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
-import { EMOJI_CATEGORIES, type Emoji, emojiName, searchEmojis } from "@/lib/emoji";
+import { EMOJI_CATEGORIES, type Emoji, emojiName, findEmoji, searchEmojis } from "@/lib/emoji";
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
 
@@ -45,6 +46,23 @@ const Grid = ({
   </ul>
 );
 
+const Section = ({
+  emojis,
+  label,
+  onPick,
+  ref,
+}: {
+  emojis: Emoji[];
+  label: string;
+  onPick: (emoji: string) => void;
+  ref?: Ref<HTMLElement>;
+}) => (
+  <section ref={ref} aria-label={label}>
+    <h3 className="m-0 px-1 pt-2 pb-1 text-[12px] font-medium text-muted">{label}</h3>
+    <Grid emojis={emojis} label={label} onPick={onPick} />
+  </section>
+);
+
 export const EmojiPicker = ({
   onPick,
   className,
@@ -52,6 +70,7 @@ export const EmojiPicker = ({
   onPick: (emoji: string) => void;
   className?: string;
 }) => {
+  const { frequent } = useEmojiRanking();
   const [query, setQuery] = useState("");
   const found = useMemo(() => searchEmojis(query), [query]);
   const sections = useRef<Record<string, HTMLElement | null>>({});
@@ -92,20 +111,26 @@ export const EmojiPicker = ({
             <p className="m-0 py-6 text-center text-[13px] text-muted">{m.emoji_none()}</p>
           )
         ) : (
-          EMOJI_CATEGORIES.map((category) => (
-            <section
-              key={category.id}
-              ref={(element) => {
-                sections.current[category.id] = element;
-              }}
-              aria-label={category.label()}
-            >
-              <h3 className="m-0 px-1 pt-2 pb-1 text-[12px] font-medium text-muted">
-                {category.label()}
-              </h3>
-              <Grid emojis={category.emojis} label={category.label()} onPick={onPick} />
-            </section>
-          ))
+          <>
+            {frequent.length ? (
+              <Section
+                emojis={frequent.map(findEmoji)}
+                label={m.emoji_frequent()}
+                onPick={onPick}
+              />
+            ) : null}
+            {EMOJI_CATEGORIES.map((category) => (
+              <Section
+                key={category.id}
+                ref={(element) => {
+                  sections.current[category.id] = element;
+                }}
+                emojis={category.emojis}
+                label={category.label()}
+                onPick={onPick}
+              />
+            ))}
+          </>
         )}
       </div>
     </div>

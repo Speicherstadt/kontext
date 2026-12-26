@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isOneEmoji } from "../../server/chat/chat";
-import { EMOJI_CATEGORIES, emojiName, parseEmojis, searchEmojis } from "./emoji";
+import { EMOJI_CATEGORIES, emojiName, findEmoji, parseEmojis, searchEmojis } from "./emoji";
 
 describe("emoji lists", () => {
   it("reads an emoji with its English and German words", () => {
@@ -21,6 +21,13 @@ describe("emoji lists", () => {
     const [thumbs] = parseEmojis("👍 thumbs up | daumen hoch");
     expect(emojiName(thumbs!, "de")).toBe("daumen hoch");
     expect(emojiName(thumbs!, "en")).toBe("thumbs up");
+  });
+});
+
+describe("findEmoji", () => {
+  it("gives the emoji with its words, and one the list lacks by itself", () => {
+    expect(findEmoji("👍").de[0]).toBe("daumen hoch");
+    expect(findEmoji("👍🏽")).toEqual({ emoji: "👍🏽", en: [], de: [] });
   });
 });
 

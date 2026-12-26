@@ -17,11 +17,11 @@ import {
   Trash2,
 } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
+import { useEmojiRanking } from "@/chat-core/use-emoji-ranking";
 import { MenuContent, MenuRoot, MenuTrigger } from "@/components/ui/menu";
 import { PopoverAnchor } from "@/components/ui/popover";
 import { useToast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
-import { QUICK_REACTIONS } from "@/lib/chat-threads";
 import { cn } from "@/lib/cn";
 import { m } from "@/paraglide/messages";
 import { EmojiPicker } from "./emoji-picker";
@@ -167,6 +167,43 @@ export const SheetButton = ({
   </button>
 );
 
+/** The quick reactions of the sheet, "+" for every other emoji. */
+const SheetReactions = ({
+  onPick,
+  onMore,
+}: {
+  onPick: (emoji: string) => void;
+  onMore: () => void;
+}) => {
+  const { quick } = useEmojiRanking();
+  return (
+    <fieldset
+      aria-label={m.chat_react()}
+      className="m-0 flex min-w-0 justify-between border-0 border-b border-border px-1 pt-0 pb-3"
+    >
+      {quick.map((emoji) => (
+        <button
+          key={emoji}
+          type="button"
+          aria-label={m.chat_react_with({ emoji })}
+          onClick={() => onPick(emoji)}
+          className="tap-area flex size-10 items-center justify-center rounded-full bg-subtle text-[22px] active:scale-110"
+        >
+          {emoji}
+        </button>
+      ))}
+      <button
+        type="button"
+        aria-label={m.emoji_more()}
+        onClick={onMore}
+        className="tap-area flex size-10 items-center justify-center rounded-full bg-subtle text-muted"
+      >
+        <Plus size={20} />
+      </button>
+    </fieldset>
+  );
+};
+
 /**
  * The sheet a long press opens on a phone: the quick reactions in a row, then the actions. Each
  * choice closes it first, so a dialog it opens (a task, the thread) isn't covered by it.
@@ -232,30 +269,10 @@ export const ActionSheet = ({
             </div>
           ) : null}
           {onReact && !all ? (
-            <fieldset
-              aria-label={m.chat_react()}
-              className="m-0 flex min-w-0 justify-between border-0 border-b border-border px-1 pt-0 pb-3"
-            >
-              {QUICK_REACTIONS.map((emoji) => (
-                <button
-                  key={emoji}
-                  type="button"
-                  aria-label={m.chat_react_with({ emoji })}
-                  onClick={choose(() => onReact(emoji))}
-                  className="tap-area flex size-10 items-center justify-center rounded-full bg-subtle text-[22px] active:scale-110"
-                >
-                  {emoji}
-                </button>
-              ))}
-              <button
-                type="button"
-                aria-label={m.emoji_more()}
-                onClick={() => setAll(true)}
-                className="tap-area flex size-10 items-center justify-center rounded-full bg-subtle text-muted"
-              >
-                <Plus size={20} />
-              </button>
-            </fieldset>
+            <SheetReactions
+              onPick={(emoji) => choose(() => onReact(emoji))()}
+              onMore={() => setAll(true)}
+            />
           ) : null}
           <div className={cn("flex flex-col", all && "hidden")}>
             {onReply ? (

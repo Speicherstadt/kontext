@@ -4,9 +4,6 @@
 import { m } from "@/paraglide/messages";
 import type { Message, Reaction } from "../../server/chat/chat";
 
-/** The emojis offered at once; any other from the picker behind "+" (emoji-picker.tsx). */
-export const QUICK_REACTIONS = ["👍", "❤️", "😂", "🎉", "👀", "✅", "🙏"] as const;
-
 /**
  * The newest thing that happened in a channel's loaded messages: a message or an answer in a
  * thread – up to there the channel counts as read.

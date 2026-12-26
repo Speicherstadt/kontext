@@ -400,6 +400,26 @@ describe("/api/chat", () => {
     expect((await react("👍", true)).status).toBe(404);
   });
 
+  it("ranks the emojis one has used, for oneself only", async () => {
+    const { send, as } = setup();
+    const { channel } = (await send("POST", "/channels", { name: "lager", members: ["max"] })).body;
+    const { message } = (
+      await send("POST", `/channels/${channel.id}/messages`, { text: "Rohr ist da" })
+    ).body;
+    await send("POST", `/messages/${message.id}/reactions`, { emoji: "🔧", on: true });
+    expect((await send("GET", "/emojis")).body).toEqual({
+      quick: ["👍", "❤️", "😂", "🎉", "👀", "✅", "🔧"],
+      frequent: ["🔧"],
+    });
+    as(person("max"));
+    expect((await send("GET", "/emojis")).body).toEqual({
+      quick: ["👍", "❤️", "😂", "🎉", "👀", "✅", "🙏"],
+      frequent: [],
+    });
+    as(null);
+    expect((await send("GET", "/emojis")).status).toBe(401);
+  });
+
   it("keeps confidential channels to members with a key, and to encrypted text", async () => {
     const { send, told, bodies } = setup();
     const refused = await send("POST", "/direct", { members: ["max"], confidential: true });

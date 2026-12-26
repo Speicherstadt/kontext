@@ -2,7 +2,21 @@
  * What hangs on chat messages besides their cards and files: reactions, the answers in their
  * thread, the folded text for the search; and taking out what is older than the company keeps.
  */
-import { and, asc, count, eq, inArray, isNotNull, isNull, lt, max, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  max,
+  or,
+  sql,
+} from "drizzle-orm";
+import type { EmojiUse } from "../../src/lib/emoji-ranking";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
 import { type Card, fold, isSealed, type Message, type Reaction, type Replies } from "./chat";
@@ -64,6 +78,19 @@ export const setReaction = async (
       ),
     );
 };
+
+/**
+ * Die eigenen Reaktionen seit `since`, für die Rangfolge der Emojis. Einen eigenen Zähler gibt es
+ * nicht: Was zurückgenommen, gelöscht oder nach der Aufbewahrungsfrist weg ist, zählt nicht mehr.
+ */
+export const emojiUses = (db: Db, memberId: string, since: Date): Promise<EmojiUse[]> =>
+  db
+    .select({ emoji: schema.chatReactions.emoji, at: schema.chatReactions.createdAt })
+    .from(schema.chatReactions)
+    .where(
+      and(eq(schema.chatReactions.memberId, memberId), gte(schema.chatReactions.createdAt, since)),
+    )
+    .orderBy(asc(schema.chatReactions.createdAt));
 
 /** How many answers each message has, when the last came, and who wrote them. */
 export const repliesOf = async (db: Db, ids: string[]) => {

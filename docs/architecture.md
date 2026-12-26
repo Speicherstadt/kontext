@@ -1509,6 +1509,14 @@ principal ID); the app fetches the names via the principals, as with tasks.
   of emoji characters, with skin tone, ZWJ sequences, flags (two regional indicators or England's
   tag sequence) and keycaps (“1️⃣”); not words, digits or several emojis in a row,
   at most 32 characters.
+- **Order of the emojis:** `GET /api/chat/emojis` gives the quick row and the frequently used ones,
+  for oneself only. They come from one's own rows in `chat_reactions` of the last eight weeks; there
+  is no counter, so a reaction taken back, deleted or past the retention no longer counts.
+  `src/lib/emoji-ranking.ts` gives each use one point that halves every 7 days. The default emojis
+  have at least one point, so a single use moves nothing. All places but the last are computed as of
+  the start of the day (UTC); the last goes to the latest emoji used within a week that is not in
+  the row. A picker takes both lists from `useEmojiRanking` (`src/chat-core/`), which holds them
+  still while it is open.
 - **Retention:** Company admin sets under “Team chat” how long messages
   are kept (unlimited, 30 days to 5 years; `company_setting` `chat_retention_days`). The server
   deletes older ones on save, on startup and hourly (`server/chat/retention.ts`), together with

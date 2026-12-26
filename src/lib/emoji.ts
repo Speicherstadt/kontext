@@ -45,6 +45,14 @@ export const EMOJI_CATEGORIES: EmojiCategory[] = [
   { id: "flags", label: m.emoji_flags, emojis: parseEmojis(FLAGS) },
 ];
 
+/** Das Emoji mit seinen Wörtern; eins, das die Liste nicht hat (Hautton), steht für sich. */
+export const findEmoji = (emoji: string): Emoji =>
+  EMOJI_CATEGORIES.flatMap((category) => category.emojis).find((one) => one.emoji === emoji) ?? {
+    emoji,
+    en: [],
+    de: [],
+  };
+
 /** Umlauts and ß as typed without them: "fussball" finds "fußball", "baer" finds "bär". */
 const fold = (text: string) =>
   text

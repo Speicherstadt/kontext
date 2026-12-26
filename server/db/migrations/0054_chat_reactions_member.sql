@@ -1,0 +1,1 @@
+CREATE INDEX `chat_reactions_member` ON `chat_reactions` (`member_id`,`created_at`);
