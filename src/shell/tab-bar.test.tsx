@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { setTabChoice } from "@/components/shell/tab-bar-settings";
 import { ShellTabBar as TabBar } from "./app-shell";
 
+vi.mock("@/account/queries", () => ({ usePersonalAccountId: () => "a" }));
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ to, children, ...props }: { to: string; children: ReactNode }) => (
     <a href={to} {...props}>

@@ -1,7 +1,7 @@
 /** Beim Zurückwechseln in eine App ist man, wo man war; ein zweiter Klick führt zur Standardansicht. */
 import { expect, type Page, test } from "@playwright/test";
 import { newChannel } from "./chat-helpers";
-import { addMail, address, findMail, login, removeMails, unique } from "./helpers";
+import { addMail, address, findMail, findMails, login, removeMails, unique } from "./helpers";
 import { deliverMail } from "./protocols";
 
 const app = (page: Page, name: string) =>
@@ -108,10 +108,89 @@ test("Mail: die offene Mail, und eine als ungelesen markierte bleibt es", async 
   // So lange, wie das Markieren beim Öffnen sonst höchstens braucht.
   await page.waitForTimeout(1500);
   expect(await seen()).toBe(false);
+  // Auch, wenn man wieder geht: Die Adresse nennt dann schon die nächste Seite.
+  await leave(page);
+  await page.waitForTimeout(1500);
+  expect(await seen()).toBe(false);
 
+  await app(page, "Mail").click();
+  await expect(heading).toBeVisible();
   await app(page, "Mail").click();
   await expect(heading).toBeHidden();
   await expect(page).toHaveURL(/\/inbox$/);
+});
+
+test("Mail: noch ein Klick im Posteingang ändert nichts am Verlauf", async ({ page }) => {
+  await login(page);
+  await app(page, "Start").click();
+  await expect(page).toHaveURL(/\/start$/);
+  await app(page, "Mail").click();
+  await expect(page).toHaveURL(/\/inbox$/);
+  await app(page, "Mail").click();
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL(/\/inbox$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/start$/);
+});
+
+test("Mail: eine andere Karte der Unterhaltung bleibt ungelesen", async ({ page }) => {
+  const subject = unique("Zwei Karten");
+  const first = `${crypto.randomUUID()}@kunde.test`;
+  const from = { from: "erika@kunde.test", fromName: "Erika Test", to: address("jonas") };
+  await deliverMail({ ...from, subject, body: "Erste.", messageId: first });
+  await deliverMail({ ...from, subject: `Re: ${subject}`, body: "Zweite.", inReplyTo: first });
+  await login(page);
+  const seen = async () =>
+    (await findMails("jonas", "jonas", [subject]))
+      .map(
+        ({ subject: name, keywords }) =>
+          `${name.startsWith("Re:") ? "zweite" : "erste"} ${keywords.includes("$seen")}`,
+      )
+      .sort();
+  await page.getByRole("list", { name: "Posteingang" }).getByText(`Re: ${subject}`).click();
+  await expect.poll(seen).toEqual(["erste true", "zweite true"]);
+  const card = page.locator("[id^=mail-card-]:not([aria-current])");
+  await card.getByRole("button", { name: "Mehr zu dieser Mail" }).click();
+  await page.getByRole("menuitem", { name: "Als ungelesen markieren" }).click();
+  await expect.poll(seen).toEqual(["erste false", "zweite true"]);
+  await app(page, "Start").click();
+  await expect(page).toHaveURL(/\/start$/);
+  await page.waitForTimeout(1500);
+  expect(await seen()).toEqual(["erste false", "zweite true"]);
+  await app(page, "Mail").click();
+  await expect(card).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(await seen()).toEqual(["erste false", "zweite true"]);
+});
+
+test("Mail: aus einem gelöschten Kontakt zurück in die Mail eines gemeinsamen Postfachs", async ({
+  page,
+}) => {
+  const subject = unique("Anfrage an info");
+  await deliverMail({
+    from: "erika@kunde.test",
+    fromName: "Erika Test",
+    to: address("info"),
+    subject,
+    body: "Hallo.",
+  });
+  await login(page);
+  await page.goto("/mail/all/inbox");
+  await page.getByText(subject).first().click();
+  const heading = page.getByRole("heading", { name: subject });
+  await expect(heading).toBeVisible();
+  await expect(page).toHaveURL(/account=/);
+  // Ein Link auf einen Kontakt, den es nicht mehr gibt (ohne die Seite neu zu laden).
+  await page.evaluate(() => {
+    window.history.pushState({}, "", "/contacts?id=weg");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await expect(page.getByRole("heading", { name: "Kontakte" }).first()).toBeVisible();
+  await page.waitForTimeout(1000);
+  await app(page, "Mail").click();
+  await page.waitForTimeout(1500);
+  await expect(page).toHaveURL(/account=/);
+  await expect(heading).toBeVisible();
 });
 
 test("Dokumente: der zweite Klick zeigt die Startseite, nicht bei Ungespeichertem", async ({

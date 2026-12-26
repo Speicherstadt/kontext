@@ -5,6 +5,7 @@ import { useAppTarget, useRememberPlaces } from "./app-places";
 const router = vi.hoisted(() => ({
   location: { pathname: "/start", search: {} as Record<string, unknown> },
 }));
+vi.mock("@/account/queries", () => ({ usePersonalAccountId: () => "a" }));
 vi.mock("@tanstack/react-router", () => ({
   useRouterState: ({ select }: { select: (state: unknown) => unknown }) => select(router),
 }));
