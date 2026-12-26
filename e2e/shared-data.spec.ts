@@ -204,7 +204,7 @@ test.describe("Geteiltes in info@, ohne neu zu laden", () => {
       const anna = await signedIn(browser, "anna");
       await openMailbox(page, "info");
       await page.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
-      await page.getByRole("button", { name: "Wiedervorlage" }).click();
+      await page.getByRole("button", { name: "Wiedervorlage", exact: true }).click();
       await page.getByRole("menuitem", { name: /^Morgen 08:00/ }).click();
 
       await openMailbox(anna, "info");

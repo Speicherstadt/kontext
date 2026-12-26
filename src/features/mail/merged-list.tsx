@@ -16,6 +16,7 @@ import { ListFrame, type Row } from "./list-frame";
 import type { DraggedMail } from "./mail-drag";
 import { useEmailList } from "./queries";
 import { useMailSort } from "./sort-setting";
+import type { FetchPlace } from "./use-refresh-mails";
 
 export type Source = { account: MailAccount; filter: EmailFilter };
 
@@ -42,8 +43,8 @@ type Props = {
   /** Jede Mail für sich, auch wenn die Liste sonst Unterhaltungen gruppiert (Geplant). */
   single?: boolean;
   dragMail?: (row: Row) => DraggedMail | undefined;
-  /** Neben der Sortierung, etwa „Jetzt abrufen“ in „Alle Posteingänge“ (#569). */
-  titleAction?: ReactNode;
+  /** Wo „Jetzt abrufen“ steht, etwa in „Alle Posteingänge“ (#569). */
+  fetchPlace?: FetchPlace;
   /** Listed on top under their own heading, e.g. what came back from Wiedervorlage. */
   pinned?: { sources: Source[]; headings: { back: string; rest: string } };
 };
@@ -53,7 +54,7 @@ export const MergedList = ({
   search,
   title,
   subtitle,
-  titleAction,
+  fetchPlace,
   accountLabel = title,
   unread,
   showRecipient = false,
@@ -119,7 +120,7 @@ export const MergedList = ({
       <ListFrame
         title={title}
         subtitle={subtitle?.(total)}
-        titleAction={titleAction}
+        fetchPlace={fetchPlace}
         accountLabel={accountLabel}
         unread={unread}
         rows={rows}

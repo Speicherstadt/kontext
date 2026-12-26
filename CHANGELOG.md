@@ -8,6 +8,8 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Mail on the phone: pulling down at the top of the mail list loads it again and, where “Fetch now” is shown, also
+  fetches your other mailboxes (#783).
 - Mail on the phone: in an open conversation the subject now scrolls away with the text. A long subject used to keep
   several lines of the screen (#787).
 - iPhone: pulling down at the top of a list or an open mail no longer drags the whole app along and makes it

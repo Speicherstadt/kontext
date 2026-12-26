@@ -13,7 +13,6 @@ import { m } from "@/paraglide/messages";
 import { useSendTimes } from "../scheduled/queries";
 import { RESURFACED, useSnoozesOf } from "../snooze/queries";
 import { type CombinedFolder, type CombinedSource, folderCount } from "./combined-folders";
-import { FetchNowButton } from "./fetch-now-button";
 import { type Row, SharedMailbox } from "./list-frame";
 import { MergedList } from "./merged-list";
 import { useHeldMailsOf } from "./queries";
@@ -94,7 +93,7 @@ export const CombinedList = ({ folder, sources, mailboxes, search, single = fals
       title={folder.title()}
       subtitle={only && !only.isPersonal ? () => <SharedMailbox account={only} /> : undefined}
       accountLabel={only ? own.label(only) : undefined}
-      titleAction={folder.id === "inbox" ? <FetchNowButton /> : undefined}
+      fetchPlace={folder.id === "inbox" ? {} : undefined}
       unread={folder.unreadFilter ? folderCount(folder, sources) : 0}
       // Ohne Ungelesene keine Wahl „Alle / Ungelesen“, wie im einzelnen Gesendet.
       filters={folder.unreadFilter ? undefined : []}

@@ -135,6 +135,9 @@ bar on the left does the same; on the phone it is above the mail list and in eve
   list.
 - **Room for the finger:** On phones, tablets and other touch devices, buttons, fields and rows in lists are at least
   44 pixels high. A button drawn smaller also reacts to a tap just beside it. With a mouse everything keeps its size.
+- **Pulling down to refresh:** At the top of the mail list, pull down until the round arrow stands out and let go: the
+  list loads again and, where “Fetch now” is shown, your other mailboxes are fetched too. A short pull does nothing.
+  New mail also arrives without it.
 - **Swiping mails:** In the mail list, swiping a mail to the left archives it, to the right
   marks it read or unread. What each direction does (Archive, Delete, Read /
   unread, Flag or Nothing) is set under *Settings → Appearance → Swiping in the

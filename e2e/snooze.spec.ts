@@ -7,7 +7,7 @@ const openInInbox = async (page: Page, subject: string) => {
 };
 
 const snoozeUntilTomorrow = async (page: Page) => {
-  await page.getByRole("button", { name: "Wiedervorlage" }).click();
+  await page.getByRole("button", { name: "Wiedervorlage", exact: true }).click();
   await page.getByRole("menuitem", { name: /^Morgen 08:00/ }).click();
   await expect(
     page.getByRole("status").filter({ hasText: /^Kommt .* 08:00 wieder/ }),
@@ -122,7 +122,7 @@ test.describe("Wiedervorlage für mehrere Mails", () => {
       await page.getByRole("link", { name: "Alle Posteingänge" }).click();
       await pick(page, own).click();
       await pick(page, shared).click();
-      await page.getByRole("button", { name: "Wiedervorlage" }).click();
+      await page.getByRole("button", { name: "Wiedervorlage", exact: true }).click();
       await page.getByRole("menuitem", { name: /^Morgen 08:00/ }).click();
       await expect(
         page.getByRole("status").filter({ hasText: /^2 Mails kommen .* 08:00 wieder/ }),
@@ -220,7 +220,7 @@ test.describe("Wiedervorlage für mehrere Mails", () => {
       await login(page, "max");
       await page.getByRole("button", { name: "Auswählen" }).click();
       for (const subject of subjects) await pick(page, subject).click();
-      await page.getByRole("button", { name: "Wiedervorlage" }).click();
+      await page.getByRole("button", { name: "Wiedervorlage", exact: true }).click();
       await page.getByRole("menuitem", { name: /^In einer Woche 08:00/ }).click();
       await expect
         .poll(async () => (await findMails("max", "max", subjects)).map((mail) => mail.folder))

@@ -16,7 +16,6 @@ import { useSendTimes } from "../scheduled/queries";
 import { RESURFACED, useSnoozes } from "../snooze/queries";
 import { EmlImportButton, useEmlImport } from "./eml-import";
 import { canEmpty, EmptyFolder } from "./empty-folder";
-import { FetchNowButton } from "./fetch-now-button";
 import { FilterChips } from "./filter-chips";
 import { ListFrame, type Row, SharedMailbox } from "./list-frame";
 import { useEmailList, useHeldMails, useMailAccounts } from "./queries";
@@ -179,11 +178,11 @@ export const MessageList = ({ accountId, mailbox, search }: Props) => {
       folderId={mailbox.id}
       inJunk={mailbox.role === "junk"}
       allMine={assigned === "mine"}
-      titleAction={
+      fetchPlace={
         // Abgeholt wird ins eigene Postfach: in den Posteingang oder einen eigenen Ordner (#569).
-        account?.isPersonal ? (
-          <FetchNowButton folderId={mailbox.role === "inbox" ? undefined : mailbox.id} />
-        ) : undefined
+        account?.isPersonal
+          ? { folderId: mailbox.role === "inbox" ? undefined : mailbox.id }
+          : undefined
       }
       listAction={
         acceptsImport(mailbox) ? (

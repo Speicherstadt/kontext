@@ -244,7 +244,7 @@ test("Ein Menü hinter einem Knopf hält WCAG 2.2 AA ein", async ({ page }) => {
 
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: new RegExp(subject) }).click();
-  await page.getByRole("button", { name: "Wiedervorlage" }).click();
+  await page.getByRole("button", { name: "Wiedervorlage", exact: true }).click();
   await expect(page.getByRole("menu")).toBeVisible();
   await expectAccessible(page, "Wiedervorlage der offenen Mail");
 

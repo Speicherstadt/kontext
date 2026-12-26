@@ -32,6 +32,7 @@ vi.mock("./selection-actions", () => ({
   useSelectionActions: () => ({ targets: [], accountId: null }),
 }));
 vi.mock("../categories/queries", () => ({ useCategories: () => [] }));
+vi.mock("./use-refresh-mails", () => ({ useRefreshMails: () => vi.fn() }));
 vi.mock("./phone-bar", () => ({ PhoneBar: () => null }));
 vi.mock("./search-box", () => ({ SearchBox: () => <input aria-label="Suche" /> }));
 vi.mock("./sort-menu", () => ({ SortMenu: () => null }));

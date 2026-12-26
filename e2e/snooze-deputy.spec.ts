@@ -174,7 +174,7 @@ const everythingDueTried = async (max: Page, due: Date) => {
 
 const snoozeInApp = async (vera: Page, subject: string) => {
   await vera.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
-  await vera.getByRole("button", { name: "Wiedervorlage" }).click();
+  await vera.getByRole("button", { name: "Wiedervorlage", exact: true }).click();
   await vera.getByRole("menuitem", { name: /^Morgen 08:00/ }).click();
   await expect(
     vera.getByRole("status").filter({ hasText: /^Kommt .* 08:00 wieder/ }),
