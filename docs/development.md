@@ -330,6 +330,13 @@ behind. Therefore:
 - **Wait for states, not for time.** For background work (Autocrypt, sync,
   delivery) use `expect.poll` on the API instead of fixed pauses; `waitForTimeout` only to show
   that *nothing* happens within a time.
+- **Wind the browser's clock forward instead of waiting.** A deadline that runs in the browser (a
+  notice with “Undo”, saving a draft) is skipped with `page.clock`; deadlines of the server or of
+  Stalwart are not affected by it, there the test makes them short. `deletionSent()` in
+  `e2e/helpers.ts` and `stopwatch()` / `autosaveDue()` in `e2e/autosave.ts` do it for the two common
+  cases. Call `page.clock.install()` after signing in and before the deadline starts (one already
+  running stays real), and not while the frame of a mail loads. From then on the page is ahead of
+  the real time.
 - **Account for the immediate display.** Your own chat message appears immediately
   (`data-message="pending-…"`) and briefly next to the server's; look for the server's
   (`:not([data-message^="pending-"])`) or deliberately `.last()`.

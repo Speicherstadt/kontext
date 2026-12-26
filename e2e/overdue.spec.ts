@@ -178,8 +178,11 @@ test("erinnert je Mail und Person einmal, nach dem Einschalten gesammelt, und ze
     await form.getByRole("button", { name: "Senden", exact: true }).click();
     await expect(row(page, "Termin Wartung")).not.toContainText(mark, { timeout: 20_000 });
   } finally {
-    // Stalwart löscht ein Postfach erst ohne Mitglieder.
-    await page.request.patch(`/api/company/mailboxes/${id}`, { data: { memberIds: [] } });
+    // Stalwart löscht ein Postfach erst ohne Mitglieder. Bliebe die Frist, suchte jeder weitere
+    // Durchgang des Servers nach ihm.
+    await page.request.patch(`/api/company/mailboxes/${id}`, {
+      data: { memberIds: [], openDeadline: 0 },
+    });
     await deleteAccount(id);
     await annaPage.context().close();
     service.close();
@@ -228,7 +231,9 @@ test("am Handy, auch bei 320 px: Sanduhr neben allen anderen Marken und Satz üb
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await annaPage.context().close();
   } finally {
-    await page.request.patch(`/api/company/mailboxes/${id}`, { data: { memberIds: [] } });
+    await page.request.patch(`/api/company/mailboxes/${id}`, {
+      data: { memberIds: [], openDeadline: 0 },
+    });
     await deleteAccount(id);
   }
 });

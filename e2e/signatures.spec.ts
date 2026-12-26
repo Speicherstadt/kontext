@@ -219,9 +219,16 @@ test("mit der Tastatur „Keine“, und eine unberührte Antwort wird kein Entwu
         .click();
       await expect(bodyOf(page)).toContainText(SHORT.text);
     };
+    // Schon die Anfrage zählt: Ein Entwurf käme sonst vielleicht erst nach dem Nachsehen an.
+    const saved: string[] = [];
+    page.on("request", (request) => {
+      const body = request.postData() ?? "";
+      if (/"Email\/set"/.test(body) && /"create"/.test(body)) saved.push(body);
+    });
     await answer();
     // Länger, als das automatische Speichern wartet.
     await autosaveDue(page);
+    expect(saved).toEqual([]);
     expect(await findMails("jonas", "jonas", [`Re: ${subject}`])).toHaveLength(0);
     // Ohne Rückfrage: Auch der eigene Standard für Antworten ist nichts Geschriebenes.
     await page.getByRole("button", { name: "Verwerfen" }).click();

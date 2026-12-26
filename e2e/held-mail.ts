@@ -113,9 +113,9 @@ export const holdMail = async (
 
 /**
  * Zeigt, dass eine Sendezeit vorbei ist, ohne eine Frist zu raten: Eine zweite Mail an Anna geht
- * zwei Sekunden danach raus. Ist sie da (`arrived`), wäre es die erste auch. Sie kommt von Sandra,
- * weil Stalwart je Person nur eine begrenzte Zahl Mails in der Stunde annimmt und Jonas in den
- * Tests schon viele sendet.
+ * zwei Sekunden danach raus. Ist sie da (`arrived`), wäre es die erste auch.
+ * Stalwart begrenzt die Mails je Stunde nach Domain des Absenders und Empfänger, für beide also
+ * gemeinsam: Nimmt es deshalb keine mehr an, fehlt auch die zweite, und der Test wird rot.
  */
 export const mailAfter = async (sendAt: Date) => {
   const later = new Date(sendAt.getTime() + 2_000);
