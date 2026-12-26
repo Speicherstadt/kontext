@@ -1,19 +1,18 @@
 /**
- * A task due on a day, among the appointments: a ring to tick it off (with "Rückgängig"), its
- * title opening it in the tasks app; overdue ones on today, in red. Shown unless switched off
- * under "Meine Kalender" ("tasks" in the hidden calendars). A right-click opens the task's menu, as
- * in the tasks app (task-menu.tsx).
+ * A task due on a day, among the appointments: a ring to tick it off (with "Rückgängig", the same
+ * hook as "Erledigt" in its menu, tasks/save-task.ts), its title opening it in the tasks app;
+ * overdue ones on today, in red. Shown unless switched off under "Meine Kalender" ("tasks" in the
+ * hidden calendars). A right-click opens the task's menu, as in the tasks app (task-menu.tsx).
  */
 import { Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 import { useId } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useToast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
 import type { DayTask } from "@/lib/task-context";
 import { m } from "@/paraglide/messages";
-import { useTaskActions } from "../tasks/queries";
+import { useCompleteTask } from "../tasks/save-task";
 import { TaskContextMenu } from "../tasks/task-menu";
 import { ShowMenu } from "./calendar-menu";
 import { setCalendarHidden, useHiddenCalendars } from "./hidden-calendars";
@@ -73,18 +72,7 @@ export const TaskChip = ({
 }) => {
   const touch = size === "sm" && stacked;
   const { task, overdue } = entry;
-  const actions = useTaskActions();
-  const toast = useToast();
-  const complete = async () => {
-    try {
-      await actions.update(task.id, { status: "done" });
-      toast.show(m.calendar_task_done({ title: task.title }), "info", {
-        undo: () => actions.update(task.id, { status: task.status }),
-      });
-    } catch (error) {
-      toast.show(m.common_error({ message: (error as Error).message }), "error");
-    }
-  };
+  const complete = useCompleteTask();
   return (
     <TaskContextMenu task={task}>
       <span
@@ -101,7 +89,7 @@ export const TaskChip = ({
         <Tooltip label={m.tasks_complete()}>
           <button
             type="button"
-            onClick={() => void complete()}
+            onClick={() => void complete(task)}
             aria-label={m.tasks_toggle_done({ title: task.title })}
             className={cn(
               "group/done flex shrink-0 items-center justify-center",
