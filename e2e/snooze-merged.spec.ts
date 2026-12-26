@@ -40,6 +40,17 @@ const remember = async (
   expect((await page.request.put("/api/snoozes", { data })).ok()).toBe(true);
 };
 
+/**
+ * Zieht die Zeit eines Eintrags vor, erst nach dem Zusammenlegen, damit es nicht darauf wartet. Der
+ * Eintrag bleibt der alte: unter der alten Kennung und mit dem Zeitpunkt, zu dem er entstand
+ * (`put` in server/snooze/store.ts).
+ */
+const dueSoon = async (page: Page, mail: { accountId: string; emailId: string }, more = {}) => {
+  const stored = (await storedIn(page, mail.accountId)).map(({ emailId }) => emailId);
+  expect(stored).toContain(mail.emailId);
+  await remember(page, mail.accountId, mail.emailId, 1500, more);
+};
+
 /** Die Mail selbst, ohne die anderen ihrer Unterhaltung („Re: …“). */
 const itself = async (mailbox: string, subject: string) =>
   (await findMails("jonas", mailbox, [subject])).find((mail) => mail.subject === subject);
@@ -65,11 +76,11 @@ test.describe("Wiedervorlage, danach die Unterhaltung zusammengelegt", () => {
     try {
       await snooze(page, "info", other);
       const mail = await snooze(page, "info", subject);
-      await remember(page, mail.accountId, mail.emailId, 8000);
       await page.goto("about:blank");
       const merged = await mergeThread("jonas", mail, { role: "snoozed" });
       expect(merged).not.toBe(mail.emailId);
       expect((await itself("info", subject))?.folder).toBe("snoozed");
+      await dueSoon(page, mail);
       await expect
         .poll(() => itself("info", subject), { timeout: 20_000 })
         .toMatchObject({ id: merged, folder: "inbox", keywords: [RESURFACED] });
@@ -123,7 +134,7 @@ test.describe("Wiedervorlage, danach die Unterhaltung zusammengelegt", () => {
 test.describe("Erinnerung, danach die Unterhaltung zusammengelegt", () => {
   test.setTimeout(60_000);
 
-  /** Eine Mail in „Gesendet“ mit „Erinnern, wenn keine Antwort kommt“ in acht Sekunden. */
+  /** Eine Mail in „Gesendet“ mit „Erinnern, wenn keine Antwort kommt“ bis morgen. */
   const sentWithReminder = async (page: Page, subject: string) => {
     const client = jmapAs("jonas");
     const accountId = await mailboxAccountId("jonas", "jonas");
@@ -144,7 +155,7 @@ test.describe("Erinnerung, danach die Unterhaltung zusammengelegt", () => {
     });
     assertSetOk(result, "Email/set");
     const emailId = result.created.m.id;
-    await remember(page, accountId, emailId, 8000, { noReply: true });
+    await remember(page, accountId, emailId, 86_400_000, { noReply: true });
     return { accountId, emailId, subject };
   };
 
@@ -174,6 +185,7 @@ test.describe("Erinnerung, danach die Unterhaltung zusammengelegt", () => {
         const isStored = async () =>
           (await storedIn(page, mail.accountId)).some(({ emailId }) => emailId === mail.emailId);
         expect(await isStored()).toBe(true);
+        await dueSoon(page, mail, { noReply: true });
         await expect.poll(isStored, { timeout: 20_000 }).toBe(false);
         expect(await foldersOf(mail.accountId, subject)).toBe(folders);
       } finally {
