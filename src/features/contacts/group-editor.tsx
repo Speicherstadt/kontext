@@ -12,9 +12,9 @@ import {
   type BookRef,
   bookLabel,
   type Contact,
-  startBook,
   useContactMutations,
   useContactsAccountId,
+  useStartBook,
 } from "@/contacts-core/queries";
 import { groupToCard, isGroup, memberUids } from "@/lib/groups";
 import { company, fullName, matchesSearch, sortKey } from "@/lib/jscontact";
@@ -82,7 +82,7 @@ const MemberPicker = ({
 
 export const GroupEditor = ({ group, contacts, books, preferredBook }: Props) => {
   const writable = books.filter((book) => book.mayWrite);
-  const [bookKey, setBookKey] = useState(() => startBook(writable, preferredBook));
+  const [bookKey, setBookKey] = useStartBook(writable, preferredBook);
   const [name, setName] = useState(group ? fullName(group) : "");
   const [members, setMembers] = useState(() => new Set(group ? memberUids(group) : []));
   const [filter, setFilter] = useState("");

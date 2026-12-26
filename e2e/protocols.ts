@@ -3,8 +3,9 @@
  * same server, or a mail server on the internet delivering a mail, without the web app in between.
  */
 import { connect } from "node:net";
+import { expect } from "@playwright/test";
 import { DEV_PASSWORD } from "../dev/config";
-import { address, STALWART } from "./helpers";
+import { address, jmapAs, mailboxAccountId, recentMails, STALWART } from "./helpers";
 import { PORTS } from "./lane";
 
 export const IMAP_PORT = PORTS.imap;
@@ -51,7 +52,12 @@ const encodeWord = (text: string) => `=?UTF-8?B?${Buffer.from(text).toString("ba
  * Stalwart treats this port like port 25 (dev/stalwart.ts), so it checks the sender and writes
  * Authentication-Results on top of the mail.
  */
-export const deliverMail = (mail: {
+export const deliverMail = async (mail: Delivery): Promise<void> => {
+  if (mail.inReplyTo) await arrived(mail.to, mail.inReplyTo);
+  await send(mail);
+};
+
+type Delivery = {
   from: string;
   fromName: string;
   to: string;
@@ -66,7 +72,29 @@ export const deliverMail = (mail: {
   headers?: string[];
   /** The body's type when it is not plain text, e.g. a multipart with its boundary. */
   contentType?: string;
-}): Promise<void> =>
+};
+
+/**
+ * Waits for a mail in its mailbox. Stalwart takes mails in at the same time, and an answer that
+ * overtakes its question starts a conversation of its own.
+ */
+const arrived = async (to: string, messageId: string) => {
+  const mailbox = to.split("@")[0]!;
+  const reader = mailbox === "info" ? "jonas" : mailbox;
+  const client = jmapAs(reader);
+  const accountId = await mailboxAccountId(reader, mailbox);
+  await expect
+    .poll(
+      async () =>
+        (await recentMails<{ messageId: string[] | null }>(client, accountId, ["messageId"])).some(
+          (mail) => mail.messageId?.includes(messageId),
+        ),
+      { intervals: [50, 100, 250] },
+    )
+    .toBe(true);
+};
+
+const send = (mail: Delivery): Promise<void> =>
   new Promise((resolve, reject) => {
     const message = [
       `From: ${encodeWord(mail.fromName)} <${mail.from}>`,
