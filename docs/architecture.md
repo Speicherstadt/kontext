@@ -2035,7 +2035,8 @@ Drafts, trash and spam do not count; the mail being read always does.
   - “In reply to …” appears when the first `In-Reply-To` (RFC 5322 §3.6.4) names a mail of the
     conversation other than the one right before it; for that the thread is fetched with
     `messageId` and `inReplyTo` (RFC 8621 §4.1.3).
-  - The head with subject and participants stays at the top. Below the newest card,
+  - The head with subject and participants stays at the top; on the phone it scrolls away with the
+    mails, so the text gets the room. Below the newest card,
     `reply-buttons.tsx` answers that mail (on the phone at the bottom of the screen), so where the
     answer goes follows `src/lib/reply-target.ts`; the keys `r`, `a` and `f` and the toolbar's
     “More” do the same. An answer from a card or below it names its mail in the search parameter `source`
