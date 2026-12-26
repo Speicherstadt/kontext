@@ -1,7 +1,8 @@
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EmailSummary, Mailbox } from "@/jmap/types";
+import { readingOffline } from "@/lib/reading-offline";
 
 const stub = vi.hoisted(() => ({
   none: () => null,
@@ -110,15 +111,11 @@ describe("ConversationView: zwei Kopien derselben Mail", () => {
 });
 
 describe("ConversationView: beim Zurückwechseln wieder aufgegangen", () => {
-  it("lässt die als ungelesen markierte offene Mail ungelesen, eine neue wird gelesen", () => {
+  const open = (...ids: string[]) => {
     // jsdom scrollt nicht; die Ansicht springt zur gewählten Karte.
     Element.prototype.scrollIntoView = vi.fn();
-    stub.restored = { email: "a" };
-    stub.thread = [
-      mail("a", 3, { inbox: true }, { keywords: {} }),
-      mail("b", 4, { inbox: true }, { keywords: {} }),
-    ];
-    render(
+    stub.thread = ids.map((id, day) => mail(id, day + 3, { inbox: true }, { keywords: {} }));
+    return render(
       <ConversationView
         accountId="a"
         mailbox={
@@ -127,7 +124,26 @@ describe("ConversationView: beim Zurückwechseln wieder aufgegangen", () => {
         email={stub.thread[0] as never}
       />,
     );
-    expect(stub.setSeen.mock.calls.flatMap(([ids]) => ids)).toEqual(["b"]);
+  };
+  const marked = () => stub.setSeen.mock.calls.flatMap(([ids]) => ids);
+
+  it("lässt die als ungelesen markierte offene Mail ungelesen, eine neue wird gelesen", () => {
+    open("a").unmount();
+    expect(marked()).toEqual(["a"]);
+    stub.setSeen.mockClear();
+    stub.restored = { email: "a" };
+    open("a", "b");
+    expect(marked()).toEqual(["b"]);
+  });
+
+  it("markiert eine ohne Netz geöffnete Mail als gelesen, sobald es wieder da ist", () => {
+    readingOffline.set(true);
+    open("ohne-netz").unmount();
+    stub.restored = { email: "ohne-netz" };
+    open("ohne-netz");
+    expect(marked()).toEqual([]);
+    act(() => readingOffline.set(false));
+    expect(marked()).toEqual(["ohne-netz"]);
   });
 });
 
