@@ -66,12 +66,24 @@ const passkeySchema = z.object({
 
 const WRONG_PASSWORD = "Das Passwort stimmt nicht.";
 
+type Setup = { person: Person; stalwart: StalwartSetup };
+
+/** Die Meldung hält die Person nicht auf; scheitert sie, steht das im Log. */
+const createReport =
+  ({ gate, done }: Pick<SecondStepRouteDeps, "gate" | "done">) =>
+  ({ person }: Setup, method: Method) =>
+    void gate
+      .locked(person.id)
+      .then((locked) => done(person.email, method, locked))
+      .catch((error: Error) =>
+        console.error(`Zweite Stufe von ${person.email} nicht gemeldet: ${error.message}`),
+      );
+
 export const createSecondStepRoutes = (deps: SecondStepRouteDeps) => {
-  const { db, gate, setupToken, sessionOf, mayTryPassword, done } = deps;
+  const { db, gate, setupToken, sessionOf, mayTryPassword } = deps;
   const app = new Hono();
   const signedOut = (c: Context) => c.json({ error: "Nicht angemeldet" }, 401);
 
-  type Setup = { person: Person; stalwart: StalwartSetup };
   /** Führt `work` als die angemeldete Person bei Stalwart aus. */
   const asPerson = async (c: Context, work: (setup: Setup) => Promise<Response>) => {
     const person = await sessionOf(c.req.raw);
@@ -115,14 +127,7 @@ export const createSecondStepRoutes = (deps: SecondStepRouteDeps) => {
       return work(parsed.data, setup);
     });
 
-  /** Die Meldung hält die Person nicht auf; scheitert sie, steht das im Log. */
-  const report = ({ person }: Setup, method: Method) =>
-    void gate
-      .locked(person.id)
-      .then((locked) => done(person.email, method, locked))
-      .catch((error: Error) =>
-        console.error(`Zweite Stufe von ${person.email} nicht gemeldet: ${error.message}`),
-      );
+  const report = createReport(deps);
 
   app.get("/", async (c) => {
     const person = await sessionOf(c.req.raw);

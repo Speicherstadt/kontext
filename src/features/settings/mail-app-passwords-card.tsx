@@ -95,7 +95,7 @@ const NewForm = ({
       ) : null}
       <DialogActions>
         <Button variant="ghost" onClick={onCancel}>
-          {m.contacts_cancel()}
+          {m.common_cancel()}
         </Button>
         <Button type="submit" variant="primary" disabled={create.isPending}>
           {m.app_passwords_create()}
