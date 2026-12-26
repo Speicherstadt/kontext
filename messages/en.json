@@ -359,6 +359,7 @@
   "signatures_upload_limit": "Too many files have been uploaded for the moment. Please try again in an hour.",
   "signatures_too_large": "Your signatures are too large together; the limit is 5 MB. Please delete one or use smaller pictures.",
   "signatures_unreadable": "The file with your signatures (kontext-signatures.json) is damaged or comes from a newer version of Kontext. Nothing was changed.",
+  "signatures_busy": "Your signatures are being changed on another device right now. Please try again.",
   "signatures_more": "More signatures",
   "signatures_more_hint": "For example a short one, or one in another language. While writing, you choose them in the menu “Choose signature”, and above, each can be the default of an address.",
   "signatures_new": "New signature",

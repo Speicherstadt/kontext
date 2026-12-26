@@ -359,6 +359,7 @@
   "signatures_upload_limit": "Im Moment sind zu viele Dateien hochgeladen worden. Bitte versuchen Sie es in einer Stunde noch einmal.",
   "signatures_too_large": "Ihre Signaturen sind zusammen zu groß, möglich sind 5 MB. Bitte löschen Sie eine oder verwenden Sie kleinere Bilder.",
   "signatures_unreadable": "Die Datei mit Ihren Signaturen (kontext-signatures.json) ist beschädigt oder stammt aus einer neueren Version von Kontext. Es wurde nichts geändert.",
+  "signatures_busy": "Ihre Signaturen werden gerade auch an einem anderen Gerät geändert. Bitte versuchen Sie es noch einmal.",
   "signatures_more": "Weitere Signaturen",
   "signatures_more_hint": "Zum Beispiel eine kurze oder eine auf Englisch. Beim Schreiben wählen Sie sie im Menü „Signatur wählen“, und oben kann jede für eine Adresse Standard sein.",
   "signatures_new": "Neue Signatur",

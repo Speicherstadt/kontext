@@ -111,6 +111,14 @@ describe("Signaturen in Stalwart", () => {
     expect(at.state).toBe(1);
   });
 
+  it("gibt auf und nennt den Grund, wenn ein anderes Gerät die Datei immer wieder ändert", async () => {
+    const { send, at } = stalwart([]);
+    at.before = () => void at.state++;
+    await expect(changeSignatureBook(send, "a", (book) => ({ ...book }))).rejects.toMatchObject({
+      type: "busy",
+    });
+  });
+
   it("sagt, welche Grenze erreicht ist", async () => {
     const { send, at } = stalwart();
     const add = (html?: string) =>

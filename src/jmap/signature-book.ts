@@ -30,11 +30,12 @@ type SetAnswer = Partial<Record<"notCreated" | "notUpdated", Record<string, SetE
 
 /**
  * `mailboxFull`: der Speicherplatz des Kontos; `uploadLimit`: Stalwarts Grenze für Uploads in
- * kurzer Zeit; `tooLarge`: mehr als BOOK_MAX_BYTES; `unreadable`: eine Datei, die Kontext nicht kennt.
+ * kurzer Zeit; `tooLarge`: mehr als BOOK_MAX_BYTES; `unreadable`: eine Datei, die Kontext nicht kennt;
+ * `busy`: Ein anderes Gerät ändert sie immer wieder zugleich. Die Worte dafür hat die Oberfläche.
  */
-export type BookErrorType = "mailboxFull" | "uploadLimit" | "tooLarge" | "unreadable";
+export type BookErrorType = "mailboxFull" | "uploadLimit" | "tooLarge" | "unreadable" | "busy";
 
-const bookError = (type: BookErrorType, message: string) =>
+const bookError = (type: BookErrorType, message = `${BOOK_FILE}: ${type}`) =>
   Object.assign(new Error(message), { type });
 
 const typeOf = (error: unknown) => (error as { type?: string } | null)?.type;
@@ -74,7 +75,7 @@ const load = async (send: SendCalls, accountId: string): Promise<Loaded> => {
   if (!file) return { book: EMPTY_BOOK, state, fileId: null };
   const contents = (blobs![1].list ?? []) as { id: string; "data:asText"?: string }[];
   const book = parseBook(contents.find(({ id }) => id === file.blobId)?.["data:asText"] ?? "");
-  if (!book) throw bookError("unreadable", `${BOOK_FILE} ist nicht lesbar.`);
+  if (!book) throw bookError("unreadable");
   return { book, state, fileId: file.id };
 };
 
@@ -109,8 +110,7 @@ const upload = async (send: SendCalls, accountId: string, text: string): Promise
 /** Schreibt, wenn sich an den Dateien seit `state` nichts geändert hat; false: jemand kam zuvor. */
 const store = async (send: SendCalls, accountId: string, { book, state, fileId }: Loaded) => {
   const text = formatBook(book);
-  if (new TextEncoder().encode(text).length > BOOK_MAX_BYTES)
-    throw bookError("tooLarge", "Die Signaturen sind zusammen zu groß.");
+  if (new TextEncoder().encode(text).length > BOOK_MAX_BYTES) throw bookError("tooLarge");
   const blobId = await upload(send, accountId, text);
   const change = fileId
     ? { update: { [fileId]: { blobId } } }
@@ -157,6 +157,6 @@ export const changeSignatureBook = async (
   const loaded = await load(send, accountId);
   const book = change(loaded.book);
   if (book === loaded.book || (await store(send, accountId, { ...loaded, book }))) return book;
-  if (attempts <= 1) throw new Error("Die Signaturen ändern sich gerade an anderer Stelle.");
+  if (attempts <= 1) throw bookError("busy");
   return changeSignatureBook(send, accountId, change, attempts - 1);
 };

@@ -84,6 +84,7 @@ const MESSAGES: Record<BookErrorType, () => string> = {
   uploadLimit: m.signatures_upload_limit,
   tooLarge: m.signatures_too_large,
   unreadable: m.signatures_unreadable,
+  busy: m.signatures_busy,
 };
 
 /** Der Grund in Worten, wenn sich die Signaturen nicht speichern ließen. */
