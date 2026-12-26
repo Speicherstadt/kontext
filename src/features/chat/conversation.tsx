@@ -223,7 +223,7 @@ export const Conversation = ({
               <Users size={16} />
             </Button>
           ) : null}
-          <ChannelMenu channel={channel} me={me} title={`${prefix}${title}`} />
+          <ChannelMenu channel={channel} me={me} title={title} />
         </header>
         {channel.confidential ? <ChangedKeys channel={channel} nameOf={nameOf} /> : null}
         <div

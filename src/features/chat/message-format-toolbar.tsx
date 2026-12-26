@@ -90,7 +90,7 @@ const LinkDialog = ({
       </Label>
       <DialogActions>
         <Button variant="ghost" onClick={() => onOpenChange(false)}>
-          {m.chat_cancel()}
+          {m.common_cancel()}
         </Button>
         <Button variant="primary" onClick={add}>
           {m.chat_format_link_add()}

@@ -220,6 +220,7 @@ export const Composer = (props: ComposerProps) => {
   return (
     <form
       aria-label={m.mail_compose()}
+      data-own-focus
       onSubmit={(event) => {
         event.preventDefault();
         void c.send();

@@ -15,6 +15,7 @@ import { useChatActions } from "./actions";
 type Props = {
   channel: ChannelSummary;
   me: string;
+  /** Der Name ohne „# “: Die Rückfragen setzen ihn in Anführungszeichen. */
   title: string;
 };
 
@@ -89,7 +90,10 @@ export const ChannelItems = ({ channel, me, title, isOpen }: Props & { isOpen: b
               action: m.chat_leave(),
             });
             if (yes)
-              void run(() => actions.leave.mutateAsync(channel.id), m.chat_left({ name: title }));
+              void run(
+                () => actions.leave.mutateAsync(channel.id),
+                m.chat_left({ name: `# ${title}` }),
+              );
           }}
         >
           <LogOut size={16} /> {m.chat_leave()}
@@ -107,7 +111,7 @@ export const ChannelItems = ({ channel, me, title, isOpen }: Props & { isOpen: b
             if (!yes) return;
             void run(
               () => actions.removeChannel.mutateAsync(channel.id),
-              m.chat_channel_deleted({ name: title }),
+              m.chat_channel_deleted({ name: `# ${title}` }),
             );
           }}
         >

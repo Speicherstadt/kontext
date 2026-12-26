@@ -64,7 +64,7 @@ export const UnlockDialog = ({
         ) : null}
         <DialogActions>
           <Button variant="ghost" onClick={onCancel}>
-            {m.tasks_cancel()}
+            {m.common_cancel()}
           </Button>
           <Button type="submit" variant="primary" disabled={!passphrase}>
             {m.pgp_unlock()}

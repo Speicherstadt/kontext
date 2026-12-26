@@ -323,7 +323,7 @@ export const TaskDialog = ({
         ) : null}
         <DialogActions>
           <Button variant="ghost" onClick={onClose}>
-            {m.tasks_cancel()}
+            {m.common_cancel()}
           </Button>
           <Button type="submit" variant="primary" disabled={busy || (!many && !title.trim())}>
             {many ? m.tasks_create_many({ count: starts.length }) : m.tasks_create()}

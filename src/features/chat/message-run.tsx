@@ -5,7 +5,7 @@
  * actions.
  */
 import { ListChecks } from "lucide-react";
-import { type KeyboardEvent, useState } from "react";
+import { type KeyboardEvent, useId, useState } from "react";
 import { isPending, shownKey } from "@/chat-core/queries";
 import { Button } from "@/components/ui/button";
 import { ContextMenu } from "@/components/ui/context-menu";
@@ -27,6 +27,7 @@ import {
   HoverBar,
   type MessageActions,
   MessageItems,
+  SheetButton,
   useCopyText,
 } from "./message-actions";
 import { MessageCard } from "./message-card";
@@ -147,7 +148,7 @@ const EditField = ({
       />
       <div className="flex justify-end gap-1.5">
         <Button variant="ghost" size="sm" onClick={onCancel}>
-          {m.chat_cancel()}
+          {m.common_cancel()}
         </Button>
         <Button variant="primary" size="sm" disabled={!text.trim()} onClick={save}>
           {m.chat_save()}
@@ -251,6 +252,7 @@ const Item = ({
   const sealedUrls = useSealedUrls(message.files, Boolean(message.sealed));
   const [editing, setEditing] = useState(false);
   const [sheet, setSheet] = useState(false);
+  const opener = useId();
   const phone = useMediaQuery("(max-width: 767px)");
   const actions = useActions(message, stored, own, {
     ...handlers,
@@ -337,20 +339,16 @@ const Item = ({
           {editing || !hasActions ? null : (
             <>
               <HoverBar actions={actions} side={own ? "end" : "start"} />
-              {/* A screen reader on a phone reaches the sheet without the long press. */}
-              <button
-                type="button"
-                aria-label={m.chat_message_actions()}
-                onClick={() => setSheet(true)}
-                className="sr-only md:hidden"
-              />
+              <SheetButton id={opener} own={own} onOpen={() => setSheet(true)} />
             </>
           )}
         </div>
       </ContextMenu>
       {/* Beside the message, not in it: React passes the sheet's events up to its parents, and a
         slow tap on a choice would be the message's long press. */}
-      {pressable ? <ActionSheet open={sheet} onOpenChange={setSheet} actions={actions} /> : null}
+      {pressable ? (
+        <ActionSheet open={sheet} onOpenChange={setSheet} actions={actions} opener={opener} />
+      ) : null}
     </>
   );
 };

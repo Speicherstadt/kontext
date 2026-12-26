@@ -187,7 +187,7 @@ const UnsubscribeDialog = ({
       </label>
       <DialogActions>
         <Button variant="ghost" onClick={onClose}>
-          {m.tasks_cancel()}
+          {m.common_cancel()}
         </Button>
         <Button variant="primary" disabled={busy} onClick={() => void unsubscribe()}>
           {m.mail_unsubscribe()}

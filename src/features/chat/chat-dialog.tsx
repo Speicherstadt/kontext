@@ -192,7 +192,7 @@ export const ChatDialog = ({
         )}
         <DialogActions>
           <Button variant="ghost" onClick={onClose}>
-            {m.chat_cancel()}
+            {m.common_cancel()}
           </Button>
           <Button type="submit" variant="primary" disabled={!ready || busy}>
             {editing ? m.chat_save() : mode === "direct" ? m.chat_start() : m.chat_create()}

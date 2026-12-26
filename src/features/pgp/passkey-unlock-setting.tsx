@@ -81,7 +81,7 @@ const PassphraseFirst = ({ own, onClose }: { own: OwnKey; onClose: () => void })
         ) : null}
         <DialogActions>
           <Button variant="ghost" onClick={onClose}>
-            {m.tasks_cancel()}
+            {m.common_cancel()}
           </Button>
           <Button type="submit" variant="primary" disabled={busy || !passphrase}>
             {m.pgp_next()}
