@@ -413,15 +413,15 @@
    Rahmen in der Systemfarbe dafür, abgelesen an dem, was auch Screenreader hören. Der Rahmen liegt
    innen, der Fokusring außen; steht beides an einem Element, ist er doppelt. Ohne Layer, damit
    `outline-none` ihn nicht wegnimmt. Ohne Rahmen bleiben die offene Seite in einem Menü (dort zählt,
-   was die Eingabetaste auslöst) und heute im Kalender, wenn ein anderer Tag gewählt ist. Eine offene Mail
-   trägt ihn an der Karte, nicht um die Knöpfe darunter (mail-card.tsx). */
+   was die Eingabetaste auslöst) und heute im Kalender (`date`); den gewählten Tag nennen dort `data-on`
+   und `aria-selected`. Eine offene Mail trägt ihn an der Karte, nicht um die Knöpfe darunter
+   (mail-card.tsx). */
 @media (forced-colors: active) {
   :is(
     [aria-current]:not(
       [aria-current="false"],
+      [aria-current="date"],
       [role^="menuitem"],
-      td > *,
-      :has(> [aria-current="page"]) > [aria-current="date"],
       li:has(> div:first-child)
     ),
     li[aria-current="true"] > div:first-child,
