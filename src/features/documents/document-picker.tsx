@@ -116,7 +116,7 @@ export const DocumentBrowser = ({
       {mode === "folder" && actions ? (
         <DialogActions>
           <Button variant="ghost" onClick={onCancel}>
-            {m.documents_cancel()}
+            {m.common_cancel()}
           </Button>
           {actions(folderId)}
         </DialogActions>

@@ -166,7 +166,16 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   („Kalender löschen“ statt „OK“, bei Löschen und Entfernen `danger`), daneben „Abbrechen“. Der Fokus steht beim
   Öffnen auf „Abbrechen“, `Escape` bricht ab, danach kehrt der Fokus zum Auslöser zurück, bei einem Menüeintrag zum
   Knopf des Menüs, nach einem Rechtsklick-Menü zum Bedienelement der Zeile (bei einem Kalender die Checkbox).
-  Die Rolle ist `alertdialog`, damit Screenreader sie als Warnung ansagen. Eine Frage an Ort und
+  Ist er mit dem Gelöschten weg, geht der Fokus von selbst zum nächsten, sonst zum vorigen Link oder Knopf der
+  Liste (`src/lib/focus.ts`), in einer Liste nur aus Checkboxen ebenso zur nächsten oder vorigen Checkbox. Bleibt
+  die Liste leer, geht er zu dem, was ihr am nächsten steht, etwa der nächsten Gruppe (Aufgaben, Kontakte), nach der
+  letzten der vorigen. Steht der Auslöser in
+  keiner Liste („…“ über dem offenen Kanal), kommt erst der Rest seiner Ansicht, dann die Liste, deren offener Eintrag
+  `aria-current` trägt. Ein Blatt, das sich mit der Auswahl schließt, nennt seinen Knopf mit `data-opener`; ein
+  Bereich, der den Fokus beim Schließen selbst weitergibt (Schreiben einer Mail), trägt `data-own-focus`. Der Dialog
+  schließt sich mit dem Ja, bevor der Server antwortet. Bei den gelöschten Elementen ist die Zeile bis dahin gedämpft
+  (`aria-busy`) und gesperrt, der Auslöser mit `aria-disabled` statt `disabled`, sonst verlöre er den Fokus
+  (`src/features/deleted-items/deleted-items-list.tsx`). Die Rolle ist `alertdialog`, damit Screenreader sie als Warnung ansagen. Eine Frage an Ort und
   Stelle, die den Knopf ersetzt, bis man antwortet, bleibt `ConfirmButton` (`src/features/company/fields.tsx`).
 - **Meldungen (`src/components/ui/toast.tsx`):** ohne Aktion 4 s, mit Aktion 10 s und nicht, solange Maus oder Fokus
   darauf sind; mit eigener Frist (`duration`, „Senden rückgängig“) genau so lange. „Rückgängig“ immer über `undo`, nie als `action`: Dazu gehören `z` und Strg+Z und die Ansage für
@@ -214,6 +223,13 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Verfasser) sind davon nicht berührt.
 - Kontrast nach WCAG AA (4,5:1 für Text, 3:1 für Bedienelemente) in Hell und Dunkel. Ausnahme: der Rahmen eines Eingabefelds
   ohne Fokus (siehe „Rahmen ohne Fokus“); der Fokusring hält die 3:1 ein.
+- **Erzwungene Farben** (Kontrastdesigns von Windows) nehmen Flächen und Schatten weg. Ausgewähltes, Offenes und
+  Hervorgehobenes bekommt dann einen Rahmen in `Highlight`, Deaktiviertes `GrayText`, beides zentral in `src/styles.css`
+  nach `aria-current`, `aria-pressed`, `aria-selected`, `data-highlighted` und `disabled`. Ein neuer Zustand braucht also
+  nur das passende Attribut (`data-on` an einem Knopf, der ein Menü öffnet, und am gewählten Tag, weil
+  `aria-current="date"` heute meint), eine Karte um ein verstecktes Feld die Form `label > input.sr-only`. Der Router setzt
+  `aria-current` selbst und übergeht dabei Suchwerte, die nur in der Adresse stehen: Soll ein Link nur ohne sie als
+  aktiv gelten („Alle“ neben „Ungelesen“), braucht er `activeOptions={{ exact: true }}`.
 - `prefers-reduced-motion: reduce` schaltet Animationen, Übergänge und Smooth-Scroll sofort ab (`src/styles.css`).
 - Keine Layout-Animationen (`transition-all`) und kein Wachsen bei Hover (`hover:scale*`, geprüft in
   `src/design-rules.test.ts`).

@@ -174,7 +174,7 @@ export const VCardSection = ({ books }: { books: BookRef[] }) => {
             {preview.failed ? ` ${m.contacts_import_failed({ count: preview.failed })}` : ""}
           </span>
           <Button variant="ghost" onClick={close}>
-            {m.contacts_cancel()}
+            {m.common_cancel()}
           </Button>
           <Button
             variant="primary"

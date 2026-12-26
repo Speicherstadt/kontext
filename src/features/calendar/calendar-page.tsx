@@ -58,6 +58,7 @@ import {
   useMyAddresses,
 } from "./queries";
 import { useTasksShown } from "./task-chip";
+import { TodayButton } from "./today-button";
 import type { Moved } from "./use-drag";
 import { viewTitle } from "./view-title";
 import { WeekGrid } from "./week-grid";
@@ -255,11 +256,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
             <ChevronLeft size={16} />
           </Link>
         </Button>
-        <Button asChild size="sm" title={m.calendar_today()} shortcut="today">
-          <Link to="/calendar" search={(prev) => ({ ...prev, date: undefined })}>
-            {m.calendar_today()}
-          </Link>
-        </Button>
+        <TodayButton />
         <Button asChild variant="ghost" size="iconSm" aria-label={m.calendar_next()}>
           <Link to="/calendar" search={(prev) => ({ ...prev, date: move(view, selected, 1) })}>
             <ChevronRight size={16} />

@@ -321,7 +321,7 @@ export const ResourceDialog = ({
             />
           ) : null}
           <Button type="button" variant="ghost" onClick={onClose}>
-            {m.contacts_cancel()}
+            {m.common_cancel()}
           </Button>
           <Button type="submit" variant="primary" disabled={busy}>
             {resource ? m.company_save() : m.company_create()}

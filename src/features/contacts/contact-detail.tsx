@@ -2,10 +2,11 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, ChevronLeft, Download, Mail, Pencil, Phone } from "lucide-react";
+import { CalendarDays, Download, Mail, Pencil, Phone } from "lucide-react";
 import type { ReactNode } from "react";
 import { useClient } from "@/auth/auth";
 import { useSession } from "@/auth/session";
+import { BackLink } from "@/components/back-link";
 import { EmptyText } from "@/components/needs-network";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -92,13 +93,7 @@ export const ContactDetail = ({ card, books, groups }: Props) => {
 
   return (
     <div className="mx-auto flex max-w-[1040px] flex-col gap-7 px-4 pt-3 pb-10 md:px-10 md:pt-9">
-      <Link
-        to="/contacts"
-        search={{}}
-        className="tap-area flex items-center gap-1 text-[14px] text-muted no-underline md:hidden"
-      >
-        <ChevronLeft size={20} /> {m.contacts_title()}
-      </Link>
+      <BackLink to="/contacts">{m.contacts_title()}</BackLink>
       <header className="flex flex-wrap items-center gap-5">
         <Avatar
           name={fullName(card)}

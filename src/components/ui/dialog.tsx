@@ -101,7 +101,8 @@ export const Dialog = ({
           onEscapeKeyDown={keepOpenForList}
         >
           <div className="flex items-start gap-3">
-            <div className="flex flex-1 flex-col gap-1">
+            {/* Ein langer Dateiname im Titel bricht um, statt „Schließen“ hinauszuschieben. */}
+            <div className="flex min-w-0 flex-1 flex-col gap-1 wrap-anywhere">
               <DialogPrimitive.Title className="m-0 text-[18px] font-semibold">
                 {title}
               </DialogPrimitive.Title>
@@ -117,7 +118,7 @@ export const Dialog = ({
             </div>
             <DialogPrimitive.Close
               aria-label={m.common_close()}
-              className="tap-area flex size-8 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-fg"
+              className="tap-area flex size-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-fg"
             >
               <X size={16} />
             </DialogPrimitive.Close>

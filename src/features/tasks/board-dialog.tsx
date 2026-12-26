@@ -126,7 +126,7 @@ export const BoardDialog = ({
         ) : null}
         <DialogActions>
           <Button variant="ghost" onClick={onClose}>
-            {m.tasks_cancel()}
+            {m.common_cancel()}
           </Button>
           <Button type="submit" variant="primary" disabled={busy || !name.trim() || !mailbox}>
             {board ? m.tasks_board_save() : m.tasks_board_create()}

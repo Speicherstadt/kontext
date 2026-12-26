@@ -302,7 +302,7 @@ export const ConfirmButton = ({
           {m.company_confirm()}
         </Button>
         <Button variant="ghost" onClick={() => setAsking(false)}>
-          {m.company_cancel()}
+          {m.common_cancel()}
         </Button>
       </div>
     </div>

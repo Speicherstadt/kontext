@@ -60,7 +60,7 @@ export const EmptyFolder = ({ accountId, mailbox }: { accountId: string; mailbox
       >
         <DialogActions>
           <Button variant="ghost" onClick={() => setAsking(false)}>
-            {m.mail_later_cancel()}
+            {m.common_cancel()}
           </Button>
           <Button variant="danger" disabled={busy} onClick={() => void empty()}>
             {m.mail_empty_folder_confirm()}

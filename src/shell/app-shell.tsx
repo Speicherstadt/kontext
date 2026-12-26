@@ -148,6 +148,7 @@ const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
   return (
     <nav
       aria-label="Apps"
+      data-app-bar
       className="hidden h-full w-[60px] shrink-0 flex-col items-center gap-1.5 border-r border-border bg-side py-3.5 md:flex"
     >
       <div
@@ -362,6 +363,7 @@ export const ShellTabBar = () => {
   return (
     <nav
       aria-label="Apps"
+      data-app-bar
       className="flex shrink-0 justify-around border-t border-border bg-bg px-3 pt-2 safe-bottom md:hidden"
     >
       {items.map(({ to, label, icon: Icon }) => {

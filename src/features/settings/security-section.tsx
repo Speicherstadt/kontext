@@ -231,7 +231,7 @@ const TwoFactorCard = () => {
           ) : null}
           <DialogActions>
             <Button variant="ghost" onClick={reset}>
-              {m.contacts_cancel()}
+              {m.common_cancel()}
             </Button>
             <Button type="submit" variant="danger" disabled={save.isPending}>
               {m.settings_2fa_disable()}
@@ -277,7 +277,7 @@ const TwoFactorCard = () => {
           ) : null}
           <DialogActions>
             <Button variant="ghost" onClick={reset}>
-              {m.contacts_cancel()}
+              {m.common_cancel()}
             </Button>
             <Button type="submit" variant="primary" disabled={save.isPending}>
               {m.settings_2fa_enable()}

@@ -16,7 +16,6 @@
 1 src/features/contacts/contact-detail.tsx
 1 src/mail-core/actions.ts
 1 src/mail-core/editor-toolbar.tsx
-1 src/features/mail/list-frame.tsx
 1 src/features/mail/mail-layout.tsx
 1 src/mail-core/recipient-field.tsx
 1 src/features/mail/search-box.tsx

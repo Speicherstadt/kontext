@@ -59,7 +59,7 @@ export const DeleteEmployeeDialog = ({
       ) : null}
       <DialogActions>
         <Button variant="ghost" onClick={onClose}>
-          {m.company_cancel()}
+          {m.common_cancel()}
         </Button>
         <Button variant="danger" disabled={remove.isPending} onClick={() => void submit()}>
           {outcome.kind === "final" ? m.company_delete_final_run() : m.company_delete_run()}

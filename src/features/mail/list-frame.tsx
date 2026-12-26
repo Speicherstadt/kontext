@@ -2,7 +2,7 @@
  * The middle column's frame: title, search, filter and the virtualized rows. The data comes from
  * one folder (`MessageList`) or from a folder of all accounts (`CombinedList`).
  */
-import { Link, useParams } from "@tanstack/react-router";
+import { useParams } from "@tanstack/react-router";
 import type { Virtualizer } from "@tanstack/react-virtual";
 import { Users } from "lucide-react";
 import { type ReactNode, type RefObject, useRef } from "react";
@@ -24,6 +24,7 @@ import { useBadgeAddresses } from "@/mail-core/own-addresses";
 import { useThreadView } from "@/mail-core/thread-view";
 import { m } from "@/paraglide/messages";
 import { useFileDrop } from "./eml-import";
+import { FilterChips } from "./filter-chips";
 import { ListHeading, UnreadText } from "./list-heading";
 import { isOpen, useListKeys, useListPicks } from "./list-picks";
 import { useListScroll } from "./list-scroll";
@@ -104,34 +105,6 @@ type Props = {
   /** Whether the list follows the sort choice; Wiedervorlage and "Geplant" keep their own order. */
   sortable?: boolean;
 };
-
-/** "Alle / Ungelesen" and the like: each chip sets part of the search. */
-export const FilterChips = ({
-  options,
-}: {
-  options: { label: string; on: boolean; set: Partial<MailSearch> }[];
-}) => (
-  // One line each ("Mir zugewiesen" broke in two); a narrow list scrolls the chips instead.
-  <nav
-    aria-label="Filter"
-    className="flex min-w-0 max-w-full gap-1 self-start overflow-x-auto rounded-[10px] bg-subtle p-1 [scrollbar-width:none]"
-  >
-    {options.map((option) => (
-      <Link
-        key={option.label}
-        to="."
-        search={(prev) => ({ ...prev, ...option.set })}
-        aria-current={option.on ? "page" : undefined}
-        className={cn(
-          "tap-area flex h-7 pointer-coarse:h-9 shrink-0 items-center whitespace-nowrap rounded-md px-3 text-[13px] no-underline",
-          option.on ? "bg-bg text-fg shadow-sm" : "text-muted",
-        )}
-      >
-        {option.label}
-      </Link>
-    ))}
-  </nav>
-);
 
 type Picks = ReturnType<typeof useListPicks>;
 

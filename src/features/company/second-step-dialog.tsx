@@ -86,7 +86,7 @@ export const SecondStepDialog = ({
       <Problem text={problem} />
       <DialogActions>
         <Button variant="ghost" onClick={onClose}>
-          {m.company_cancel()}
+          {m.common_cancel()}
         </Button>
         <Button variant="danger" disabled={running} onClick={() => void submit()}>
           {m.company_second_step_reset_run()}

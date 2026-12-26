@@ -10,6 +10,8 @@ import { m } from "@/paraglide/messages";
 export const SkipToContent = () => (
   <button
     type="button"
+    // Nach einer Rückfrage springt er so wenig ein wie die Leisten (lib/focus.ts).
+    data-app-bar
     onClick={() => focusContent(CONTENT)}
     className="sr-only rounded-lg border border-border bg-bg px-3 py-2 text-[14px] font-medium text-fg shadow-sm focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100]"
   >

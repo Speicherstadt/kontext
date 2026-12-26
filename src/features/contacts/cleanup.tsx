@@ -3,8 +3,9 @@
  * to spell properly. What the user ignores stays ignored on this device
  * until the sign-out (auth/account-data.ts).
  */
-import { Link } from "@tanstack/react-router";
-import { ArrowRight, ChevronLeft } from "lucide-react";
+
+import { ArrowRight } from "lucide-react";
+import { BackLink } from "@/components/back-link";
 import { storedSet } from "@/components/stored-set";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -96,13 +97,7 @@ export const Cleanup = () => {
 
   return (
     <div className="mx-auto flex max-w-[760px] flex-col gap-7 px-4 pt-3 pb-10 md:px-10 md:pt-9">
-      <Link
-        to="/contacts"
-        search={{}}
-        className="tap-area flex items-center gap-1 text-[14px] text-muted no-underline md:hidden"
-      >
-        <ChevronLeft size={20} /> {m.contacts_title()}
-      </Link>
+      <BackLink to="/contacts">{m.contacts_title()}</BackLink>
       <h2 className="m-0 text-[22px] font-semibold">{m.contacts_cleanup()}</h2>
       {isPending ? (
         <p className="m-0 text-[14px] text-muted">{m.common_loading()}</p>
