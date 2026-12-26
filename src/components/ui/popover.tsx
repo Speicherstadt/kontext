@@ -31,6 +31,8 @@ export const PopoverRoot = ({
 };
 
 export const PopoverTrigger = Popover.Trigger;
+/** Woran der Inhalt hängt, wenn nicht am Knopf. */
+export const PopoverAnchor = Popover.Anchor;
 export const PopoverClose = Popover.Close;
 
 /**

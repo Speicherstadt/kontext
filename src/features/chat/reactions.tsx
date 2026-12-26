@@ -4,7 +4,7 @@
  * (emoji-picker.tsx).
  */
 import { Plus, SmilePlus } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, type RefObject, useState } from "react";
 import { PopoverContent, PopoverRoot, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { Message } from "@/lib/chat";
@@ -13,46 +13,51 @@ import { cn } from "@/lib/cn";
 import { m } from "@/paraglide/messages";
 import { EmojiPicker } from "./emoji-picker";
 
-export const ReactionPicker = ({
+/** Which emojis show beside a message: the quick ones, every one, or none (null). */
+export type ShownEmojis = "quick" | "all" | null;
+
+/**
+ * The emojis to choose from, beside `children`, which hold what they hang on (`ReactionTrigger`,
+ * or a `PopoverAnchor` where the message's menu opens them too). `back` gets the focus on closing
+ * where that button isn't shown.
+ */
+export const ReactionPopover = ({
+  shown,
+  onShown,
   onPick,
-  className,
+  back,
+  children,
 }: {
+  shown: ShownEmojis;
+  onShown: (shown: ShownEmojis) => void;
   onPick: (emoji: string) => void;
-  className?: string;
+  back?: RefObject<HTMLElement | null>;
+  children: ReactNode;
 }) => {
-  const [open, setOpen] = useState(false);
-  const [all, setAll] = useState(false);
   const pick = (emoji: string) => {
     onPick(emoji);
-    setOpen(false);
+    onShown(null);
   };
   return (
-    <PopoverRoot
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        setAll(false);
-      }}
-    >
-      <PopoverTrigger asChild>
-        <Tooltip label={m.chat_react()} side="top">
-          <button type="button" aria-label={m.chat_react()} className={className}>
-            <SmilePlus size={16} />
-          </button>
-        </Tooltip>
-      </PopoverTrigger>
+    <PopoverRoot open={shown !== null} onOpenChange={(next) => onShown(next ? "quick" : null)}>
+      {children}
       <PopoverContent
         side="top"
         align="end"
         sideOffset={6}
         aria-label={m.chat_react()}
         collisionPadding={8}
+        onCloseAutoFocus={(event) => {
+          if (!back?.current || document.activeElement !== document.body) return;
+          event.preventDefault();
+          back.current.focus({ preventScroll: true });
+        }}
         className={cn(
           "z-50 border border-border bg-bg shadow-lg",
-          all ? "h-[360px] w-[340px] rounded-xl p-2" : "flex gap-0.5 rounded-full p-1",
+          shown === "all" ? "h-[360px] w-[340px] rounded-xl p-2" : "flex gap-0.5 rounded-full p-1",
         )}
       >
-        {all ? (
+        {shown === "all" ? (
           <EmojiPicker onPick={pick} className="h-full" />
         ) : (
           <>
@@ -71,7 +76,7 @@ export const ReactionPicker = ({
               <button
                 type="button"
                 aria-label={m.emoji_more()}
-                onClick={() => setAll(true)}
+                onClick={() => onShown("all")}
                 className="tap-area flex size-9 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-fg"
               >
                 <Plus size={20} />
@@ -81,6 +86,26 @@ export const ReactionPicker = ({
         )}
       </PopoverContent>
     </PopoverRoot>
+  );
+};
+
+export const ReactionTrigger = ({ className }: { className?: string }) => (
+  <PopoverTrigger asChild>
+    <Tooltip label={m.chat_react()} side="top">
+      <button type="button" aria-label={m.chat_react()} className={className}>
+        <SmilePlus size={16} />
+      </button>
+    </Tooltip>
+  </PopoverTrigger>
+);
+
+/** The button with its emojis, for the end of the chips. */
+const ReactionPicker = ({ onPick }: { onPick: (emoji: string) => void }) => {
+  const [shown, setShown] = useState<ShownEmojis>(null);
+  return (
+    <ReactionPopover shown={shown} onShown={setShown} onPick={onPick}>
+      <ReactionTrigger className="flex h-7 items-center rounded-full border border-dashed border-border px-2 text-muted hover:border-muted hover:text-fg" />
+    </ReactionPopover>
   );
 };
 
@@ -128,10 +153,7 @@ export const ReactionBar = ({
       })}
       {/* On a phone a long press on the message reacts; the chips stay alone under the bubble. */}
       <li className="hidden md:block">
-        <ReactionPicker
-          onPick={onReact}
-          className="flex h-7 items-center rounded-full border border-dashed border-border px-2 text-muted hover:border-muted hover:text-fg"
-        />
+        <ReactionPicker onPick={onReact} />
       </li>
     </ul>
   ) : null;

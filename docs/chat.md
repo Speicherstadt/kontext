@@ -31,14 +31,16 @@ info@ – whoever may open the mailbox opens the mail, nothing is copied.
   notifications and search show the text without the characters. When editing a message
   there is no bar; you can type the characters there by hand.
 - **Threads and reactions:** reply in the thread without filling the channel; 👍 ✅ 🎉 instead of
-  “ok”. On the PC via the small bar that appears above the message when you hover over it; on the
+  “ok”. On the PC via the small bar that appears beside the message when you hover over it (in a
+  narrow window or in the thread only “…”, whose menu holds the same); on the
   phone you press and hold the message, then the reactions and replies come up from the bottom,
   along with copy text, task, edit and delete.
-- **Right-click on the PC:** on a message it offers reply in the thread, copy text, task, edit and
-  delete (what applies to it); on a channel in the list on the left, what “…” above the
+- **Right-click on the PC:** on a message it opens the same menu as “…”: the quick reactions, reply
+  in the thread, copy text, task, edit and delete (what applies to it). On a photo it offers open,
+  copy and save instead of the text's actions; on a channel in the list on the left, what “…” above the
   conversation offers: mute, continue confidentially, leave, delete. Leaving or deleting a channel
   that is not open leaves the open one where it is. On a web link it opens the link's menu, as in a
-  mail, also within marked text. On a photo, a file (not a voice message), other marked text and on a
+  mail, also within marked text. On a file (not a voice message), other marked text and on a
   message being edited, the browser's own menu stays, as with Shift+right-click.
 - **Links as in a mail:** pointing at a web link in a message, or reaching it with the keyboard, shows
   where it leads; a suspicious one is underlined red and dashed and asks before it opens. The same

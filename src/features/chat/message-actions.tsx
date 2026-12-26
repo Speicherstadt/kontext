@@ -1,8 +1,9 @@
 /**
- * What one can do with a message. On a desktop a small bar floats over the message's top right
- * corner while the pointer is on it (react, answer in the thread, more); it takes no room, so
- * nothing moves when it shows. A right-click on the message offers the actions as a menu. On a phone nothing sits next to the bubbles: a long press opens a
- * sheet with the quick reactions and the actions, as messengers do; "+" there shows every emoji.
+ * What one can do with a message. On a desktop a small bar shows beside the message while the
+ * pointer is on it (react, answer in the thread, more); it takes no room, so nothing moves when it
+ * shows. "…" and a right-click open the same menu (message-menu.tsx). On a phone nothing sits next
+ * to the bubbles: a long press opens a sheet with the quick reactions and the actions, as
+ * messengers do; "+" there shows every emoji.
  */
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
@@ -15,105 +16,99 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
-import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from "@/components/ui/menu";
+import { type ReactNode, useRef, useState } from "react";
+import { MenuContent, MenuRoot, MenuTrigger } from "@/components/ui/menu";
+import { PopoverAnchor } from "@/components/ui/popover";
 import { useToast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
 import { QUICK_REACTIONS } from "@/lib/chat-threads";
 import { cn } from "@/lib/cn";
 import { m } from "@/paraglide/messages";
 import { EmojiPicker } from "./emoji-picker";
-import { ReactionPicker } from "./reactions";
+import { type MessageActions, MessageItems } from "./message-menu";
+import { ReactionPopover, ReactionTrigger, type ShownEmojis } from "./reactions";
 
-/** What a message offers; a missing handler means the action isn't there. */
-export type MessageActions = {
-  onReact?: (emoji: string) => void;
-  onReply?: () => void;
-  onCopy?: () => void;
-  onMakeTask?: () => void;
-  onEdit?: () => void;
-  onDelete?: () => void;
-};
-
-/**
- * The actions as menu items: behind the bar's "…" (without what the bar shows as buttons) and on
- * right-click, in the order of the phone's sheet.
- */
-export const MessageItems = ({ actions }: { actions: MessageActions }) => {
-  const { onReply, onCopy, onMakeTask, onEdit, onDelete } = actions;
-  return (
-    <>
-      {onReply ? (
-        <MenuItem onSelect={onReply}>
-          <MessageSquareReply size={16} /> {m.chat_reply_in_thread()}
-        </MenuItem>
-      ) : null}
-      {onCopy ? (
-        <MenuItem onSelect={onCopy}>
-          <Copy size={16} /> {m.chat_copy_text()}
-        </MenuItem>
-      ) : null}
-      {onMakeTask ? (
-        <MenuItem onSelect={onMakeTask}>
-          <ListChecks size={16} /> {m.chat_make_task()}
-        </MenuItem>
-      ) : null}
-      {onEdit ? (
-        <MenuItem onSelect={onEdit}>
-          <Pencil size={16} /> {m.chat_edit_message()}
-        </MenuItem>
-      ) : null}
-      {onDelete ? (
-        <MenuItem onSelect={onDelete} className="text-danger">
-          <Trash2 size={16} /> {m.chat_delete_message()}
-        </MenuItem>
-      ) : null}
-    </>
-  );
-};
+/** Only where the column has room for the whole bar beside the widest bubble (message-run.tsx). */
+const ROOMY = "hidden @xl:flex";
 
 const barButton =
   "flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg data-[state=open]:bg-hover data-[state=open]:text-fg";
 
 /**
- * The bar over a message on a desktop: shown on hover, on focus by keyboard (not where a mouse left
- * it, or the bar stayed over the next message after deleting one) and while its menu is open, over
- * the bubble's outer corner (on the right of one's own, on the left of the others').
+ * The bar beside a message on a desktop, on the free side of its bubble (left of one's own, right of
+ * the others'), so it covers neither the text nor the name above it. Shown on hover, on focus by
+ * keyboard (not where a mouse left it, or the bar stayed over the next message after deleting one)
+ * and while its menu is open. A narrow column (the thread, a small window) leaves room for "…"
+ * alone, whose menu holds the rest. The padding bridges the gap to the bubble for the pointer.
  */
-export const HoverBar = ({ actions, side }: { actions: MessageActions; side: "start" | "end" }) => {
-  const { onReact, onReply, onMakeTask, onEdit, onDelete } = actions;
-  const more = onMakeTask || onEdit || onDelete;
-  if (!onReact && !onReply && !more) return null;
+export const HoverBar = ({
+  actions,
+  side,
+  emojis,
+  onEmojis,
+}: {
+  actions: MessageActions;
+  side: "start" | "end";
+  /** Which emojis show beside the message, if any (reactions.tsx). */
+  emojis: ShownEmojis;
+  onEmojis: (shown: ShownEmojis) => void;
+}) => {
+  const { onReact, onReply } = actions;
+  const more = useRef<HTMLButtonElement>(null);
   return (
-    <div
-      className={cn(
-        "absolute -top-4 z-10 hidden items-center gap-0.5 rounded-lg border border-border bg-bg p-0.5 opacity-0 shadow-sm transition-opacity group-hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[data-state=open]]:opacity-100 md:flex",
-        side === "end" ? "right-1" : "left-1",
-      )}
+    <ReactionPopover
+      shown={emojis}
+      onShown={onEmojis}
+      onPick={(emoji) => onReact?.(emoji)}
+      back={more}
     >
-      {onReact ? <ReactionPicker onPick={onReact} className={barButton} /> : null}
-      {onReply ? (
-        <Tooltip label={m.chat_reply()} side="top">
-          <button type="button" aria-label={m.chat_reply()} onClick={onReply} className={barButton}>
-            <MessageSquareReply size={16} />
-          </button>
-        </Tooltip>
-      ) : null}
-      {more ? (
-        <MenuRoot>
-          <MenuTrigger asChild>
-            <Tooltip label={m.chat_message_actions()} side="top">
-              <button type="button" aria-label={m.chat_message_actions()} className={barButton}>
-                <Ellipsis size={16} />
+      <PopoverAnchor asChild>
+        <div
+          className={cn(
+            "absolute top-0.5 z-10 hidden items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[data-state=open]]:opacity-100 md:flex",
+            side === "end" ? "right-full pr-2" : "left-full pl-2",
+          )}
+        >
+          {onReact ? <ReactionTrigger className={cn(barButton, ROOMY)} /> : null}
+          {onReply ? (
+            <Tooltip label={m.chat_reply()} side="top">
+              <button
+                type="button"
+                aria-label={m.chat_reply()}
+                onClick={onReply}
+                className={cn(barButton, ROOMY)}
+              >
+                <MessageSquareReply size={16} />
               </button>
             </Tooltip>
-          </MenuTrigger>
-          <MenuContent align="end">
-            <MessageItems actions={{ onMakeTask, onEdit, onDelete }} />
-          </MenuContent>
-        </MenuRoot>
-      ) : null}
-    </div>
+          ) : null}
+          <MenuRoot>
+            <MenuTrigger asChild>
+              <Tooltip label={m.chat_message_actions()} side="top">
+                <button
+                  ref={more}
+                  type="button"
+                  aria-label={m.chat_message_actions()}
+                  className={barButton}
+                >
+                  <Ellipsis size={16} />
+                </button>
+              </Tooltip>
+            </MenuTrigger>
+            <MenuContent
+              align={side}
+              collisionPadding={8}
+              // What an item opened (every emoji, the field to edit) keeps the focus it took.
+              onCloseAutoFocus={(event) => {
+                if (document.activeElement !== document.body) event.preventDefault();
+              }}
+            >
+              <MessageItems actions={actions} />
+            </MenuContent>
+          </MenuRoot>
+        </div>
+      </PopoverAnchor>
+    </ReactionPopover>
   );
 };
 

@@ -10,7 +10,8 @@ import { useEffect, useState } from "react";
 export const isAppleTouch = (supports: (condition: string) => boolean): boolean =>
   supports("-webkit-touch-callout: none");
 
-const sharesFiles = (): boolean =>
+/** Whether this device saves through the share sheet. */
+export const sharesFiles = (): boolean =>
   typeof CSS !== "undefined" &&
   isAppleTouch((condition) => CSS.supports(condition)) &&
   typeof navigator.canShare === "function";

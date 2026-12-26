@@ -8,6 +8,11 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Chat on the PC: the small bar now stands beside a message instead of covering its name and first words. “…” and a
+  right-click open the same menu, with the quick reactions on top.
+- Chat on the PC: a right-click on a photo opens a menu of its own to open, copy or save it, react or reply.
+- Chat: the frame of a wide photo is no longer wider than the photo.
+
 ## 0.2.2 – 2026-12-26
 
 - Mail on the phone: pulling down at the top of the mail list loads it again and, where “Fetch now” is shown, also

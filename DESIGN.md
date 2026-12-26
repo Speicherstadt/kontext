@@ -134,6 +134,11 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   meist in einem Dialog; ein Klick daneben, etwa auf „Speichern“ oder das nächste Feld, wirkt gleich. Die Farbwahl im
   Kategorien-Dialog hängt an einem eigenen Knopf und folgt der Regel: Bei offener Farbwahl schließt der erste Klick auf
   „Speichern“ nur sie.
+- **Aktionen an einer Chat-Nachricht (`src/features/chat/message-actions.tsx`, `message-menu.tsx`):** Die Leiste
+  steht beim Überfahren neben der Blase auf deren freier Seite, ohne Rahmen und Schatten, nie über Text oder Namen.
+  Reicht der Platz neben der breitesten Blase nicht (Thread, schmales Fenster), bleibt nur „…“. „…“ und Rechtsklick
+  öffnen dasselbe Menü: Reaktionen als Reihe oben, dann die Aktionen, Bearbeiten und Löschen abgesetzt am Ende. Ein
+  Bild hat dort Öffnen, Kopieren und Speichern.
 - **Dialoge (`src/components/ui/dialog.tsx`):** zentriert auf dem Desktop, Bottom-Sheet über der Tastatur auf dem Handy.
   `DialogActions` setzt die Hauptaktion ganz rechts, Abbrechen links daneben (`ghost`; ist Abbrechen der sichere Ausweg
   einer Warnung wie bei Link-Warnung und riskantem Anhang, ist es selbst die Hauptaktion), zerstörerische Aktionen über
