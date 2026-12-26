@@ -12,6 +12,8 @@ Versions without an entry are left out.
   dialog was opened again. A new contact or group goes into your own book there, too.
 - Chat and calls: a message or call that comes in while the app is still opening now shows up right away. Before, it
   could be missing until you reloaded, and the call did not ring.
+- Tasks: “Done” in the right-click menu now offers “Undo”, like the ring in the calendar. The task goes back into the
+  column it was in (#540).
 
 ## 0.2.0 – 2026-12-26
 
