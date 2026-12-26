@@ -290,8 +290,36 @@ const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor
   );
 };
 
+/** Ladezustand, Leertext oder Zeilen der Liste, samt Datei-Drop zum Importieren. */
+const ListBody = ({
+  fileDrop,
+  ...rest
+}: RowsProps & { fileDrop: ReturnType<typeof useFileDrop> }) => {
+  const { props, picks } = rest;
+  return (
+    <div
+      ref={picks.listRef}
+      {...fileDrop}
+      className="flex-1 rounded-lg px-2 pb-3 md:min-h-0 md:overflow-y-auto data-[drop-over]:bg-hover data-[drop-over]:ring-1 data-[drop-over]:ring-accent data-[drop-over]:ring-inset"
+    >
+      {props.isPending ? (
+        <Loading>
+          <PlaceholderRows />
+        </Loading>
+      ) : props.rows.length === 0 ? (
+        <p className="px-3 py-6 text-[14px] text-muted">{props.empty ?? m.mail_empty()}</p>
+      ) : (
+        <ListRows {...rest} />
+      )}
+      {props.isFetchingMore ? (
+        <p className="px-3 py-2 text-[13px] text-muted">{m.common_loading()}</p>
+      ) : null}
+    </div>
+  );
+};
+
 export const ListFrame = (props: Props) => {
-  const { rows, search, isPending, title } = props;
+  const { rows, search, title } = props;
   const fileDrop = useFileDrop(props.onDropFiles);
   // Combined lists name each row's account; a folder's list is the route's account.
   const routeAccount = useParams({ strict: false }).accountId ?? "";
@@ -346,32 +374,16 @@ export const ListFrame = (props: Props) => {
         <div ref={contentRef} className="relative flex flex-col max-md:min-h-full md:h-full">
           <ListHeader props={props} picks={picks} showBar={showBar} searchRef={searchRef} />
           <DeviceOffer />
-          <div
-            ref={picks.listRef}
-            {...fileDrop}
-            className="flex-1 rounded-lg px-2 pb-3 md:min-h-0 md:overflow-y-auto data-[drop-over]:bg-hover data-[drop-over]:ring-1 data-[drop-over]:ring-accent data-[drop-over]:ring-inset"
-          >
-            {isPending ? (
-              <Loading>
-                <PlaceholderRows />
-              </Loading>
-            ) : rows.length === 0 ? (
-              <p className="px-3 py-6 text-[14px] text-muted">{props.empty ?? m.mail_empty()}</p>
-            ) : (
-              <ListRows
-                props={props}
-                picks={picks}
-                showBar={showBar}
-                virtualizer={virtualizer}
-                accountOf={accountOf}
-                info={info}
-                menuFor={rowMenu.menuFor}
-              />
-            )}
-            {props.isFetchingMore ? (
-              <p className="px-3 py-2 text-[13px] text-muted">{m.common_loading()}</p>
-            ) : null}
-          </div>
+          <ListBody
+            props={props}
+            picks={picks}
+            showBar={showBar}
+            virtualizer={virtualizer}
+            accountOf={accountOf}
+            info={info}
+            menuFor={rowMenu.menuFor}
+            fileDrop={fileDrop}
+          />
         </div>
         {pullIndicator}
       </div>
