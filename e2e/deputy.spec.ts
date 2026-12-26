@@ -7,6 +7,7 @@ import {
   findMails,
   jmapAs,
   login,
+  loginAt,
   personalAccountId,
   removeMails,
   revokeDeputy,
@@ -54,8 +55,7 @@ test.describe("Vertretung", () => {
       await expect(maxCalendar.getByRole("button", { name: "Kalender verwalten" })).toBeVisible();
       await expect(calendar).toHaveCount(0);
 
-      await login(page, "sandra");
-      await page.goto("/settings?section=deputy");
+      await loginAt(page, "/settings?section=deputy", "sandra");
       await choose(page.getByLabel("Kollegin oder Kollege"), "Max Becker");
       await choose(page.getByLabel("Zugriff", { exact: true }), "Lesen");
       await page.getByRole("checkbox", { name: "Kontakte" }).uncheck();

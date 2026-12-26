@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { berlinDay } from "./berlin";
-import { address, choose, login, openTasksOnPhone, unique } from "./helpers";
+import { address, choose, login, loginAt, openTasksOnPhone, unique } from "./helpers";
 import { deliverMail } from "./protocols";
 
 type ApiTask = {
@@ -62,8 +62,7 @@ test.describe("Aufgaben: eigene Spalten und Wiederholung", () => {
     const board = unique("Baustelle Hoffmann");
     const renamed = `${board} Bad`;
     const title = unique("Rohre bestellen");
-    await login(page);
-    await page.goto("/tasks");
+    await loginAt(page, "/tasks");
     await page.getByRole("button", { name: "Neues Board" }).click();
     const dialog = page.getByRole("dialog", { name: "Neues Board" });
     await dialog.getByLabel("Name").fill(board);
@@ -145,8 +144,7 @@ test.describe("Aufgaben: eigene Spalten und Wiederholung", () => {
 
   test("eine Regel legt aus einer neuen Mail eine Aufgabe an", async ({ page }) => {
     const token = unique("Reklamation");
-    await login(page, "max");
-    await page.goto("/settings?section=rules");
+    await loginAt(page, "/settings?section=rules", "max");
     await page.getByRole("button", { name: "Neue Regel" }).click();
     const dialog = page.getByRole("dialog", { name: "Neue Regel" });
     await choose(dialog.getByLabel("Feld"), "Betreff");

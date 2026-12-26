@@ -4,7 +4,7 @@
  */
 import { expect, type Page, test } from "@playwright/test";
 import { berlinDay } from "./berlin";
-import { deletionSent, login, unique } from "./helpers";
+import { deletionSent, loginAt, unique } from "./helpers";
 
 const PLACE = "Bäckerei Müller, Bahnhofstraße 2, 79312 Emmendingen";
 
@@ -19,8 +19,7 @@ const deleteShown = async (page: Page) => {
 
 const pickPlaceAndOpenIt = async (page: Page) => {
   const title = unique("Brötchen holen");
-  await login(page);
-  await page.goto(`/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T07:00`);
+  await loginAt(page, `/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T07:00`);
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Titel").fill(title);
   const place = dialog.getByRole("combobox", { name: "Ort", exact: true });
@@ -59,8 +58,7 @@ test.describe("Ort eines Termins", () => {
   });
 
   test("lässt freien Text ohne Vorschläge stehen", async ({ page }) => {
-    await login(page);
-    await page.goto(`/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T07:00`);
+    await loginAt(page, `/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T07:00`);
     const place = page.getByRole("dialog").getByRole("combobox", { name: "Ort", exact: true });
     await place.fill("Besprechungsraum 2");
     await expect(page.getByRole("listbox", { name: "Vorschläge für den Ort" })).toHaveCount(0);
@@ -69,8 +67,7 @@ test.describe("Ort eines Termins", () => {
 
   test("bietet für eine Teams-Besprechung im Ort keine Karte an", async ({ page }) => {
     const title = unique("Absprache");
-    await login(page);
-    await page.goto(`/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T09:00`);
+    await loginAt(page, `/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T09:00`);
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Titel").fill(title);
     // So schreibt Outlook den Ort einer Teams-Einladung.

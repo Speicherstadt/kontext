@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { choose, login } from "./helpers";
+import { choose, loginAt } from "./helpers";
 
 type Template = { title: string; text: string };
 
@@ -23,8 +23,7 @@ const templatesHere = (page: Page) => {
 /** The admin adds a Vorlage, then picks it for the own reply: filled, and not saved. */
 const addAndPick = async (page: Page) => {
   await templatesHere(page);
-  await login(page, "jonas");
-  await page.goto("/settings?section=company-vacation");
+  await loginAt(page, "/settings?section=company-vacation", "jonas");
   await page.getByRole("button", { name: "Vorlage hinzufügen" }).click();
   await page.getByLabel("Titel").fill("Urlaub");
   await page

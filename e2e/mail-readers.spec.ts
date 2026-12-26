@@ -1,6 +1,6 @@
 /** Wer eine Mail eines gemeinsamen Postfachs gerade offen hat oder beantwortet (#408). */
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { addMail, login, mailboxAccountId, unique } from "./helpers";
+import { addMail, login, loginAt, mailboxAccountId, unique } from "./helpers";
 import { openMailbox } from "./sidebar";
 
 const row = (page: Page, subject: string) =>
@@ -123,13 +123,11 @@ test("am Handy: Zeichen in der Liste, Satz über der Mail, eine Frage vor der An
   const subject = unique("Handy Heizung");
   await addMail("jonas", "info", subject);
   const info = await mailboxAccountId("jonas", "info");
-  await login(page, "jonas");
-  await page.goto(`/mail/${info}/inbox`);
+  await loginAt(page, `/mail/${info}/inbox`, "jonas");
   await expect(row(page, subject)).toBeVisible();
   const context = await browser.newContext();
   const anna = await context.newPage();
-  await login(anna, "anna");
-  await anna.goto(`/mail/${info}/inbox`);
+  await loginAt(anna, `/mail/${info}/inbox`, "anna");
   await row(anna, subject).getByRole("link").click();
   await anna.getByRole("link", { name: /Antworten an/ }).click();
   await expect(row(page, subject)).toContainText(/Anna.* antwortet gerade/, { timeout: 10_000 });

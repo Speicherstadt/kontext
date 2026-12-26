@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { address, login } from "./helpers";
+import { address, login, loginAt } from "./helpers";
 import { SCHREIBZEUG } from "./lane";
 import { copySeedMail } from "./own-mails";
 
@@ -111,8 +111,7 @@ test.describe("Dokumente", () => {
 
 test.describe("Dokumente am Handy @phone", () => {
   test("gibt einer offenen Datei den ganzen Bildschirm @phone", async ({ page }) => {
-    await login(page, "anna");
-    await page.goto("/documents");
+    await loginAt(page, "/documents", "anna");
     const frame = documentsFrame(page);
     await expect(frame.locator("#who")).toHaveText("Angemeldet als Anna Weber");
     const tabBar = page.getByRole("navigation", { name: "Apps" });

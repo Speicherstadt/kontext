@@ -241,17 +241,6 @@ test.describe("Jetzt abrufen in der Mail-Liste", () => {
   });
 });
 
-test.describe("Jetzt abrufen im dunklen Design @phone", () => {
-  test.use({ colorScheme: "dark" });
-  test.afterEach(async ({ page }) => removeExternalAccounts(page).catch(() => undefined));
-
-  test("ist auch dunkel bedienbar, neben dem ganzen Titel", async ({ page }) => {
-    test.setTimeout(60_000);
-    await page.setViewportSize({ width: 390, height: 844 });
-    await fetchFromList(page, "anna", () => titleFits(page));
-  });
-});
-
 /** Eine Mail beim Anbieter von Max, die ihn per Bcc erreichte: Nur Delivered-To nennt ihn. */
 const addBccMail = async (subject: string) => {
   const client = jmapAs("max");

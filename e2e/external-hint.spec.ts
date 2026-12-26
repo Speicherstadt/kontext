@@ -1,6 +1,14 @@
 import { expect, type Page, test } from "@playwright/test";
 import { berlinDay } from "./berlin";
-import { addAttendees, address, externalHintOn, inboxSubjects, login, unique } from "./helpers";
+import {
+  addAttendees,
+  address,
+  externalHintOn,
+  inboxSubjects,
+  login,
+  loginAt,
+  unique,
+} from "./helpers";
 import { copySeedMail } from "./own-mails";
 
 const PETRA = "petra.keller@keller-elektro.test";
@@ -41,8 +49,7 @@ const hintAt = (page: Page) => ({
  */
 const marksWhileWriting = async (page: Page) => {
   await externalHintOn(page, { partners: ["braun-steuer.test"] });
-  await login(page);
-  await page.goto("/compose");
+  await loginAt(page, "/compose");
   const to = page.getByRole("combobox", { name: "An" });
   await to.fill("Keller");
   const petra = page.getByRole("option", { name: /Petra Keller/ }).first();

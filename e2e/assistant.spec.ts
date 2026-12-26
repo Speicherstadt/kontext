@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { choose, login } from "./helpers";
+import { choose, loginAt } from "./helpers";
 
 const ANSWER = "Der Entwurf an Frau Keller liegt in „Entwürfe“.";
 const DONE = "Entwurf an petra.keller@keller-elektro.test liegt in „Entwürfe“ von Jonas Weber.";
@@ -27,8 +27,7 @@ test.describe("Assistent im Chat", () => {
   test("die Firmenverwaltung trägt Schlüssel und Modell ein, dann steht er im Chat", async ({
     page,
   }) => {
-    await login(page);
-    await page.goto("/chat");
+    await loginAt(page, "/chat");
     await expect(page.getByRole("navigation", { name: "Kanäle" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Assistent" })).toHaveCount(0);
 
@@ -59,8 +58,7 @@ test.describe("Assistent im Chat", () => {
 
   test("beantwortet eine Frage und nennt den angelegten Entwurf", async ({ page }) => {
     const asked = await withAssistant(page);
-    await login(page);
-    await page.goto("/chat");
+    await loginAt(page, "/chat");
     await page.getByRole("link", { name: "Assistent" }).click();
     await expect(page.getByRole("heading", { name: "Assistent" })).toBeVisible();
     await ask(page, "Schreib Frau Keller, dass wir Dienstag kommen.");
@@ -77,8 +75,7 @@ test.describe("Assistent im Chat", () => {
 test.describe("Assistent am Handy @phone", () => {
   test("fragt aus der Chat-Liste und kommt zurück @phone", async ({ page }) => {
     await withAssistant(page);
-    await login(page);
-    await page.goto("/chat");
+    await loginAt(page, "/chat");
     await page.getByRole("link", { name: /^Assistent/ }).click();
     await ask(page, "Was gab es zuletzt mit Keller Elektro?");
     await expect(page.getByText(ANSWER)).toBeVisible();

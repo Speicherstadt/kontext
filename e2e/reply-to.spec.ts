@@ -1,5 +1,13 @@
 import { expect, type Page, test } from "@playwright/test";
-import { address, jmapAs, login, mailsWithSubject, personalAccountId, unique } from "./helpers";
+import {
+  address,
+  jmapAs,
+  login,
+  loginAt,
+  mailsWithSubject,
+  personalAccountId,
+  unique,
+} from "./helpers";
 import { openMailbox } from "./sidebar";
 
 const INFO = address("info");
@@ -89,8 +97,7 @@ test.describe("Antwort an", () => {
     const client = jmapAs("sandra");
     const accountId = await personalAccountId("sandra");
     try {
-      await login(page, "sandra");
-      await page.goto("/settings?section=signature");
+      await loginAt(page, "/settings?section=signature", "sandra");
       await page.getByLabel("Antwort an", { exact: true }).first().fill(INFO);
       await page.getByRole("button", { name: "Speichern" }).first().click();
       await expect(page.getByRole("status").filter({ hasText: "Gespeichert" })).toBeVisible();
@@ -117,8 +124,7 @@ test.describe("Antwort an", () => {
 
   test("nimmt im gemeinsamen Postfach die Vorgabe von info@", async ({ page }) => {
     try {
-      await login(page);
-      await page.goto("/settings?section=signature");
+      await loginAt(page, "/settings?section=signature");
       const card = page.getByRole("region", { name: INFO, exact: true });
       await card.getByLabel("Antwort an", { exact: true }).fill(address("rechnung"));
       await card.getByRole("button", { name: "Speichern" }).click();

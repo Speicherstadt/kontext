@@ -1,6 +1,6 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { berlinDay } from "./berlin";
-import { choose, jmapAs, login, personalAccountId, unique } from "./helpers";
+import { choose, jmapAs, loginAt, personalAccountId, unique } from "./helpers";
 
 const USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"];
 
@@ -37,8 +37,7 @@ const privateEvent = async (page: Page, browser: Browser) => {
   const day = berlinDay(1);
 
   // Jonas makes a private appointment in the calendar he shares with Anna.
-  await login(page);
-  await page.goto(`/calendar?date=${day}&event=new&start=${day}T15:15`);
+  await loginAt(page, `/calendar?date=${day}&event=new&start=${day}T15:15`);
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Titel").fill(title);
   await choose(dialog.getByLabel("Kalender", { exact: true }), name);
@@ -64,8 +63,7 @@ const privateEvent = async (page: Page, browser: Browser) => {
   const anna = await (
     await browser.newContext({ locale: "de-DE", timezoneId: "Europe/Berlin" })
   ).newPage();
-  await login(anna, "anna");
-  await anna.goto(`/calendar?date=${day}&view=agenda`);
+  await loginAt(anna, `/calendar?date=${day}&view=agenda`, "anna");
   const hidden = anna.getByRole("link").filter({ hasText: "15:15–16:15" }).filter({
     hasText: "Privat",
   });

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login } from "./helpers";
+import { login, loginAt } from "./helpers";
 import { addPasskey, passkeys, signInWithPasskey, withAuthenticator } from "./passkey-helpers";
 
 test.describe("Passkeys", () => {
@@ -28,15 +28,13 @@ test.describe("Passkeys", () => {
     await page.getByRole("button", { name: "Mit Passkey anmelden" }).click();
     await expect(page.getByRole("alert")).toContainText("Dieser Passkey ist hier nicht bekannt");
 
-    await login(page, "max");
-    await page.goto("/settings?section=security");
+    await loginAt(page, "/settings?section=security", "max");
     await expect(page.getByText("Noch keine Passkeys.")).toBeVisible();
   });
 
   test("lehnt einen neuen Passkey mit falschem Passwort ab", async ({ page }) => {
     await withAuthenticator(page);
-    await login(page, "sandra");
-    await page.goto("/settings?section=security");
+    await loginAt(page, "/settings?section=security", "sandra");
     await page.getByRole("button", { name: "Passkey hinzufügen" }).click();
     await page.getByLabel("Name").fill("Fremd");
     await page.getByLabel("Passwort").last().fill("falsch");

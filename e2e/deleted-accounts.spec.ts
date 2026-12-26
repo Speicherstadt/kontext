@@ -4,7 +4,7 @@
  * /api/company answers (server/company/deleted-accounts.ts has the Vitest tests against Stalwart).
  */
 import { expect, type Page, test } from "@playwright/test";
-import { address, login } from "./helpers";
+import { address, loginAt } from "./helpers";
 
 const DAY = 86_400_000;
 
@@ -42,8 +42,7 @@ const asEnterprise = async (page: Page) => {
 
 test.describe("Konten löschen", () => {
   test("bietet in Community kein Löschen und keine gelöschten Konten", async ({ page }) => {
-    await login(page, "jonas");
-    await page.goto("/settings?section=employees");
+    await loginAt(page, "/settings?section=employees", "jonas");
     await expect(page.getByRole("region", { name: "Gelöschte Konten" })).toHaveCount(0);
     await page.getByRole("button", { name: new RegExp(address("anna")) }).click();
     const dialog = page.getByRole("dialog", { name: "Mitarbeiter bearbeiten" });
@@ -53,8 +52,7 @@ test.describe("Konten löschen", () => {
 
   test("sagt mit Enterprise, wie lange ein Konto wiederherstellbar bleibt", async ({ page }) => {
     await asEnterprise(page);
-    await login(page, "jonas");
-    await page.goto("/settings?section=employees");
+    await loginAt(page, "/settings?section=employees", "jonas");
     await page.getByRole("button", { name: new RegExp(address("anna")) }).click();
     await page
       .getByRole("dialog", { name: "Mitarbeiter bearbeiten" })
@@ -69,8 +67,7 @@ test.describe("Konten löschen", () => {
 
   test("stellt mit Enterprise ein gelöschtes Konto wieder her @phone", async ({ page }) => {
     const restored = await asEnterprise(page);
-    await login(page, "jonas");
-    await page.goto("/settings?section=employees");
+    await loginAt(page, "/settings?section=employees", "jonas");
     const section = page.getByRole("region", { name: "Gelöschte Konten" });
     await expect(section.getByLabel("Aufbewahren für (Tage)")).toHaveValue("30");
     await expect(section.getByText(address("praktikant"))).toBeVisible();

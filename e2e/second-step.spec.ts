@@ -6,7 +6,7 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
 import { DEV_DOMAIN } from "../dev/config";
 import { createJmapClient } from "../src/jmap/client";
 import { signInWith } from "./company-helpers";
-import { address, landsOnStart, login, STALWART } from "./helpers";
+import { address, landsOnStart, login, loginAt, STALWART } from "./helpers";
 import { addPasskey, withAuthenticator } from "./passkey-helpers";
 import { createPerson, type Person, turnOnCode } from "./second-step-helpers";
 
@@ -152,8 +152,7 @@ test.describe("Zweite Stufe in der Firmenverwaltung", () => {
         },
       }),
     );
-    await login(page, "jonas");
-    await page.goto("/settings?section=employees");
+    await loginAt(page, "/settings?section=employees", "jonas");
     const anna = { email: address("anna") };
     await expect(rowOf(page, anna)).toContainText("Über Firmenkonto");
     await expect(page.getByText("Keine zweite Stufe")).toHaveCount(0);

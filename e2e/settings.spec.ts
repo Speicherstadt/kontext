@@ -2,12 +2,11 @@ import { expect, type Page, test } from "@playwright/test";
 import { DEV_PASSWORD } from "../dev/config";
 import packageJson from "../package.json" with { type: "json" };
 import { totp } from "../src/lib/totp";
-import { address, choose, inboxMails, jmapAs, login, unique } from "./helpers";
+import { address, choose, inboxMails, jmapAs, login, loginAt, unique } from "./helpers";
 
 /** Die Übersicht: Gruppen mit Namen, und kein Eintrag ragt in den nächsten. */
 const overviewInGroups = async (page: Page) => {
-  await login(page, "jonas");
-  await page.goto("/settings");
+  await loginAt(page, "/settings", "jonas");
   const nav = page.getByRole("navigation", { name: "Einstellungen" });
   const group = (name: string) => nav.getByRole("list", { name, exact: true });
   await expect(group("Mail").getByRole("link", { name: "Signatur" })).toBeAttached();
@@ -44,8 +43,7 @@ test.describe("Einstellungen", () => {
       await expect(page.getByRole("link", { name: "Datensicherung" })).toBeAttached();
       await route.fulfill({ json: { edition: "enterprise" } });
     });
-    await login(page, "jonas");
-    await page.goto("/settings?section=company-backup");
+    await loginAt(page, "/settings?section=company-backup", "jonas");
     const nav = page.getByRole("navigation", { name: "Einstellungen" });
     await expect(nav.getByRole("link", { name: "Serverzustand" })).toBeAttached();
     await expect(nav.locator("[aria-current='page']")).toHaveText("Datensicherung");
@@ -59,8 +57,7 @@ test.describe("Einstellungen", () => {
   });
 
   test("Signatur erscheint in neuen Mails", async ({ page }) => {
-    await login(page, "sandra");
-    await page.goto("/settings?section=signature");
+    await loginAt(page, "/settings?section=signature", "sandra");
     const editor = page.getByRole("textbox", { name: `Signatur ${address("sandra")}` });
     await editor.click();
     await page.keyboard.type("Sandra Klein · Weber Haustechnik");
@@ -78,8 +75,7 @@ test.describe("Einstellungen", () => {
   });
 
   test("Abwesenheitsnotiz antwortet automatisch", async ({ page, browser }) => {
-    await login(page, "max");
-    await page.goto("/settings?section=vacation");
+    await loginAt(page, "/settings?section=vacation", "max");
     await page.getByLabel("Abwesenheitsnotiz einschalten").check();
     await page.getByLabel("Betreff").fill("Bin im Urlaub");
     await page.getByLabel("Nachricht", { exact: true }).fill("Ab Montag wieder da.");
@@ -106,8 +102,7 @@ test.describe("Einstellungen", () => {
   });
 
   test("Sprache wechseln: Englisch und zurück zu wie das Gerät", async ({ page }) => {
-    await login(page, "anna");
-    await page.goto("/settings?section=appearance");
+    await loginAt(page, "/settings?section=appearance", "anna");
     await choose(page.getByRole("combobox", { name: "Sprache", exact: true }), "English");
     // Paraglide reloads the page in the new language.
     await expect(page.getByRole("combobox", { name: "Language", exact: true })).toContainText(
@@ -124,8 +119,7 @@ test.describe("Einstellungen", () => {
   });
 
   test("App auf diesem Gerät: installieren und als Mailprogramm verwenden", async ({ page }) => {
-    await login(page, "anna");
-    await page.goto("/settings?section=appearance");
+    await loginAt(page, "/settings?section=appearance", "anna");
     const card = page.locator("section").filter({ hasText: "App auf diesem Gerät" });
     // Headless Chromium offers no install prompt: the card says how to install instead.
     await expect(card).toContainText("App installieren");
@@ -135,8 +129,7 @@ test.describe("Einstellungen", () => {
 
   test("ändert das Passwort", async ({ page }) => {
     const next = "werkbank-kaffee-neues-passwort";
-    await login(page, "max");
-    await page.goto("/settings?section=security");
+    await loginAt(page, "/settings?section=security", "max");
     await page.getByLabel("Aktuelles Passwort").first().fill("falsch-falsch-falsch");
     await page.getByLabel("Neues Passwort", { exact: true }).fill(next);
     await page.getByLabel("Neues Passwort wiederholen").fill(next);
@@ -170,8 +163,7 @@ test.describe("Einstellungen", () => {
 
   test("richtet die Anmeldung mit Code ein und meldet damit an", async ({ page }) => {
     test.setTimeout(60_000);
-    await login(page, "sandra");
-    await page.goto("/settings?section=security");
+    await loginAt(page, "/settings?section=security", "sandra");
     await page.getByRole("button", { name: "Einrichten" }).click();
     const secret = (await page.getByTestId("totp-secret").textContent()) ?? "";
     await page.getByLabel("Bestätigungscode").fill("000000");
@@ -212,8 +204,7 @@ test.describe("Einstellungen", () => {
 
 test.describe("Darstellung", () => {
   test("wechselt auf dunkel und bleibt dabei", async ({ page }) => {
-    await login(page);
-    await page.goto("/settings?section=appearance");
+    await loginAt(page, "/settings?section=appearance");
     await page.getByText("Dunkel", { exact: true }).click();
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
     await page.reload();
@@ -230,8 +221,7 @@ test.describe("Darstellung", () => {
     expect(await (await request.get("/api/version")).json()).toEqual({
       version: packageJson.version,
     });
-    await login(page);
-    await page.goto("/settings?section=about");
+    await loginAt(page, "/settings?section=about");
     const card = page.locator("section").filter({ hasText: "Version" }).first();
     await expect(card).toContainText("App auf diesem Gerät");
     await expect(card).toContainText(packageJson.version);
@@ -292,8 +282,7 @@ test.describe("Einstellungen am Handy @phone", () => {
   });
 
   test("die Übersicht lässt sich bis zum letzten Eintrag scrollen @phone", async ({ page }) => {
-    await login(page, "jonas");
-    await page.goto("/settings");
+    await loginAt(page, "/settings", "jonas");
     const last = page.getByRole("link", { name: "Umzug" });
     // The Firmenverwaltung shows once the admin check answers; only then is the list full length.
     await expect(last).toBeAttached();
@@ -311,8 +300,7 @@ test.describe("Einstellungen am Handy @phone", () => {
 
 test.describe("Angaben für die Signatur am Handy @phone", () => {
   test("stehen im Profil", async ({ page }) => {
-    await login(page, "max");
-    await page.goto("/settings?section=profile");
+    await loginAt(page, "/settings?section=profile", "max");
     const card = page.getByRole("region", { name: "Angaben für die Signatur" });
     for (const field of ["Position", "Abteilung", "Telefon", "Mobil"]) {
       await expect(card.getByLabel(field)).toBeVisible();

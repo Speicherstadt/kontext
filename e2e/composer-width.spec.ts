@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { login, switchOn } from "./helpers";
+import { loginAt, switchOn } from "./helpers";
 
 /** Vom Tablet hochkant bis zum großen Fenster, dazu Breiten, in denen die Zeile gerade noch passt. */
 const WIDTHS = [
@@ -26,8 +26,7 @@ const withOwnKey = (page: Page) =>
 
 const openComposer = async (page: Page) => {
   await withOwnKey(page);
-  await login(page);
-  await page.goto("/compose");
+  await loginAt(page, "/compose");
   const form = page.getByRole("form", { name: "Neue Mail" });
   await page.setViewportSize({ width: 1600, height: 800 });
   // Die längste Zeile: mit dem Knopf aus Dokumente und „Unterschreiben“.

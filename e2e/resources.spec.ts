@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { addDays, berlinDay } from "./berlin";
-import { login, unique } from "./helpers";
+import { loginAt, unique } from "./helpers";
 
 /** Ein Donnerstag in der nächsten Woche, fernab der Testdaten. */
 const thursday = () => {
@@ -16,8 +16,7 @@ test.describe("Räume und Geräte", () => {
     const roomName = unique("Besprechungsraum");
     const day = thursday();
 
-    await login(page);
-    await page.goto("/settings?section=resources");
+    await loginAt(page, "/settings?section=resources");
     await page.getByRole("button", { name: "Raum oder Gerät anlegen" }).click();
     const createDialog = page.getByRole("dialog");
     await createDialog.getByLabel("Name", { exact: true }).fill(roomName);

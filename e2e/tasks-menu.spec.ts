@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { login, longPressMenu, unique } from "./helpers";
+import { loginAt, longPressMenu, unique } from "./helpers";
 
 type ApiTask = { title: string; status: string; priority: string | null; dueDate: string | null };
 
@@ -28,8 +28,7 @@ test.describe("Rechtsklick auf eine Aufgabe", () => {
     page,
   }) => {
     const name = unique("Angebot Hoffmann");
-    await login(page);
-    await page.goto("/tasks");
+    await loginAt(page, "/tasks");
     await addTask(page, `${name} morgen`);
     const row = page.getByRole("link", { name: new RegExp(name) });
     const menu = page.getByRole("menu", { name });
@@ -87,8 +86,7 @@ test.describe("Rechtsklick auf eine Aufgabe", () => {
 
   test("auf dem Board: eine Karte in eine andere Spalte, ohne sie zu ziehen", async ({ page }) => {
     const name = unique("Fliesen bestellen");
-    await login(page);
-    await page.goto(`/tasks?board=${await personalId(page)}&mode=board`);
+    await loginAt(page, `/tasks?board=${await personalId(page)}&mode=board`);
     const open = page.getByRole("region", { name: "Offen" });
     await open.getByRole("button", { name: "Aufgabe in „Offen“" }).click();
     await open.getByRole("textbox", { name: "Aufgabe in „Offen“" }).fill(name);
@@ -118,8 +116,7 @@ test.describe("Rechtsklick auf eine Aufgabe", () => {
 
   test("im Kalender: derselbe Eintrag hakt die fällige Aufgabe ab", async ({ page }) => {
     const name = unique("Rückruf Bauamt");
-    await login(page);
-    await page.goto("/tasks?show=today");
+    await loginAt(page, "/tasks?show=today");
     await addTask(page, name);
     await expect(page.getByRole("link", { name: new RegExp(name) })).toBeVisible();
 
@@ -139,8 +136,7 @@ test.describe("Aufgaben am Handy @phone", () => {
     page,
   }) => {
     const name = unique("Leiter abholen");
-    await login(page, "max");
-    await page.goto("/tasks");
+    await loginAt(page, "/tasks", "max");
     await addTask(page, name);
     const row = page.getByRole("link", { name: new RegExp(name) });
     await expect(row).toBeVisible();

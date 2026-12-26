@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
-import { address, jmapAs, login, personalAccountId, unique } from "./helpers";
+import { address, jmapAs, login, loginAt, personalAccountId, unique } from "./helpers";
 
 /** Max's folders and calendars: made for each test and deleted by it. */
 const USER = "max";
@@ -130,8 +130,7 @@ const exportCalendarTest = async (page: Page) => {
   const title = unique("Wartung Heizung Hoffmann");
   const remove = await calendarWithOneEvent(name, title);
   try {
-    await login(page, USER);
-    await page.goto("/calendar");
+    await loginAt(page, "/calendar", USER);
     await page.getByRole("button", { name: "Kalender verwalten" }).first().click();
     const manage = page.getByRole("dialog", { name: "Kalender verwalten" });
     const [download] = await Promise.all([

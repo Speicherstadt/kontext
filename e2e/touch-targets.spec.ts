@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { login } from "./helpers";
+import { login, loginAt } from "./helpers";
 
 /** DESIGN.md, „Tippziele“: Bei Touch trifft man jedes Bedienelement auf mindestens 44 × 44 px. */
 const TARGET = 44;
@@ -103,8 +103,7 @@ test.describe("Tippziele @phone", () => {
   test("Dialog: das X lässt sich daneben antippen, Felder und Knöpfe sind 44 px hoch", async ({
     page,
   }) => {
-    await login(page);
-    await page.goto("/calendar?event=new&start=2026-10-28T14:00");
+    await loginAt(page, "/calendar?event=new&start=2026-10-28T14:00");
     const dialog = page.getByRole("dialog", { name: "Neuer Termin" });
     const fields = [
       dialog.getByLabel("Titel"),
@@ -155,8 +154,7 @@ test.describe("Tippziele @phone", () => {
   });
 
   test("Kontakte auswählen: Löschen nimmt Exportieren nichts weg", async ({ page }) => {
-    await login(page);
-    await page.goto("/contacts");
+    await loginAt(page, "/contacts");
     await page.getByRole("button", { name: "Auswählen" }).click();
     await page
       .getByRole("checkbox", { name: /Anna Weber/ })
@@ -188,8 +186,7 @@ test.describe("Tippziele @phone", () => {
   });
 
   test("Checkbox mit Hinweis: Ein Tipp auf den Hinweis schaltet sie nicht um", async ({ page }) => {
-    await login(page);
-    await page.goto("/calendar?event=new&start=2026-10-28T14:00");
+    await loginAt(page, "/calendar?event=new&start=2026-10-28T14:00");
     const dialog = page.getByRole("dialog", { name: "Neuer Termin" });
     const box = dialog.getByRole("checkbox", { name: "Privat" });
     const label = box.locator("xpath=..");
@@ -201,8 +198,7 @@ test.describe("Tippziele @phone", () => {
   });
 
   test("Schalter mit Text: Seine Fläche reicht nicht in den Hinweis darunter", async ({ page }) => {
-    await login(page);
-    await page.goto("/settings?section=appearance");
+    await loginAt(page, "/settings?section=appearance");
     const toggle = page.getByRole("switch", { name: "Mails als Unterhaltungen gruppieren" });
     const hint = page.locator(`[id="${await toggle.getAttribute("aria-describedby")}"]`);
     const { left, top } = await drawn(hint);
@@ -306,8 +302,7 @@ test("mit der Maus bleiben Knöpfe und Felder, wie sie sind, auch im schmalen Fe
     { width: 390, height: 844 },
   ]) {
     await page.setViewportSize(viewport);
-    await login(page);
-    await page.goto("/calendar?event=new&start=2026-10-28T14:00");
+    await loginAt(page, "/calendar?event=new&start=2026-10-28T14:00");
     const dialog = page.getByRole("dialog", { name: "Neuer Termin" });
     const close = dialog.getByRole("button", { name: "Schließen" });
     expect((await drawn(dialog.getByLabel("Titel"))).height).toBe(36);

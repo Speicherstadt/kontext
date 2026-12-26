@@ -1,5 +1,13 @@
 import { expect, type Page, test } from "@playwright/test";
-import { choose, jmapAs, login, mailsWithSubject, personalAccountId, unique } from "./helpers";
+import {
+  choose,
+  jmapAs,
+  login,
+  loginAt,
+  mailsWithSubject,
+  personalAccountId,
+  unique,
+} from "./helpers";
 
 /**
  * Abmelden nach Inaktivität for this page only: the app's read is answered here (after asking the
@@ -125,8 +133,7 @@ test("Abmelden nach Inaktivität setzt die Firmenverwaltung", async ({ page }) =
     saved.push(minutes);
     await route.fulfill({ json: { minutes } });
   });
-  await login(page, "jonas");
-  await page.goto("/settings?section=company-idle");
+  await loginAt(page, "/settings?section=company-idle", "jonas");
   const time = page.getByRole("combobox", { name: "Abmelden nach" });
   await expect(time).toContainText("Nie (aus)");
   await time.click();

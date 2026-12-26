@@ -5,6 +5,7 @@ import {
   findMails,
   jmapAs,
   login,
+  loginAt,
   mailsWithSubject,
   personalAccountId,
   unique,
@@ -184,8 +185,7 @@ test.describe("Mails zuweisen", () => {
       });
     await share({ mayReadItems: true, maySetSeen: true });
     try {
-      await login(page, "max");
-      await page.goto(`/mail/${accountId}/${inboxId}`);
+      await loginAt(page, `/mail/${accountId}/${inboxId}`, "max");
       await inbox(page).getByText(subject).click();
       await expect(page.getByRole("heading", { name: subject })).toBeVisible();
       await expect(page.getByRole("button", { name: "Zuweisen", exact: true })).toHaveCount(0);
@@ -255,8 +255,7 @@ test.describe("Mails zuweisen am Handy @phone", () => {
     const subject = unique("Rückruf Wartung");
     await addMail("sandra", "info", subject);
     const { accountId, inboxId } = await sharedInbox("sandra", "info");
-    await login(page, "sandra");
-    await page.goto(`/mail/${accountId}/${inboxId}`);
+    await loginAt(page, `/mail/${accountId}/${inboxId}`, "sandra");
     await inbox(page).getByText(subject).click();
     await expect(page.getByRole("heading", { name: subject })).toBeVisible();
     await page.getByRole("button", { name: "Zuweisen", exact: true }).click();
@@ -277,8 +276,7 @@ test.describe("Mails zuweisen am Handy @phone", () => {
     const sandra = await personalAccountId("sandra");
     await assign("sandra", "info", subject, sandra);
     const { accountId, inboxId } = await sharedInbox("sandra", "info");
-    await login(page, "sandra");
-    await page.goto(`/mail/${accountId}/${inboxId}`);
+    await loginAt(page, `/mail/${accountId}/${inboxId}`, "sandra");
     await inbox(page).getByText(subject).click();
     await page.getByRole("button", { name: "Archivieren", exact: true }).click();
     await expect(page.getByText("Archiviert und erledigt")).toBeVisible();

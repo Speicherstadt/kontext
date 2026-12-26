@@ -4,6 +4,7 @@ import {
   choose,
   jmapAs,
   login,
+  loginAt,
   longPressMenu,
   mailsWithSubject,
   personalAccountId,
@@ -172,8 +173,7 @@ test.describe("Eigene Ordner verwalten", () => {
     await newFolder(folder);
     try {
       await unreadMailIn((await byName(folder))!.id, subject);
-      await login(page, USER);
-      await page.goto(`/mail/${await personalAccountId(USER)}/inbox?folders=true`);
+      await loginAt(page, `/mail/${await personalAccountId(USER)}/inbox?folders=true`, USER);
       await expect(page.getByRole("link", { name: folder })).toBeVisible();
       await manageFolder(page, folder, parent, subject);
     } finally {
@@ -189,8 +189,7 @@ test.describe("Eigene Ordner verwalten", () => {
     const folder = unique("Lieferanten");
     await newFolder(folder);
     try {
-      await login(page, USER);
-      await page.goto(`/mail/${await personalAccountId(USER)}/inbox?folders=true`);
+      await loginAt(page, `/mail/${await personalAccountId(USER)}/inbox?folders=true`, USER);
       const link = page.getByRole("link", { name: folder });
       await expect(link).toBeVisible();
       expect(await longPressMenu(link)).toBe(false);
@@ -214,8 +213,7 @@ test.describe("Ordner am Tablet", () => {
     const folder = unique("Tablet Ordner");
     await newFolder(folder);
     try {
-      await login(page, USER);
-      await page.goto(`/mail/${await personalAccountId(USER)}/inbox`);
+      await loginAt(page, `/mail/${await personalAccountId(USER)}/inbox`, USER);
       // Ohne Touch-Zeiger bewiese der Test nichts.
       expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
       await expect(page.getByRole("link", { name: folder })).toBeVisible();
@@ -237,8 +235,7 @@ test.describe("Ordner mit der Maus", () => {
     const folder = unique("Maus Ordner");
     await newFolder(folder);
     try {
-      await login(page, USER);
-      await page.goto(`/mail/${await personalAccountId(USER)}/inbox`);
+      await loginAt(page, `/mail/${await personalAccountId(USER)}/inbox`, USER);
       expect(await page.evaluate(() => matchMedia("(pointer: fine)").matches)).toBe(true);
       const link = page.getByRole("link", { name: folder });
       await expect(link).toBeVisible();

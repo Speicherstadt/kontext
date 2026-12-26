@@ -1,6 +1,14 @@
 import { expect, type Page, test } from "@playwright/test";
 import { updateIdentity } from "../src/jmap/settings";
-import { address, jmapAs, login, mailsWithSubject, personalAccountId, unique } from "./helpers";
+import {
+  address,
+  jmapAs,
+  login,
+  loginAt,
+  mailsWithSubject,
+  personalAccountId,
+  unique,
+} from "./helpers";
 
 /** Senden, wenn sich der Entwurf auf dem Server gerade ändert: Die Mail geht genau einmal hinaus. */
 
@@ -8,8 +16,7 @@ const saved = (page: Page) => page.getByText(/Entwurf gespeichert um/);
 const text = (page: Page) => page.getByRole("textbox", { name: "Ihre Nachricht …" });
 
 const write = async (page: Page, subject: string) => {
-  await login(page);
-  await page.goto("/compose");
+  await loginAt(page, "/compose");
   await fillIn(page, subject);
 };
 
@@ -155,8 +162,7 @@ test("wer nichts geschrieben hat, hinterlässt keinen Entwurf, auch mit Signatur
   const greeting = unique("Gruß");
   await sign(`<p>${greeting}</p>`, greeting);
   try {
-    await login(page);
-    await page.goto("/compose");
+    await loginAt(page, "/compose");
     await expect(text(page)).toContainText(greeting);
     await page.getByRole("link", { name: "Kalender", exact: true }).first().click();
     await expect(page).toHaveURL(/\/calendar/);

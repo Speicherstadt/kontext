@@ -1,12 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { login } from "./helpers";
+import { loginAt } from "./helpers";
 
 // With the keyboard open Android makes the page shorter (interactive-widget=resizes-content);
 // the editor has to shrink with it instead of running over the send button.
 test.describe("Neue Mail mit Tastatur am Handy @phone", () => {
   test("der Text bleibt über der Leiste mit Senden @phone", async ({ page }) => {
-    await login(page);
-    await page.goto("/compose");
+    await loginAt(page, "/compose");
     const form = page.getByRole("form", { name: "Neue Mail" });
     const text = form.getByRole("textbox", { name: "Ihre Nachricht …" });
     await text.click();

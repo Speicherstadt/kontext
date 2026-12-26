@@ -1,6 +1,6 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { berlinDay } from "./berlin";
-import { login } from "./helpers";
+import { login, loginAt } from "./helpers";
 
 /**
  * Calls through the e2e LiveKit (dev/livekit.ts on 27880). Chromium brings a test pattern as
@@ -204,8 +204,7 @@ test.describe("Videobesprechung per Link", () => {
     test.setTimeout(90_000);
     const day = berlinDay();
     const title = `Abnahme online ${Date.now()}`;
-    await login(page);
-    await page.goto(`/calendar?date=${day}&event=new&start=${day}T16:00`);
+    await loginAt(page, `/calendar?date=${day}&event=new&start=${day}T16:00`);
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Titel").fill(title);
     await dialog.getByRole("button", { name: "Videobesprechung hinzufügen" }).click();

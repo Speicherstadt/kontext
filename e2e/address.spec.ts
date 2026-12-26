@@ -1,10 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
-import { login } from "./helpers";
+import { loginAt } from "./helpers";
 
 /** Kalender mit einer Ansicht, die es nicht gibt: Desktop zeigt die Woche, das Handy den Tag. */
 const opensWithDefault = async (page: Page) => {
-  await login(page);
-  await page.goto("/calendar?view=list&date=2026-11-02");
+  await loginAt(page, "/calendar?view=list&date=2026-11-02");
   await expect(page.locator('[data-day="2026-11-02"]').first()).toBeVisible();
   await expect(page.getByText("Something went wrong!")).toHaveCount(0);
 };

@@ -9,6 +9,7 @@ import {
   jmapAs,
   landsOnStart,
   login,
+  loginAt,
   personalAccountId,
   recentMails,
   STALWART,
@@ -46,8 +47,7 @@ const expectLicenseShown = async (page: Page) => {
 
 test.describe("Firmenverwaltung", () => {
   test("nur mit dem Recht sichtbar", async ({ page }) => {
-    await login(page, "anna");
-    await page.goto("/settings");
+    await loginAt(page, "/settings", "anna");
     await expect(page.getByRole("link", { name: "Darstellung" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Mitarbeiter" })).toHaveCount(0);
     await page.goto("/settings?section=employees");
@@ -56,8 +56,7 @@ test.describe("Firmenverwaltung", () => {
   });
 
   test("zeigt die Stalwart-Ausgabe: ohne Lizenz Community", async ({ page }) => {
-    await login(page);
-    await page.goto("/settings?section=employees");
+    await loginAt(page, "/settings?section=employees");
     await expect(page.getByTestId("stalwart-edition")).toHaveText("Community (kostenlos)");
     await expect(page.getByTestId("stalwart-license")).toHaveCount(0);
     expect(await (await page.request.get("/api/company/license")).json()).toEqual({
@@ -69,16 +68,14 @@ test.describe("Firmenverwaltung", () => {
     page,
   }) => {
     await withLicense(page);
-    await login(page);
-    await page.goto("/settings?section=employees");
+    await loginAt(page, "/settings?section=employees");
     await expect(page.getByTestId("stalwart-edition")).toHaveText("Enterprise (Lizenz aktiv)");
     await expectLicenseShown(page);
   });
 
   test("zeigt die Lizenz auch am Handy @phone", async ({ page }) => {
     await withLicense(page);
-    await login(page, "jonas");
-    await page.goto("/settings");
+    await loginAt(page, "/settings", "jonas");
     await page.getByRole("link", { name: "Mitarbeiter" }).click();
     await expectLicenseShown(page);
   });
@@ -124,8 +121,7 @@ test.describe("Firmenverwaltung", () => {
 
   test("gemeinsames Postfach mit Mitgliedern und weiterer Adresse", async ({ page }) => {
     const local = `service-${stamp()}`;
-    await login(page, "jonas");
-    await page.goto("/settings?section=mailboxes");
+    await loginAt(page, "/settings?section=mailboxes", "jonas");
     await page.getByRole("button", { name: "Postfach anlegen" }).click();
     let dialog = page.getByRole("dialog", { name: "Postfach anlegen" });
     await dialog.getByLabel("Name vor dem @").fill(local);
@@ -177,8 +173,7 @@ test.describe("Firmenverwaltung", () => {
 
   for (const where of ["", " am Handy @phone"])
     test(`führt beim eigenen Passwort zu „Passwort und Sicherheit“${where}`, async ({ page }) => {
-      await login(page, "jonas");
-      await page.goto("/settings?section=employees");
+      await loginAt(page, "/settings?section=employees", "jonas");
       await page
         .getByRole("listitem")
         .filter({ hasText: address("jonas") })
@@ -201,8 +196,7 @@ test.describe("Firmenverwaltung", () => {
 
   test("zeigt am Handy die Postfächer einer Person ganz im Dialog @phone", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
-    await login(page, "jonas");
-    await page.goto("/settings?section=employees");
+    await loginAt(page, "/settings?section=employees", "jonas");
     await page.getByRole("button", { name: new RegExp(address("anna")) }).click();
     const dialog = page.getByRole("dialog", { name: "Mitarbeiter bearbeiten" });
     const name = await dialog.getByLabel("Name", { exact: true }).boundingBox();
@@ -216,8 +210,7 @@ test.describe("Firmenverwaltung", () => {
   });
 
   test("gibt ein gemeinsames Postfach nur zum Lesen frei", async ({ page, browser }) => {
-    await login(page, "jonas");
-    await page.goto("/settings?section=mailboxes");
+    await loginAt(page, "/settings?section=mailboxes", "jonas");
     await page.getByRole("button", { name: /^rechnung@/ }).click();
     const dialog = page.getByRole("dialog", { name: "Postfach bearbeiten" });
     await choose(dialog.getByLabel("Zugriff für Max Becker"), "Nur lesen");
@@ -268,8 +261,7 @@ test.describe("Firmenverwaltung", () => {
   });
 
   test("Firmen-Signatur für alle, mit den Angaben jeder Person", async ({ page, browser }) => {
-    await login(page, "jonas");
-    await page.goto("/settings?section=company-signature");
+    await loginAt(page, "/settings?section=company-signature", "jonas");
     const editor = page.getByRole("textbox", { name: "Firmen-Signatur" });
     await editor.click();
     await page.keyboard.type("[Name] · Weber Haustechnik · [E-Mail]");
@@ -307,8 +299,7 @@ test.describe("Firmenverwaltung", () => {
 
     // Sandra enters hers once; her signature has them at once, the empty mobile stays out.
     const her = await (await browser.newContext()).newPage();
-    await login(her, "sandra");
-    await her.goto("/settings?section=profile");
+    await loginAt(her, "/settings?section=profile", "sandra");
     const card = her.getByRole("region", { name: "Angaben für die Signatur" });
     await card.getByLabel("Position").fill("Kundendienst");
     await card.getByLabel("Telefon").fill("07223 4711-30");

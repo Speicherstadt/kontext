@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { addContacts, jonasCards, named, removeCards } from "./contacts-helpers";
-import { login, longPressMenu } from "./helpers";
+import { loginAt, longPressMenu } from "./helpers";
 
 test.describe("Rechtsklick in den Kontakten", () => {
   test("auf einen Kontakt: Mail schreiben und Bearbeiten wie in seinem Fenster", async ({
@@ -12,8 +12,7 @@ test.describe("Rechtsklick in den Kontakten", () => {
       { ...named("Ida", surname), emails: { e: { address: `ida-${id}@einzeln.test` } } },
     ]);
     try {
-      await login(page);
-      await page.goto("/contacts");
+      await loginAt(page, "/contacts");
       await page.getByRole("searchbox", { name: "Kontakte suchen" }).fill(surname);
       const line = page.getByRole("link", { name: new RegExp(`Ida ${surname}`) });
       const menu = page.getByRole("menu", { name: `Ida ${surname}` });
@@ -49,8 +48,7 @@ test.describe("Rechtsklick in den Kontakten", () => {
       { kind: "group", name: { full: group }, members: {} },
     ]);
     try {
-      await login(page);
-      await page.goto("/contacts");
+      await loginAt(page, "/contacts");
       await page.getByRole("searchbox", { name: "Kontakte suchen" }).fill(surname);
       await page.getByRole("checkbox", { name: `Ada ${surname} auswählen` }).click();
       await page.getByRole("checkbox", { name: `Bea ${surname} auswählen` }).click();
@@ -112,8 +110,7 @@ test.describe("Rechtsklick in den Kontakten", () => {
 
 test.describe("Kontakte am Handy @phone", () => {
   test("der lange Druck wählt aus, statt ein Menü zu öffnen @phone", async ({ page }) => {
-    await login(page);
-    await page.goto("/contacts");
+    await loginAt(page, "/contacts");
     const row = page.getByRole("link", { name: /Markus Hoffmann/ });
     // Die Auswahl nimmt den Druck; das Menü des Systems kommt nicht.
     expect(await longPressMenu(row)).toBe(true);

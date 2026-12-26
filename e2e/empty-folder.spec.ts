@@ -1,5 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { address, jmapAs, login, mailsWithSubject, personalAccountId, unique } from "./helpers";
+import {
+  address,
+  jmapAs,
+  login,
+  loginAt,
+  mailsWithSubject,
+  personalAccountId,
+  unique,
+} from "./helpers";
 
 /** Sandra's folders: no other test uses her Spam or Papierkorb. */
 const USER = "sandra";
@@ -79,8 +87,7 @@ test.describe("Spam und Papierkorb leeren", () => {
   test("Abbrechen lässt den Papierkorb, wie er ist; Leeren am Handy @phone", async ({ page }) => {
     const subject = unique("Alter Newsletter");
     await mailIn(["trash"], subject);
-    await login(page, USER);
-    await page.goto(`/mail/${await personalAccountId(USER)}/trash`);
+    await loginAt(page, `/mail/${await personalAccountId(USER)}/trash`, USER);
     await page.getByRole("button", { name: "Papierkorb leeren" }).click();
     await page
       .getByRole("dialog", { name: "Papierkorb leeren?" })

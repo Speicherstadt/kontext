@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { jmapAs, login, personalAccountId, unique } from "./helpers";
+import { jmapAs, login, loginAt, personalAccountId, unique } from "./helpers";
 
 const CALENDARS = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"];
 
@@ -76,8 +76,7 @@ test.describe("Kalender am Handy @phone", () => {
 
   test("Datum und Uhrzeit passen bei 320 px in den Dialog @phone", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
-    await login(page);
-    await page.goto(`/calendar?date=${DAY}&event=new&start=${DAY}T09:00`);
+    await loginAt(page, `/calendar?date=${DAY}&event=new&start=${DAY}T09:00`);
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByLabel("Titel")).toBeVisible();
     const title = await boxOf(dialog.getByLabel("Titel"));

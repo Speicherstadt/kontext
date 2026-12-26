@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { assertSetOk } from "../src/jmap/client";
-import { address, jmapAs, login, personalAccountId, unique } from "./helpers";
+import { address, jmapAs, loginAt, personalAccountId, unique } from "./helpers";
 
 /** Max's own folder for each test, so no other test's mails get in the way of the order. */
 const USER = "max";
@@ -87,8 +87,7 @@ test.describe("Mailliste sortieren", () => {
     const name = unique("Sortieren");
     const folder = await folderWithMails(name);
     try {
-      await login(page, USER);
-      await page.goto(folder.url);
+      await loginAt(page, folder.url, USER);
       await expect.poll(() => listed(page, name)).toEqual(["Clara", "Berta", "Anton"]);
 
       await sortBy(page, "Älteste zuerst");
@@ -119,8 +118,7 @@ test.describe("Mailliste sortieren", () => {
     const folder = await folderWithMails(name, { reply: true });
     try {
       await page.addInitScript(() => window.localStorage.setItem("kontext.mail.threads", "on"));
-      await login(page, USER);
-      await page.goto(folder.url);
+      await loginAt(page, folder.url, USER);
       const first = page.getByRole("list", { name }).getByRole("listitem").first();
       // Anton's conversation has an unread mail: it comes first, shown by its newest (the answer).
       await sortBy(page, "Ungelesene zuerst");
@@ -141,8 +139,7 @@ test.describe("Mailliste sortieren am Handy @phone", () => {
     const name = unique("Sortieren");
     const folder = await folderWithMails(name);
     try {
-      await login(page, USER);
-      await page.goto(folder.url);
+      await loginAt(page, folder.url, USER);
       await expect.poll(() => listed(page, name)).toEqual(["Clara", "Berta", "Anton"]);
       await sortBy(page, "Älteste zuerst");
       await expect.poll(() => listed(page, name)).toEqual(["Anton", "Berta", "Clara"]);
@@ -162,8 +159,7 @@ const besideTheMenu = async (page: Page, press: (subject: Locator) => Promise<vo
   const name = unique("Daneben");
   const folder = await folderWithMails(name);
   try {
-    await login(page, USER);
-    await page.goto(folder.url);
+    await loginAt(page, folder.url, USER);
     const subject = page.getByRole("list", { name }).getByText("Anton fragt nach");
     await page.getByRole("button", { name: /^Sortierung:/ }).click();
     await expect(page.getByRole("menu")).toBeVisible();

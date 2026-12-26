@@ -6,6 +6,7 @@ import {
   address,
   jmapAs,
   login,
+  loginAt,
   mailsWithSubject,
   personalAccountId,
   skipTour,
@@ -330,8 +331,7 @@ test.describe("KI-Agenten mit Anmeldung (OAuth)", () => {
 
 test.describe("KI-Agenten am Handy @phone", () => {
   test("legt einen Schlüssel an @phone", async ({ page }) => {
-    await login(page);
-    await page.goto("/settings");
+    await loginAt(page, "/settings");
     await page.getByRole("link", { name: "KI-Agenten" }).click();
     const key = await createKey(page, unique("Handy"));
     expect(key).toMatch(/^kontext_/);

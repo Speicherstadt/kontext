@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login } from "./helpers";
+import { login, loginAt } from "./helpers";
 import { PORTS } from "./lane";
 import { pairBox } from "./paired-box";
 
@@ -44,8 +44,7 @@ test("Letzte Anrufe am Kontakt @phone", async ({ page }) => {
       },
     });
   });
-  await login(page);
-  await page.goto("/contacts");
+  await loginAt(page, "/contacts");
   await page.getByRole("link", { name: /Petra Keller/ }).click();
 
   const history = page.getByRole("list", { name: "Letzte Anrufe" });

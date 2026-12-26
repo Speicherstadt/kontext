@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { address, choose, jmapAs, login, mailboxAccountId, unique } from "./helpers";
+import { address, choose, jmapAs, login, loginAt, mailboxAccountId, unique } from "./helpers";
 
 /**
  * The CI's Stalwart is Community, so the Enterprise form is tried against Kontext's own answers
@@ -86,8 +86,7 @@ const PHISHING =
 
 test.describe("KI-Spamfilter", () => {
   test("ohne Enterprise-Lizenz nur ein Hinweis", async ({ page }) => {
-    await login(page);
-    await page.goto("/settings?section=company-security");
+    await loginAt(page, "/settings?section=company-security");
     const card = page.getByRole("region", { name: "KI-Spamfilter" });
     await expect(card).toContainText("Braucht Stalwart Enterprise");
     await expect(card.getByRole("switch")).toHaveCount(0);
@@ -97,8 +96,7 @@ test.describe("KI-Spamfilter", () => {
     page,
   }) => {
     const saved = await asEnterprise(page);
-    await login(page);
-    await page.goto("/settings?section=company-security");
+    await loginAt(page, "/settings?section=company-security");
     const card = page.getByRole("region", { name: "KI-Spamfilter" });
     await card.getByRole("switch", { name: "KI-Spamfilter einschalten" }).click();
     await expect(card.getByLabel("Modell")).toHaveValue("claude-haiku-5-5");

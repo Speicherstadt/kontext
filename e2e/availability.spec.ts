@@ -8,6 +8,7 @@ import {
   choose,
   jmapAs,
   login,
+  loginAt,
   personalAccountId,
   STALWART,
   unique,
@@ -87,8 +88,7 @@ const titlesOf = async (user: string, day: string): Promise<string[]> => {
 };
 
 const newMeetingWithAnna = async (page: Page, day: string) => {
-  await login(page);
-  await page.goto(`/calendar?date=${day}&event=new&start=${day}T10:00`);
+  await loginAt(page, `/calendar?date=${day}&event=new&start=${day}T10:00`);
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Titel").fill(unique("Baubesprechung"));
   await addAttendees(dialog, "anna@weber-haustechnik.test, kunde@example.test");
@@ -182,8 +182,7 @@ test.describe("Verfügbarkeit", () => {
 
 /** Picks Anna from the suggestions by her first name, without knowing her address. */
 const pickAnna = async (page: Page, day: string) => {
-  await login(page);
-  await page.goto(`/calendar?date=${day}&event=new&start=${day}T10:00`);
+  await loginAt(page, `/calendar?date=${day}&event=new&start=${day}T10:00`);
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("combobox", { name: "Teilnehmer" }).fill("ann");
   await dialog.getByRole("option", { name: /Anna Weber/ }).click();
@@ -225,8 +224,7 @@ test.describe("Verfügbarkeit beim Ändern", () => {
     const remove = await busyAt("anna", day, "09:00", "PT1H");
     try {
       const title = unique("Abstimmung Angebot");
-      await login(page);
-      await page.goto(`/calendar?date=${day}&event=new&start=${day}T08:00`);
+      await loginAt(page, `/calendar?date=${day}&event=new&start=${day}T08:00`);
       const dialog = page.getByRole("dialog");
       await dialog.getByLabel("Titel").fill(title);
       await addAttendees(dialog, "anna@weber-haustechnik.test");
@@ -302,8 +300,7 @@ test.describe("Verfügbarkeit in der Firma", () => {
       },
     });
     try {
-      await login(page);
-      await page.goto(`/calendar?date=${day}&event=new&start=${day}T15:00`);
+      await loginAt(page, `/calendar?date=${day}&event=new&start=${day}T15:00`);
       const dialog = page.getByRole("dialog");
       await dialog.getByLabel("Titel").fill(unique("Nachmittagstermin"));
       await addAttendees(dialog, "anna@weber-haustechnik.test");

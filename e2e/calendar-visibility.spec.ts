@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { jmapAs, login, personalAccountId, unique } from "./helpers";
+import { jmapAs, loginAt, personalAccountId, unique } from "./helpers";
 
 const USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"];
 
@@ -36,8 +36,7 @@ const device = async (browser: Browser, user: string): Promise<Page> => {
   const page = await (
     await browser.newContext({ locale: "de-DE", timezoneId: "Europe/Berlin" })
   ).newPage();
-  await login(page, user);
-  await page.goto("/calendar");
+  await loginAt(page, "/calendar", user);
   return page;
 };
 
@@ -69,8 +68,7 @@ test.describe("Ausgeblendete Kalender", () => {
       }
     }, `${accountId}:${calendarId}`);
     const page = await context.newPage();
-    await login(page, "sandra");
-    await page.goto("/calendar");
+    await loginAt(page, "/calendar", "sandra");
     await expect(page.getByLabel(`${name} anzeigen`)).not.toBeChecked();
     await expect.poll(() => visibleFor("sandra", accountId, calendarId)).toBe(false);
     // Moved: the device keeps only its own rows (birthdays).
@@ -85,8 +83,7 @@ test.describe("Klickzeiger", () => {
   test("steht über dem Text eines Labels mit aktiver Checkbox, nicht bei deaktivierter", async ({
     page,
   }) => {
-    await login(page);
-    await page.goto("/calendar?event=new");
+    await loginAt(page, "/calendar?event=new");
     const label = page.getByRole("dialog").locator("label").filter({ hasText: "Ganztägig" });
     const cursor = (locator: typeof label) => locator.evaluate((el) => getComputedStyle(el).cursor);
     await expect.poll(() => cursor(label)).toBe("pointer");

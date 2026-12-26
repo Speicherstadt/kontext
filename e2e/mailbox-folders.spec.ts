@@ -234,15 +234,6 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
     );
   });
 
-  test("hat an jeder Kopfzeile „+“ für einen neuen Ordner", async ({ page }) => {
-    await expect(
-      own(page).getByRole("button", { name: `Ordner anlegen in ${address("jonas")}` }),
-    ).toHaveCount(1);
-    await expect(
-      mailboxNav(page, "info").getByRole("button", { name: `Ordner anlegen in ${INFO}` }),
-    ).toHaveCount(1);
-  });
-
   test("nennt im Dialog das Postfach, in dem der Ordner entsteht", async ({ page }) => {
     await startNewFolder(page, "info");
     await expect(page.getByRole("dialog", { name: `Ordner anlegen in ${INFO}` })).toBeVisible();

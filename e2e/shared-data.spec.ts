@@ -4,6 +4,7 @@ import {
   address,
   findMails,
   login,
+  loginAt,
   mailboxAccountId,
   removeMails,
   removeSnippet,
@@ -259,8 +260,7 @@ test.describe("Geteiltes in info@, ohne neu zu laden", () => {
 test.describe("Geteiltes in info@ am Handy @phone", () => {
   test("ein Textbaustein von Jonas erscheint bei Anna @phone", async ({ page, browser }) => {
     const title = unique("Unterwegs");
-    await login(page, "anna");
-    await page.goto("/settings?section=snippets");
+    await loginAt(page, "/settings?section=snippets", "anna");
     await expect(snippetsOf(page)).toBeVisible();
     const jonas = await signedIn(browser, "jonas");
     const accountId = await mailboxAccountId("jonas", "info");

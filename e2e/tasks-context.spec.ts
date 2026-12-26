@@ -9,6 +9,7 @@ import {
   findMails,
   jmapAs,
   login,
+  loginAt,
   mailboxAccountId,
   personalAccountId,
   removeMails,
@@ -88,8 +89,10 @@ const taskForEvent = async (page: Page) => {
   const title = unique("Abnahme Kellerheizung");
   const event = await addEvent(title);
   try {
-    await login(page);
-    await page.goto(`/calendar?date=${event.date}&event=${event.id}&account=${event.accountId}`);
+    await loginAt(
+      page,
+      `/calendar?date=${event.date}&event=${event.id}&account=${event.accountId}`,
+    );
     await page.getByRole("button", { name: "Aufgabe zum Termin" }).click();
     const dialog = page.getByRole("dialog", { name: "Aufgabe zum Termin" });
     await expect(dialog).toContainText(`Verknüpft mit dem Termin „${title}“`);

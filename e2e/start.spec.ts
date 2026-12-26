@@ -7,6 +7,7 @@ import {
   jmapAs,
   landsOnStart,
   login,
+  loginAt,
   mailboxAccountId,
   mailsWithSubject,
   personalAccountId,
@@ -70,8 +71,7 @@ const order = (page: Page) =>
 
 test.describe("Startseite", () => {
   test("öffnet nach der Anmeldung und mit „0“; ein Link behält sein Ziel", async ({ page }) => {
-    await login(page, "max");
-    await page.goto("/");
+    await loginAt(page, "/", "max");
     await landsOnStart(page);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Max");
     await page.keyboard.press("1");
@@ -89,8 +89,7 @@ test.describe("Startseite", () => {
   });
 
   test("öffnet auf Wunsch die Mail, je Gerät", async ({ page }) => {
-    await login(page, "max");
-    await page.goto("/settings?section=appearance");
+    await loginAt(page, "/settings?section=appearance", "max");
     await choose(page.getByLabel("Kontext öffnen mit"), "Mail");
     await page.goto("/");
     await expect(page).toHaveURL(/\/mail\//);
@@ -102,8 +101,7 @@ test.describe("Startseite", () => {
   test("zeigt eine neue Mail sofort und öffnet sie direkt", async ({ page }) => {
     await somethingWaits();
     const subject = unique("Kachelprobe neu");
-    await login(page, "max");
-    await page.goto("/start");
+    await loginAt(page, "/start", "max");
     await expect(tile(page, "Neue Mails")).toBeVisible();
     await addUnread("max", "max", subject);
     await tile(page, "Neue Mails")
@@ -118,8 +116,7 @@ test.describe("Startseite", () => {
   test("zeigt eine mir zugewiesene Mail nur unter „Mir zugewiesen“", async ({ page }) => {
     const subject = unique("Kachelprobe zugewiesen");
     await addUnread("jonas", "info", subject, "jonas");
-    await login(page);
-    await page.goto("/start");
+    await loginAt(page, "/start");
     const mine = tile(page, "Mir zugewiesen").getByRole("link", { name: new RegExp(subject) });
     await expect(mine).toBeVisible();
     await expect(tile(page, "Neue Mails").getByText(subject)).toHaveCount(0);
@@ -168,8 +165,7 @@ test.describe("Startseite", () => {
 
   test("ordnet und verbirgt Kacheln mit Maus und Tastatur und merkt es sich", async ({ page }) => {
     await somethingWaits();
-    await login(page, "max");
-    await page.goto("/start");
+    await loginAt(page, "/start", "max");
     await expect(tile(page, "Chat")).toBeVisible();
     await page.getByRole("button", { name: "Startseite anpassen" }).click();
     const dialog = page.getByRole("dialog", { name: "Startseite anpassen" });
@@ -212,8 +208,7 @@ test.describe("Startseite", () => {
   });
 
   test("die Einführung beginnt hier und zeigt die Mail, wo sie hingehört", async ({ page }) => {
-    await login(page, "max", { tour: true });
-    await page.goto("/start");
+    await loginAt(page, "/start", "max", { tour: true });
     const tour = page.getByRole("dialog").filter({ hasText: /Schritt \d+ von \d+/ });
     await expect(tour).toBeVisible();
     await landsOnStart(page);
@@ -231,8 +226,7 @@ test.describe("Startseite am Handy @phone", () => {
   }) => {
     await somethingWaits();
     await page.setViewportSize({ width: 320, height: 640 });
-    await login(page, "max");
-    await page.goto("/");
+    await loginAt(page, "/", "max");
     await landsOnStart(page);
     const tabs = page.getByRole("navigation", { name: "Apps" });
     await expect(tabs.getByRole("link", { name: "Start" })).toHaveAttribute("aria-current", "page");

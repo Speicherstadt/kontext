@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { jmapAs, login, personalAccountId, unique } from "./helpers";
+import { jmapAs, login, loginAt, personalAccountId, unique } from "./helpers";
 
 const FOOTER = "Weber Haustechnik GmbH · Sitz: Freiburg\nAmtsgericht Freiburg HRB 4711";
 
@@ -131,8 +131,7 @@ test.describe("Pflichtangaben", () => {
       saved.push(text);
       await route.fulfill({ json: { text: text.trim() } });
     });
-    await login(page, "jonas");
-    await page.goto("/settings?section=company-legal");
+    await loginAt(page, "/settings?section=company-legal", "jonas");
     const field = page.getByRole("textbox", { name: "Text unter jeder Mail" });
     await expect(field).toHaveValue("");
     const save = page.getByRole("button", { name: "Speichern" });
