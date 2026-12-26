@@ -47,10 +47,16 @@ export const usePullToRefresh = (
     busy.current = true;
     setRefreshing(true);
     place(HOLD_PX, true);
-    await Promise.all([Promise.race([onRefresh(), wait(MAX_MS)]), wait(MIN_MS)]);
-    busy.current = false;
-    setRefreshing(false);
-    place(0, true);
+    try {
+      await Promise.all([
+        Promise.race([onRefresh().catch(() => undefined), wait(MAX_MS)]),
+        wait(MIN_MS),
+      ]);
+    } finally {
+      busy.current = false;
+      setRefreshing(false);
+      place(0, true);
+    }
   });
 
   useEffect(() => {
