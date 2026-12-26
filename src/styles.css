@@ -477,11 +477,14 @@
 }
 
 /* Am iPhone zog ein Wisch nach unten am Anfang einer Liste die ganze App mit, samt Leiste unten
-   (#783). Die Seite federt deshalb nicht nach; die Listen darin tun es weiter. Nur iOS: Unter Android
-   lädt dieselbe Geste im Browser die Seite neu, und das soll sie weiter. */
+   (#783). Die Seite federt dort deshalb nicht nach; die Listen darin tun es weiter. Nur in der
+   installierten App auf iOS: Im Safari-Tab und unter Android lädt dieselbe Geste die Seite neu, und
+   das soll sie weiter. */
 @supports (-webkit-touch-callout: none) {
-  html {
-    overscroll-behavior-y: none;
+  @media (display-mode: standalone) {
+    html {
+      overscroll-behavior-y: none;
+    }
   }
 }
 
