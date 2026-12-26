@@ -14,7 +14,9 @@ import {
   CHAT_KEY,
   type ChannelsData,
   DISCUSSED_KEY,
+  messagesKey,
   setRead,
+  threadKey,
 } from "@/chat-core/queries";
 import { heardDeclined } from "@/features/calls/call-store";
 import { CALLS_KEY, setCall } from "@/features/calls/queries";
@@ -25,6 +27,13 @@ import { catchUpReaders, heardReaders } from "@/mail-core/mail-readers";
 import type { LiveEvent } from "../../../server/live/hub";
 
 const TASKS_KEY = ["tasks"];
+/** The members' keys of confidential channels (features/chat/confidential.tsx). */
+const MEMBER_KEYS = [...CHAT_KEY, "keys"];
+/** Everything else of the chat. */
+const CHAT: QueryFilters = {
+  queryKey: CHAT_KEY,
+  predicate: ({ queryKey }) => queryKey[1] !== MEMBER_KEYS[1],
+};
 /** Shared data asked for as a whole, by the event that tells of it; Wiedervorlagen go by account. */
 const WHOLE = {
   categories: ["categories"],
@@ -55,24 +64,28 @@ const fetchAnew = (queryClient: QueryClient, queries: QueryFilters) => {
 };
 
 /**
- * A change for a list that is being fetched: the fetch may have been answered before the change
- * (a call answered while the page opened) and would overwrite it, so it is fetched anew.
+ * After a change to a list: a fetch under way may have been answered before the change (a call
+ * answered while the page opened) and would overwrite it, so it is fetched anew.
  */
-const changeLoaded = (queryClient: QueryClient, key: readonly unknown[], change: () => void) => {
-  change();
-  if (
-    queryClient.getQueryData(key) === undefined ||
-    queryClient.isFetching({ queryKey: key }) > 0
-  ) {
+const keepChange = (queryClient: QueryClient, key: readonly unknown[]) => {
+  const loading = queryClient.getQueryData(key) === undefined;
+  if (loading || queryClient.isFetching({ queryKey: key }) > 0) {
     fetchAnew(queryClient, { queryKey: key });
   }
+};
+
+/** Into the views that show it: its channel, its thread. */
+const heardMessage = (queryClient: QueryClient, message: Message) => {
+  addMessage(queryClient, message);
+  keepChange(queryClient, messagesKey(message.channelId));
+  keepChange(queryClient, threadKey(message.parentId ?? message.id));
 };
 
 export const applyLiveEvent = (queryClient: QueryClient, me: string, event: LiveEvent) => {
   switch (event.type) {
     case "message": {
       const { message } = event;
-      addMessage(queryClient, message);
+      heardMessage(queryClient, message);
       stopTyping(message.channelId, message.authorId);
       fetchAnew(queryClient, { queryKey: CHANNELS_KEY });
       // A mail shows where it was discussed and how many answers came since.
@@ -81,7 +94,7 @@ export const applyLiveEvent = (queryClient: QueryClient, me: string, event: Live
     }
     case "changed":
       // Edited or deleted: in place, without a notification.
-      addMessage(queryClient, event.message);
+      heardMessage(queryClient, event.message);
       fetchAnew(queryClient, { queryKey: CHANNELS_KEY });
       return;
     case "typing":
@@ -116,16 +129,19 @@ export const applyLiveEvent = (queryClient: QueryClient, me: string, event: Live
       heardReaders({ [event.accountId]: { seq: event.seq, readers: event.readers } });
       return;
     case "call":
-      changeLoaded(queryClient, CALLS_KEY, () => setCall(queryClient, event.channelId, event.call));
+      setCall(queryClient, event.channelId, event.call);
+      keepChange(queryClient, CALLS_KEY);
       return;
     case "call-declined":
       heardDeclined(event.channelId, event.memberId);
       return;
     case "phone":
-      changeLoaded(queryClient, PHONE_KEY, () => setPhoneCall(queryClient, event.call));
+      setPhoneCall(queryClient, event.call);
+      keepChange(queryClient, PHONE_KEY);
       return;
     case "phone-people":
-      changeLoaded(queryClient, PHONE_KEY, () => setPhonePeople(queryClient, event));
+      setPhonePeople(queryClient, event);
+      keepChange(queryClient, PHONE_KEY);
       return;
   }
 };
@@ -173,7 +189,9 @@ export const useLive = (me: string, onMessage?: (message: Message) => void) => {
       source.onopen = () => {
         // What happened before the server listened for this page is not in its events: everything
         // they tell of is fetched once more now that it does.
-        fetchAnew(queryClient, { queryKey: CHAT_KEY });
+        fetchAnew(queryClient, CHAT);
+        // Not cancelled: a confidential message being sent may be waiting for them.
+        void queryClient.invalidateQueries({ queryKey: MEMBER_KEYS });
         fetchAnew(queryClient, { queryKey: CALLS_KEY });
         fetchAnew(queryClient, { queryKey: PHONE_KEY });
         fetchAnew(queryClient, SHARED_DATA);

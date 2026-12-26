@@ -2,12 +2,13 @@ import { QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react
 import { act, renderHook } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CHANNELS_KEY } from "@/chat-core/queries";
+import { CHANNELS_KEY, messagesKey, threadKey } from "@/chat-core/queries";
 import { CALLS_KEY } from "@/features/calls/queries";
 import { useCategoryMap, useSaveCategories } from "@/features/categories/queries";
 import { PHONE_KEY } from "@/features/phone/queries";
 import type { Call } from "@/lib/calls";
 import { type CategoryChanges, categoryChanges } from "@/lib/categories";
+import type { Message } from "@/lib/chat";
 import type { PhoneCall } from "@/lib/phone";
 import { applyCategoryChanges } from "../../../server/categories/changes";
 import type { LiveEvent } from "../../../server/live/hub";
@@ -110,6 +111,48 @@ describe("applyLiveEvent: Chat und Anrufe", () => {
       await new Promise((resolve) => setTimeout(resolve, 60));
       expect(queryClient.getQueryData(key)).toEqual(after);
       watching();
+    },
+  );
+});
+
+describe("eine Nachricht, während die Antwort von vorher noch unterwegs ist", () => {
+  const messageOf = (id: string, at: string, more: Partial<Message> = {}) =>
+    ({ id, channelId: "k1", authorId: "max", createdAt: at, files: [], ...more }) as Message;
+  const old = messageOf("alt", "2026-10-25T10:00:00Z");
+  const news = messageOf("neu", "2026-10-25T10:01:00Z");
+  const page = (...messages: Message[]) => ({ pages: [{ messages }], pageParams: [null] });
+  const parent = messageOf("frage", "2026-10-25T09:00:00Z");
+  const reply = messageOf("antwort", "2026-10-25T10:01:00Z", { parentId: "frage" });
+
+  it.each<[string, readonly unknown[], Message, object, object]>([
+    ["im Kanal", messagesKey("k1"), news, page(old), page(news, old)],
+    [
+      "im Thread",
+      threadKey("frage"),
+      reply,
+      { message: parent, replies: [] },
+      { message: parent, replies: [reply] },
+    ],
+  ])(
+    "bleibt %s stehen, beim ersten Laden und beim Nachholen",
+    async (_, key, message, before, after) => {
+      for (const loaded of [false, true]) {
+        const queryClient = new QueryClient();
+        if (loaded) queryClient.setQueryData(key, before);
+        const answers = [before, after];
+        const watching = new QueryObserver(queryClient, {
+          queryKey: key,
+          queryFn: async () => {
+            const answer = answers.shift();
+            await new Promise((resolve) => setTimeout(resolve, 10));
+            return answer;
+          },
+        }).subscribe(() => undefined);
+        applyLiveEvent(queryClient, "anna", { type: "message", channelId: "k1", message });
+        await new Promise((resolve) => setTimeout(resolve, 60));
+        expect(queryClient.getQueryData(key)).toEqual(after);
+        watching();
+      }
     },
   );
 });
