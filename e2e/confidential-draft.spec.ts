@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { autosaveDue, stopwatch } from "./autosave";
 import { jmapAs, login, mailsWithSubject, personalAccountId, unique } from "./helpers";
 import { giveKey } from "./pgp-key";
 
@@ -13,6 +14,7 @@ const write = async (page: Page, subject: string) => {
   await login(page);
   await giveKey(page, "jonas");
   await page.goto("/compose");
+  await stopwatch(page);
   await page
     .getByRole("combobox", { name: "An", exact: true })
     .fill("ohne-schluessel@example.test");
@@ -58,10 +60,11 @@ test("wer „Vertraulich senden“ einschaltet, während gespeichert wird, läss
   const subject = unique("Gehalt");
   const save = await holdSave(page);
   await write(page, subject);
+  await autosaveDue(page);
   await save.reached;
   // Die zweite Speicherung wartet auf die erste.
   await page.getByRole("textbox", { name: "Ihre Nachricht …" }).fill(`${TEXT} Ab Januar.`);
-  await page.waitForTimeout(2500);
+  await autosaveDue(page);
   await lock(page).click();
   save.release();
   // „Senden“ und die Dateien sind erst frei, wenn das Umschalten fertig ist.
@@ -70,7 +73,7 @@ test("wer „Vertraulich senden“ einschaltet, während gespeichert wird, läss
   ).toBeVisible();
   await page.getByRole("button", { name: "Per Link mit Code senden" }).click();
   await expect(page.getByRole("button", { name: "Senden", exact: true })).toBeEnabled();
-  await page.waitForTimeout(2500);
+  await autosaveDue(page);
   expect(await onServer(subject)).toEqual([]);
   await expect(lock(page)).toHaveAttribute("aria-pressed", "true");
 });
@@ -80,6 +83,7 @@ test("wer eine vertrauliche Mail für einen anderen Bereich verlässt, wird gefr
 }) => {
   const subject = unique("Kündigung");
   await write(page, subject);
+  await autosaveDue(page);
   await expect(saved(page)).toBeVisible({ timeout: 10_000 });
   await lock(page).click();
   await expect.poll(() => onServer(subject)).toEqual([]);
@@ -108,11 +112,13 @@ test("wieder ausgeschaltet, ist die Mail mit ihrer Datei von selbst wieder ein E
     mimeType: "text/plain",
     buffer: Buffer.from("Wärmepumpe, 14.800 €"),
   });
+  await autosaveDue(page);
   await expect(saved(page)).toBeVisible({ timeout: 10_000 });
   await lock(page).click();
   await expect(saved(page)).toHaveCount(0);
   await expect.poll(() => onServer(subject)).toEqual([]);
   await lock(page).click();
+  await autosaveDue(page);
   await expect(saved(page)).toBeVisible({ timeout: 10_000 });
   expect(await onServer(subject)).toEqual([{ preview: TEXT, files: ["angebot.txt"] }]);
 });
@@ -120,6 +126,7 @@ test("wieder ausgeschaltet, ist die Mail mit ihrer Datei von selbst wieder ein E
 test("nach „Ohne Schloss senden“ bleibt die Mail beim Schließen als Entwurf", async ({ page }) => {
   const subject = unique("Rückruf");
   await write(page, subject);
+  await autosaveDue(page);
   await expect(saved(page)).toBeVisible({ timeout: 10_000 });
   await lock(page).click();
   await expect(saved(page)).toHaveCount(0);
@@ -132,6 +139,7 @@ test("nach „Ohne Schloss senden“ bleibt die Mail beim Schließen als Entwurf
 test("auf dem Handy an, aus und zurück: die Mail bleibt als Entwurf @phone", async ({ page }) => {
   const subject = unique("Termin");
   await write(page, subject);
+  await autosaveDue(page);
   await expect.poll(() => onServer(subject), { timeout: 10_000 }).toHaveLength(1);
   await page.getByRole("button", { name: "Weitere Aktionen" }).click();
   const toggle = page.getByRole("menuitemcheckbox", { name: "Vertraulich senden" });
