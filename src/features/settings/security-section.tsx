@@ -20,6 +20,7 @@ import { cn } from "@/lib/cn";
 import { newSecret, otpauthUrl, verifyTotp } from "@/lib/totp";
 import { m } from "@/paraglide/messages";
 import { ImageSendersCard } from "./image-senders-card";
+import { MailAppPasswordsCard } from "./mail-app-passwords-card";
 import { PasskeysCard } from "./passkeys-card";
 
 const passwordInput = (
@@ -89,6 +90,7 @@ export const SecuritySection = () => (
     <PasswordCard />
     <TwoFactorCard />
     <PasskeysCard />
+    <MailAppPasswordsCard />
     <ImageSendersCard />
   </>
 );

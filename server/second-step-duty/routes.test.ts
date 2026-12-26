@@ -221,3 +221,74 @@ describe("ist schon eine zweite Stufe da", () => {
     expect(done).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * Ist das Passwort in Stalwart abgelaufen (expiry.ts), darf die Person dort ihre Passkeys weder lesen
+ * noch anlegen. Der Server tut es für sie; ihr Passwort prüft Stalwart trotzdem, und der Ablauf bleibt,
+ * bis es die zweite Stufe gibt.
+ */
+describe("mit abgelaufenem Passwort", () => {
+  const expired = (credentials: object = { "0": { "@type": "Password" } }) => {
+    const stalwart = fakeStalwart();
+    const manage = vi.fn(async ([[name, args]]: [Call]) => {
+      if (JSON.stringify(args).includes("falsch"))
+        throw Object.assign(new Error("Current secret is incorrect."), { type: "forbidden" });
+      return [[name, { publicKey: { challenge: "k" }, created: { p: { id: "p" } } }, "0"]];
+    });
+    const release = vi.fn(async (_email: string) => undefined);
+    const expiry = {
+      expiredAccount: async () => ({ id: "a7", credentials }) as never,
+      release,
+    };
+    return {
+      manage,
+      release,
+      ...setup(stalwart, { expired: { expiry, request: manage as never } }),
+    };
+  };
+
+  it("richtet einen Passkey über den Server ein und gibt das Passwort danach frei", async () => {
+    const { post, manage, release, stalwart } = expired();
+    expect((await post("/passkey/options", { password: "falsch" })).status).toBe(401);
+    const options = await post("/passkey/options", { password: "p" });
+    expect(await options.json()).toEqual({ publicKey: { challenge: "k" } });
+    expect(manage.mock.calls.at(-1)?.[0]).toEqual([
+      ["x:Passkey/registrationOptions", { accountId: "a7", currentSecret: "p" }, "0"],
+    ]);
+    expect(release).not.toHaveBeenCalled();
+    expect((await post("/passkey", { name: "Notebook", registration })).status).toBe(200);
+    expect(manage.mock.calls.at(-1)?.[0]).toMatchObject([
+      ["x:Passkey/set", { accountId: "a7", create: { p: { registration } } }, "0"],
+    ]);
+    expect(release).toHaveBeenCalledWith("anna@firma.test");
+    expect(stalwart.changes()).toEqual([]);
+  });
+
+  it("gibt das Passwort auch nach einem Code frei, bevor die Antwort kommt", async () => {
+    const { post, release } = expired();
+    const code = await totp(SECRET);
+    expect((await post("/code", { password: "falsch", secret: SECRET, code })).status).toBe(401);
+    expect(release).not.toHaveBeenCalled();
+    expect((await post("/code", { password: "p", secret: SECRET, code })).status).toBe(200);
+    expect(release).toHaveBeenCalledWith("anna@firma.test");
+  });
+
+  it("ist auch fertig, wenn das Freigeben scheitert; das holt der Abgleich nach", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { post, release, done } = expired();
+    release.mockRejectedValue(new Error("503"));
+    expect((await post("/passkey", { name: "x", registration })).status).toBe(200);
+    await vi.waitFor(() => expect(done).toHaveBeenCalledOnce());
+  });
+
+  it("sagt, was eingerichtet ist, und legt neben einer Stufe keine zweite an", async () => {
+    const { app, post, manage } = expired({
+      "0": { "@type": "Password" },
+      "1": { "@type": "Passkey" },
+    });
+    expect(await (await app.request("/methods")).json()).toEqual({ code: false, passkey: true });
+    expect((await post("/passkey/options", { password: "p" })).status).toBe(409);
+    expect((await post("/passkey", { name: "x", registration })).status).toBe(409);
+    expect(manage).not.toHaveBeenCalled();
+  });
+});

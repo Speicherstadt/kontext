@@ -4,7 +4,7 @@
  * code) once more, shown once, listed with when it was last used, revocable
  * (server/dav/app-passwords.ts).
  */
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useTwoFactor } from "@/account/queries";
 import { SettingsCard } from "@/components/settings-card";
 import { Button } from "@/components/ui/button";
@@ -54,25 +54,38 @@ export const AppPasswordRow = ({ entry }: { entry: AppPasswordInfo }) => {
 };
 
 /** The password just made, shown this once. */
-const Created = ({
+export const CreatedAppPassword = ({
   name,
   password,
+  hint,
   onDone,
 }: {
   name: string;
   password: string;
+  /** Was damit zu tun ist. */
+  hint?: string;
   onDone: () => void;
-}) => (
-  <div className="flex flex-col gap-3 rounded-lg border border-border p-3">
-    <p role="status" className="m-0 text-[13px] font-medium">
-      {m.app_passwords_once()}
-    </p>
-    <CopyField label={m.app_passwords_password({ name })} value={password} testId="app-password" />
-    <Button variant="outline" className="self-start" onClick={onDone}>
-      {m.agents_done()}
-    </Button>
-  </div>
-);
+}) => {
+  // Das Formular mit dem gedrückten Knopf ist weg; ohne dies begänne der Fokus oben auf der Seite.
+  const once = useRef<HTMLParagraphElement>(null);
+  useEffect(() => once.current?.focus(), []);
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-border p-3">
+      <p ref={once} tabIndex={-1} className="m-0 text-[13px] font-medium outline-none">
+        {m.app_passwords_once()}
+      </p>
+      <CopyField
+        label={m.app_passwords_password({ name })}
+        value={password}
+        testId="app-password"
+      />
+      {hint ? <p className="m-0 text-[13px] text-muted">{hint}</p> : null}
+      <Button variant="outline" className="self-start" onClick={onDone}>
+        {m.agents_done()}
+      </Button>
+    </div>
+  );
+};
 
 const NewAppPasswordForm = ({
   onCreated,
@@ -148,7 +161,7 @@ export const AppPasswordsCard = () => {
         <p className="m-0 text-[13px] text-muted">{m.app_passwords_none()}</p>
       )}
       {created ? (
-        <Created {...created} onDone={() => setCreated(null)} />
+        <CreatedAppPassword {...created} onDone={() => setCreated(null)} />
       ) : (
         <NewAppPasswordForm onCreated={(name, password) => setCreated({ name, password })} />
       )}

@@ -6,6 +6,7 @@ import { landsOnStart, login } from "./helpers";
 import { withAuthenticator } from "./passkey-helpers";
 import {
   createPerson,
+  liftDuty,
   type Person,
   setDeadline,
   setupsRemembered,
@@ -15,7 +16,7 @@ import {
 const PAST = "2020-01-01T00:00:00.000Z";
 const FUTURE = "2099-01-15T12:00:00.000Z";
 
-test.afterEach(() => setDeadline(null));
+test.afterEach(liftDuty);
 
 const ownBrowser = async (browser: Browser) => (await browser.newContext()).newPage();
 const heading = (page: Page) => page.getByRole("heading", { name: "Zweite Stufe einrichten" });
@@ -66,7 +67,9 @@ test.describe("Zweite Stufe als Pflicht", () => {
     await ownCard.getByRole("button", { name: "Vorschreiben" }).click();
     const ownDialog = own.getByRole("dialog", { name: "Zweite Stufe vorschreiben" });
     await expect(ownDialog).toContainText(/\d+ ohne zweite Stufe: /);
-    await expect(ownDialog).toContainText("Dort reicht weiterhin das Passwort");
+    await expect(ownDialog).toContainText(
+      "Outlook, Apple Mail und Handys brauchen dann ein App-Passwort",
+    );
     await ownDialog.getByRole("button", { name: "Vorschreiben" }).click();
     await expect(ownCard).toContainText("Pflicht ab dem");
 
@@ -285,7 +288,7 @@ test.describe("Zweite Stufe als Pflicht", () => {
     };
     expect(await typed(0)).toBeGreaterThan(10);
     await expect(heading(own)).toBeVisible();
-    setDeadline(null);
+    await liftDuty();
     await own.goto("/mail");
     await own
       .getByRole("link", { name: /Entwürfe/ })

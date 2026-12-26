@@ -217,9 +217,14 @@ anyway. Server updates are installed by the operator
   passkey can be renamed and deleted; deleting signs out all sessions. The
   mail server stores the passkeys next to the password. Mail programs and phones keep signing in
   with a password or app password. [More](architecture.md#passkeys)
+- **Mail programs and phones** on the same page: an app password for each device that signs in directly at the mail
+  server, such as Outlook, Apple Mail or Thunderbird. “Add app password”, give it a name, “Create app password”, and enter it there instead
+  of your password; it is shown only once. You need one with sign-in with code, and if your company requires a second
+  step. If the program is already set up, only replace the password there. If a device is lost, revoke only its app password.
 - **If your company requires a second step** ([Company admin](company.md#zweite-stufe-pflicht)), a notice across the
   top names the date and leads to the page where you set up a code or a passkey. From that date, Kontext shows only
-  this page until you have signed in with one of them. AI agents and app passwords marked “Created
+  this page until you have signed in with one of them, and your password no longer works in mail programs until then:
+  create an app password for them before that date. AI agents and app passwords marked “Created
   without a second step” have to be created again.
 - **Access** (*Settings → Access*): who and what accesses your account, in one
   place. The signed-in browsers (“Firefox on Windows”, “Safari on iPhone”) with “signed in”,
@@ -228,7 +233,7 @@ anyway. Server updates are installed by the operator
   use [Documents](documents.md), either also signs you out there everywhere, including in this browser;
   “Sign out all others” does so even if only this browser is listed. Plus
   other programs that signed in directly with the mail server via OAuth (“Revoke
-  access”), the app passwords, the AI agents and the further mailboxes, each with a
+  access”), the app passwords for mail programs and for tasks, the AI agents and the further mailboxes, each with a
   way to where you manage them. [More](architecture.md#zugange)
 - **Lost the phone with the authenticator app or a passkey:** The company admin resets the second step
   (*Settings → Company → Employees*). That removes the code and all passkeys and signs you out of Kontext
@@ -241,5 +246,5 @@ anyway. Server updates are installed by the operator
   (*Settings → Company → Email security*), *Settings →
   Sync* shows the instructions for Outlook (Windows and Mac), iPhone/iPad (ActiveSync) and
   Android. Mail, calendar and contacts then sync directly with push; with sign-in with code
-  turned on, this needs an app password directly from Stalwart (Kontext's
-  app passwords under *Sync* only apply to tasks over CalDAV).
+  turned on, this needs an app password from *Settings → Password and security → Mail programs and phones*
+  (those under *Tasks in other apps* only apply to tasks over CalDAV).

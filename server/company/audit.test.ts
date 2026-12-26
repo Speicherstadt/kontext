@@ -646,10 +646,11 @@ describe("Protokoll der Firmenverwaltung", () => {
   it("probiert hier jede Route und jede Handlung", () => {
     expect(Object.keys(CASES).sort()).toEqual(Object.keys(DESCRIPTIONS).sort());
     const seen = new Set(routes.map(({ action }) => action));
-    // Drei hängen vom Zustand ab und haben unten eigene Tests; das Einrichten der zweiten Stufe macht
-    // jede Person selbst (server/second-step-duty/notice.ts).
+    // Drei hängen vom Zustand ab und haben unten eigene Tests; das Einrichten der zweiten Stufe und
+    // App-Passwörter macht jede Person selbst (server/second-step-duty/notice.ts).
     expect(AUDIT_ACTIONS.filter((action) => !seen.has(action))).toEqual([
       "access.secondStepSetup",
+      "access.appPassword",
       "access.lock",
       "access.unlock",
       "mailboxes.restore",
