@@ -40,11 +40,11 @@ describe("Kalender: der Ring einer Aufgabe", () => {
       expect(shown).toHaveBeenCalledWith(
         "„Angebot Hoffmann“ erledigt",
         "info",
-        expect.objectContaining({ action: expect.objectContaining({ label: "Rückgängig" }) }),
+        expect.objectContaining({ undo: expect.any(Function) }),
       ),
     );
     update.mockClear();
-    shown.mock.calls[0]?.[2].action.run();
+    await shown.mock.calls[0]?.[2].undo();
 
     await waitFor(() => expect(update).toHaveBeenCalledWith("t1", { status: "c-bestellt" }));
   });

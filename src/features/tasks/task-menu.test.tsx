@@ -100,11 +100,11 @@ describe("a task's menu", () => {
       expect(shown).toHaveBeenCalledWith(
         "„Angebot Hoffmann“ erledigt",
         "info",
-        expect.objectContaining({ action: expect.objectContaining({ label: "Rückgängig" }) }),
+        expect.objectContaining({ undo: expect.any(Function) }),
       ),
     );
     update.mockClear();
-    shown.mock.calls[0]?.[2].action.run();
+    await shown.mock.calls[0]?.[2].undo();
 
     await waitFor(() => expect(update).toHaveBeenCalledWith("t1", { status: "c-bestellt" }));
   });
@@ -126,16 +126,15 @@ describe("a task's menu", () => {
     expect(shown).toHaveBeenCalledWith("Das hat nicht geklappt: Keine Rechte", "error");
   });
 
-  it("says so when the server turns „Rückgängig“ down", async () => {
+  it("hands the error of „Rückgängig“ on to the notice, which says it", async () => {
     openOn(task());
     fireEvent.click(screen.getByRole("menuitem", { name: "Erledigt" }));
     await waitFor(() => expect(shown).toHaveBeenCalledTimes(1));
     update.mockRejectedValueOnce(new Error("Keine Rechte"));
-    shown.mock.calls[0]?.[2].action.run();
 
-    await waitFor(() =>
-      expect(shown).toHaveBeenCalledWith("Das hat nicht geklappt: Keine Rechte", "error"),
-    );
+    // Die Meldung (ui/toast.tsx) fängt den Fehler von `undo` und zeigt ihn.
+    await expect(shown.mock.calls[0]?.[2].undo()).rejects.toThrow("Keine Rechte");
+    expect(update).toHaveBeenLastCalledWith("t1", { status: "open" });
   });
 
   it("reopens a done one", async () => {
