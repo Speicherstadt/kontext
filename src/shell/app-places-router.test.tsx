@@ -38,7 +38,7 @@ const Shell = () => {
   );
 };
 const Mail = () => {
-  useMarkRead("a", mailbox, stub.email as never);
+  useMarkRead("a", mailbox, stub.email as never, { loading: false });
   return <p>Mailseite</p>;
 };
 

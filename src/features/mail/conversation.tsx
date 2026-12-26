@@ -20,14 +20,17 @@ import { useOpenedPreview } from "@/mail-core/opened-mails";
 import { m } from "@/paraglide/messages";
 import { useMailboxes } from "./queries";
 
-export const useThread = (accountId: string, threadId: string | undefined) => {
+export const useThreadQuery = (accountId: string, threadId: string | undefined) => {
   const client = useClient();
   return useQuery({
     queryKey: [accountId, "thread", threadId],
     queryFn: async () => (await getThreads(client, accountId, [threadId!]))[threadId!] ?? [],
     enabled: Boolean(threadId),
-  }).data;
+  });
 };
+
+export const useThread = (accountId: string, threadId: string | undefined) =>
+  useThreadQuery(accountId, threadId).data;
 
 /** The earlier and later mails of the conversation, without trash, spam and drafts. */
 export const useConversation = (accountId: string, email: EmailSummary) => {

@@ -68,6 +68,7 @@ vi.mock("./conversation", () => ({
   EarlierMails: stub.none,
   LaterMails: stub.none,
   useThread: () => undefined,
+  useThreadQuery: () => ({ data: undefined, isFetching: false }),
 }));
 vi.mock("@/mail-core/conversation-settings", () => ({
   useConversationLayout: () => stub.layout,
