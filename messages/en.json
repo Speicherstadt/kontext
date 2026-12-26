@@ -56,6 +56,7 @@
   "mail_folder_export": "Export as .mbox",
   "mail_folder_exporting": "Exporting the folder …",
   "mail_search": "Search",
+  "mail_filter": "Filter",
   "mail_filter_all": "All",
   "mail_filter_unread": "Unread",
   "mail_sort_title": "Sort by",

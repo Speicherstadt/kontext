@@ -3,9 +3,8 @@
  * password and 2FA, who has access, AI agents, look, about Kontext.
  */
 
-import { Link } from "@tanstack/react-router";
-import { ChevronLeft } from "lucide-react";
 import { lazy, type ReactNode, Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { NeedsNetwork } from "@/components/needs-network";
 import { AgentsSection } from "@/features/agents/agents-section";
 import { AssistantSection } from "@/features/company/assistant-section";
@@ -173,13 +172,7 @@ export const SettingsPage = ({ section }: { section: Section | undefined }) => {
         )}
       >
         <div className="mx-auto flex max-w-[640px] flex-col gap-6 px-4 pt-3 pb-12 md:px-8 md:pt-9">
-          <Link
-            to="/settings"
-            search={{}}
-            className="tap-area flex items-center gap-1 text-[14px] text-muted no-underline md:hidden"
-          >
-            <ChevronLeft size={20} /> {m.nav_settings()}
-          </Link>
+          <BackLink to="/settings">{m.nav_settings()}</BackLink>
           <h2 className="m-0 text-[22px] font-semibold">{titleOf(current)}</h2>
           <Suspense fallback={<p className="m-0 text-[14px] text-muted">{m.common_loading()}</p>}>
             <Content key={current} section={current} />

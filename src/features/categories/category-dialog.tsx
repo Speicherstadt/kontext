@@ -56,7 +56,12 @@ const ColorPicker = ({
             candidate === color && "ring-2 ring-border",
           )}
         >
-          <span className={cn("size-4 rounded-full", COLOR_STYLES[candidate].dot)} />
+          <span
+            className={cn(
+              "size-4 rounded-full forced-color-adjust-none",
+              COLOR_STYLES[candidate].dot,
+            )}
+          />
         </PopoverClose>
       ))}
     </PopoverContent>

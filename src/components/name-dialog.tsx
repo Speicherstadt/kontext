@@ -63,7 +63,10 @@ export const NameDialog = ({ title, nameLabel, colors, onSave, onClose, ...start
                     choice.color === color && "ring-2 ring-border",
                   )}
                 >
-                  <span className="size-5 rounded-full" style={{ background: choice.color }} />
+                  <span
+                    className="size-5 rounded-full forced-color-adjust-none"
+                    style={{ background: choice.color }}
+                  />
                 </button>
               ))}
             </div>

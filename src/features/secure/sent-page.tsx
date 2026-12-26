@@ -3,9 +3,11 @@
  * answers –, read again with one's own key (it holds each message's key), a new code for a
  * recipient, or taking one back.
  */
+
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronLeft, KeyRound, Trash2 } from "lucide-react";
+import { KeyRound, Trash2 } from "lucide-react";
+import { BackLink } from "@/components/back-link";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
@@ -181,13 +183,7 @@ export const SecureSentPage = ({ messageId }: { messageId?: string }) => {
       >
         {open ? (
           <div className="mx-auto flex w-full max-w-[760px] flex-col gap-4 px-4 py-4 md:px-8 md:py-6">
-            <Link
-              to="/secure"
-              search={{}}
-              className="tap-area flex items-center gap-1 text-[14px] text-muted no-underline md:hidden"
-            >
-              <ChevronLeft size={20} /> {m.secure_list_link()}
-            </Link>
+            <BackLink to="/secure">{m.secure_list_link()}</BackLink>
             <Opened key={open.id} message={open} />
           </div>
         ) : (

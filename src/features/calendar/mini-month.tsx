@@ -119,6 +119,8 @@ export const MiniMonth = ({ selected, today }: { selected: string; today: string
               tabIndex={day === tabStop ? 0 : -1}
               aria-label={dayName.format(new Date(`${day}T12:00:00Z`))}
               aria-current={day === today ? "date" : undefined}
+              // Mit erzwungenen Farben der Rahmen (styles.css); aria-current meint hier heute.
+              data-on={day === selected || undefined}
               className={cn(
                 "flex h-7 items-center justify-center rounded-md font-mono no-underline",
                 // Other months' days dimmed as far as WCAG AA's 4.5:1 allows, also on the week's grey (dark: 4.9:1 at 80 %).

@@ -27,6 +27,8 @@ export const GroupDetail = ({ group, contacts, books }: Props) => {
       <Link
         to="/contacts"
         search={(prev) => ({ book: prev.book })}
+        // Wie BackLink (back-link.tsx), behält aber das Adressbuch.
+        activeOptions={{ exact: true }}
         className="tap-area flex items-center gap-1 text-[14px] text-muted no-underline md:hidden"
       >
         <ChevronLeft size={20} /> {m.contacts_title()}
