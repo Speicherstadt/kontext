@@ -180,6 +180,19 @@ describe("ConversationView: beim Zurückwechseln wieder aufgegangen", () => {
     expect(marked()).toEqual(["f", "e"]);
   });
 
+  it("markiert eine geschlossene und erneut geöffnete ungelesene Mail als gelesen", () => {
+    open("g").unmount();
+    stub.setSeen.mockClear();
+    const unread = mail("g", 3, { inbox: true }, { keywords: {} });
+    stub.restored = true;
+    const { rerender } = render(<Marking email={unread} />);
+    expect(marked()).toEqual([]);
+    stub.restored = false;
+    rerender(<Marking email={undefined} />);
+    rerender(<Marking email={unread} />);
+    expect(marked()).toEqual(["g"]);
+  });
+
   it("markiert eine ohne Netz geöffnete Mail als gelesen, sobald es wieder da ist", () => {
     readingOffline.set(true);
     open("ohne-netz").unmount();

@@ -76,3 +76,37 @@ it("führt über das gelöschte Adressbuch weiter bis zur Liste, wenn auch der K
   });
   expect(router.state.location.search).toEqual({});
 });
+
+const OneContact = () => {
+  const { id } = useSearch({ strict: false }) as { id?: string };
+  useLeaveMissing(Boolean(id) && id !== "da", CONTACT);
+  return <p>{id ?? "Liste"}</p>;
+};
+
+it("öffnet mit „Zurück“ von einem gelöschten Kontakt wieder den davor", async () => {
+  const root = createRootRoute({ component: Outlet });
+  const history = createMemoryHistory({ initialEntries: ["/start"] });
+  const router = createRouter({
+    history,
+    routeTree: root.addChildren([
+      createRoute({ getParentRoute: () => root, path: "/start", component: () => <p>Start</p> }),
+      createRoute({ getParentRoute: () => root, path: "/contacts", component: OneContact }),
+    ]),
+  });
+  const settle = () => new Promise((done) => setTimeout(done, 50));
+  render(<RouterProvider router={router as never} />);
+  await act(() => router.load());
+  const go = (search: object, state: object) =>
+    act(async () => {
+      await router.navigate({ to: "/contacts", search, state } as never);
+      await settle();
+    });
+  await go({ id: "da" }, { restored: true });
+  await go({ id: "weg" }, {});
+  expect(router.state.location.search).toEqual({ id: "weg" });
+  await act(async () => {
+    history.back();
+    await settle();
+  });
+  expect(router.state.location.search).toEqual({ id: "da" });
+});
