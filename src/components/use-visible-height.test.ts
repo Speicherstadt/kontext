@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { fitAboveKeyboard, hiddenBelow } from "./use-visible-height";
+import { renderHook } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fitAboveKeyboard, hiddenBelow, useVisibleHeight } from "./use-visible-height";
 
 describe("hiddenBelow", () => {
   it("is nothing without a keyboard", () => {
@@ -16,6 +17,14 @@ describe("hiddenBelow", () => {
 
   it("is nothing when the page itself got shorter (Android, resizes-content)", () => {
     expect(hiddenBelow(508, { height: 508, offsetTop: 0 })).toBe(0);
+  });
+
+  it("is nothing while the page springs back after a pull at its top (iOS)", () => {
+    expect(hiddenBelow(844, { height: 844, offsetTop: -31 })).toBe(0);
+  });
+
+  it("is only the keyboard's height when the page springs back above one (iOS)", () => {
+    expect(hiddenBelow(844, { height: 508, offsetTop: -31 })).toBe(336);
   });
 
   it("never goes below zero", () => {
@@ -49,5 +58,49 @@ describe("fitAboveKeyboard", () => {
 
   it("leaves the page alone when zoomed in with the keyboard open (iOS)", () => {
     expect(fitAboveKeyboard(844, { height: 254, offsetTop: 200, scale: 2 })).toBeUndefined();
+  });
+});
+
+describe("useVisibleHeight", () => {
+  const root = document.documentElement;
+
+  /** Das iPhone, wie es sich meldet: was man sieht und wie weit die Seite gescrollt ist. */
+  const phone = (height: number, offsetTop: number) => {
+    const viewport = Object.assign(new EventTarget(), { height, offsetTop, scale: 1 });
+    vi.stubGlobal("visualViewport", viewport);
+    vi.stubGlobal("scrollY", offsetTop);
+    vi.spyOn(root, "clientHeight", "get").mockReturnValue(844);
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+    const { unmount } = renderHook(() => useVisibleHeight());
+    viewport.dispatchEvent(new Event("scroll"));
+    const appHeight = root.style.getPropertyValue("--app-height");
+    const keyboard = root.style.getPropertyValue("--keyboard-height");
+    unmount();
+    return { appHeight, keyboard, scrollTo };
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("lässt die Seite in Ruhe, wenn sie nach dem Ziehen nach unten zurückfedert (#783)", () => {
+    const { appHeight, keyboard, scrollTo } = phone(844, -31);
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(appHeight).toBe("");
+    expect(keyboard).toBe("0px");
+  });
+
+  it("greift auch über der Tastatur nicht in das Zurückfedern ein (#783)", () => {
+    const { appHeight, keyboard, scrollTo } = phone(508, -31);
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(appHeight).toBe("508px");
+    expect(keyboard).toBe("336px");
+  });
+
+  it("holt die Seite zurück nach oben, wenn Safari sie zum Feld geschoben hat", () => {
+    const { appHeight, scrollTo } = phone(508, 100);
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    expect(appHeight).toBe("508px");
   });
 });

@@ -476,6 +476,18 @@
   }
 }
 
+/* Am iPhone zog ein Wisch nach unten am Anfang einer Liste die ganze App mit, samt Leiste unten
+   (#783). Die Seite federt dort deshalb nicht nach; die Listen darin tun es weiter. Nur in der
+   installierten App auf iOS: Im Safari-Tab und unter Android lädt dieselbe Geste die Seite neu, und
+   das soll sie weiter. */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    html {
+      overscroll-behavior-y: none;
+    }
+  }
+}
+
 /* iOS 26 draws a Liquid Glass edge blur over the top of an installed web app, about 40pt below
    the status bar, above the page; no CSS or meta tag turns it off, and an opaque strip does not
    stop it. The installed app on an iPhone in portrait therefore starts its content below it;

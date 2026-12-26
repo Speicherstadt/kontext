@@ -22,9 +22,14 @@ import { useEffect } from "react";
 type VisibleArea = { height: number; offsetTop: number };
 type ZoomedArea = VisibleArea & { scale: number };
 
-/** How much of the page's bottom the keyboard (or anything else) hides, in pixels. */
+/**
+ * How much of the page's bottom the keyboard (or anything else) hides, in pixels.
+ *
+ * Ein negatives `offsetTop` verdeckt nichts: Zieht man auf dem iPhone die Seite an ihrem Anfang nach
+ * unten, federt sie zurück und liegt so lange tiefer. Als Tastatur gezählt, zitterte die App (#783).
+ */
 export const hiddenBelow = (pageHeight: number, visible: VisibleArea) =>
-  Math.max(0, Math.round(pageHeight - visible.offsetTop - visible.height));
+  Math.max(0, Math.round(pageHeight - Math.max(0, visible.offsetTop) - visible.height));
 
 /**
  * The app's height and how far fixed elements rise. Nothing to set when zoomed in with two
@@ -59,7 +64,8 @@ export const useVisibleHeight = () =>
       else {
         root.style.setProperty("--app-height", `${fit.appHeight}px`);
         // Safari scrolled the page up to the field; the app now fits, so it goes back to its top.
-        if (window.scrollY !== 0) window.scrollTo(0, 0);
+        // Kleiner als 0 heißt: Sie federt gerade selbst dorthin zurück (#783).
+        if (window.scrollY > 0) window.scrollTo(0, 0);
       }
       root.style.setProperty("--keyboard-height", `${fit.keyboardHeight}px`);
     };

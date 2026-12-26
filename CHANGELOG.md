@@ -10,6 +10,8 @@ Versions without an entry are left out.
 
 - Mail on the phone: pulling down at the top of the mail list loads it again and, where “Fetch now” is shown, also
   fetches your other mailboxes (#783).
+- iPhone: pulling down at the top of a list or an open mail no longer drags the whole app along and makes it
+  shake (#783).
 
 ## 0.2.1 – 2026-12-26
 
