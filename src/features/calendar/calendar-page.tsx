@@ -122,7 +122,15 @@ const LoadState = ({
         : range(view, day);
   return (
     <>
-      {pending ? <p className="px-5 py-3 text-[13px] text-muted">{m.common_loading()}</p> : null}
+      {pending ? (
+        // Über der Ansicht, ohne Platz zu nehmen: Sonst rückte die Zeitleiste unter der Maus weg,
+        // sobald die Termine da sind, und ein Klick träfe eine andere Stunde.
+        <div className="pointer-events-none relative z-20 h-0 shrink-0">
+          <p className="absolute top-3 left-1/2 m-0 -translate-x-1/2 rounded-full border border-border bg-bg px-3 py-1 text-[13px] text-muted shadow-sm">
+            {m.common_loading()}
+          </p>
+        </div>
+      ) : null}
       <DeviceEventsNote calendars={calendars} {...shown} />
     </>
   );
