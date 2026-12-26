@@ -72,6 +72,7 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   button in the list, or to the previous one after the last; in a list of checkboxes only, such as the
   calendars, it goes to the next or previous checkbox in the same way. If the list is empty then, it goes
   to what is nearest to it, such as the next group of tasks (`src/lib/focus.ts`).
+  A key still held down from the answer does nothing there until it is released.
   Some questions in the settings appear in place of their button instead.
 - **On the phone:** What a long press opens there, for example the actions for a chat message,
   a screen reader or a keyboard reaches through a button of its own, which shows as soon as the
