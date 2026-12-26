@@ -23,7 +23,7 @@ export const useRestored = (): { email?: string } | null =>
 /**
  * Was wieder aufgehen sollte, gibt es nicht mehr (gelöscht, während man woanders war): zurück zur
  * Liste. Am Handy stünde man sonst vor einer leeren Seite ohne Tab-Leiste. `keys`: was die Adresse
- * davon nennt, eine Konstante.
+ * davon nennt, eine Konstante. Die Stelle bleibt eine wieder aufgegangene, falls noch etwas fehlt.
  */
 export const useLeaveMissing = (missing: boolean, keys: readonly string[]): void => {
   const navigate = useNavigate();
@@ -33,6 +33,7 @@ export const useLeaveMissing = (missing: boolean, keys: readonly string[]): void
     void navigate({
       to: ".",
       search: (prev) => ({ ...prev, ...Object.fromEntries(keys.map((key) => [key, undefined])) }),
+      state: true,
       replace: true,
     });
   }, [leave, keys, navigate]);
