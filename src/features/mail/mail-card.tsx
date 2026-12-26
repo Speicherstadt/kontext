@@ -166,8 +166,8 @@ export const MailCard = ({ after, ...props }: CardProps) => (
     // Ziel des Sprungs von „Antwort auf …“ (conversation-view.tsx).
     tabIndex={-1}
     aria-current={props.selected ? "true" : undefined}
-    // Beim Hinscrollen unter den Kopf der Unterhaltung, der oben stehen bleibt.
-    className="flex scroll-mt-32 flex-col gap-3 rounded-xl"
+    // Beim Hinscrollen unter den Kopf der Unterhaltung, der am Desktop oben stehen bleibt.
+    className="flex scroll-mt-3 flex-col gap-3 rounded-xl md:scroll-mt-32"
   >
     <div
       className={cn(

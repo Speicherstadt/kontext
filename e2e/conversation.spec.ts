@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { address, choose, login, loginAt, unique } from "./helpers";
 import { deliverMail } from "./protocols";
 import { mailboxHeading, mailboxNav, openMailbox } from "./sidebar";
@@ -239,5 +239,40 @@ test.describe("Unterhaltungen", () => {
     await expect(reply).toBeInViewport();
     await reply.click();
     await expect(page.getByLabel("Betreff")).toHaveValue(`Re: ${subject}`);
+  });
+
+  /** Scrollt eine lange Mail; danach ist der Betreff am Handy weg, am Desktop steht er noch oben. */
+  const scrollLongMail = async (page: Page) => {
+    const subject = unique("Langer Betreff");
+    const body = Array.from({ length: 80 }, (_, index) => `Zeile ${index + 1}`).join("\n\n");
+    await deliverMail({
+      from: "ben@kunde.test",
+      fromName: "Ben Kurz",
+      to: address("jonas"),
+      subject,
+      body,
+    });
+    await login(page);
+    await page.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
+    const heading = page.getByRole("heading", { name: subject });
+    await expect(heading).toBeInViewport();
+    const article = page.locator("main article");
+    await expect
+      .poll(() => article.evaluate((element) => element.scrollHeight - element.clientHeight))
+      .toBeGreaterThan(1000);
+    await article.evaluate((element) => element.scrollTo(0, 600));
+    return { heading, article };
+  };
+
+  test("der Betreff scrollt am Handy mit weg und ist oben wieder da @phone", async ({ page }) => {
+    const { heading, article } = await scrollLongMail(page);
+    await expect(heading).not.toBeInViewport();
+    await article.evaluate((element) => element.scrollTo(0, 0));
+    await expect(heading).toBeInViewport();
+  });
+
+  test("der Betreff bleibt am Desktop beim Scrollen stehen", async ({ page }) => {
+    const { heading } = await scrollLongMail(page);
+    await expect(heading).toBeInViewport();
   });
 });
