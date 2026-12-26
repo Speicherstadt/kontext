@@ -1,9 +1,9 @@
 /**
  * Die Unterhaltung im Lesebereich als Karten (Einstellung „Unterhaltung beim Lesen“), die neueste
  * oben, wenn nicht anders gewählt. Offen sind die neueste, die gewählte und die ungelesenen; die
- * übrigen stehen als Zeile da, in einer langen falten die älteren in der Mitte weg. Oben bleiben
- * Betreff und Beteiligte stehen; die Antwort an die neueste Mail steht unter ihrer Karte, am Handy
- * unten, wo der Daumen ist.
+ * übrigen stehen als Zeile da, in einer langen falten die älteren in der Mitte weg. Betreff und
+ * Beteiligte bleiben am Desktop oben stehen, am Handy scrollen sie weg; die Antwort an die neueste
+ * Mail steht unter ihrer Karte, am Handy unten, wo der Daumen ist.
  */
 import { useEffect, useState } from "react";
 import type { EmailSummary, Mailbox } from "@/jmap/types";
@@ -61,8 +61,9 @@ const Head = ({
   const subject = useShownSubject({ id: email.id, subject: email.subject ?? null });
   const people = [...new Set(cards.map((card) => personOf(displayName(card.mail.from?.[0]))))];
   // Schmal, damit beim Scrollen Platz für den Text bleibt: das Postfach steht neben den Beteiligten.
+  // Am Handy nähme ein langer Betreff trotzdem mehrere Zeilen, dort scrollt er mit weg.
   return (
-    <header className="sticky top-0 z-10 -mx-1 flex flex-col gap-1.5 border-b border-border bg-bg px-1 pt-5 pb-3">
+    <header className="-mx-1 flex flex-col gap-1.5 border-b border-border bg-bg px-1 pt-5 pb-3 md:sticky md:top-0 md:z-10">
       <h2 className="m-0 text-[22px] leading-snug font-semibold">
         {subject || m.mail_no_subject()}
       </h2>

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { address, choose, login, loginAt, unique } from "./helpers";
 import { deliverMail } from "./protocols";
 import { mailboxHeading, mailboxNav, openMailbox } from "./sidebar";
@@ -239,5 +239,85 @@ test.describe("Unterhaltungen", () => {
     await expect(reply).toBeInViewport();
     await reply.click();
     await expect(page.getByLabel("Betreff")).toHaveValue(`Re: ${subject}`);
+  });
+
+  /**
+   * Scrollt eine lange Mail; danach ist der Betreff am Handy weg, am Desktop steht er noch oben.
+   * Ihr Name enthält nicht „Betreff“: Sie bleibt liegen, und andere Tests suchen das Feld so.
+   */
+  const scrollLongMail = async (page: Page) => {
+    const subject = unique(
+      "Heizlast Neubau Lindenstraße mit Fußbodenheizung und Warmwasserspeicher im Keller",
+    );
+    const body = Array.from({ length: 80 }, (_, index) => `Zeile ${index + 1}`).join("\n\n");
+    await deliverMail({
+      from: "ben@kunde.test",
+      fromName: "Ben Kurz",
+      to: address("jonas"),
+      subject,
+      body,
+    });
+    await login(page);
+    await page.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
+    const heading = page.getByRole("heading", { name: subject });
+    await expect(heading).toBeInViewport();
+    const article = page.locator("main article");
+    await expect
+      .poll(() => article.evaluate((element) => element.scrollHeight - element.clientHeight))
+      .toBeGreaterThan(1000);
+    await article.evaluate((element) => element.scrollTo(0, 600));
+    return { heading, article };
+  };
+
+  test("der Betreff scrollt am Handy mit weg und ist oben wieder da @phone", async ({ page }) => {
+    const { heading, article } = await scrollLongMail(page);
+    await expect(heading).not.toBeInViewport();
+    await article.evaluate((element) => element.scrollTo(0, 0));
+    await expect(heading).toBeInViewport();
+  });
+
+  test("„Antwort auf …“ führt am Handy an den Anfang der offenen Mail @phone", async ({ page }) => {
+    const subject = unique("Rohrbruch Keller");
+    const first = `${crypto.randomUUID()}@kunde.test`;
+    const customer = { from: "ben@kunde.test", fromName: "Ben Kurz", to: address("jonas") };
+    const lines = Array.from({ length: 40 }, (_, index) => `Zeile ${index + 1}`).join("\n\n");
+    await deliverMail({ ...customer, subject, body: `Erste\n\n${lines}`, messageId: first });
+    // Die dritte Mail antwortet auf die erste, nicht auf die zweite davor.
+    for (const name of ["Zweite", "Dritte"]) {
+      const body = `${name}\n\n${lines}`;
+      await deliverMail({ ...customer, subject: `Re: ${subject}`, body, inReplyTo: first });
+    }
+    await login(page);
+    await page
+      .getByRole("list", { name: "Posteingang" })
+      .getByText(`Re: ${subject}`)
+      .first()
+      .click();
+    const cards = page.locator("main li[id^='mail-card-']");
+    await expect(cards).toHaveCount(3);
+    // Alle sind ungelesen, also offen; erst mit ihrem Text sind sie so hoch, wie sie bleiben.
+    for (const index of [0, 1, 2]) {
+      await expect
+        .poll(() => cards.nth(index).evaluate((card) => card.clientHeight))
+        .toBeGreaterThan(1000);
+    }
+    await cards
+      .nth(0)
+      .getByRole("button", { name: /Antwort auf eine frühere Mail/ })
+      .click();
+    await expect(cards.nth(2)).toBeFocused();
+    const gap = () =>
+      cards.nth(2).evaluate((card) => {
+        const top = card.closest("article")!.getBoundingClientRect().top;
+        return card.getBoundingClientRect().top - top;
+      });
+    // Dicht unter der Symbolleiste, ohne den Platz für den Kopf, der hier nicht mehr steht.
+    await expect.poll(gap).toBeLessThan(40);
+    expect(await gap()).toBeGreaterThanOrEqual(0);
+  });
+
+  test("der Betreff bleibt am Desktop beim Scrollen stehen", async ({ page }) => {
+    const { heading } = await scrollLongMail(page);
+    await expect(heading).toBeInViewport();
   });
 });
