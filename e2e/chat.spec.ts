@@ -44,6 +44,9 @@ const openDirectWithMax = async (page: Page) => {
   await dialog.getByText("Max Becker").click();
   await dialog.getByRole("button", { name: "Chat beginnen" }).click();
   await expect(page.getByRole("textbox", { name: "Nachricht" })).toBeVisible();
+  // Erst wenn die Nachrichten geladen sind, lässt sich zählen, wie viele schon da waren.
+  const messages = page.getByRole("list", { name: "Nachrichten" }).getByRole("listitem");
+  await expect(messages.first().or(page.getByText("Noch keine Nachrichten."))).toBeVisible();
 };
 
 const write = async (page: Page, text: string) => {
