@@ -241,9 +241,14 @@ test.describe("Unterhaltungen", () => {
     await expect(page.getByLabel("Betreff")).toHaveValue(`Re: ${subject}`);
   });
 
-  /** Scrollt eine lange Mail; danach ist der Betreff am Handy weg, am Desktop steht er noch oben. */
+  /**
+   * Scrollt eine lange Mail; danach ist der Betreff am Handy weg, am Desktop steht er noch oben.
+   * Ihr Name enthält nicht „Betreff“: Sie bleibt liegen, und andere Tests suchen das Feld so.
+   */
   const scrollLongMail = async (page: Page) => {
-    const subject = unique("Langer Betreff");
+    const subject = unique(
+      "Heizlast Neubau Lindenstraße mit Fußbodenheizung und Warmwasserspeicher im Keller",
+    );
     const body = Array.from({ length: 80 }, (_, index) => `Zeile ${index + 1}`).join("\n\n");
     await deliverMail({
       from: "ben@kunde.test",
