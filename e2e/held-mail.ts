@@ -113,11 +113,13 @@ export const holdMail = async (
 
 /**
  * Zeigt, dass eine Sendezeit vorbei ist, ohne eine Frist zu raten: Eine zweite Mail an Anna geht
- * zwei Sekunden danach raus. Ist sie da (`arrived`), wäre es die erste auch.
+ * zwei Sekunden danach raus. Ist sie da (`arrived`), wäre es die erste auch. Sie kommt von Sandra,
+ * weil Stalwart je Person nur eine begrenzte Zahl Mails in der Stunde annimmt und Jonas in den
+ * Tests schon viele sendet.
  */
 export const mailAfter = async (sendAt: Date) => {
   const later = new Date(sendAt.getTime() + 2_000);
-  const mail = await holdMail("jonas", "info", unique("Geht danach raus"), later);
+  const mail = await holdMail("sandra", "sandra", unique("Geht danach raus"), later);
   return {
     arrived: () =>
       expect.poll(() => inboxSubjects("anna"), { timeout: 30_000 }).toContain(mail.subject),

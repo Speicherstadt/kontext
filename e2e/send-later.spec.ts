@@ -74,6 +74,10 @@ test.describe("Senden rückgängig und später senden", () => {
     await expect(row).toContainText("Geplant ·");
     await row.click();
     // The notice in the mail, once the toast with the same words has gone (ten seconds, skipped).
+    // Not while the mail's frame loads: the clock would not be in it yet.
+    await expect(
+      page.frameLocator("iframe[title='Inhalt der Mail']").getByText("Bitte bis Freitag."),
+    ).toBeVisible();
     await page.clock.fastForward(10_500);
     await expect(page.getByRole("status").filter({ hasText: "gesendet" })).toHaveCount(0, {
       timeout: 15_000,
