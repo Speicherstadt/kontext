@@ -168,9 +168,9 @@ bar on the left does the same; on the phone it is above the mail list and in eve
 ## Undo { #ruckgangig }
 
 Some steps can be taken back: moving, archiving, deleting or snoozing a mail, sending, ticking off a task
-in the calendar, deleting an appointment, removing the signature while writing. The message at the bottom then
-offers “Undo”. On the PC, `z` or Ctrl+Z (on the Mac Cmd+Z) does the same, in every area of the app, even
-if you have moved on to another one:
+in the calendar or from its right-click menu, deleting an appointment, removing the signature while writing.
+The message at the bottom then offers “Undo”. On the PC, `z` or Ctrl+Z (on the Mac Cmd+Z) does the same, in
+every area of the app, even if you have moved on to another one:
 
 - It takes back what the message offers. With several messages, the newest comes first and the next press takes
   the one before. When the message is gone, there is nothing left to take back.
