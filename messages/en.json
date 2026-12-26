@@ -2023,6 +2023,7 @@
   "mail_app_passwords_hint": "Outlook, Apple Mail, Thunderbird and phones do not ask for a code. Create an app password for each device and enter it there instead of your password. If a device is lost, revoke only that one.",
   "mail_app_passwords_list": "App passwords for mail programs",
   "mail_app_passwords_add": "Add app password",
+  "mail_app_passwords_not_created": "The mail server did not create an app password. Please try again.",
   "mail_app_passwords_name_placeholder": "e.g. Outlook at the office",
   "mail_app_passwords_use": "If the program is already set up, just replace the password there. Otherwise, sign in with {user} and this password. The program usually finds the mail server itself; if not, ask your company admin.",
   "mail_unsubscribe": "Unsubscribe",

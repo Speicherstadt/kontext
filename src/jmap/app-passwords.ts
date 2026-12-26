@@ -5,6 +5,7 @@
  * (server/second-step-duty/expiry.ts). Für Aufgaben über CalDAV hat Kontext eigene
  * (server/dav/app-passwords.ts).
  */
+import { m } from "@/paraglide/messages";
 import { assertSetOk, CAPABILITIES, type JmapClient } from "./client";
 
 const STALWART = [CAPABILITIES.core, CAPABILITIES.stalwart];
@@ -30,7 +31,7 @@ export const createMailAppPassword = async (client: JmapClient, name: string): P
   );
   assertSetOk(result, "App-Passwort");
   const secret = result.created?.a?.secret;
-  if (!secret) throw new Error("Der Mailserver hat kein App-Passwort angelegt.");
+  if (!secret) throw new Error(m.mail_app_passwords_not_created());
   return secret;
 };
 

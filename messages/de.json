@@ -2023,6 +2023,7 @@
   "mail_app_passwords_hint": "Outlook, Apple Mail, Thunderbird und Handys fragen keinen Code ab. Legen Sie für jedes Gerät ein App-Passwort an und tragen Sie es dort statt Ihres Passworts ein. Geht ein Gerät verloren, widerrufen Sie nur dieses eine.",
   "mail_app_passwords_list": "App-Passwörter für Mailprogramme",
   "mail_app_passwords_add": "App-Passwort anlegen",
+  "mail_app_passwords_not_created": "Der Mailserver hat kein App-Passwort angelegt. Bitte versuchen Sie es noch einmal.",
   "mail_app_passwords_name_placeholder": "z. B. Outlook im Büro",
   "mail_app_passwords_use": "Ist das Programm schon eingerichtet, ersetzen Sie dort nur das Passwort. Sonst melden Sie sich mit {user} und diesem Passwort an. Den Mailserver findet das Programm meist selbst; sonst nennt ihn Ihre Firmenverwaltung.",
   "mail_unsubscribe": "Abbestellen",
