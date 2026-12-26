@@ -115,7 +115,8 @@ export const holdFocus = (owner: HTMLElement, standIns: HTMLElement[]): boolean 
   const observer = new MutationObserver(() => {
     if (target.isConnected) return;
     stop();
-    if (isFocusLost()) holdFocus(target, standIns);
+    // Ging der ganze Dialog um das Ziel, gibt er den Fokus im nächsten Takt selbst zurück.
+    if (isFocusLost() && !target.closest(DIALOG)) holdFocus(target, standIns);
   });
   // Ist das Ziel schon weg, hat Radix den Fokus gesetzt (siehe oben); dann entscheidet `observer`.
   const onMoved = () => {
@@ -126,4 +127,22 @@ export const holdFocus = (owner: HTMLElement, standIns: HTMLElement[]): boolean 
   // Ein Klick ins Leere nimmt den Fokus weg, ohne `focusin`; ein Tipp am Handy lässt ihn stehen.
   document.addEventListener("click", onMoved, true);
   return true;
+};
+
+/**
+ * Wer die Taste nach der Antwort noch hält, löst damit nichts mehr aus. Sonst drückten die
+ * Wiederholungen den Ersatz, und ein gehaltenes Enter löschte einen Eintrag nach dem anderen.
+ */
+export const ignoreHeldKey = () => {
+  const onKey = (event: KeyboardEvent) => {
+    if (event.type === "keydown" && event.repeat) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    document.removeEventListener("keydown", onKey, true);
+    document.removeEventListener("keyup", onKey, true);
+  };
+  document.addEventListener("keydown", onKey, true);
+  document.addEventListener("keyup", onKey, true);
 };

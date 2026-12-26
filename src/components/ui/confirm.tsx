@@ -8,7 +8,7 @@
  * once chosen, and its handler goes on after the answer.
  */
 import { createContext, type ReactNode, useCallback, useContext, useRef, useState } from "react";
-import { holdFocus, standInsFor } from "@/lib/focus";
+import { holdFocus, ignoreHeldKey, standInsFor } from "@/lib/focus";
 import { m } from "@/paraglide/messages";
 import { Button } from "./button";
 import { Dialog, DialogActions } from "./dialog";
@@ -118,6 +118,7 @@ const ConfirmDialog = ({ question }: { question: Question }) => {
     cancel.current?.focus();
   };
   const giveFocusBack = (event: Event) => {
+    ignoreHeldKey();
     if (returnTo && holdFocus(returnTo, standIns)) event.preventDefault();
   };
   return (
