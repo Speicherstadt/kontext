@@ -64,6 +64,13 @@ const showsColors = async (page: Page, picker: Locator, count: number, ground: s
   await expectFramed(page, chosen);
   await expect(chosen).toHaveCSS("border-top-width", "0px");
   for (const other of await others.all()) await expectPlain(other);
+  // Der Tastaturfokus liegt außen, an der gewählten Farbe ist der Rahmen doppelt.
+  await page.keyboard.press("Tab");
+  await others.last().focus();
+  await expect(others.last()).toHaveCSS("outline-style", "solid");
+  await expect(others.last()).toHaveCSS("outline-offset", "2px");
+  await chosen.focus();
+  await expect(chosen).toHaveCSS("outline-style", "double");
 };
 
 const sharedAccountId = async (mailbox: string) => {
