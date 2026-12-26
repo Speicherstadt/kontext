@@ -34,9 +34,21 @@ describe("Wohin die Navigation führt", () => {
 
   it("in der App, in der man ist, zur Standardansicht, die dann gilt", () => {
     visit("/chat", { channel: "c1" });
-    expect(target("/chat")).toEqual({ to: "/chat", search: {}, state: { startView: true } });
+    expect(target("/chat")).toEqual({
+      to: "/chat",
+      search: {},
+      state: { startView: true },
+      replace: false,
+    });
     visit("/chat");
     visit("/start");
     expect(target("/chat").search).toEqual({});
+  });
+
+  it("in der Standardansicht ohne zweiten Eintrag im Verlauf", () => {
+    visit("/calendar", { view: undefined });
+    expect(target("/calendar").replace).toBe(true);
+    visit("/calendar", { view: "month" });
+    expect(target("/calendar").replace).toBe(false);
   });
 });

@@ -21,10 +21,15 @@ export const useRememberPlaces = (): void => {
 
 /** Wohin die Navigation bei dieser App führt, für `<Link>` und `navigate`. */
 export const useAppTarget = () => {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const { pathname, search } = useRouterState({ select: (state) => state.location });
   const known = places.use();
   return (app: string) => {
-    if (pathname.startsWith(app)) return { to: app, search: {}, state: { startView: true } };
+    if (pathname.startsWith(app)) {
+      // Schon in der Standardansicht: kein zweiter Eintrag, sonst bliebe „Zurück“ einmal ohne Wirkung.
+      const replace =
+        pathname === app && Object.values(search).every((value) => value === undefined);
+      return { to: app, search: {}, state: { startView: true }, replace };
+    }
     const place = known[app];
     return place
       ? { to: place.to, search: place.search, state: { restored: true } }

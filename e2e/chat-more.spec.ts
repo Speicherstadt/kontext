@@ -147,26 +147,6 @@ test.describe("Chat: bearbeiten, löschen, suchen, stummschalten", () => {
   });
 });
 
-test("„Chat“ führt nach einem Wechsel zurück in die zuletzt offene Unterhaltung", async ({
-  page,
-}) => {
-  await login(page);
-  const slug = await newChannel(page, []);
-  const heading = page.getByRole("heading", { name: `# ${slug}` });
-  const apps = page.getByRole("navigation", { name: "Apps" });
-
-  await apps.getByRole("link", { name: /^Kalender/ }).click();
-  await expect(heading).toBeHidden();
-  await apps.getByRole("link", { name: /^Chat/ }).click();
-  await expect(heading).toBeVisible();
-
-  // Auch mit dem Kürzel.
-  await apps.getByRole("link", { name: /^Kalender/ }).click();
-  await expect(heading).toBeHidden();
-  await page.keyboard.press("5");
-  await expect(heading).toBeVisible();
-});
-
 test("am Handy führt „Chat“ zur Liste, wenn man dorthin zurückgegangen ist @phone", async ({
   page,
 }) => {

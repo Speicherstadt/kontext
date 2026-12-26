@@ -29,6 +29,12 @@ test("Kalender: Ansicht und Tag, auch mit dem Kürzel; der zweite Klick zeigt he
   await expect(page).toHaveURL(/date=2027-03-10/);
   await app(page, "Kalender").click();
   await expect(page).toHaveURL(/\/calendar$/);
+  // Noch ein Klick ändert nichts: „Zurück“ führt gleich zum gemerkten Monat.
+  await app(page, "Kalender").click();
+  await page.goBack();
+  await expect(page).toHaveURL(/view=month/);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/calendar$/);
   await leave(page);
   await app(page, "Kalender").click();
   await expect(page).toHaveURL(/\/calendar$/);
@@ -58,12 +64,17 @@ test("Kontakte: der offene Kontakt", async ({ page }) => {
   await expect(heading).toBeHidden();
 });
 
-test("Chat: der zweite Klick schließt die Unterhaltung", async ({ page }) => {
+test("Chat: die Unterhaltung, auch mit dem Kürzel; der zweite Klick schließt sie", async ({
+  page,
+}) => {
   await login(page);
   const slug = await newChannel(page, []);
   const heading = page.getByRole("heading", { name: `# ${slug}` });
   await leave(page);
   await app(page, "Chat").click();
+  await expect(heading).toBeVisible();
+  await leave(page);
+  await page.keyboard.press("5");
   await expect(heading).toBeVisible();
   await app(page, "Chat").click();
   await expect(heading).toBeHidden();
