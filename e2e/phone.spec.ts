@@ -2,14 +2,15 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { encodeWav } from "../server/model/phone-sounds";
 import { choose, login } from "./helpers";
+import { PORTS } from "./lane";
 
 /**
  * Telephony with the fake box (dev/fake-box.ts): it pairs and talks to the e2e server like the
  * real one; the test rings it over its control port. There is no LiveKit SIP here, so nobody
  * hears anything – the tests are about what Kontext does with the calls.
  */
-const SERVER = "http://127.0.0.1:28090";
-const CONTROL = "http://127.0.0.1:28096";
+const SERVER = `http://127.0.0.1:${PORTS.server}`;
+const CONTROL = `http://127.0.0.1:${PORTS.box}`;
 
 const box = {
   process: null as ChildProcess | null,
@@ -18,7 +19,7 @@ const box = {
   start: async (code: string) => {
     box.process = spawn(
       "bun",
-      ["dev/fake-box.ts", "--url", SERVER, "--code", code, "--control", "28096"],
+      ["dev/fake-box.ts", "--url", SERVER, "--code", code, "--control", String(PORTS.box)],
       { stdio: "inherit" },
     );
     await expect

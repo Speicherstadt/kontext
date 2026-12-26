@@ -27,6 +27,8 @@ const { values: args } = parseArgs({
     port: { type: "string", default: "17880" },
     server: { type: "string", default: "18090" },
     optional: { type: "boolean", default: false },
+    /** Only get the binary, as in dev/stalwart.ts. */
+    install: { type: "boolean", default: false },
   },
 });
 
@@ -107,7 +109,7 @@ const start = async (): Promise<void> => {
     return;
   }
   const binary = await binaryOrSkip();
-  if (!binary) return;
+  if (!binary || args.install) return;
   // The UDP port as a flag: the config's udp_port is a range type (cmd/server/main.go "udp-port").
   const server = spawn(binary, ["--bind", "127.0.0.1", "--dev", "--udp-port", String(port + 2)], {
     stdio: ["ignore", "inherit", "inherit"],

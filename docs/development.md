@@ -284,9 +284,30 @@ per test run through the form; after that their tests start with the cookies of 
 form again. Whether a kept session is still valid, `login` asks the server (`/jmap/session`) instead
 of waiting to see where the app jumps – that raced with the app's own redirect.
 
+### Parts and lanes { #e2e-teile }
+
+The E2E tests take about an hour one after the other, so the CI runs them in twelve **lanes**. A lane
+is a complete setup of its own (Stalwart, server, app, stand-ins) with its own ports and data
+(`e2e/lane.ts`, `E2E_LANE`); a **part** is a CI job with two lanes next to each other.
+
+- **Dealt out by duration:** `e2e/split.ts` gives each lane files that together take about as long
+  as those of the others, by the numbers in `e2e/durations.json`. A new file needs no entry, it
+  counts with an estimate. When the parts drift apart, `bun dev/e2e-durations.ts` reads new numbers
+  from the logs of the last green runs on `main`.
+- **A file stays in one lane,** so no lane is shorter than its longest file. Which files share a
+  server changes with the numbers: a test must not count on another file having run before it, and
+  leaves nothing behind that others trip over.
+- **Ports and paths** come from `e2e/lane.ts`, never as a number in a test: it would reach into the
+  other lane.
+- **Locally:** `bun run e2e` runs everything in one lane on the ports named above,
+  `bun run e2e:part --part 3/6` what the third job runs. The logs carry the lane at the start of
+  each line; the reports are in `playwright-report/lane-0` and `lane-1`.
+- **Traces** are recorded in the CI only for the second attempt, because recording slows down every
+  test; locally and at night always.
+
 ### Robust E2E tests { #robuste-e2e-tests }
 
-All tests in a CI shard share one Stalwart and one server database, and a
+All tests in a CI lane share one Stalwart and one server database, and a
 failed test runs once more in CI – in the state the first attempt left
 behind. Therefore:
 
@@ -328,10 +349,9 @@ behind. Therefore:
   call” (`dev/fake-box.ts`, `uploadOnceKnown`).
 - **Three times at night.** The nightly CI run executes every E2E test three times and without retries
   (`--retries=0`): three passes in a row, each with a fresh Stalwart and the same
-  files per shard as for a pull request. Whatever fails there is flaky and gets
-  fixed, not skipped. Not `--repeat-each=3` with `--shard`: Playwright then distributes the
-  copies differently, almost the whole suite lands on one server in each of three shards, and
-  the tests collide there in a way they never do for a pull request. Locally that works with
+  files per lane as for a pull request. Whatever fails there is flaky and gets
+  fixed, not skipped. Not `--repeat-each=3`: with all copies on one server
+  the tests collide in a way they never do for a pull request. Locally that works with
   `bun run e2e --repeat-each=3`, on a branch with **Actions → CI → Run workflow** and “repeat”.
 - **Do not look for hints via `title`.** Buttons show their name as a tooltip
   (`src/components/ui/tooltip.tsx`), not as `title`; tests find them by role and name
@@ -353,11 +373,10 @@ integration tests can connect.
 
 ## CI and releases { #ci-und-releases }
 
-- **CI** (`.github/workflows/ci.yml`): types, lint, unit tests, build and `bun audit` in one
-  job; the E2E and integration tests in parallel in the official Playwright image, in four shards
-  at once (`bun run e2e --shard=1/4` … `4/4`, each with its own Stalwart and fresh
-  test data; files stay entirely in one shard), Stalwart is cached. The check “End-to-end
-  tests (Stalwart + Playwright)” combines the four. Draft pull requests do not build;
+- **CI** (`.github/workflows/ci.yml`): types, lint, build and `bun audit` in one job; the unit
+  tests in three; the E2E and integration tests in the official Playwright image, in six parts
+  at once with two lanes each ([Parts and lanes](#e2e-teile)), Stalwart is cached. The check “End-to-end
+  tests (Stalwart + Playwright)” combines the six. Draft pull requests do not build;
   only “Ready for review” starts the run; a new push cancels the old run of a pull request,
   runs on `main` finish. Everything runs again at night so that new security advisories get noticed, the
   E2E tests three times without retries (see [Robust E2E tests](#robuste-e2e-tests)).

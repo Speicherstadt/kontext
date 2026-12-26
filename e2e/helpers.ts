@@ -5,9 +5,10 @@ import { createContact, deleteContact, listAddressBooks } from "../src/jmap/cont
 import { applyDeputyPatches, loadDeputyObjects } from "../src/jmap/deputy";
 import { listPrincipals } from "../src/jmap/principals";
 import { revokePatches } from "../src/lib/deputy";
+import { PORTS } from "./lane";
 import { either } from "./ui-text";
 
-export const STALWART = "http://127.0.0.1:28080";
+export const STALWART = `http://127.0.0.1:${PORTS.stalwart}`;
 
 export const address = (user: string) => `${user}@${DEV_DOMAIN}`;
 

@@ -1,10 +1,8 @@
 /** Programme, die sich direkt beim Mailserver anmelden: was mit welchem Passwort noch geht. */
 import { connect } from "node:net";
 import { STALWART } from "./helpers";
+import { PORTS } from "./lane";
 import { IMAP_PORT } from "./protocols";
-
-/** `--submission` in playwright.config.ts */
-const SUBMISSION_PORT = 20587;
 
 /** Schickt Zeile um Zeile, je nach einer Antwort; zurück kommt die letzte, auch nach einer Trennung. */
 const talk = (port: number, lines: string[], complete: RegExp): Promise<string> =>
@@ -36,7 +34,7 @@ const imapOpen = async (email: string, password: string) =>
 const smtpOpen = async (email: string, password: string) =>
   /^235/m.test(
     await talk(
-      SUBMISSION_PORT,
+      PORTS.submission,
       ["EHLO test", `AUTH PLAIN ${btoa(`\0${email}\0${password}`)}`],
       /^\d{3} .*\r\n/m,
     ),

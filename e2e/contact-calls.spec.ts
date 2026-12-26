@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { login } from "./helpers";
+import { PORTS } from "./lane";
 import { pairBox } from "./paired-box";
 
 test("Letzte Anrufe am Kontakt @phone", async ({ page }) => {
@@ -57,7 +58,7 @@ test("Letzte Anrufe am Kontakt @phone", async ({ page }) => {
 
 test("dokumentiert ein laufendes Gespräch @phone", async ({ page }) => {
   await login(page);
-  const box = await pairBox(page, 28096);
+  const box = await pairBox(page, PORTS.box);
   try {
     await expect(page.getByRole("region", { name: "Telefonbox" })).toContainText(
       "· verbunden · an der Telefonanlage angemeldet",

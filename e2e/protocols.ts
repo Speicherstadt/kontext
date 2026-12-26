@@ -5,8 +5,9 @@
 import { connect } from "node:net";
 import { DEV_PASSWORD } from "../dev/config";
 import { address, STALWART } from "./helpers";
+import { PORTS } from "./lane";
 
-export const IMAP_PORT = 20143;
+export const IMAP_PORT = PORTS.imap;
 
 /** Runs IMAP commands one after the other and returns each command's full response. */
 export const imap = (user: string, commands: string[]): Promise<string[]> =>
@@ -41,7 +42,7 @@ export const imap = (user: string, commands: string[]): Promise<string[]> =>
     socket.on("error", reject);
   });
 
-export const SMTP_PORT = 20025;
+export const SMTP_PORT = PORTS.smtp;
 
 const encodeWord = (text: string) => `=?UTF-8?B?${Buffer.from(text).toString("base64")}?=`;
 

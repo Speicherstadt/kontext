@@ -2,9 +2,10 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { login } from "./helpers";
+import { SERVER_DIR } from "./lane";
 
 /** The e2e server's data directory (playwright.config.ts); the tests play the host's part. */
-const CONTROL = join(".dev", "e2e-server", "backup-control");
+const CONTROL = join(SERVER_DIR, "backup-control");
 
 const iso = (offsetMinutes: number) =>
   new Date(Date.now() + offsetMinutes * 60_000).toISOString().replace(/\.\d+Z$/, "Z");

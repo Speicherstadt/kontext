@@ -15,6 +15,7 @@ import {
   personalAccountId,
   unique,
 } from "./helpers";
+import { PORTS } from "./lane";
 
 /**
  * Takes away the signed-in person's other mailboxes, so a failed try leaves nothing that keeps
@@ -52,7 +53,7 @@ test("Weiteres Postfach: abrufen, als diese Adresse antworten, ohne Bcc versende
     await choose(dialog.getByRole("combobox", { name: /^Anbieter/ }), "Anderer Server");
     const servers = dialog.getByLabel("Port", { exact: true });
     await dialog.getByLabel("Posteingang (IMAP)", { exact: true }).fill("127.0.0.1");
-    await servers.nth(0).fill("20143");
+    await servers.nth(0).fill(String(PORTS.imap));
     await dialog.getByLabel("Postausgang (SMTP)", { exact: true }).fill("127.0.0.1");
     await servers.nth(1).fill(String(smtp.port));
     await dialog.getByLabel("E-Mail-Adresse", { exact: true }).fill(address("max"));
@@ -130,7 +131,7 @@ const connectMax = async (page: Page, smtpPort: number) => {
       email: address("max"),
       password: DEV_PASSWORD,
       imapHost: "127.0.0.1",
-      imapPort: 20143,
+      imapPort: PORTS.imap,
       smtpHost: "127.0.0.1",
       smtpPort,
     },

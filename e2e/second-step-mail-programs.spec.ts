@@ -12,6 +12,7 @@ import { changePassword } from "../src/jmap/settings";
 import { totp } from "../src/lib/totp";
 import { signInWith } from "./company-helpers";
 import { inboxSubjects, landsOnStart, login, STALWART } from "./helpers";
+import { DATABASE } from "./lane";
 import { EVERYWHERE, openWith } from "./mail-programs";
 import { withAuthenticator } from "./passkey-helpers";
 import {
@@ -142,7 +143,7 @@ test.describe("Mailprogramme mit der Pflicht zur zweiten Stufe", () => {
         await promisify(execFile)("bun", ["server/second-step-off.ts", ...args], {
           env: {
             ...process.env,
-            DATABASE_PATH: ".dev/e2e-server/kontext.db",
+            DATABASE_PATH: DATABASE,
             STALWART_URL: STALWART,
             STALWART_ADMIN_KEY: `${STALWART_ADMIN.user}:${STALWART_ADMIN.password}`,
           },

@@ -2,6 +2,7 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { signInWith } from "./company-helpers";
 import { addMail, address, landsOnStart, login, removeMails, unique } from "./helpers";
+import { APP } from "./lane";
 import {
   bar,
   everythingStored,
@@ -13,7 +14,7 @@ import {
 } from "./offline-helpers";
 import { createPerson, setDeadline } from "./second-step-helpers";
 
-test.use({ baseURL: "http://localhost:5174" });
+test.use({ baseURL: APP });
 test.setTimeout(120_000);
 
 const signInButton = (page: Page) => page.getByRole("button", { name: "Anmelden", exact: true });

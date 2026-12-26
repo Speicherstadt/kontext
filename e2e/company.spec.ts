@@ -14,11 +14,9 @@ import {
   STALWART,
   unique,
 } from "./helpers";
+import { SCHREIBZEUG } from "./lane";
 import { deliverMail } from "./protocols";
 import { mailboxHeading, openMailbox } from "./sidebar";
-
-/** The stand-in for Schreibzeug (dev/fake-schreibzeug.ts, playwright.config.ts). */
-const SCHREIBZEUG = "http://localhost:28097";
 
 /**
  * Stalwart Enterprise for this page only: the CI's Stalwart has no license, so the app's two

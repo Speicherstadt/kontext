@@ -10,11 +10,10 @@ import { loginAtStalwart } from "../server/stalwart";
 import { totp } from "../src/lib/totp";
 import { signInWith } from "./company-helpers";
 import { landsOnStart, login, STALWART } from "./helpers";
+import { DATABASE } from "./lane";
 import { addPasskey, signInWithPasskey, withAuthenticator } from "./passkey-helpers";
 import { createPerson, type Person, turnOnCode } from "./second-step-helpers";
 
-/** DATABASE_PATH in playwright.config.ts */
-const DATABASE = ".dev/e2e-server/kontext.db";
 const INVENTED = "123456";
 
 const inDatabase = <T>(work: (sqlite: DatabaseSync) => T): T => {
