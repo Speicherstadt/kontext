@@ -18,7 +18,6 @@ vi.mock("./queries", () => ({ useHeldMailsOf: held }));
 const snoozes = vi.hoisted(() => vi.fn((_ids: string[]) => new Map<string, string>()));
 vi.mock("../snooze/queries", () => ({ RESURFACED: "x", useSnoozesOf: snoozes }));
 vi.mock("@/mail-core/own-addresses", () => ({ useOwnAddresses: () => ({ label: () => "" }) }));
-vi.mock("./fetch-now-button", () => ({ FetchNowButton: () => null }));
 vi.mock("./merged-list", () => ({
   MergedList: (props: { decorate: (row: Row) => Row; arrange?: (rows: Row[]) => Row[] }) => {
     decorators.last = props.decorate;

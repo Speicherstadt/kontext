@@ -10,6 +10,7 @@ import { flushSync } from "react-dom";
 import { SelectButton } from "@/components/select-button";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Loading, PlaceholderRows } from "@/components/ui/placeholder";
+import { usePullToRefresh } from "@/components/use-pull-to-refresh";
 import { useShortcuts } from "@/components/use-shortcuts";
 import type { MailSearch } from "@/features/mail/search-params";
 import { DeviceOffer } from "@/features/notifications/device-offer";
@@ -24,6 +25,7 @@ import { useBadgeAddresses } from "@/mail-core/own-addresses";
 import { useThreadView } from "@/mail-core/thread-view";
 import { m } from "@/paraglide/messages";
 import { useFileDrop } from "./eml-import";
+import { FetchNowButton } from "./fetch-now-button";
 import { FilterChips } from "./filter-chips";
 import { ListHeading, UnreadText } from "./list-heading";
 import { isOpen, useListKeys, useListPicks } from "./list-picks";
@@ -31,12 +33,14 @@ import { useListScroll } from "./list-scroll";
 import type { DraggedMail } from "./mail-drag";
 import { MessageRow } from "./message-row";
 import { PhoneBar } from "./phone-bar";
+import { PullIndicator } from "./pull-indicator";
 import { useAllMailboxes, useMailAccounts } from "./queries";
 import { useRowMenu } from "./row-menu";
 import { SearchBox, type SearchBoxHandle } from "./search-box";
 import { SelectionBar } from "./selection-bar";
 import { SortMenu } from "./sort-menu";
 import { useSwipeAction } from "./swipe-action";
+import { type FetchPlace, useRefreshMails } from "./use-refresh-mails";
 import { rowKey } from "./use-rows-virtualizer";
 import { useThreadInfo } from "./use-thread-info";
 
@@ -89,8 +93,8 @@ type Props = {
   empty?: string;
   /** An action for the whole folder below the filters, e.g. "Papierkorb leeren". */
   folderAction?: ReactNode;
-  /** A small button next to the sorting, e.g. "Jetzt abrufen" (#569). */
-  titleAction?: ReactNode;
+  /** Wo „Jetzt abrufen“ neben der Sortierung steht (#569); Ziehen ruft dann auch ab (#783). */
+  fetchPlace?: FetchPlace;
   /** A small button at the end of the filters' row, e.g. "E-Mails importieren". */
   listAction?: ReactNode;
   /** Files dropped onto the list (.eml to import); without it the list takes no files. */
@@ -116,7 +120,7 @@ const ListTitle = ({ props, picks }: { props: Props; picks: Picks }) => {
       <ListHeading title={title} subtitle={subtitle} unread={unread} />
       <div className="flex shrink-0 items-center gap-1 self-center md:gap-2">
         <UnreadText count={unread} />
-        {props.titleAction}
+        {props.fetchPlace ? <FetchNowButton {...props.fetchPlace} /> : null}
         {sortable ? <SortMenu /> : null}
         {rows.length ? <SelectButton onStart={() => picks.setSelecting(true)} /> : null}
       </div>
@@ -303,11 +307,17 @@ export const ListFrame = (props: Props) => {
   // Also with the focus on the box just ticked.
   useShortcuts({ esc: showBar ? picks.clear : undefined }, { onCheckbox: true });
   const searchRef = useRef<SearchBoxHandle>(null);
-  const { contentRef, virtualizer } = useListScroll(
+  const { contentRef, phone, virtualizer } = useListScroll(
     rows,
     picks,
     props.onNearEnd,
     JSON.stringify([routeAccount, props.folderId, title, search.q, search.unread, search.assigned]),
+  );
+  const indicatorRef = useRef<HTMLSpanElement>(null);
+  const refreshing = usePullToRefresh(
+    { scroller: picks.frameRef, content: contentRef, indicator: indicatorRef },
+    phone && !showBar,
+    useRefreshMails(props.fetchPlace),
   );
   const info = useRowInfo(rows, accountOf, props.folderId);
   const pickOpen = (row: Row) => picks.pick(pickKey(accountOf(row), row.email.id), false);
@@ -329,7 +339,7 @@ export const ListFrame = (props: Props) => {
         ref={picks.frameRef}
         data-list-scroller
         className={cn(
-          "min-h-0 flex-1 max-md:overflow-y-auto",
+          "relative min-h-0 flex-1 max-md:overflow-y-auto",
           // Was den Fokus bekommt, rückt unter die stehende Leiste statt dahinter.
           showBar && "max-md:scroll-pt-28",
         )}
@@ -364,6 +374,7 @@ export const ListFrame = (props: Props) => {
             ) : null}
           </div>
         </div>
+        <PullIndicator indicatorRef={indicatorRef} refreshing={refreshing} />
       </div>
       {rowMenu.dialog}
       <TabBar />

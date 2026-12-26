@@ -8,6 +8,8 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Mail on the phone: pulling down at the top of the mail list loads it again and, where “Fetch now” is shown, also
+  fetches your other mailboxes (#783).
 - Contacts: importing works right after opening *Address books*. Before, the button could stay disabled until the
   dialog was opened again. A new contact or group goes into your own book there, too.
 - Chat and calls: a message or call that comes in while the app is still opening now shows up right away. Before, it

@@ -83,5 +83,5 @@ export const useListScroll = (
     onNearEnd,
   );
   useStartAtTop(frameRef, virtualizer, listKey, phone);
-  return { contentRef, virtualizer };
+  return { contentRef, phone, virtualizer };
 };

@@ -40,6 +40,7 @@ vi.mock("./message-row", () => ({
     </button>
   ),
 }));
+vi.mock("./use-refresh-mails", () => ({ useRefreshMails: () => vi.fn() }));
 vi.mock("./phone-bar", () => ({ PhoneBar: () => null }));
 // Wie im Browser: Ein verdecktes Feld nimmt den Fokus nicht an; jsdom kennt die Klasse nicht.
 vi.mock("./search-box", () => ({
