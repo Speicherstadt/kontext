@@ -1,4 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { CATEGORY_COLORS } from "../server/categories/categories";
+import { CALENDAR_COLORS } from "../src/features/calendar/calendar-colors";
 import { berlinDay } from "./berlin";
 import { address, formatWith, jmapAs, login, personalAccountId, unique } from "./helpers";
 
@@ -49,6 +51,27 @@ const expectFramed = async (page: Page, element: Locator) => {
   await expect(element).toHaveCSS("outline-offset", "-2px");
 };
 const expectPlain = (element: Locator) => expect(element).toHaveCSS("outline-style", "none");
+
+/** Eine Farbauswahl zeigt jede Farbe, und nur die gewählte hat den Rahmen, keinen zweiten. */
+const showsColors = async (page: Page, picker: Locator, count: number, ground: string) => {
+  const chosen = picker.getByRole("button", { pressed: true });
+  const others = picker.getByRole("button", { pressed: false });
+  await expect(chosen).toHaveCount(1);
+  await expect(others).toHaveCount(count - 1);
+  const dots = await picker.locator("button[aria-pressed] > span").all();
+  const shown = await Promise.all(dots.map(background));
+  expect(new Set([ground, ...shown]).size).toBe(count + 1);
+  await expectFramed(page, chosen);
+  await expect(chosen).toHaveCSS("border-top-width", "0px");
+  for (const other of await others.all()) await expectPlain(other);
+  // Der Tastaturfokus liegt außen, an der gewählten Farbe ist der Rahmen doppelt.
+  await page.keyboard.press("Tab");
+  await others.last().focus();
+  await expect(others.last()).toHaveCSS("outline-style", "solid");
+  await expect(others.last()).toHaveCSS("outline-offset", "2px");
+  await chosen.focus();
+  await expect(chosen).toHaveCSS("outline-style", "double");
+};
 
 const sharedAccountId = async (mailbox: string) => {
   const { accounts } = await jmapAs("jonas").getSession();
@@ -250,6 +273,33 @@ for (const colorScheme of ["light", "dark"] as const)
         .getByRole("dialog", { name: "Benachrichtigungen" })
         .getByRole("link", { name: new RegExp(title) });
       expect(await background(entry.locator(":scope > span.rounded-full").last())).not.toBe(ground);
+    });
+
+    test("zeigt die Farbauswahl einer Kategorie ihre Farben und die gewählte", async ({ page }) => {
+      await page.goto("/mail");
+      await page
+        .getByRole("navigation", { name: "Kategorien" })
+        .getByRole("button", { name: "Kategorien bearbeiten …" })
+        .click();
+      const trigger = page.getByRole("button", { name: "Farbe von „Erledigt“" });
+      const ground = await background(page.locator("body"));
+      expect(await background(trigger.locator("span"))).not.toBe(ground);
+      await trigger.click();
+      const picker = page.getByRole("dialog").filter({ hasNot: page.getByRole("textbox") });
+      await showsColors(page, picker, CATEGORY_COLORS.length, ground);
+    });
+
+    test("zeigt die Farbauswahl eines Kalenders ihre Farben und die gewählte", async ({ page }) => {
+      await page.goto("/calendar");
+      await page.getByText("Mein Kalender", { exact: true }).first().click({ button: "right" });
+      await page.getByRole("menuitem", { name: "Name und Farbe" }).click();
+      const picker = page.getByRole("dialog").getByRole("group", { name: "Farbe" });
+      await showsColors(
+        page,
+        picker,
+        CALENDAR_COLORS.length,
+        await background(page.locator("body")),
+      );
     });
   });
 

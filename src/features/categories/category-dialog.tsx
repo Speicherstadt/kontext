@@ -5,6 +5,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { CHOSEN_COLOR, COLOR_DOT } from "@/components/ui/color-choice";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { PopoverClose, PopoverContent, PopoverRoot, PopoverTrigger } from "@/components/ui/popover";
@@ -38,7 +39,7 @@ const ColorPicker = ({
       aria-label={m.categories_color({ name })}
       className="flex size-9 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-lg border border-border hover:bg-hover"
     >
-      <span className={cn("size-3.5 rounded-full", COLOR_STYLES[color].dot)} />
+      <span className={cn("size-3.5", COLOR_DOT, COLOR_STYLES[color].dot)} />
     </PopoverTrigger>
     <PopoverContent
       align="start"
@@ -53,15 +54,10 @@ const ColorPicker = ({
           onClick={() => onChange(candidate)}
           className={cn(
             "flex size-8 pointer-coarse:size-11 items-center justify-center rounded-lg hover:bg-hover",
-            candidate === color && "ring-2 ring-border",
+            candidate === color && CHOSEN_COLOR,
           )}
         >
-          <span
-            className={cn(
-              "size-4 rounded-full forced-color-adjust-none",
-              COLOR_STYLES[candidate].dot,
-            )}
-          />
+          <span className={cn("size-4", COLOR_DOT, COLOR_STYLES[candidate].dot)} />
         </PopoverClose>
       ))}
     </PopoverContent>
