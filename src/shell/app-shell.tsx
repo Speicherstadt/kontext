@@ -25,7 +25,6 @@ import {
 import { Tooltip } from "@/components/ui/tooltip";
 import { useShortcuts } from "@/components/use-shortcuts";
 import { useVisibleHeight } from "@/components/use-visible-height";
-import { useAppSearch } from "@/features/chat/last-chat";
 import { useFrameState } from "@/features/documents/frame-store";
 import { useDocumentsUrl } from "@/features/documents/queries";
 import { useAppBadges } from "@/features/notifications/app-badges";
@@ -40,6 +39,7 @@ import { appTarget, MORE_TARGET } from "@/lib/tour";
 import { m } from "@/paraglide/messages";
 import { AccountAvatar, StorageSummary, storageText, useOwnQuota } from "./account-avatar";
 import { AppName, badgeLabel, UnreadBadge } from "./app-name";
+import { useAppTarget, useRememberPlaces } from "./app-places";
 import { MenuVersion } from "./menu-version";
 import { SkipToContent } from "./skip-to-content";
 
@@ -111,7 +111,7 @@ const railLabel = (to: string, label: string, badges: AppBadges, unsavedDocument
 const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const badges = useAppBadges();
-  const searchOf = useAppSearch();
+  const targetOf = useAppTarget();
   const phone = usePhoneNav();
   const { unsaved } = useFrameState();
   return (
@@ -131,8 +131,7 @@ const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
         return (
           <Tooltip key={to} label={label()} side="right">
             <Link
-              to={to}
-              search={searchOf(to)}
+              {...targetOf(to)}
               data-tour={appTarget(to)}
               aria-label={railLabel(to, label(), badges, unsaved)}
               aria-current={active ? "page" : undefined}
@@ -223,19 +222,17 @@ export const AppShell = ({ children, bell, notice }: ShellProps) => {
 
 const ShellFrame = ({ children, bell, notice }: ShellProps) => {
   useVisibleHeight();
+  useRememberPlaces();
   const navigate = useNavigate();
   const [help, setHelp] = useState(false);
   // "?" shows all shortcuts, 0 opens the start page, 1–6 switch between the apps.
   const items = useNavItems();
-  const searchOf = useAppSearch();
+  const targetOf = useAppTarget();
   useShortcuts(
     {
       "?": () => setHelp(true),
       ...Object.fromEntries(
-        items.map(({ to }, index) => [
-          String(index),
-          () => void navigate({ to, search: searchOf(to) }),
-        ]),
+        items.map(({ to }, index) => [String(index), () => void navigate(targetOf(to))]),
       ),
     },
     { onCheckbox: true },
@@ -267,7 +264,7 @@ const MoreMenu = ({ badges }: { badges: AppBadges }) => {
   const { data: session } = useSession();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const moreItems = useMoreItems();
-  const searchOf = useAppSearch();
+  const targetOf = useAppTarget();
   const active = [...moreItems.map((entry) => entry.to), "/settings"].some((to) =>
     pathname.startsWith(to),
   );
@@ -299,7 +296,7 @@ const MoreMenu = ({ badges }: { badges: AppBadges }) => {
         </MenuItem>
         {moreItems.map(({ to, label, icon: Icon }) => (
           <MenuItem key={to} asChild>
-            <Link to={to} search={searchOf(to)} className="text-fg no-underline">
+            <Link {...targetOf(to)} className="text-fg no-underline">
               <Icon size={16} />{" "}
               <AppName label={label()} spoken={badgeLabel(to, label(), countOf(to))} />
               {countOf(to) > 0 ? (
@@ -335,7 +332,7 @@ export const ShellTabBar = () => {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const badges = useAppBadges();
   const items = useTabItems();
-  const searchOf = useAppSearch();
+  const targetOf = useAppTarget();
   return (
     <nav
       aria-label="Apps"
@@ -348,8 +345,7 @@ export const ShellTabBar = () => {
         return (
           <Link
             key={to}
-            to={to}
-            search={searchOf(to)}
+            {...targetOf(to)}
             data-tour={appTarget(to)}
             aria-current={active ? "page" : undefined}
             className={cn(

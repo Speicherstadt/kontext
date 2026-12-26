@@ -30,7 +30,6 @@ vi.mock("@/features/documents/frame-store", () => ({ useFrameState: () => ({ uns
 vi.mock("@/features/phone/queries", () => ({
   usePhone: () => ({ enabled: false, allowed: false }),
 }));
-vi.mock("@/features/chat/last-chat", () => ({ useAppSearch: () => () => ({}) }));
 vi.mock("@/features/notifications/app-badges", () => ({
   useAppBadges: () => ({ "/mail": 0, "/calendar": 2, "/tasks": 1, "/chat": 3 }),
 }));

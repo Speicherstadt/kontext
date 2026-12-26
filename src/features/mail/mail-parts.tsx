@@ -3,9 +3,11 @@
  * Unterhaltung (mail-card.tsx): die Absenderzeile, was das Team damit getan hat, die Hinweise über
  * dem Text, den Text selbst; und das Markieren als gelesen.
  */
+
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, ListChecks, Users } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
+import { useRestored } from "@/components/restored-place";
 import { Avatar } from "@/components/ui/avatar";
 import { displayBody, isUnread } from "@/jmap/mail";
 import type { EmailSummary, Mailbox } from "@/jmap/types";
@@ -68,7 +70,11 @@ export const useMarkRead = (
   const markedFor = useRef<string | null>(null);
   // Ohne Netz erst, wenn es wieder da ist: Solange bleibt sie ungelesen, wie auf dem Server.
   const reading = readingOffline.use();
-  const canMarkSeen = mailboxRights(mailbox).canMarkSeen && !reading;
+  // Beim Zurückwechseln wieder aufgegangen, war sie schon einmal offen; ist sie ungelesen, hat sie
+  // jemand so markiert.
+  const restored = useRestored()?.email;
+  const canMarkSeen =
+    mailboxRights(mailbox).canMarkSeen && !reading && (!email || email.id !== restored);
   useEffect(() => {
     // Mit ihr ihre ungelesenen Kopien in anderen Ordnern (eine Karte zeigt eine davon).
     const unread = email ? [email, ...copies].filter(isUnread).map((mail) => mail.id) : [];

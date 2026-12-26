@@ -7,6 +7,7 @@ import { MessagesSquare } from "lucide-react";
 import { useState } from "react";
 import { useChannels } from "@/chat-core/queries";
 import { useChatNames } from "@/chat-core/use-chat-names";
+import { useLeaveMissing } from "@/components/restored-place";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { FROM_PARENT } from "@/components/use-back";
 import { ASSISTANT_ID } from "@/features/assistant/assistant";
@@ -18,7 +19,8 @@ import { useChatActions } from "./actions";
 import { ChannelScreen, ChannelSidebar } from "./channel-list";
 import { ChatDialog } from "./chat-dialog";
 import { Conversation } from "./conversation";
-import { useRememberChat } from "./last-chat";
+
+const OPEN_CHAT = ["channel"];
 
 type Editing = { channel?: Channel } | null;
 
@@ -31,13 +33,16 @@ export const ChatPage = ({
   messageId?: string;
   threadId?: string;
 }) => {
-  useRememberChat(channelId);
   const navigate = useNavigate();
-  const { channels, online, isPending } = useChannels();
+  const { channels, online, isPending, noAnswer } = useChannels();
   const { me, people } = useChatNames();
   const actions = useChatActions(me);
   const [editing, setEditing] = useState<Editing>(null);
   const open = channels.find((channel) => channel.id === channelId);
+  useLeaveMissing(
+    Boolean(channelId) && channelId !== ASSISTANT_ID && !open && !isPending && !noAnswer,
+    OPEN_CHAT,
+  );
   // Started from the list (a phone's "Neue Nachricht"): "Zurück" leads there. The open one
   // (saved in "Kanal bearbeiten") stays as it is, without a second entry in the history.
   const show = (channel: Channel) => {

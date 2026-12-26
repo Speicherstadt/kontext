@@ -1,6 +1,7 @@
 /** Contacts: the list on the left, the selected contact with mails and appointments on the right. */
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { useLeaveMissing } from "@/components/restored-place";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Loading, PlaceholderRows } from "@/components/ui/placeholder";
 import { focusFirst } from "@/components/use-bar-focus";
@@ -42,6 +43,8 @@ type ContactsSearch = {
   manage?: "other" | "cleanup";
 };
 
+const OPEN_CONTACT = ["id", "account"];
+
 /** c: a new contact, /: the search. */
 const useContactKeys = ({ book, edit }: ContactsSearch, focusSearch: () => void) => {
   const navigate = useNavigate();
@@ -60,11 +63,11 @@ const useContactKeys = ({ book, edit }: ContactsSearch, focusSearch: () => void)
 const useReadableContacts = (book: ContactsSearch["book"]) => {
   const { noAnswer, ...loaded } = useContacts(book);
   const reading = readingOffline.use();
-  return { ...loaded, missing: noAnswer && reading };
+  return { ...loaded, noAnswer, missing: noAnswer && reading };
 };
 
 export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
-  const { data: contacts, books, isPending, missing } = useReadableContacts(search.book);
+  const { data: contacts, books, isPending, noAnswer, missing } = useReadableContacts(search.book);
   const ownAccount = useContactsAccountId();
   const [text, setText] = useSearchWords(search.q);
   const [managing, setManaging] = useState(false);
@@ -73,6 +76,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
   const selected = contacts.find(
     (card) => card.id === search.id && card.accountId === (search.account ?? ownAccount),
   );
+  useLeaveMissing(Boolean(search.id) && !selected && !isPending && !noAnswer, OPEN_CONTACT);
   const showDetail = Boolean(search.id || search.manage);
 
   const shown = contacts.filter((card) => matchesSearch(card, text));

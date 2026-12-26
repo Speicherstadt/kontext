@@ -7,8 +7,10 @@ const stub = vi.hoisted(() => ({
   none: () => null,
   setSeen: vi.fn(async (_ids: string[], _seen: boolean) => undefined),
   thread: [] as unknown[],
+  restored: null as { email?: string } | null,
 }));
 
+vi.mock("@/components/restored-place", () => ({ useRestored: () => stub.restored }));
 vi.mock("@/components/ui/avatar", () => ({ Avatar: stub.none }));
 vi.mock("@/mail-core/actions", () => ({
   useEmailActions: () => ({ setSeen: stub.setSeen, setCategory: vi.fn() }),
@@ -58,6 +60,7 @@ import { ConversationView } from "./conversation-view";
 afterEach(() => {
   cleanup();
   stub.setSeen.mockClear();
+  stub.restored = null;
 });
 
 const mail = (
@@ -103,6 +106,28 @@ describe("ConversationView: zwei Kopien derselben Mail", () => {
     );
     const marked = stub.setSeen.mock.calls.flatMap(([ids]) => ids);
     expect(marked).toContain("b2");
+  });
+});
+
+describe("ConversationView: beim Zurückwechseln wieder aufgegangen", () => {
+  it("lässt die als ungelesen markierte offene Mail ungelesen, eine neue wird gelesen", () => {
+    // jsdom scrollt nicht; die Ansicht springt zur gewählten Karte.
+    Element.prototype.scrollIntoView = vi.fn();
+    stub.restored = { email: "a" };
+    stub.thread = [
+      mail("a", 3, { inbox: true }, { keywords: {} }),
+      mail("b", 4, { inbox: true }, { keywords: {} }),
+    ];
+    render(
+      <ConversationView
+        accountId="a"
+        mailbox={
+          { id: "inbox", role: "inbox", myRights: { maySetSeen: true } } as unknown as Mailbox
+        }
+        email={stub.thread[0] as never}
+      />,
+    );
+    expect(stub.setSeen.mock.calls.flatMap(([ids]) => ids)).toEqual(["b"]);
   });
 });
 

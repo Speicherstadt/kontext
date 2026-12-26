@@ -21,6 +21,10 @@ const stub = vi.hoisted(() => {
   };
 });
 
+vi.mock("@/components/restored-place", () => ({
+  useRestored: () => null,
+  useLeaveMissing: () => undefined,
+}));
 vi.mock("@tanstack/react-router", () => ({ Link: stub.children, useNavigate: () => vi.fn() }));
 vi.mock("@/components/ui/avatar", () => ({ Avatar: stub.none }));
 vi.mock("@/components/ui/button", () => ({ Button: stub.children }));
