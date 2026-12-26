@@ -85,10 +85,11 @@ const restoreAndDelete = async (page: Page) => {
   await expect(page.getByRole("status")).toContainText("Wird wiederhergestellt");
   await expect(list.getByText("Angebot Wärmepumpe")).toHaveCount(0);
   await page.getByRole("button", { name: "Endgültig löschen: Baustellentermin" }).click();
-  await page
-    .getByRole("dialog", { name: "Endgültig löschen?" })
-    .getByRole("button", { name: "Endgültig löschen" })
-    .click();
+  const question = page.getByRole("alertdialog", {
+    name: "„Baustellentermin“ endgültig löschen?",
+  });
+  await expect(question.getByRole("button", { name: "Abbrechen" })).toBeFocused();
+  await question.getByRole("button", { name: "Endgültig löschen" }).click();
   await expect(page.getByText("Keine gelöschten Elemente.")).toBeVisible();
 };
 

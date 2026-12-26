@@ -82,7 +82,7 @@ export const DefaultReminderDialog = ({
       />
       <DialogActions>
         <Button variant="ghost" onClick={onClose}>
-          {m.calendar_event_cancel()}
+          {m.common_cancel()}
         </Button>
         <Button variant="primary" disabled={save.isPending} onClick={() => save.mutate()}>
           {m.calendar_event_save()}

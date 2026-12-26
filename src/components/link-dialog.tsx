@@ -58,7 +58,7 @@ export const LinkDialog = ({
           {m.mail_link_open_anyway()}
         </Button>
         <Button variant="primary" autoFocus onClick={onClose}>
-          {m.mail_link_cancel()}
+          {m.common_cancel()}
         </Button>
       </DialogActions>
     </Dialog>

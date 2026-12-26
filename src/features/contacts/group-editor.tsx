@@ -149,7 +149,7 @@ export const GroupEditor = ({ group, contacts, books, preferredBook }: Props) =>
         onClick={() => cancel()}
         className="tap-area flex items-center gap-1 self-start border-0 bg-transparent p-0 text-[14px] text-muted md:hidden"
       >
-        <ChevronLeft size={20} /> {m.contacts_cancel()}
+        <ChevronLeft size={20} /> {m.common_cancel()}
       </button>
       <h2 className="m-0 text-[22px] font-semibold">
         {group ? fullName(group) : m.contacts_group_new()}
@@ -199,7 +199,7 @@ export const GroupEditor = ({ group, contacts, books, preferredBook }: Props) =>
         }
       >
         <Button variant="ghost" onClick={() => cancel()}>
-          {m.contacts_cancel()}
+          {m.common_cancel()}
         </Button>
         <Button type="submit" variant="primary" disabled={create.isPending || update.isPending}>
           {m.contacts_save()}

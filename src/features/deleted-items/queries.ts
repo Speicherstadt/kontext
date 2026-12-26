@@ -30,6 +30,8 @@ export const useArchiveChange = (accountId: string, destroy: boolean) => {
   return useMutation({
     mutationFn: (ids: string[]) =>
       destroy ? destroyItems(accountId, ids) : restoreItems(accountId, ids),
+    // Nacheinander: Überholte eine Antwort die andere, stünde Gelöschtes wieder in der Liste.
+    scope: { id: itemsKey(accountId).join("/") },
     onSuccess: (items: ArchivedItem[]) => queryClient.setQueryData(itemsKey(accountId), items),
   });
 };

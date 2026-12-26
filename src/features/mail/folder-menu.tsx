@@ -207,7 +207,7 @@ const FolderDialogs = ({
     >
       <DialogActions>
         <Button variant="ghost" onClick={onClose}>
-          {m.contacts_cancel()}
+          {m.common_cancel()}
         </Button>
         <Button variant="danger" disabled={busy} onClick={onDelete}>
           {m.mail_folder_delete()}
@@ -308,7 +308,7 @@ const EditFolderDialog = ({ kind, mailbox, mailboxes, busy, onClose, onSave }: E
         )}
         <DialogActions>
           <Button variant="ghost" onClick={onClose}>
-            {m.contacts_cancel()}
+            {m.common_cancel()}
           </Button>
           <Button type="submit" variant="primary" disabled={busy}>
             {title}

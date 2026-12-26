@@ -76,7 +76,8 @@ const barButton =
   "flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg data-[state=open]:bg-hover data-[state=open]:text-fg";
 
 /**
- * The bar over a message on a desktop: shown on hover, on focus and while its menu is open, over
+ * The bar over a message on a desktop: shown on hover, on focus by keyboard (not where a mouse left
+ * it, or the bar stayed over the next message after deleting one) and while its menu is open, over
  * the bubble's outer corner (on the right of one's own, on the left of the others').
  */
 export const HoverBar = ({ actions, side }: { actions: MessageActions; side: "start" | "end" }) => {
@@ -86,7 +87,7 @@ export const HoverBar = ({ actions, side }: { actions: MessageActions; side: "st
   return (
     <div
       className={cn(
-        "absolute -top-4 z-10 hidden items-center gap-0.5 rounded-lg border border-border bg-bg p-0.5 opacity-0 shadow-sm transition-opacity group-hover:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100 md:flex",
+        "absolute -top-4 z-10 hidden items-center gap-0.5 rounded-lg border border-border bg-bg p-0.5 opacity-0 shadow-sm transition-opacity group-hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[data-state=open]]:opacity-100 md:flex",
         side === "end" ? "right-1" : "left-1",
       )}
     >
@@ -141,6 +142,34 @@ const SheetAction = ({
 );
 
 /**
+ * Öffnet am Handy das Blatt ohne langen Druck: für Screenreader, und für die Tastatur im schmalen
+ * Fenster (starker Zoom) sichtbar, sobald sie hier steht. Neben der Blase, nicht über ihrem Text:
+ * Sie lässt immer 15 % der Breite frei.
+ */
+export const SheetButton = ({
+  id,
+  own,
+  onOpen,
+}: {
+  id: string;
+  own: boolean;
+  onOpen: () => void;
+}) => (
+  <button
+    type="button"
+    id={id}
+    aria-label={m.chat_message_actions()}
+    onClick={onOpen}
+    className={cn(
+      "sr-only rounded-lg border border-border bg-bg text-muted shadow-sm focus-visible:not-sr-only focus-visible:absolute focus-visible:top-0 focus-visible:z-10 focus-visible:p-1.5 md:hidden",
+      own ? "right-full focus-visible:mr-1" : "left-full focus-visible:ml-1",
+    )}
+  >
+    <Ellipsis size={16} />
+  </button>
+);
+
+/**
  * The sheet a long press opens on a phone: the quick reactions in a row, then the actions. Each
  * choice closes it first, so a dialog it opens (a task, the thread) isn't covered by it.
  */
@@ -148,10 +177,13 @@ export const ActionSheet = ({
   open,
   onOpenChange,
   actions,
+  opener,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   actions: MessageActions;
+  /** Die id des Knopfs an der Nachricht: Dorthin kehren das Blatt und eine Rückfrage zurück. */
+  opener: string;
 }) => {
   // "+": every emoji in place of the actions, until the sheet closes.
   const [all, setAll] = useState(false);
@@ -170,10 +202,18 @@ export const ActionSheet = ({
         <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/40" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
+          data-opener={opener}
           // Focus on the sheet, not ringed on the first emoji: a finger opened it.
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             (event.currentTarget as HTMLElement).focus();
+          }}
+          // Ohne `Dialog.Trigger` ließe Radix den Fokus fallen. Was die Wahl geöffnet hat (das Feld
+          // zum Bearbeiten, eine Rückfrage), behält ihn.
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (document.activeElement === document.body)
+              document.getElementById(opener)?.focus({ preventScroll: true });
           }}
           className="fixed inset-x-0 bottom-[var(--keyboard-height,0px)] z-50 flex flex-col gap-2 rounded-t-2xl border border-border bg-bg px-3 pt-2 pb-[max(env(safe-area-inset-bottom),12px)] shadow-xl outline-none"
         >

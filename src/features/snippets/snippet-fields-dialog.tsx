@@ -55,7 +55,7 @@ export const SnippetFieldsDialog = ({
         ))}
         <DialogActions>
           <Button variant="ghost" onClick={onClose}>
-            {m.snippets_cancel()}
+            {m.common_cancel()}
           </Button>
           <Button type="submit" variant="primary">
             {m.snippets_fields_insert()}

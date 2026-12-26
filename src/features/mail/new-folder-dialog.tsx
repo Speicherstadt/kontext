@@ -75,7 +75,7 @@ export const NewFolderDialog = ({
         ) : null}
         <DialogActions>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            {m.contacts_cancel()}
+            {m.common_cancel()}
           </Button>
           <Button type="submit" variant="primary" disabled={create.isPending}>
             {m.mail_new_folder()}

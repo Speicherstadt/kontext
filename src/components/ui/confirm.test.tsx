@@ -184,7 +184,7 @@ describe("splitQuestion", () => {
       title: "Textbaustein „Rückruf? Gern“ löschen?",
     });
     expect(splitQuestion(m.chat_leave_confirm({ name: "Was? Nun" }))).toEqual({
-      title: "Was? Nun verlassen?",
+      title: "Kanal „Was? Nun“ verlassen?",
       text: "Sie sehen den Verlauf dann nicht mehr.",
     });
   });

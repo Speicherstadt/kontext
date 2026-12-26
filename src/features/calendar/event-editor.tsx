@@ -352,7 +352,7 @@ export const EventEditor = ({ event, series, start, end, copyOf, onDone, onCance
       ) : null}
       <DialogActions>
         <Button variant="ghost" onClick={onCancel}>
-          {m.calendar_event_cancel()}
+          {m.common_cancel()}
         </Button>
         <Button type="submit" variant="primary" disabled={create.isPending || update.isPending}>
           {m.calendar_event_save()}

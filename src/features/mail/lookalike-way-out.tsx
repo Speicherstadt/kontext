@@ -38,7 +38,7 @@ const TrustDomain = ({ domain, resembles }: { domain: string; resembles: string 
         <p className="m-0 font-mono text-[18px] font-semibold break-all">{domain}</p>
         <p className="m-0 text-[13px] text-muted">{m.mail_trust_text({ resembles })}</p>
         <DialogActions>
-          <Button onClick={() => setOpen(false)}>{m.mail_trust_cancel()}</Button>
+          <Button onClick={() => setOpen(false)}>{m.common_cancel()}</Button>
           <Button variant="primary" disabled={trust.isPending} onClick={() => trust.mutate()}>
             {m.mail_trust_confirm()}
           </Button>
