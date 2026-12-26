@@ -1245,7 +1245,10 @@ the manifest is in `vite.config.ts`, the service worker in `src/sw/service-worke
   shorter, and Safari then pushes the whole page up. That's why the app is as tall as the
   visible part (`--app-height` from `visualViewport`, `src/components/use-visible-height.ts`)
   and stays at the top; message lists stay at the bottom if you were at the bottom
-  (`use-scroll-place.ts`). On Android (Chrome, Brave, Edge, Samsung Internet, Firefox),
+  (`use-scroll-place.ts`). Pulling the page down at its top does not count as a keyboard: a negative
+  `offsetTop` hides nothing. In the installed app on iOS the page itself does not spring back either
+  (`overscroll-behavior-y` in `src/styles.css`); in a Safari tab the gesture still reloads the page.
+  On Android (Chrome, Brave, Edge, Samsung Internet, Firefox),
   `interactive-widget=resizes-content` (in `index.html`) makes the page itself shorter by the keyboard,
   and the app follows by CSS alone (`100dvh`) in the same frame, without a height from
   script. An earlier approach laid the keyboard over the page (VirtualKeyboard API,
