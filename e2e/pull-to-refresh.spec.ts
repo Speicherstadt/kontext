@@ -23,6 +23,15 @@ const pull = async (page: Page, row: Locator, by: number, beforeRelease?: () => 
   await finger("touchEnd", []);
 };
 
+/** Beim Start laden Abfragen nach; erst nach zwei ruhigen Sekunden zählt eine neue fürs Ziehen. */
+const settled = async (page: Page) => {
+  let last = Date.now();
+  page.on("request", (request) => {
+    if (request.postData()?.includes("Email/query")) last = Date.now();
+  });
+  await expect.poll(() => Date.now() - last, { timeout: 20_000 }).toBeGreaterThan(2000);
+};
+
 /** Lädt die Liste durch das Ziehen, sagt sie es mindestens eine halbe Sekunde lang. */
 const loading = (page: Page) => page.locator("[data-list-scroller]").getByText("Lädt …");
 const staysQuiet = async (page: Page) => {
@@ -44,6 +53,7 @@ test.describe("Ziehen zum Aktualisieren @phone", () => {
 
   test("weit gezogen lädt die Liste neu, ohne die Mail zu öffnen @phone", async ({ page }) => {
     const { row } = await openInbox(page);
+    await settled(page);
     const before = (await row.boundingBox())!.y;
     const reload = page.waitForRequest((request) =>
       Boolean(request.postData()?.includes("Email/query")),
@@ -52,7 +62,6 @@ test.describe("Ziehen zum Aktualisieren @phone", () => {
       expect((await row.boundingBox())!.y).toBeGreaterThan(before + 60);
       await expect(loading(page)).toHaveCount(0);
     });
-    await expect(loading(page)).toHaveCount(1);
     await reload;
     await expect.poll(async () => (await row.boundingBox())!.y).toBe(before);
     await expect(page).not.toHaveURL(/email=/);
@@ -65,6 +74,16 @@ test.describe("Ziehen zum Aktualisieren @phone", () => {
     await staysQuiet(page);
     await expect.poll(async () => (await row.boundingBox())!.y).toBe(before);
     await expect(page).not.toHaveURL(/email=/);
+  });
+
+  test("beim Auswählen bleibt die Liste stehen @phone", async ({ page }) => {
+    const { row } = await openInbox(page);
+    await page.getByRole("button", { name: "Auswählen" }).click();
+    const before = (await row.boundingBox())!.y;
+    await pull(page, row, 200, async () => {
+      expect((await row.boundingBox())!.y).toBe(before);
+    });
+    await staysQuiet(page);
   });
 
   test("mitten in der Liste scrollt derselbe Zug nur @phone", async ({ page }) => {

@@ -74,9 +74,10 @@ describe("usePullToRefresh", () => {
     expect(onRefresh).not.toHaveBeenCalled();
   });
 
-  it("hält iOS schon beim ersten kleinen Schritt nach unten auf", () => {
+  it("lässt einen kleinen Ruck beim Tippen durch und hält den Browser danach auf", () => {
     render(<List onRefresh={vi.fn()} />);
-    expect(drag(0, 4)).toBe(false);
+    expect(drag(0, 5)).toBe(true);
+    expect(drag(0, 8)).toBe(false);
     expect(shift()).toBe("");
   });
 
@@ -116,6 +117,25 @@ describe("usePullToRefresh", () => {
     expect(onRefresh).toHaveBeenCalledOnce();
     await act(() => vi.advanceTimersByTimeAsync(10_000));
     expect(screen.getByText("bereit")).toBeTruthy();
+  });
+
+  it("geht zurück, wenn der Browser die Berührung abbricht", () => {
+    const onRefresh = vi.fn(() => Promise.resolve());
+    render(<List onRefresh={onRefresh} />);
+    drag(0, 160);
+    fireEvent.touchCancel(frame());
+    expect(shift()).toBe("");
+    expect(onRefresh).not.toHaveBeenCalled();
+  });
+
+  it("steht sofort wieder richtig, wenn es beim Laden ausgeschaltet wird", () => {
+    const onRefresh = () => new Promise(() => undefined);
+    const { rerender } = render(<List onRefresh={onRefresh} />);
+    drag(0, 160);
+    release(0, 160);
+    expect(shift()).toBe("translateY(56px)");
+    rerender(<List onRefresh={onRefresh} enabled={false} />);
+    expect(shift()).toBe("");
   });
 
   it("tut ausgeschaltet nichts", () => {

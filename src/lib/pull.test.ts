@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pullIntent, pullOffset, refreshesAt } from "./pull";
+import { holdsBrowser, pullIntent, pullOffset, refreshesAt } from "./pull";
 
 describe("Ziehen zum Aktualisieren", () => {
   it("erkennt den Zug nach unten erst nach einem Stück Weg", () => {
@@ -11,6 +11,12 @@ describe("Ziehen zum Aktualisieren", () => {
     expect(pullIntent(20, 5)).toBe("other");
     expect(pullIntent(0, -20)).toBe("other");
     expect(pullIntent(20, 18)).toBe("other");
+  });
+
+  it("hält den Browser erst nach einem kleinen Ruck auf, aber vor der Entscheidung", () => {
+    expect(holdsBrowser(0, 6)).toBe(false);
+    expect(holdsBrowser(0, 7)).toBe(true);
+    expect(holdsBrowser(9, 8)).toBe(false);
   });
 
   it("folgt dem Finger mit Widerstand, nie nach oben und nicht beliebig tief", () => {

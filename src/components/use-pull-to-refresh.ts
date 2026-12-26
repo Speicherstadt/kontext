@@ -8,7 +8,7 @@
  * Über den Zustand zeichnete jeder Schritt des Fingers die ganze Liste neu.
  */
 import { type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";
-import { HOLD_PX, pullIntent, pullOffset, refreshesAt } from "@/lib/pull";
+import { HOLD_PX, holdsBrowser, pullIntent, pullOffset, refreshesAt } from "@/lib/pull";
 
 /** Kürzer blitzte das Symbol nur auf. */
 const MIN_MS = 500;
@@ -77,8 +77,7 @@ export const usePullToRefresh = (
       const intent = from.pulling ? "pull" : pullIntent(dx, dy);
       // Nicht mehr aufzuhalten: Der Browser scrollt schon selbst.
       if (intent === "other" || !event.cancelable) return letGo();
-      // Schon vor der Entscheidung: iOS federte sonst nach dem ersten Schritt selbst los.
-      if (from.pulling || dy > Math.abs(dx)) event.preventDefault();
+      if (from.pulling || holdsBrowser(dx, dy)) event.preventDefault();
       if (intent === "open") return;
       from.pulling = true;
       place(pullOffset(dy), false);
@@ -96,7 +95,9 @@ export const usePullToRefresh = (
     element.addEventListener("touchend", onEnd);
     element.addEventListener("touchcancel", letGo);
     return () => {
-      letGo();
+      drag.current = undefined;
+      // Auch mitten im Laden, etwa beim Drehen oder Auswählen: Die Liste bliebe sonst verschoben.
+      place(0, false);
       element.removeEventListener("touchstart", onStart);
       element.removeEventListener("touchmove", onMove);
       element.removeEventListener("touchend", onEnd);

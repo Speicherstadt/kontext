@@ -6,8 +6,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/components/ui/toast";
 import { showsFetchNow } from "@/external-accounts/fetch-now";
 import { useFetchAllNow } from "@/external-accounts/queries";
+import { isNotMember } from "@/jmap/scheduled";
 import { m } from "@/paraglide/messages";
 import { useMailAccounts } from "./queries";
+
+/** Was die Mail-Liste und die Ordner daneben zeigen; Kalender oder Kontakte lädt die Geste nicht. */
+const SHOWN = ["emails", "mailboxes", "threads", "count", "snoozes", "held"];
 
 /** Wo der Knopf „Jetzt abrufen“ steht: im Posteingang (ohne `folderId`) oder in einem Ordner. */
 export type FetchPlace = { folderId?: string };
@@ -18,15 +22,20 @@ export const useRefreshMails = (place?: FetchPlace) => {
   const mailAccounts = useMailAccounts();
   const { accounts, run } = useFetchAllNow();
   return async () => {
-    const reloads = mailAccounts.map(({ id }) =>
-      queryClient.invalidateQueries({ queryKey: [id] }, { throwOnError: true }),
+    const reloads = mailAccounts.flatMap(({ id }) =>
+      SHOWN.map((part) =>
+        queryClient.invalidateQueries({ queryKey: [id, part] }, { throwOnError: true }),
+      ),
     );
     const fetches = place && showsFetchNow(accounts, place.folderId) && !run.isPending;
     const results = await Promise.allSettled([
       ...reloads,
       ...(fetches ? [run.mutateAsync(undefined)] : []),
     ]);
-    const failed = results.find((result) => result.status === "rejected");
+    const failed = results.find(
+      // Eine Vertretung darf den Versand nicht sehen; das ist kein Fehler (`useHeldRefused`).
+      (result) => result.status === "rejected" && !isNotMember(result.reason),
+    ) as PromiseRejectedResult | undefined;
     if (failed) toast.show(m.common_error({ message: (failed.reason as Error).message }), "error");
   };
 };

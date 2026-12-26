@@ -10,7 +10,6 @@ import { flushSync } from "react-dom";
 import { SelectButton } from "@/components/select-button";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Loading, PlaceholderRows } from "@/components/ui/placeholder";
-import { usePullToRefresh } from "@/components/use-pull-to-refresh";
 import { useShortcuts } from "@/components/use-shortcuts";
 import type { MailSearch } from "@/features/mail/search-params";
 import { DeviceOffer } from "@/features/notifications/device-offer";
@@ -33,14 +32,14 @@ import { useListScroll } from "./list-scroll";
 import type { DraggedMail } from "./mail-drag";
 import { MessageRow } from "./message-row";
 import { PhoneBar } from "./phone-bar";
-import { PullIndicator } from "./pull-indicator";
+import { useListPull } from "./pull-indicator";
 import { useAllMailboxes, useMailAccounts } from "./queries";
 import { useRowMenu } from "./row-menu";
 import { SearchBox, type SearchBoxHandle } from "./search-box";
 import { SelectionBar } from "./selection-bar";
 import { SortMenu } from "./sort-menu";
 import { useSwipeAction } from "./swipe-action";
-import { type FetchPlace, useRefreshMails } from "./use-refresh-mails";
+import type { FetchPlace } from "./use-refresh-mails";
 import { rowKey } from "./use-rows-virtualizer";
 import { useThreadInfo } from "./use-thread-info";
 
@@ -313,11 +312,11 @@ export const ListFrame = (props: Props) => {
     props.onNearEnd,
     JSON.stringify([routeAccount, props.folderId, title, search.q, search.unread, search.assigned]),
   );
-  const indicatorRef = useRef<HTMLSpanElement>(null);
-  const refreshing = usePullToRefresh(
-    { scroller: picks.frameRef, content: contentRef, indicator: indicatorRef },
+  const pullIndicator = useListPull(
+    picks.frameRef,
+    contentRef,
     phone && !showBar,
-    useRefreshMails(props.fetchPlace),
+    props.fetchPlace,
   );
   const info = useRowInfo(rows, accountOf, props.folderId);
   const pickOpen = (row: Row) => picks.pick(pickKey(accountOf(row), row.email.id), false);
@@ -374,7 +373,7 @@ export const ListFrame = (props: Props) => {
             ) : null}
           </div>
         </div>
-        <PullIndicator indicatorRef={indicatorRef} refreshing={refreshing} />
+        {pullIndicator}
       </div>
       {rowMenu.dialog}
       <TabBar />

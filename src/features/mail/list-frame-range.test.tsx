@@ -40,7 +40,9 @@ vi.mock("./message-row", () => ({
     </button>
   ),
 }));
-vi.mock("./use-refresh-mails", () => ({ useRefreshMails: () => vi.fn() }));
+const useRefreshMails = vi.hoisted(() => vi.fn((_place?: object) => vi.fn()));
+vi.mock("./use-refresh-mails", () => ({ useRefreshMails }));
+vi.mock("./fetch-now-button", () => ({ FetchNowButton: () => null }));
 vi.mock("./phone-bar", () => ({ PhoneBar: () => null }));
 // Wie im Browser: Ein verdecktes Feld nimmt den Fokus nicht an; jsdom kennt die Klasse nicht.
 vi.mock("./search-box", () => ({
@@ -76,7 +78,7 @@ afterEach(cleanup);
 
 const mail = (id: string) =>
   ({ id, to: null, cc: null, keywords: {}, mailboxIds: {} }) as unknown as EmailSummary;
-const show = (rows: Row[], search: object) =>
+const show = (rows: Row[], search: object, fetchPlace?: { folderId?: string }) =>
   render(
     <ListFrame
       title="Posteingang"
@@ -90,6 +92,7 @@ const show = (rows: Row[], search: object) =>
       showRecipient={false}
       isDraft={false}
       filters={[]}
+      fetchPlace={fetchPlace}
     />,
   );
 const picked = () =>
@@ -181,4 +184,9 @@ it("j geht nach dem Ankreuzen neben dem Kästchen von dieser Mail aus", () => {
   expect(picked()).toEqual(["3"]);
   fireEvent.keyDown(document.body, { key: "j" });
   expect(go.mock.lastCall![0].search({}).email).toBe("4");
+});
+
+it("ruft durch Herunterziehen dort ab, wo auch „Jetzt abrufen“ steht", () => {
+  show([{ email: mail("1") }], {}, { folderId: "f1" });
+  expect(useRefreshMails).toHaveBeenLastCalledWith({ folderId: "f1" });
 });

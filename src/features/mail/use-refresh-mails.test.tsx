@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-quer
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { jmapError } from "@/jmap/client";
 import { type FetchPlace, useRefreshMails } from "./use-refresh-mails";
 
 const show = vi.hoisted(() => vi.fn());
@@ -14,6 +15,7 @@ vi.mock("@/external-accounts/queries", () => ({ useFetchAllNow: () => state }));
 vi.mock("./queries", () => ({ useMailAccounts: () => [{ id: "jonas" }, { id: "info" }] }));
 
 const load = vi.fn((_key: string) => Promise.resolve("neu"));
+const held = vi.fn(() => Promise.resolve("neu"));
 const setup = async (place?: FetchPlace) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -24,11 +26,13 @@ const setup = async (place?: FetchPlace) => {
       useQuery({ queryKey: ["jonas", "emails"], queryFn: () => load("jonas") });
       useQuery({ queryKey: ["info", "emails"], queryFn: () => load("info") });
       useQuery({ queryKey: ["session"], queryFn: () => load("session") });
+      useQuery({ queryKey: ["jonas", "events"], queryFn: () => load("events") });
+      useQuery({ queryKey: ["info", "held"], queryFn: () => held() });
       return useRefreshMails(place);
     },
     { wrapper },
   );
-  await waitFor(() => expect(load).toHaveBeenCalledTimes(3));
+  await waitFor(() => expect(load).toHaveBeenCalledTimes(4));
   load.mockClear();
   return () => act(() => result.current());
 };
@@ -65,6 +69,16 @@ describe("useRefreshMails", () => {
     const refresh = await setup({});
     await refresh();
     expect(state.run.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("meldet nichts, wo eine Vertretung den Versand nicht sehen darf", async () => {
+    held.mockRejectedValue(jmapError("not supported", "accountNotSupportedByMethod"));
+    const refresh = await setup();
+    held.mockClear();
+    await refresh();
+    expect(held).toHaveBeenCalledOnce();
+    expect(show).not.toHaveBeenCalled();
+    held.mockResolvedValue("neu");
   });
 
   it("sagt einmal, wenn das Laden scheitert", async () => {
