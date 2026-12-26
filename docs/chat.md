@@ -31,8 +31,9 @@ info@ – whoever may open the mailbox opens the mail, nothing is copied.
   notifications and search show the text without the characters. When editing a message
   there is no bar; you can type the characters there by hand.
 - **Threads and reactions:** reply in the thread without filling the channel; 👍 ✅ 🎉 instead of
-  “ok”. On the PC via the small bar that appears beside the message when you hover over it (in a
-  narrow window or in the thread only “…”, whose menu holds the same); on the
+  “ok”. On the PC via the small bar that appears beside the message when you hover over it: resting the
+  mouse on the smiley opens the emojis, one click reacts (in a narrow window or in the thread the bar
+  has no reply button, “…” has it); on the
   phone you press and hold the message, then the reactions and replies come up from the bottom,
   along with copy text, task, edit and delete.
 - **Right-click on the PC:** on a message it opens the same menu as “…”: the quick reactions, reply

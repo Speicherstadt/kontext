@@ -38,13 +38,14 @@ export const PopoverClose = Popover.Close;
 /**
  * Der Inhalt, über einem Portal. Schließt ihn ein Druck daneben, bleibt der Fokus, wo der Druck
  * ihn hingesetzt hat, wie wenn Radix selbst schließt; sonst ginge er zurück auf den Knopf und
- * öffnete dessen Tooltip.
+ * öffnete dessen Tooltip. `passing`: nur vom Überfahren offen, dann wirkt ein Klick daneben.
  */
 export const PopoverContent = ({
   children,
   onCloseAutoFocus,
+  passing = false,
   ...props
-}: ComponentProps<typeof Popover.Content>) => {
+}: ComponentProps<typeof Popover.Content> & { passing?: boolean }) => {
   const close = useContext(Close);
   const beside = useRef(false);
   return (
@@ -57,12 +58,14 @@ export const PopoverContent = ({
         }}
         {...props}
       >
-        <OnlyClose
-          onClose={() => {
-            beside.current = true;
-            close();
-          }}
-        />
+        {passing ? null : (
+          <OnlyClose
+            onClose={() => {
+              beside.current = true;
+              close();
+            }}
+          />
+        )}
         {children}
       </Popover.Content>
     </Popover.Portal>

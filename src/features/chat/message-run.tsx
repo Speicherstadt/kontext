@@ -238,7 +238,8 @@ const Item = ({
           }}
           className={cn(
             // Not wider than a comfortable line: a long text wraps instead of spanning the screen.
-            "group relative flex max-w-[85%] flex-col gap-1.5 rounded-xl transition-colors duration-700 hover:duration-100 md:max-w-[min(42rem,80%)]",
+            // On the desktop at least two buttons of the bar fit beside it (message-actions.tsx).
+            "group relative flex max-w-[85%] flex-col gap-1.5 rounded-xl transition-colors duration-700 hover:duration-100 md:max-w-[min(42rem,80%,100%-4.75rem)]",
             // A long press picks the message, not a word of it (copying is in the sheet).
             "max-md:select-none max-md:[-webkit-touch-callout:none]",
             own ? "items-end" : "items-start",

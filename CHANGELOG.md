@@ -8,8 +8,9 @@ Versions without an entry are left out.
 
 ## Unreleased
 
-- Chat on the PC: the small bar now stands beside a message instead of covering its name and first words. “…” and a
-  right-click open the same menu, with the quick reactions on top.
+- Chat on the PC: the small bar now stands beside a message instead of covering its name and first words. Resting
+  the mouse on its smiley opens the emojis, so reacting takes one click. “…” and a right-click
+  open the same menu, with the quick reactions on top.
 - Chat on the PC: a right-click on a photo opens a menu of its own to open, copy or save it, react or reply.
 - Chat: the frame of a wide photo is no longer wider than the photo.
 

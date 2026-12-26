@@ -25,11 +25,9 @@ import { QUICK_REACTIONS } from "@/lib/chat-threads";
 import { cn } from "@/lib/cn";
 import { m } from "@/paraglide/messages";
 import { EmojiPicker } from "./emoji-picker";
+import { useHoverOpen } from "./hover-open";
 import { type MessageActions, MessageItems } from "./message-menu";
 import { ReactionPopover, ReactionTrigger, type ShownEmojis } from "./reactions";
-
-/** Only where the column has room for the whole bar beside the widest bubble (message-run.tsx). */
-const ROOMY = "hidden @xl:flex";
 
 const barButton =
   "flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg data-[state=open]:bg-hover data-[state=open]:text-fg";
@@ -38,8 +36,10 @@ const barButton =
  * The bar beside a message on a desktop, on the free side of its bubble (left of one's own, right of
  * the others'), so it covers neither the text nor the name above it. Shown on hover, on focus by
  * keyboard (not where a mouse left it, or the bar stayed over the next message after deleting one)
- * and while its menu is open. A narrow column (the thread, a small window) leaves room for "…"
- * alone, whose menu holds the rest. The padding bridges the gap to the bubble for the pointer.
+ * and while its menu is open. Reacting sits next to the bubble, on both sides, and opens under the
+ * mouse. A narrow column (the thread, a small window) has no room for answering, which "…" holds
+ * too; for the other two the bubble leaves it (message-run.tsx). The padding bridges the gap to the
+ * bubble for the pointer.
  */
 export const HoverBar = ({
   actions,
@@ -55,28 +55,31 @@ export const HoverBar = ({
 }) => {
   const { onReact, onReply } = actions;
   const more = useRef<HTMLButtonElement>(null);
+  const hover = useHoverOpen(emojis, onEmojis);
   return (
     <ReactionPopover
       shown={emojis}
       onShown={onEmojis}
       onPick={(emoji) => onReact?.(emoji)}
       back={more}
+      hover={hover}
+      align={side}
     >
       <PopoverAnchor asChild>
         <div
           className={cn(
             "absolute top-0.5 z-10 hidden items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[data-state=open]]:opacity-100 md:flex",
-            side === "end" ? "right-full pr-2" : "left-full pl-2",
+            side === "end" ? "right-full flex-row-reverse pr-2" : "left-full pl-2",
           )}
         >
-          {onReact ? <ReactionTrigger className={cn(barButton, ROOMY)} /> : null}
+          {onReact ? <ReactionTrigger className={barButton} hover={hover} /> : null}
           {onReply ? (
             <Tooltip label={m.chat_reply()} side="top">
               <button
                 type="button"
                 aria-label={m.chat_reply()}
                 onClick={onReply}
-                className={cn(barButton, ROOMY)}
+                className={cn(barButton, "hidden @xl:flex")}
               >
                 <MessageSquareReply size={16} />
               </button>

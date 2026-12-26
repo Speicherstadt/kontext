@@ -12,6 +12,7 @@ import { QUICK_REACTIONS, reactionNames } from "@/lib/chat-threads";
 import { cn } from "@/lib/cn";
 import { m } from "@/paraglide/messages";
 import { EmojiPicker } from "./emoji-picker";
+import type { HoverOpen } from "./hover-open";
 
 /** Which emojis show beside a message: the quick ones, every one, or none (null). */
 export type ShownEmojis = "quick" | "all" | null;
@@ -19,19 +20,23 @@ export type ShownEmojis = "quick" | "all" | null;
 /**
  * The emojis to choose from, beside `children`, which hold what they hang on (`ReactionTrigger`,
  * or a `PopoverAnchor` where the message's menu opens them too). `back` gets the focus on closing
- * where that button isn't shown.
+ * where the menu opened them. `hover`: they open under the mouse too (hover-open.ts).
  */
 export const ReactionPopover = ({
   shown,
   onShown,
   onPick,
   back,
+  hover,
+  align = "end",
   children,
 }: {
   shown: ShownEmojis;
   onShown: (shown: ShownEmojis) => void;
   onPick: (emoji: string) => void;
   back?: RefObject<HTMLElement | null>;
+  hover?: HoverOpen;
+  align?: "start" | "end";
   children: ReactNode;
 }) => {
   const pick = (emoji: string) => {
@@ -43,12 +48,19 @@ export const ReactionPopover = ({
       {children}
       <PopoverContent
         side="top"
-        align="end"
+        align={align}
         sideOffset={6}
+        passing={hover?.passing}
+        {...hover?.content}
+        onOpenAutoFocus={(event) => {
+          if (hover?.passing) event.preventDefault();
+        }}
         aria-label={m.chat_react()}
         collisionPadding={8}
         onCloseAutoFocus={(event) => {
-          if (!back?.current || document.activeElement !== document.body) return;
+          // Whoever has the focus meanwhile keeps it: the field one writes in, beside a hover.
+          if (document.activeElement !== document.body) return event.preventDefault();
+          if (!back?.current) return;
           event.preventDefault();
           back.current.focus({ preventScroll: true });
         }}
@@ -89,9 +101,16 @@ export const ReactionPopover = ({
   );
 };
 
-export const ReactionTrigger = ({ className }: { className?: string }) => (
-  <PopoverTrigger asChild>
-    <Tooltip label={m.chat_react()} side="top">
+export const ReactionTrigger = ({
+  className,
+  hover,
+}: {
+  className?: string;
+  hover?: HoverOpen;
+}) => (
+  <PopoverTrigger asChild {...hover?.trigger}>
+    {/* The emojis say it themselves, where the hint would lie over them. */}
+    <Tooltip label={hover?.passing ? undefined : m.chat_react()} side="top">
       <button type="button" aria-label={m.chat_react()} className={className}>
         <SmilePlus size={16} />
       </button>

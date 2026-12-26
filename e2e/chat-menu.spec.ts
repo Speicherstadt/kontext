@@ -83,7 +83,7 @@ test.describe("Rechtsklick im Chat", () => {
     await expect(message.getByRole("button", { name: /^🔧 1/ })).toBeVisible();
   });
 
-  test("im schmalen Fenster steht nur „…“ neben der Nachricht, „+“ geht trotzdem", async ({
+  test("im schmalen Fenster bleiben Reagieren und „…“ neben der Nachricht, „+“ geht trotzdem", async ({
     page,
   }) => {
     await login(page);
@@ -95,13 +95,67 @@ test.describe("Rechtsklick im Chat", () => {
     await page.setViewportSize({ width: 800, height: 900 });
     const message = messageIn(page, text);
     await message.hover();
-    await expect(message.getByRole("button", { name: "Reagieren" })).toBeHidden();
+    await expect(message.getByRole("button", { name: "Reagieren" })).toBeVisible();
+    await expect(message.getByRole("button", { name: "Antworten", exact: true })).toBeHidden();
     const more = message.getByRole("button", { name: "Aktionen zur Nachricht" });
     await more.click();
     await page.getByRole("menuitem", { name: "Weitere Emojis" }).click();
     await expect(page.getByRole("dialog", { name: "Reagieren" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(more).toBeFocused();
+  });
+
+  test("Reagieren klappt beim Überfahren auf: ein Klick, und der Entwurf behält den Fokus", async ({
+    page,
+  }) => {
+    await login(page);
+    await newChannel(page, ["Max Becker"]);
+    const text = unique("Estrich ist trocken");
+    await write(page, text);
+    const field = page.getByRole("textbox", { name: "Nachricht" });
+    await field.fill("Ich fange morgen");
+    const message = messageIn(page, text);
+    const react = message.getByRole("button", { name: "Reagieren" });
+    const quick = page.getByRole("dialog", { name: "Reagieren" });
+
+    // Next to the bubble, closer than the others.
+    await message.hover();
+    const right = async (name: string) => {
+      const box = (await message.getByRole("button", { name, exact: true }).boundingBox())!;
+      return box.x + box.width;
+    };
+    expect(await right("Reagieren")).toBeGreaterThan(await right("Antworten"));
+
+    await react.hover();
+    await expect(quick).toBeVisible();
+    await expect(field).toBeFocused();
+    await field.hover();
+    await expect(quick).toHaveCount(0);
+
+    // While it is only passing, a click beside it works at once.
+    await react.hover();
+    await expect(quick).toBeVisible();
+    await message.getByRole("button", { name: "Antworten", exact: true }).click();
+    const thread = page.getByRole("complementary", { name: "Thread" });
+    await expect(thread).toBeVisible();
+    await thread.getByRole("button", { name: "Schließen" }).click();
+
+    // A click on the button keeps it open, wherever the mouse goes.
+    await message.hover();
+    await react.hover();
+    await expect(quick).toBeVisible();
+    await react.click();
+    await field.hover();
+    await page.waitForTimeout(600);
+    await expect(quick).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(quick).toHaveCount(0);
+
+    await message.hover();
+    await react.hover();
+    await quick.getByRole("button", { name: "Mit 🎉 reagieren" }).click();
+    await expect(message.getByRole("button", { name: /^🎉 1/ })).toBeVisible();
+    await expect(quick).toHaveCount(0);
   });
 
   test("auf ein Bild: öffnen, kopieren, speichern; der Rahmen ist so breit wie das Bild", async ({

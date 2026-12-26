@@ -136,7 +136,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   „Speichern“ nur sie.
 - **Aktionen an einer Chat-Nachricht (`src/features/chat/message-actions.tsx`, `message-menu.tsx`):** Die Leiste
   steht beim Überfahren neben der Blase auf deren freier Seite, ohne Rahmen und Schatten, nie über Text oder Namen.
-  Reicht der Platz neben der breitesten Blase nicht (Thread, schmales Fenster), bleibt nur „…“. „…“ und Rechtsklick
+  „Reagieren“ sitzt direkt an der Blase und klappt schon beim Überfahren auf, ohne den Fokus zu nehmen; ein Klick
+  hält es offen. Im Thread und im schmalen Fenster fehlt „Antworten“ in der Leiste. „…“ und Rechtsklick
   öffnen dasselbe Menü: Reaktionen als Reihe oben, dann die Aktionen, Bearbeiten und Löschen abgesetzt am Ende. Ein
   Bild hat dort Öffnen, Kopieren und Speichern.
 - **Dialoge (`src/components/ui/dialog.tsx`):** zentriert auf dem Desktop, Bottom-Sheet über der Tastatur auf dem Handy.
