@@ -104,9 +104,9 @@ incoming calls, **even when Kontext is fully closed**.
 - Click the app you are already in to get to its **start view**: your inbox, today, “My tasks”, all contacts, the
   chat list, the documents' start page. With unsaved changes a document stays open.
 - The shortcuts `0` to `6` and the tab bar on the phone do the same. An area picked in
-  [Search everything](#alles-durchsuchen) opens in its start view.
-- Search words, open forms and dialogs do not come back. A mail you marked unread stays unread when it
-  opens again. Reloading the page or signing out forgets all of it.
+  [Search everything](#alles-durchsuchen) opens in its start view; Documents shows what was open there.
+- Search words, an open task or thread, forms and dialogs do not come back. A mail you marked unread is
+  still unread when you return to it. Reloading the page or signing out forgets all of it.
 
 ## Search everything { #alles-durchsuchen }
 
