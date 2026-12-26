@@ -191,6 +191,32 @@ const useSignatureEditor = (
   };
 };
 
+/**
+ * Die Signatur, wie sie geöffnet wurde, solange daran nichts geändert ist, sonst null: Der Editor
+ * schreibt manches anders, als es gespeichert ist. `start` ist nach dem Speichern schon das Neue,
+ * und das Feld bleibt dabei offen; darum gilt der Wert vom Öffnen.
+ */
+const useOpened = (start: string, mode: SignatureMode, ready: boolean, shown: () => unknown) => {
+  const opened = useRef<{ start: string; mode: SignatureMode; shown: unknown } | null>(null);
+  if (ready && !opened.current) opened.current = { start, mode, shown: shown() };
+  return () => {
+    const { current } = opened;
+    return current && mode === current.mode && shown() === current.shown ? current.start : null;
+  };
+};
+
+const toEditorQuestion = () => ({
+  title: m.signature_to_editor_title(),
+  text: m.signature_to_editor_text(),
+  action: m.signature_to_editor_action(),
+});
+
+const missingQuestion = (missing: string[]) => ({
+  title: m.signature_missing_title(),
+  text: m.signature_missing_text({ names: missing.map(pictureName).join(", ") }),
+  action: m.signature_missing_action(),
+});
+
 /** `start`: die gespeicherte Signatur; `label`: der Name des Feldes für Screenreader. */
 export const useSignature = (start: string, label: string) => {
   const toast = useToast();
@@ -212,12 +238,9 @@ export const useSignature = (start: string, label: string) => {
   );
   const written = () => (!editor || editor.isEmpty ? "" : editor.getHTML());
 
-  // Wie sie geöffnet wurde: Der Editor schreibt manches anders, als es gespeichert ist.
-  const opened = useRef<unknown>(null);
-  if (editor && opened.current === null) opened.current = fromHtml ? current() : written();
-  const untouched = () =>
-    mode === (fromHtml ? "html" : "editor") &&
-    (fromHtml ? current() : written()) === opened.current;
+  const unchanged = useOpened(start, mode, Boolean(editor), () =>
+    mode === "html" ? current() : written(),
+  );
 
   const switchTo = async (next: SignatureMode) => {
     if (next === mode || !editor) return;
@@ -230,13 +253,7 @@ export const useSignature = (start: string, label: string) => {
     const html = unfoldForEditing(current());
     editor.commands.setContent(html);
     const loses = losesFormatting(html, editor.getHTML());
-    const sure =
-      !loses ||
-      (await confirm({
-        title: m.signature_to_editor_title(),
-        text: m.signature_to_editor_text(),
-        action: m.signature_to_editor_action(),
-      }));
+    const sure = !loses || (await confirm(toEditorQuestion()));
     if (sure) setMode(next);
   };
 
@@ -244,7 +261,8 @@ export const useSignature = (start: string, label: string) => {
   const finish = async (): Promise<{ html: string; text: string } | null> => {
     await settled();
     // Unverändert bleibt sie Zeichen für Zeichen; an ihr erkennt Kontext, welche gewählt ist.
-    if (untouched()) return { html: start, text: htmlToText(start) };
+    const opened = unchanged();
+    if (opened !== null) return { html: opened, text: htmlToText(opened) };
     const missing = gapLabels(mode === "html" ? unfoldForEditing(current()) : written());
     const unfolded = mode === "html" ? unfoldPictures(current()) : withoutGaps(written());
     const html = mode === "html" && unfolded.trim() ? markedSignature(unfolded) : unfolded;
@@ -254,15 +272,7 @@ export const useSignature = (start: string, label: string) => {
       onError(m.signature_too_large({ size: formatSize(size), max }));
       return null;
     }
-    if (
-      missing.length &&
-      !(await confirm({
-        title: m.signature_missing_title(),
-        text: m.signature_missing_text({ names: missing.map(pictureName).join(", ") }),
-        action: m.signature_missing_action(),
-      }))
-    )
-      return null;
+    if (missing.length && !(await confirm(missingQuestion(missing)))) return null;
     return { html, text: htmlToText(html) };
   };
 

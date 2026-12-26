@@ -70,6 +70,33 @@ describe("Firmen-Signatur", () => {
     expect((field as HTMLTextAreaElement).value).toContain("[Name]");
   });
 
+  it("leert die Signatur auch gleich nach dem Speichern, ohne die Seite neu zu öffnen", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <CompanySignatureSection />
+      </QueryClientProvider>,
+    );
+    // Über den Quelltext geschrieben, gespeichert im Editor: jsdom kann darin nicht tippen.
+    const save = async (value: string) => {
+      const before = at.stored;
+      fireEvent.click(await screen.findByRole("button", { name: "HTML" }));
+      fireEvent.change(
+        await screen.findByRole("textbox", { name: "Firmen-Signatur, HTML-Quelltext" }),
+        { target: { value } },
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Editor" }));
+      await screen.findByRole("textbox", { name: "Firmen-Signatur" });
+      fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+      await waitFor(() => expect(at.stored).not.toBe(before));
+      await waitFor(() => expect(at.toast).toHaveBeenCalledWith("Gespeichert"));
+      at.toast.mockReset();
+    };
+    await save("<p>[Name]</p>");
+    expect(at.stored).toMatchObject({ html: "<p>[Name]</p>" });
+    await save("");
+    expect(at.stored).toMatchObject({ html: "" });
+  });
+
   it("hat beim Anlegen einer weiteren nur ein „Speichern“: Es speichert beide", async () => {
     at.stored = { ...NONE, html: "<p>Lang</p>", text: "Lang" };
     const form = await show();
