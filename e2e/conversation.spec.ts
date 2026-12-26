@@ -271,6 +271,46 @@ test.describe("Unterhaltungen", () => {
     await expect(heading).toBeInViewport();
   });
 
+  test("„Antwort auf …“ führt am Handy an den Anfang der offenen Mail @phone", async ({ page }) => {
+    const subject = unique("Rohrbruch Keller");
+    const first = `${crypto.randomUUID()}@kunde.test`;
+    const customer = { from: "ben@kunde.test", fromName: "Ben Kurz", to: address("jonas") };
+    const lines = Array.from({ length: 40 }, (_, index) => `Zeile ${index + 1}`).join("\n\n");
+    await deliverMail({ ...customer, subject, body: `Erste\n\n${lines}`, messageId: first });
+    // Die dritte Mail antwortet auf die erste, nicht auf die zweite davor.
+    for (const name of ["Zweite", "Dritte"]) {
+      const body = `${name}\n\n${lines}`;
+      await deliverMail({ ...customer, subject: `Re: ${subject}`, body, inReplyTo: first });
+    }
+    await login(page);
+    await page
+      .getByRole("list", { name: "Posteingang" })
+      .getByText(`Re: ${subject}`)
+      .first()
+      .click();
+    const cards = page.locator("main li[id^='mail-card-']");
+    await expect(cards).toHaveCount(3);
+    // Alle sind ungelesen, also offen; erst mit ihrem Text sind sie so hoch, wie sie bleiben.
+    for (const index of [0, 1, 2]) {
+      await expect
+        .poll(() => cards.nth(index).evaluate((card) => card.clientHeight))
+        .toBeGreaterThan(1000);
+    }
+    await cards
+      .nth(0)
+      .getByRole("button", { name: /Antwort auf eine frühere Mail/ })
+      .click();
+    await expect(cards.nth(2)).toBeFocused();
+    const gap = () =>
+      cards.nth(2).evaluate((card) => {
+        const top = card.closest("article")!.getBoundingClientRect().top;
+        return card.getBoundingClientRect().top - top;
+      });
+    // Dicht unter der Symbolleiste, ohne den Platz für den Kopf, der hier nicht mehr steht.
+    await expect.poll(gap).toBeLessThan(40);
+    expect(await gap()).toBeGreaterThanOrEqual(0);
+  });
+
   test("der Betreff bleibt am Desktop beim Scrollen stehen", async ({ page }) => {
     const { heading } = await scrollLongMail(page);
     await expect(heading).toBeInViewport();
