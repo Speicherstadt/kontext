@@ -13,6 +13,7 @@ import { mailboxGet, mailboxQuery, mailboxSet } from "./mailboxes";
 import type { Created, Result } from "./methods";
 import { principalAvailability, principalGet, principalQuery } from "./principals";
 import { identityGet, quotaGet, submissionGet, submissionQuery, submissionSet } from "./sending";
+import { blobGet, blobUpload, fileGet, fileQuery, fileSet, identitySet } from "./signatures";
 import { type Store, visibleAccounts } from "./store";
 
 type Args = Record<string, unknown>;
@@ -155,6 +156,12 @@ const METHODS: Record<string, Method> = {
   "Email/import": emailImport,
   "Thread/get": threadGet,
   "Identity/get": identityGet,
+  "Identity/set": identitySet,
+  "FileNode/query": fileQuery,
+  "FileNode/get": fileGet,
+  "FileNode/set": fileSet,
+  "Blob/upload": blobUpload,
+  "Blob/get": blobGet,
   "EmailSubmission/get": submissionGet,
   "EmailSubmission/query": submissionQuery,
   "Quota/get": quotaGet,

@@ -3,6 +3,8 @@
  * the server's key. Needs the `impersonate` permission: with it Stalwart treats the key as member
  * of every account (`AccessToken::is_member`, crates/common/src/auth/access_token.rs).
  */
+import { changeSignatureBook, loadSignatureBook } from "../../src/jmap/signature-book";
+import type { SignatureBook } from "../../src/lib/signature-book";
 import { applyToInbox } from "../rules/apply";
 import {
   endOffboarding,
@@ -47,13 +49,36 @@ export type Identity = {
   htmlSignature?: string;
 };
 
+const callWith =
+  (request: StalwartRequest) =>
+  async <T>(method: string, args: Record<string, unknown>, using: string[]) =>
+    (await request([[method, args, "0"]], using))[0]![1] as T;
+
+/** The sender identities of an account, and its further signatures (src/jmap/signature-book.ts). */
+const identitiesOf = (request: StalwartRequest) => {
+  const call = callWith(request);
+  return {
+    listIdentities: async (accountId: string): Promise<Identity[]> =>
+      (await call<{ list: Identity[] }>("Identity/get", { accountId }, SUBMISSION)).list,
+    updateIdentities: async (
+      accountId: string,
+      update: Record<string, Partial<Identity>>,
+    ): Promise<Result<null>> =>
+      Object.keys(update).length
+        ? resultOf(await call<SetResult>("Identity/set", { accountId, update }, SUBMISSION))
+        : { ok: true, value: null },
+    signatureBook: (accountId: string) => loadSignatureBook(request, accountId),
+    changeSignatureBook: (accountId: string, change: (book: SignatureBook) => SignatureBook) =>
+      changeSignatureBook(request, accountId, change),
+  };
+};
+
 export const createMailstore = (
   request: StalwartRequest,
   upload: StalwartUpload,
   download: StalwartDownload,
 ) => {
-  const call = async <T>(method: string, args: Record<string, unknown>, using: string[]) =>
-    (await request([[method, args, "0"]], using))[0]![1] as T;
+  const call = callWith(request);
 
   /** The folders of several accounts. */
   const listFolders = async (accountIds: string[]): Promise<Record<string, Folder[]>> => {
@@ -131,17 +156,6 @@ export const createMailstore = (
   const endOffboardingOf = async (accountId: string): Promise<Result<null>> =>
     done(await endOffboarding(filters, accountId));
 
-  const listIdentities = async (accountId: string): Promise<Identity[]> =>
-    (await call<{ list: Identity[] }>("Identity/get", { accountId }, SUBMISSION)).list;
-
-  const updateIdentities = async (
-    accountId: string,
-    update: Record<string, Partial<Identity>>,
-  ): Promise<Result<null>> =>
-    Object.keys(update).length
-      ? resultOf(await call<SetResult>("Identity/set", { accountId, update }, SUBMISSION))
-      : { ok: true, value: null };
-
   /**
    * Puts a Sieve script (RFC 9661) under `name` and activates it. That deactivates the
    * out-of-office script Stalwart keeps for VacationResponse.
@@ -183,8 +197,7 @@ export const createMailstore = (
     setRules,
     applyRules,
     endOffboarding: endOffboardingOf,
-    listIdentities,
-    updateIdentities,
+    ...identitiesOf(request),
   };
 };
 

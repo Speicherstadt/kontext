@@ -58,6 +58,14 @@ vi.mock("@/mail-core/use-send-account", () => ({
     myName: "Jonas Weber",
   }),
 }));
+vi.mock("@/mail-core/signature/use-signatures", async () => {
+  const { NO_COMPANY, signaturesOf } = await import("@/mail-core/signature/choice");
+  const { EMPTY_BOOK } = await import("@/lib/signature-book");
+  return {
+    useSignatures: (identities: Identity[]) =>
+      signaturesOf(identities, ({ email }) => email, EMPTY_BOOK, NO_COMPANY, true),
+  };
+});
 vi.mock("@/mail-core/use-send-route", () => ({
   useSendRoute: () => ({ route: { accountId: "jonas", mailboxes: [] }, viaGroup: false }),
 }));

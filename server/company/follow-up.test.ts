@@ -74,7 +74,10 @@ const setup = (fakes: Fakes) => {
     management,
     mailstore: { listFolders: async () => ({}), updateFolders: accept, ...fakes.mailstore },
     calendars: { welcome: accept },
-    settings: { signature: async () => null, ...fakes.settings },
+    settings: {
+      publishedSignatures: async () => ({ templates: [], reply: null }),
+      ...fakes.settings,
+    },
     endSessions: async (email: string) => {
       ended.push(email);
       await fakes.endSessions?.(email);
@@ -193,7 +196,7 @@ describe("Dokumente nach einer Änderung an einem gemeinsamen Postfach", () => {
   );
 
   it("folgt einer neuen Person auch, wenn ihre Signatur nicht zu lesen ist", async () => {
-    const { send, changed } = setup({ settings: { signature: lost } });
+    const { send, changed } = setup({ settings: { publishedSignatures: lost } });
     expect((await send("POST", "/employees", NEW_PERSON)).status).toBe(500);
     expect(changed).toEqual(["g"]);
   });

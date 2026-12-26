@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { type OpenDeadlines, withDeadline } from "../../src/lib/open-deadline";
 import { type SentCopy, withSentCopy } from "../../src/lib/sent-copy";
+import { EMPTY_BOOK } from "../../src/lib/signature-book";
 import { type Roles, rolesValue, type StalwartAccount } from "./accounts";
 import { createMemoryAudit } from "./audit-memory";
 import type { Mailstore } from "./mailstore";
 import type { Management } from "./management";
 import { createCompanyRoutes } from "./routes";
+import { createSignatureTemplateStore } from "./signature-store";
 
 const roles: Roles = { userRoleIds: ["b"], companyRoleId: "f" };
 
@@ -89,6 +91,8 @@ const fakeManagement = ({
     }),
     setVacation: async () => ({ ok: true, value: null }),
     listIdentities: async () => [],
+    signatureBook: async () => EMPTY_BOOK,
+    changeSignatureBook: async (_accountId, change) => change(EMPTY_BOOK),
     setSieveScript: async () => ({ ok: true, value: null }),
     updateIdentities: async () => ({ ok: true, value: null }),
     getRules: async () => ({ rules: [], folders: [] }),
@@ -152,8 +156,7 @@ const setup = (
       },
     },
     settings: {
-      signature: async () => null,
-      saveSignature: async () => {},
+      ...signatureStore(),
       m365: async () => null,
       saveM365: async () => {},
       legalFooter: async () => footer.text,
@@ -266,6 +269,15 @@ const setup = (
 };
 
 type Setup = ReturnType<typeof setup>;
+
+/** Die Vorlagen der Firmen-Signatur im Speicher statt in SQLite. */
+const signatureStore = () => {
+  const kept = new Map<string, string>();
+  return createSignatureTemplateStore(
+    async (key) => kept.get(key) ?? null,
+    async (key, value) => void kept.set(key, value),
+  );
+};
 
 describe("Firmenverwaltung", () => {
   it("is only for users with the company role", async () => {

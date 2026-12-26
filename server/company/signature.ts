@@ -41,6 +41,14 @@ export const byteLength = (text: string): number => new TextEncoder().encode(tex
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+/** Die Signatur einer Identität als HTML; ein anderes Programm kann sie nur als Text ablegen. */
+export const signatureHtml = ({
+  htmlSignature,
+  textSignature,
+}: Pick<Identity, "htmlSignature" | "textSignature">): string =>
+  htmlSignature ||
+  (textSignature ? `<p>${escapeHtml(textSignature).replace(/\r?\n/g, "<br>")}</p>` : "");
+
 /** Whether a line names a placeholder that has no value. */
 const lacksValue = (line: string, values: Values) =>
   PLACEHOLDERS.some(([placeholder, key]) => line.includes(placeholder) && !values[key].trim());

@@ -9,6 +9,7 @@ import { parseAddresses } from "@/lib/addresses";
 import {
   type ComposeMode,
   type EmlOriginal,
+  FORWARD_MARKER,
   startCompose,
   startEmlForward,
   startReplyTo,
@@ -22,9 +23,10 @@ import { pgpKind } from "@/lib/pgp-mail";
 import { webAddressesIn, withoutSignatureMarks } from "@/lib/signature-html";
 import { signedOverEncrypted, smimeKind } from "@/lib/smime";
 import { type OpenedMail, openedMail, shownSubject } from "@/mail-core/opened-mails";
+import { defaultSignature, type Signatures } from "@/mail-core/signature/choice";
 import type { ComposePrefill } from "./composer";
 import type { useComposerImages } from "./composer-images";
-import { signatureForMail, signatureOf } from "./composer-signature";
+import { restoreSignature, signatureForMail } from "./composer-signature";
 import type { ComposerState } from "./composer-state";
 import type { HeldFiles } from "./use-held-files";
 
@@ -139,6 +141,7 @@ export type FillInput = {
   eml: { data?: EmlOriginal[] };
   asEml: boolean;
   identities: Identity[];
+  signatures: Signatures;
   sendersReady: boolean;
   sendAccountId: string;
   account?: { isPersonal: boolean; name: string } | null;
@@ -194,9 +197,12 @@ const fillText = (input: FillInput, html: string, signature: string) => {
 /** Whether everything the form starts from is loaded. */
 const ready = (input: FillInput) => {
   const { state, editor, identities, sendersReady, asEml, eml, sourceEmailId, source } = input;
+  const { mode, signatures } = input;
   if (state.initialized.current || !editor || editor.isDestroyed || identities.length === 0)
     return false;
   if (!sendersReady) return false;
+  // A new mail starts with the signature of the identity; an answer may have another default.
+  if (mode !== "new" && !signatures.ready) return false;
   if (asEml ? !eml.data : sourceEmailId && !source) return false;
   // Only an original asks who "I" am; a new mail does not wait for the shared mailboxes.
   if (source && !input.addressesReady) return false;
@@ -211,7 +217,7 @@ const fill = (input: FillInput) => {
         mode,
         input.originalImages.urls,
         input.originalRemote,
-        input.identities.map(signatureOf),
+        input.signatures.known,
       )
     : null;
   // Only the own signature is a closed block, not one in the mail quoted.
@@ -235,11 +241,14 @@ const fill = (input: FillInput) => {
   // The parts of an encrypted original are cipher text; its real files go along instead, kept in
   // the browser like every file of a mail to be encrypted, and its pictures are not quoted.
   state.setAttachments(startingAttachments(quoted, mode, start, input.held));
+  if (mode === "draft")
+    state.answers.current = Boolean(start.inReplyTo?.length) || start.html.includes(FORWARD_MARKER);
+  state.signature.current = defaultSignature(input.signatures, identity, state.answers.current);
   // A draft has its signature already.
-  const signature = signatureForMail(mode === "draft" ? "" : signatureOf(identity), input.held);
-  state.signature.current = signatureOf(identity);
+  const signature = signatureForMail(mode === "draft" ? "" : state.signature.current, input.held);
   input.pics.setImages([...(quoted?.encrypted ? [] : start.images), ...signature.images]);
   fillText(input, start.html, signature.html);
+  if (mode === "draft" && input.editor) restoreSignature(input, input.editor, identity);
   state.initialized.current = true;
 };
 
@@ -258,6 +267,7 @@ export const useComposerFill = (input: FillInput) => {
     editor,
     identities,
     sendersReady,
+    input.signatures.ready,
     source,
     sourceEmailId,
     asEml,

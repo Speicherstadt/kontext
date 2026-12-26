@@ -5,6 +5,7 @@
 
 import type { OpenDeadline } from "@/lib/open-deadline";
 import type { SentCopy } from "@/lib/sent-copy";
+import type { StoredSignature } from "@/lib/signature-book";
 import type { Category } from "../../server/categories/categories";
 import type {
   Company as CompanyData,
@@ -166,9 +167,13 @@ export const restoreDeletedAccount = (id: string) =>
 export const saveDeletedAccountsRetention = (days: number) =>
   send<DeletedAccountsView>("PUT", "/deleted-accounts/retention", { days });
 
-export type SignatureTemplate = { html: string; text: string };
+/** The template for new mails, the others, and which one replies get (null: the same). */
+export type SignatureTemplates = StoredSignature & {
+  more: StoredSignature[];
+  reply: string | null;
+};
 
-export const getSignature = () => send<SignatureTemplate>("GET", "/signature");
+export const getSignature = () => send<SignatureTemplates>("GET", "/signature");
 
 export type SecurityReport = {
   https: Check | null;
@@ -269,8 +274,8 @@ export const getAuditSetup = () => unlessDenied(send<AuditSetup>("GET", "/audit/
 export const saveAuditRetention = (days: number) =>
   send<{ days: number; removed: number }>("PUT", "/audit/retention", { days });
 
-export const saveSignature = (template: SignatureTemplate & { apply: boolean }) =>
-  send<{ updated: number }>("PUT", "/signature", template);
+export const saveSignature = (templates: SignatureTemplates & { apply: boolean }) =>
+  send<{ updated: number }>("PUT", "/signature", templates);
 
 export const createMailbox = (mailbox: NewMailbox) =>
   send<{ id: string }>("POST", "/mailboxes", mailbox);

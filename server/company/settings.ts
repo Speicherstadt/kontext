@@ -7,39 +7,40 @@ import type { Db } from "../db";
 import * as schema from "../db/schema";
 import type { M365Credentials } from "../migration/m365/graph";
 import { createOverdueStore, type OverdueStore } from "../overdue/store";
-import type { SignatureTemplate } from "./signature";
+import { createSignatureTemplateStore, type SignatureTemplateStore } from "./signature-store";
 
-/** Dazu „An offene Mails erinnern“ je Postfach (server/overdue/store.ts). */
-export type CompanySettings = Pick<OverdueStore, "openDeadlines" | "saveOpenDeadline"> & {
-  signature: () => Promise<SignatureTemplate | null>;
-  saveSignature: (template: SignatureTemplate) => Promise<void>;
-  /** The company's Microsoft 365 app for the move; the secret is sealed at rest. */
-  m365: () => Promise<M365Credentials | null>;
-  saveM365: (credentials: M365Credentials) => Promise<void>;
-  /** The Pflichtangaben under every mail sent (legal-footer.ts); empty while there are none. */
-  legalFooter: () => Promise<string>;
-  saveLegalFooter: (text: string) => Promise<void>;
-  /** Abmelden nach Inaktivität in minutes (idle-logout.ts); 0 while it is off. */
-  idleLogout: () => Promise<number>;
-  saveIdleLogout: (minutes: number) => Promise<void>;
-  /** The Vorlagen for the out-of-office reply (vacation-templates.ts); none at first. */
-  vacationTemplates: () => Promise<VacationTemplate[]>;
-  saveVacationTemplates: (templates: VacationTemplate[]) => Promise<void>;
-  /** Where „Als Phishing melden“ sends a mail (phishing-report.ts); empty while there is none. */
-  phishingReport: () => Promise<string>;
-  savePhishingReport: (address: string) => Promise<void>;
-  /** „Gesendete Mails ablegen“ per shared mailbox (sent-copies.ts); only those not the default. */
-  sentCopies: () => Promise<Record<string, SentCopy>>;
-  saveSentCopy: (accountId: string, copy: SentCopy) => Promise<void>;
-  /** The assistant in the chat (assistant.ts): Claude API key and model; the key sealed at rest. */
-  assistant: () => Promise<AssistantSetting | null>;
-  /** null takes the assistant away. */
-  saveAssistant: (setting: AssistantSetting | null) => Promise<void>;
-};
+/**
+ * Dazu „An offene Mails erinnern“ je Postfach (server/overdue/store.ts) und die Vorlagen der
+ * Firmen-Signatur (signature-store.ts).
+ */
+export type CompanySettings = Pick<OverdueStore, "openDeadlines" | "saveOpenDeadline"> &
+  SignatureTemplateStore & {
+    /** The company's Microsoft 365 app for the move; the secret is sealed at rest. */
+    m365: () => Promise<M365Credentials | null>;
+    saveM365: (credentials: M365Credentials) => Promise<void>;
+    /** The Pflichtangaben under every mail sent (legal-footer.ts); empty while there are none. */
+    legalFooter: () => Promise<string>;
+    saveLegalFooter: (text: string) => Promise<void>;
+    /** Abmelden nach Inaktivität in minutes (idle-logout.ts); 0 while it is off. */
+    idleLogout: () => Promise<number>;
+    saveIdleLogout: (minutes: number) => Promise<void>;
+    /** The Vorlagen for the out-of-office reply (vacation-templates.ts); none at first. */
+    vacationTemplates: () => Promise<VacationTemplate[]>;
+    saveVacationTemplates: (templates: VacationTemplate[]) => Promise<void>;
+    /** Where „Als Phishing melden“ sends a mail (phishing-report.ts); empty while there is none. */
+    phishingReport: () => Promise<string>;
+    savePhishingReport: (address: string) => Promise<void>;
+    /** „Gesendete Mails ablegen“ per shared mailbox (sent-copies.ts); only those not the default. */
+    sentCopies: () => Promise<Record<string, SentCopy>>;
+    saveSentCopy: (accountId: string, copy: SentCopy) => Promise<void>;
+    /** The assistant in the chat (assistant.ts): Claude API key and model; the key sealed at rest. */
+    assistant: () => Promise<AssistantSetting | null>;
+    /** null takes the assistant away. */
+    saveAssistant: (setting: AssistantSetting | null) => Promise<void>;
+  };
 
 export type AssistantSetting = { apiKey: string; model: string };
 
-const SIGNATURE = "signature";
 const M365 = "m365";
 const LEGAL_FOOTER = "legalFooter";
 const IDLE_LOGOUT = "idleLogout";
@@ -74,11 +75,7 @@ export const createCompanySettings = (db: Db, sealer: Sealer): CompanySettings =
   return {
     openDeadlines,
     saveOpenDeadline,
-    signature: async () => {
-      const value = await read(SIGNATURE);
-      return value ? (JSON.parse(value) as SignatureTemplate) : null;
-    },
-    saveSignature: (template) => write(SIGNATURE, JSON.stringify(template)),
+    ...createSignatureTemplateStore(read, write),
     m365: async () => {
       const value = await read(M365);
       return value ? (JSON.parse(await sealer.open(value)) as M365Credentials) : null;
