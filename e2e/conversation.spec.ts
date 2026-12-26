@@ -98,8 +98,13 @@ test.describe("Unterhaltungen", () => {
     await expect(line).toHaveCount(1);
     await expect(line).toContainText("2 Mails in dieser Unterhaltung");
     await line.click();
+    // Die Liste blendet sie sofort aus; das Neuladen gleich bräche die Anfrage sonst ab.
+    const moved = page.waitForResponse((response) =>
+      /"Email\/set".*mailboxIds/.test(response.request().postData() ?? ""),
+    );
     await page.getByRole("button", { name: "Archivieren" }).click();
     await expect(list.getByText(subject)).toHaveCount(0);
+    await moved;
     // Back to single mails: both are in the archive.
     await page.goto("/settings?section=appearance");
     await page.getByText("Mails als Unterhaltungen gruppieren").click();
