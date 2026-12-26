@@ -11,7 +11,7 @@ import { m } from "@/paraglide/messages";
 import { useMailAccounts } from "./queries";
 
 /** Was die Mail-Liste und die Ordner daneben zeigen; Kalender oder Kontakte lädt die Geste nicht. */
-const SHOWN = ["emails", "mailboxes", "threads", "count", "snoozes", "held"];
+const SHOWN = ["emails", "mailboxes", "threads", "count", "snoozes", "scheduled", "held"];
 
 /** Wo der Knopf „Jetzt abrufen“ steht: im Posteingang (ohne `folderId`) oder in einem Ordner. */
 export type FetchPlace = { folderId?: string };
@@ -24,7 +24,12 @@ export const useRefreshMails = (place?: FetchPlace) => {
   return async () => {
     const reloads = mailAccounts.flatMap(({ id }) =>
       SHOWN.map((part) =>
-        queryClient.invalidateQueries({ queryKey: [id, part] }, { throwOnError: true }),
+        queryClient
+          .invalidateQueries({ queryKey: [id, part] }, { throwOnError: true })
+          .catch((error: unknown) => {
+            // Eine Vertretung darf den Versand nicht sehen; das ist kein Fehler (`useHeldRefused`).
+            if (part !== "held" || !isNotMember(error)) throw error;
+          }),
       ),
     );
     const fetches = place && showsFetchNow(accounts, place.folderId) && !run.isPending;
@@ -32,10 +37,7 @@ export const useRefreshMails = (place?: FetchPlace) => {
       ...reloads,
       ...(fetches ? [run.mutateAsync(undefined)] : []),
     ]);
-    const failed = results.find(
-      // Eine Vertretung darf den Versand nicht sehen; das ist kein Fehler (`useHeldRefused`).
-      (result) => result.status === "rejected" && !isNotMember(result.reason),
-    ) as PromiseRejectedResult | undefined;
+    const failed = results.find((result) => result.status === "rejected");
     if (failed) toast.show(m.common_error({ message: (failed.reason as Error).message }), "error");
   };
 };

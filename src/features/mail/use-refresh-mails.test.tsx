@@ -71,6 +71,29 @@ describe("useRefreshMails", () => {
     expect(state.run.mutateAsync).not.toHaveBeenCalled();
   });
 
+  it.each(["emails", "mailboxes", "threads", "count", "snoozes", "scheduled", "held"])(
+    "lädt neu, was die Liste zeigt: %s",
+    async (part) => {
+      const client = new QueryClient();
+      client.setQueryData(["jonas", part], "alt");
+      const { result } = renderHook(() => useRefreshMails(), {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        ),
+      });
+      await act(() => result.current());
+      expect(client.getQueryState(["jonas", part])?.isInvalidated).toBe(true);
+    },
+  );
+
+  it("meldet, wenn der Server die Liste selbst verweigert", async () => {
+    const refresh = await setup();
+    load.mockRejectedValue(jmapError("Kein Zugriff", "forbidden"));
+    await refresh();
+    expect(show).toHaveBeenCalledOnce();
+    load.mockResolvedValue("neu");
+  });
+
   it("meldet nichts, wo eine Vertretung den Versand nicht sehen darf", async () => {
     held.mockRejectedValue(jmapError("not supported", "accountNotSupportedByMethod"));
     const refresh = await setup();
