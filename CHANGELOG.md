@@ -8,6 +8,8 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+## 0.2.0 – 2026-12-26
+
 - Mail: next to mail from companies you know, the list, the start page and the mail can show their logo when there is
   no photo.
   This is off until you turn it on in Company admin under *Settings → External recipients*; until then the server asks
