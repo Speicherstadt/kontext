@@ -253,6 +253,7 @@ test.describe("Zweite Stufe als Pflicht", () => {
     page,
     browser,
   }) => {
+    test.setTimeout(60_000);
     const { own } = await signedInPerson(page, browser, "Olga Offen");
     // Aus einem Tab ohne die App: Nur er hält diese Verbindung, und er bleibt stehen.
     const quiet = await own.context().newPage();
@@ -264,7 +265,9 @@ test.describe("Zweite Stufe als Pflicht", () => {
     setDeadline(PAST);
     // Liest bis zum Ende; bliebe die Verbindung offen, bräche das Zeitlimit ab.
     await stream.evaluate((response) => response.text());
-    await expect(heading(own)).toBeVisible();
+    // Lädt die App gerade nichts, merkt sie es an ihrem eigenen Strom: Den prüft der Server alle zehn
+    // Sekunden (CHECK_EVERY_MS in server/second-step-duty/middleware.ts), eine Sekunde später fragt sie neu.
+    await expect(heading(own)).toBeVisible({ timeout: 15_000 });
   });
 
   test("wer am Stichtag gerade schreibt, findet den Text in den Entwürfen", async ({

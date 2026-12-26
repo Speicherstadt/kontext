@@ -1,7 +1,7 @@
 /**
  * Push of state changes (RFC 8620 §7.3). The browser's EventSource cannot send an Authorization
- * header, so the event stream is read with fetch. Reconnects with a growing delay. Stalwart tells
- * only of changes after the stream is up (crates/jmap/src/api/event_source.rs), so `onConnected`
+ * header, so the event stream is read with the client's fetch. Reconnects with a growing delay.
+ * Stalwart tells only of changes after the stream is up (crates/jmap/src/api/event_source.rs), so `onConnected`
  * lets the app catch up on what happened before – on the first connect and after every drop. It
  * runs twice: when the answer arrives and once more a little later, as a change in the moment
  * between the answer and Stalwart listening for this stream is told to nobody.
@@ -39,9 +39,10 @@ export const subscribeToChanges = (
       closeafter: "no",
       ping: String(PING_SECONDS),
     });
-    const response = await fetch(url, {
+    // Über den Client: Steht die App nur offen, ist das hier ihre einzige Anfrage, und an der Antwort
+    // merkt sie, dass die Sitzung endete oder ab dem Stichtag eine zweite Stufe braucht.
+    const response = await client.fetch(url, {
       headers: { ...client.authHeaders, accept: "text/event-stream" },
-      credentials: "same-origin",
       // Every tab asks the same address: through the HTTP cache Chrome lets the second wait until
       // the first has its answer, and what is told meanwhile is lost to it.
       cache: "no-store",
