@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { loginAt, longPressMenu, unique } from "./helpers";
+import { loginAt, longPressMenu, personalAccountId, unique } from "./helpers";
 
 type ApiTask = { title: string; status: string; priority: string | null; dueDate: string | null };
 
@@ -8,14 +8,6 @@ const serverTask = async (page: Page, title: string) =>
   (
     (await page.evaluate(async () => (await (await fetch("/api/tasks")).json()).tasks)) as ApiTask[]
   ).find((task) => task.title === title);
-
-const personalId = (page: Page) =>
-  page.evaluate(
-    async () =>
-      (await (await fetch("/jmap/session")).json()).primaryAccounts[
-        "urn:ietf:params:jmap:mail"
-      ] as string,
-  );
 
 /** Typed into the quick entry of the list that is open. */
 const addTask = async (page: Page, entry: string) => {
@@ -86,7 +78,7 @@ test.describe("Rechtsklick auf eine Aufgabe", () => {
 
   test("auf dem Board: eine Karte in eine andere Spalte, ohne sie zu ziehen", async ({ page }) => {
     const name = unique("Fliesen bestellen");
-    await loginAt(page, `/tasks?board=${await personalId(page)}&mode=board`);
+    await loginAt(page, `/tasks?board=${await personalAccountId("jonas")}&mode=board`);
     const open = page.getByRole("region", { name: "Offen" });
     await open.getByRole("button", { name: "Aufgabe in „Offen“" }).click();
     await open.getByRole("textbox", { name: "Aufgabe in „Offen“" }).fill(name);

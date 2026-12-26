@@ -120,11 +120,13 @@ test.describe("Chat: vertrauliche Unterhaltung", () => {
     await dialog.getByRole("button", { name: "Chat beginnen" }).click();
     await expect(page.getByRole("heading", { name: "Max Becker" })).toBeVisible();
     const changed = page.getByRole("alert").filter({ hasText: "hat einen neuen Schlüssel" });
-    // Known from before (another test gave Max a key): confirm that one first.
-    if (await changed.isVisible().catch(() => false)) {
-      await changed.getByRole("button", { name: "Neuen Schlüssel bestätigen" }).click();
-    }
-    await expect(changed).toHaveCount(0);
+    // Known from before (another test gave Max a key): confirm that one first. The question comes
+    // once the keys are loaded, after the heading.
+    await expect(async () => {
+      if (await changed.isVisible())
+        await changed.getByRole("button", { name: "Neuen Schlüssel bestätigen" }).click();
+      await expect(changed).toHaveCount(0, { timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
     const url = page.url();
 
     // Max makes a new key: Anna sees it the next time she opens the conversation.
