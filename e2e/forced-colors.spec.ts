@@ -175,6 +175,27 @@ for (const colorScheme of ["light", "dark"] as const)
       await expectPlain(page.locator(`[data-mini-day="${berlinDay(0)}"]`));
     });
 
+    test("ist im kleinen Monat heute auch dann nicht gerahmt, wenn der gewählte Tag nicht zu sehen ist", async ({
+      page,
+    }) => {
+      const [year, month] = berlinDay(0).split("-").map(Number);
+      const nextMonth = new Date(Date.UTC(year!, month!, 15)).toISOString().slice(0, 10);
+      await page.goto(`/calendar?date=${nextMonth}`);
+      await expectFramed(page, page.locator(`[data-mini-day="${nextMonth}"]`));
+      await page.getByRole("button", { name: "Vorheriger Monat" }).click();
+      await expect(page.locator(`[data-mini-day="${nextMonth}"]`)).toHaveCount(0);
+      const today = page.locator(`[data-mini-day="${berlinDay(0)}"]`);
+      await expect(today).toHaveAttribute("aria-current", "date");
+      await expectPlain(today);
+    });
+
+    test("ist im kleinen Monat heute gerahmt, solange kein anderer Tag gewählt ist", async ({
+      page,
+    }) => {
+      await page.goto("/calendar");
+      await expectFramed(page, page.locator(`[data-mini-day="${berlinDay(0)}"]`));
+    });
+
     test("ist an einer gesetzten Schriftgröße im Editor auch der Fokus zu sehen", async ({
       page,
     }) => {
@@ -248,6 +269,14 @@ test.describe("Am Handy @phone", () => {
     await today.click();
     await expect(today).toHaveAttribute("aria-current", "page");
     await expect(mine).not.toHaveAttribute("aria-current");
+  });
+
+  test("ist über dem Tag im Kalender der gewählte Tag gerahmt @phone", async ({ page }) => {
+    await page.goto("/calendar");
+    const week = page.getByRole("navigation", { name: "Woche", exact: true });
+    await expectFramed(page, week.locator('[aria-current="date"]'));
+    await expect(week.getByRole("link")).toHaveCount(7);
+    await expectPlain(week.locator("a:not([aria-current])").first());
   });
 
   test("gilt der Link zurück zur Übersicht nicht als offene Seite @phone", async ({ page }) => {
