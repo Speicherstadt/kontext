@@ -73,13 +73,13 @@ export const useMarkRead = (
   // Ohne Netz erst, wenn es wieder da ist: Solange bleibt sie ungelesen, wie auf dem Server.
   const reading = readingOffline.use();
   const canMarkSeen = mailboxRights(mailbox).canMarkSeen && !reading;
-  const restored = useRestored()?.email;
+  const restored = useRestored();
   useEffect(() => {
     if (!email) return;
     const key = `${accountId}/${email.id}`;
     // Beim Zurückwechseln wieder aufgegangen und schon einmal gelesen: Jetzt ungelesen, hat sie
     // jemand so markiert.
-    if (email.id === restored && onceRead.has(key)) return;
+    if (restored && onceRead.has(key)) return;
     if (!isUnread(email)) onceRead.add(key);
     // Mit ihr ihre ungelesenen Kopien in anderen Ordnern (eine Karte zeigt eine davon).
     const unread = [email, ...copies].filter(isUnread).map((mail) => mail.id);

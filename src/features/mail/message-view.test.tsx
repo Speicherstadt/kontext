@@ -22,7 +22,7 @@ const stub = vi.hoisted(() => {
 });
 
 vi.mock("@/components/restored-place", () => ({
-  useRestored: () => null,
+  useRestored: () => false,
   useLeaveMissing: () => undefined,
 }));
 vi.mock("@tanstack/react-router", () => ({ Link: stub.children, useNavigate: () => vi.fn() }));

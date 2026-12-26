@@ -8,7 +8,7 @@ const stub = vi.hoisted(() => ({
   none: () => null,
   setSeen: vi.fn(async (_ids: string[], _seen: boolean) => undefined),
   thread: [] as unknown[],
-  restored: null as { email?: string } | null,
+  restored: false,
 }));
 
 vi.mock("@/components/restored-place", () => ({ useRestored: () => stub.restored }));
@@ -61,7 +61,7 @@ import { ConversationView } from "./conversation-view";
 afterEach(() => {
   cleanup();
   stub.setSeen.mockClear();
-  stub.restored = null;
+  stub.restored = false;
 });
 
 const mail = (
@@ -131,15 +131,24 @@ describe("ConversationView: beim Zurückwechseln wieder aufgegangen", () => {
     open("a").unmount();
     expect(marked()).toEqual(["a"]);
     stub.setSeen.mockClear();
-    stub.restored = { email: "a" };
+    stub.restored = true;
     open("a", "b");
     expect(marked()).toEqual(["b"]);
+  });
+
+  it("lässt auch eine andere als ungelesen markierte Karte ungelesen", () => {
+    open("c", "d").unmount();
+    expect(marked().sort()).toEqual(["c", "d"]);
+    stub.setSeen.mockClear();
+    stub.restored = true;
+    open("c", "d");
+    expect(marked()).toEqual([]);
   });
 
   it("markiert eine ohne Netz geöffnete Mail als gelesen, sobald es wieder da ist", () => {
     readingOffline.set(true);
     open("ohne-netz").unmount();
-    stub.restored = { email: "ohne-netz" };
+    stub.restored = true;
     open("ohne-netz");
     expect(marked()).toEqual([]);
     act(() => readingOffline.set(false));

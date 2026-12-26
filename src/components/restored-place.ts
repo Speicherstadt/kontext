@@ -14,11 +14,9 @@ declare module "@tanstack/history" {
   }
 }
 
-/** Was die Adresse einer solchen Stelle nennt, etwa die offene Mail; sonst null. */
-export const useRestored = (): { email?: string } | null =>
-  useRouterState({
-    select: ({ location }) => (location.state.restored ? location.search : null),
-  });
+/** Ob die Seite eine solche Stelle ist. */
+export const useRestored = (): boolean =>
+  useRouterState({ select: ({ location }) => Boolean(location.state.restored) });
 
 /**
  * Was wieder aufgehen sollte, gibt es nicht mehr (gelöscht, während man woanders war): zurück zur
@@ -27,7 +25,7 @@ export const useRestored = (): { email?: string } | null =>
  */
 export const useLeaveMissing = (missing: boolean, keys: readonly string[]): void => {
   const navigate = useNavigate();
-  const leave = useRestored() !== null && missing;
+  const leave = useRestored() && missing;
   useEffect(() => {
     if (!leave) return;
     void navigate({
