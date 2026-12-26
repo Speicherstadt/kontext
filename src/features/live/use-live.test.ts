@@ -2,11 +2,15 @@ import { QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react
 import { act, renderHook } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { CHANNELS_KEY } from "@/chat-core/queries";
+import { CALLS_KEY } from "@/features/calls/queries";
 import { useCategoryMap, useSaveCategories } from "@/features/categories/queries";
 import { PHONE_KEY } from "@/features/phone/queries";
+import type { Call } from "@/lib/calls";
 import { type CategoryChanges, categoryChanges } from "@/lib/categories";
 import type { PhoneCall } from "@/lib/phone";
 import { applyCategoryChanges } from "../../../server/categories/changes";
+import type { LiveEvent } from "../../../server/live/hub";
 import { applyLiveEvent, useLive } from "./use-live";
 
 vi.mock("@/auth/auth", () => ({ useClient: () => ({}) }));
@@ -69,6 +73,45 @@ describe("applyLiveEvent", () => {
       "talking",
     );
   });
+});
+
+describe("applyLiveEvent: Chat und Anrufe", () => {
+  const chatCall = { channelId: "k1", startedAt: "2026-10-25T10:00:00Z" } as unknown as Call;
+
+  it.each<[string, readonly unknown[], LiveEvent, object, object]>([
+    [
+      "ein Anruf",
+      CALLS_KEY,
+      { type: "call", channelId: "k1", call: chatCall },
+      { calls: [] },
+      { calls: [chatCall] },
+    ],
+    [
+      "ein neues Gespräch",
+      CHANNELS_KEY,
+      { type: "channels" },
+      { channels: [] },
+      { channels: ["k1"] },
+    ],
+  ])(
+    "%s, während die Liste noch lädt, geht nicht verloren",
+    async (_, key, event, before, after) => {
+      const queryClient = new QueryClient();
+      const answers = [before, after];
+      const watching = new QueryObserver(queryClient, {
+        queryKey: key,
+        queryFn: async () => {
+          const answer = answers.shift();
+          await new Promise((resolve) => setTimeout(resolve, 10));
+          return answer;
+        },
+      }).subscribe(() => undefined);
+      applyLiveEvent(queryClient, "anna", event);
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      expect(queryClient.getQueryData(key)).toEqual(after);
+      watching();
+    },
+  );
 });
 
 describe("applyLiveEvent: geteilte Daten", () => {
@@ -205,6 +248,9 @@ describe("useLive", () => {
       ["logos"],
       ["info", "snoozes"],
       ["tasks"],
+      // Eine Nachricht kommt an, während die Seite sich noch verbindet.
+      ["chat", "channels"],
+      ["chat", "messages", "c1"],
     ];
     const load = () => {
       for (const queryKey of keys) queryClient.setQueryData(queryKey, []);
