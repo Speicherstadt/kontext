@@ -13,7 +13,8 @@ const PullIndicator = ({ indicatorRef, refreshing }: Props) => (
     <span ref={indicatorRef} className="text-muted opacity-0 data-[ready]:text-fg">
       <RefreshCw size={20} aria-hidden="true" className={refreshing ? "animate-spin" : undefined} />
     </span>
-    <span role="status" className="sr-only">
+    {/* Kein `role="status"`: Die Ansage steht immer da, die Statusrolle gehört den Meldungen. */}
+    <span aria-live="polite" className="sr-only">
       {refreshing ? m.common_loading() : null}
     </span>
   </div>
