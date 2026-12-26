@@ -77,7 +77,10 @@ export const useMarkRead = (
   /** Bleibt ungelesen, solange sie offen ist: Beim Verlassen nennt die Adresse schon die nächste Seite. */
   const keptUnread = useRef<string | null>(null);
   useEffect(() => {
-    if (!email) return;
+    if (!email) {
+      keptUnread.current = null;
+      return;
+    }
     const key = `${accountId}/${email.id}`;
     // Beim Zurückwechseln wieder aufgegangen und schon einmal gelesen: Jetzt ungelesen, hat sie
     // jemand so markiert.
