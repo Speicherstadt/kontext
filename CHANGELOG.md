@@ -309,6 +309,8 @@ Versions without an entry are left out.
 - Colors: when you pick a color for a category or a calendar, the ring around the chosen one is now easy to see. With
   a contrast theme on Windows the picker shows its colors; until now it looked empty.
 - Mail: the paper clip in the list keeps its size when a row is full of badges.
+- Contacts: importing works right after opening *Address books*. Before, the button could stay disabled until the
+  dialog was opened again. A new contact or group goes into your own book there, too.
 
 ## 0.1.51 – 2026-12-19
 
