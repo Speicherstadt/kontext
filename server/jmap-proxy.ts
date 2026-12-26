@@ -7,7 +7,7 @@ import type { Auth, Grants } from "./auth";
 import { clientIpOf } from "./client-ip";
 import type { Env } from "./env";
 import { hardenDownload, isDownload, showInTab } from "./headers";
-import { lockedAnswer } from "./second-step-duty/middleware";
+import { lockedResponse } from "./second-step-duty/middleware";
 import type { SecondStepGate } from "./second-step-gate/gate";
 import { tokenOrUnavailable, unavailable } from "./stalwart-away";
 
@@ -53,7 +53,7 @@ export const createJmapProxy =
     if (token === "unavailable") return unavailable();
     // Der Stichtag für die zweite Stufe kann kommen, während die Anfrage schon hinter der Sperre ist
     // (second-step-duty/middleware.ts): Zur Einrichtung braucht die Person ihre Sitzung noch.
-    const lockedMeanwhile = () => gate.locked(session.session.id);
+    const lockedMeanwhile = () => lockedResponse(gate, session.session.id, request);
     const signOut = async () => {
       await auth.api.revokeSession({
         headers: request.headers,
@@ -61,7 +61,7 @@ export const createJmapProxy =
       });
       return Response.json({ error: "Anmeldung abgelaufen" }, { status: 401 });
     };
-    if (!token) return (await lockedMeanwhile()) ? lockedAnswer(request) : signOut();
+    if (!token) return (await lockedMeanwhile()) ?? signOut();
 
     const url = new URL(request.url);
     const headers = new Headers({ authorization: `Bearer ${token}` });
@@ -83,7 +83,8 @@ export const createJmapProxy =
     // grant). Passed on with every request of the app, each refusal counts as a failed sign-in
     // from the person's address (X-Forwarded-For) until Stalwart bans it; the session ends instead.
     if (upstream.status === 401) {
-      if (await lockedMeanwhile()) return lockedAnswer(request);
+      const locked = await lockedMeanwhile();
+      if (locked) return locked;
       await grants.forget(session.session.id);
       return signOut();
     }

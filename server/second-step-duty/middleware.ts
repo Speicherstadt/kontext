@@ -48,7 +48,7 @@ export const unreadable = () =>
   );
 
 /** Die Antwort an eine gesperrte Sitzung; ein Aufruf der Seite selbst geht gleich zur Einrichtung. */
-export const lockedAnswer = (request: Request): Response =>
+const lockedAnswer = (request: Request): Response =>
   request.method === "GET" && request.headers.get("sec-fetch-dest") === "document"
     ? new Response(null, { status: 302, headers: { location: SETUP_PAGE } })
     : Response.json(
@@ -58,6 +58,23 @@ export const lockedAnswer = (request: Request): Response =>
         },
         { status: 403 },
       );
+
+/** Die Absage, wenn `locked` gilt oder sich nicht lesen lässt; sonst null. */
+const refusalIf = (locked: Promise<boolean>, request: Request): Promise<Response | null> =>
+  locked.then(
+    (isLocked) => (isLocked ? lockedAnswer(request) : null),
+    (error: Error) => {
+      console.error(`Zweite Stufe: ${error.message}`);
+      return unreadable();
+    },
+  );
+
+/** Dasselbe für eine Anfrage, die schon hinter der Sperre ist (jmap-proxy.ts). */
+export const lockedResponse = (
+  gate: Pick<SecondStepGate, "locked">,
+  sessionId: string,
+  request: Request,
+): Promise<Response | null> => refusalIf(gate.locked(sessionId), request);
 
 /** Der Strom endet, sobald `closed` es sagt: vor jedem Stück und in festen Abständen. */
 const untilClosed = (
@@ -116,12 +133,8 @@ export const createSecondStepMiddleware = ({
   };
   return async (c, next) => {
     if (!OPEN_ROUTES.has(`${c.req.method} ${c.req.path}`) && !isStatic(c)) {
-      const locked = await lockedSession(c.req.raw).catch((error: Error) => {
-        console.error(`Zweite Stufe: ${error.message}`);
-        return "unreadable" as const;
-      });
-      if (locked === "unreadable") return unreadable();
-      if (locked) return lockedAnswer(c.req.raw);
+      const refused = await refusalIf(lockedSession(c.req.raw), c.req.raw);
+      if (refused) return refused;
     }
     await next();
     const { body } = c.res;

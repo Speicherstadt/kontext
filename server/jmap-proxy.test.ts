@@ -138,4 +138,21 @@ describe("the JMAP proxy", () => {
     expect(response.status).toBe(403);
     expect(await response.json()).toMatchObject({ code: SECOND_STEP_REQUIRED });
   });
+
+  it("meldet auch niemanden ab, wenn sich der Stichtag dann nicht lesen lässt", async () => {
+    const revokeSession = vi.fn();
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const proxy = createJmapProxy(
+      env,
+      { api: { ...auth.api, revokeSession } } as unknown as Auth,
+      { ...createGrants(db, sealer, env.STALWART_URL), accessToken: async () => null },
+      { locked: () => Promise.reject(new Error("nicht lesbar")) },
+    );
+    const response = await proxy(new Request("https://kontext.test/jmap/session"));
+    expect(revokeSession).not.toHaveBeenCalled();
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: SECOND_STEP_REQUIRED });
+    expect(logged).toHaveBeenCalledOnce();
+    logged.mockRestore();
+  });
 });
