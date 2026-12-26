@@ -10,6 +10,8 @@ Versions without an entry are left out.
 
 - Contacts: importing works right after opening *Address books*. Before, the button could stay disabled until the
   dialog was opened again. A new contact or group goes into your own book there, too.
+- Chat and calls: a message or call that comes in while the app is still opening now shows up right away. Before, it
+  could be missing until you reloaded, and the call did not ring.
 
 ## 0.2.0 – 2026-12-26
 
