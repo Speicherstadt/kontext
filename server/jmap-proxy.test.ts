@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { SECOND_STEP_REQUIRED } from "@/lib/second-step-required";
 import type { Auth } from "./auth";
 import { createGrants } from "./auth";
 import type { Sealer } from "./crypto";
@@ -38,6 +39,8 @@ const auth = {
   api: { getSession: async () => ({ session: { id: "s1", token: "cookie" }, user: {} }) },
 } as unknown as Auth;
 
+const unlocked = { locked: async () => false };
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.stubGlobal("Bun", { file: () => null });
@@ -50,7 +53,7 @@ describe("the JMAP proxy", () => {
         new Response("%PDF-", { status: 206, headers: { "content-range": "bytes 0-4/9000" } }),
     );
     vi.stubGlobal("fetch", upstream);
-    const proxy = createJmapProxy(env, auth, createGrants(db, sealer, env.STALWART_URL));
+    const proxy = createJmapProxy(env, auth, createGrants(db, sealer, env.STALWART_URL), unlocked);
     const response = await proxy(
       new Request("https://kontext.test/jmap/download/acc/b1/a.pdf?accept=x", {
         headers: { range: "bytes=0-1023", cookie: "session=geheim" },
@@ -77,7 +80,7 @@ describe("the JMAP proxy", () => {
       "fetch",
       async () => new Response(quiet, { headers: { "content-type": "text/event-stream" } }),
     );
-    const proxy = createJmapProxy(env, auth, createGrants(db, sealer, env.STALWART_URL));
+    const proxy = createJmapProxy(env, auth, createGrants(db, sealer, env.STALWART_URL), unlocked);
     const response = await proxy(new Request("https://kontext.test/jmap/eventsource/?types=*"));
     const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
     const first = await Promise.race([
@@ -102,12 +105,37 @@ describe("the JMAP proxy", () => {
           },
         }),
     );
-    const proxy = createJmapProxy(env, auth, createGrants(db, sealer, env.STALWART_URL));
+    const proxy = createJmapProxy(env, auth, createGrants(db, sealer, env.STALWART_URL), unlocked);
     const response = await proxy(
       new Request(
         "https://kontext.test/jmap/download/acc/b1/a.pdf?accept=application%2Fpdf&view=1",
       ),
     );
     expect(response.headers.get("content-disposition")).toBe("inline; filename*=UTF-8''a.pdf");
+  });
+
+  // Der Stichtag für die zweite Stufe kommt, während die Anfrage schon hinter der Sperre ist.
+  it.each([
+    ["bevor sie den Zugang hat", async () => null, async () => new Response("{}")],
+    [
+      "während Stalwart antwortet",
+      async () => "access",
+      async () => new Response("", { status: 401 }),
+    ],
+  ])("behält die Sitzung für die Einrichtung: %s", async (_when, accessToken, upstream) => {
+    vi.stubGlobal("fetch", upstream);
+    const revokeSession = vi.fn();
+    const forget = vi.fn();
+    const proxy = createJmapProxy(
+      env,
+      { api: { ...auth.api, revokeSession } } as unknown as Auth,
+      { ...createGrants(db, sealer, env.STALWART_URL), accessToken, forget },
+      { locked: async () => true },
+    );
+    const response = await proxy(new Request("https://kontext.test/jmap/session"));
+    expect(revokeSession).not.toHaveBeenCalled();
+    expect(forget).not.toHaveBeenCalled();
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: SECOND_STEP_REQUIRED });
   });
 });

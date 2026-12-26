@@ -47,7 +47,8 @@ export const unreadable = () =>
     { status: 503 },
   );
 
-const refusal = (request: Request): Response =>
+/** Die Antwort an eine gesperrte Sitzung; ein Aufruf der Seite selbst geht gleich zur Einrichtung. */
+export const lockedAnswer = (request: Request): Response =>
   request.method === "GET" && request.headers.get("sec-fetch-dest") === "document"
     ? new Response(null, { status: 302, headers: { location: SETUP_PAGE } })
     : Response.json(
@@ -120,7 +121,7 @@ export const createSecondStepMiddleware = ({
         return "unreadable" as const;
       });
       if (locked === "unreadable") return unreadable();
-      if (locked) return refusal(c.req.raw);
+      if (locked) return lockedAnswer(c.req.raw);
     }
     await next();
     const { body } = c.res;
