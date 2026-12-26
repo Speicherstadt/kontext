@@ -1,11 +1,19 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { CAPABILITIES } from "../src/jmap/client";
 import { listMailboxes } from "../src/jmap/mail";
 import { moveEmails } from "../src/jmap/mail-change";
 import { scheduledFolder } from "../src/jmap/scheduled";
 import { submissionEnvelope } from "../src/lib/envelope";
 import { holdUntil } from "../src/lib/schedule";
-import { address, jmapAs, mailboxAccountId, mailboxWithRole } from "./helpers";
+import {
+  address,
+  inboxSubjects,
+  jmapAs,
+  mailboxAccountId,
+  mailboxWithRole,
+  removeMails,
+  unique,
+} from "./helpers";
 
 const USING = [CAPABILITIES.core, CAPABILITIES.mail, CAPABILITIES.submission];
 
@@ -99,6 +107,23 @@ export const holdMail = async (
         ],
         USING,
       );
+    },
+  };
+};
+
+/**
+ * Zeigt, dass eine Sendezeit vorbei ist, ohne eine Frist zu raten: Eine zweite Mail an Anna geht
+ * zwei Sekunden danach raus. Ist sie da (`arrived`), wäre es die erste auch.
+ */
+export const mailAfter = async (sendAt: Date) => {
+  const later = new Date(sendAt.getTime() + 2_000);
+  const mail = await holdMail("jonas", "info", unique("Geht danach raus"), later);
+  return {
+    arrived: () =>
+      expect.poll(() => inboxSubjects("anna"), { timeout: 30_000 }).toContain(mail.subject),
+    remove: async () => {
+      await mail.remove();
+      await removeMails("anna", "anna", [mail.subject]);
     },
   };
 };

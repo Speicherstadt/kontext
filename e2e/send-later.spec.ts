@@ -3,7 +3,7 @@ import { CAPABILITIES } from "../src/jmap/client";
 import { stopSending } from "../src/jmap/scheduled";
 import { copySent } from "../src/jmap/sent-copy";
 import { berlinDay } from "./berlin";
-import { fileMail, holdMail, planMail } from "./held-mail";
+import { fileMail, holdMail, mailAfter, planMail } from "./held-mail";
 import {
   findMails,
   inboxSubjects,
@@ -60,6 +60,7 @@ test.describe("Senden rückgängig und später senden", () => {
     const when = dialog.getByRole("group", { name: "Senden am" });
     await when.getByLabel("Datum").fill(day);
     await when.getByLabel("Uhrzeit").fill("08:00");
+    await page.clock.install();
     await dialog.getByRole("button", { name: "Planen" }).click();
     await expect(
       page.getByRole("status").filter({ hasText: /^Wird .* 08:00 gesendet/ }),
@@ -72,7 +73,8 @@ test.describe("Senden rückgängig und später senden", () => {
     const row = list.getByRole("link", { name: new RegExp(subject) });
     await expect(row).toContainText("Geplant ·");
     await row.click();
-    // The notice in the mail, once the toast with the same words has gone.
+    // The notice in the mail, once the toast with the same words has gone (ten seconds, skipped).
+    await page.clock.fastForward(10_500);
     await expect(page.getByRole("status").filter({ hasText: "gesendet" })).toHaveCount(0, {
       timeout: 15_000,
     });
@@ -109,7 +111,9 @@ test.describe("Der Ordner Geplant", () => {
   }) => {
     const subject = unique("Doch nicht mehr");
     await login(page);
-    const mail = await planMail(page, "jonas", "jonas", subject, new Date(Date.now() + 25_000));
+    const sendAt = new Date(Date.now() + 12_000);
+    const mail = await planMail(page, "jonas", "jonas", subject, sendAt);
+    const next = await mailAfter(sendAt);
     try {
       const [list] = await imap("jonas", ['LIST "" "*" RETURN (SPECIAL-USE)']);
       expect(list).toMatch(/\\Scheduled[^\r\n]*Geplant/);
@@ -135,9 +139,10 @@ test.describe("Der Ordner Geplant", () => {
       );
       expect(sending.map(({ undoStatus }) => undoStatus)).not.toContain("pending");
       expect(stops).toEqual([["EmailSubmission/set"]]);
-      await page.waitForTimeout(27_000);
+      await next.arrived();
       expect(await inboxSubjects("anna")).not.toContain(subject);
     } finally {
+      await next.remove();
       await removeMails("jonas", "jonas", [subject]);
     }
   });
@@ -173,7 +178,7 @@ test.describe("Geplant aus einem gemeinsamen Postfach", () => {
     test.setTimeout(60_000);
     const subject = unique("Mit Kopie geplant");
     await login(page);
-    const until = new Date(Date.now() + 8_000);
+    const until = new Date(Date.now() + 6_000);
     const mail = await planMail(page, "jonas", "info", subject, until);
     const client = jmapAs("jonas");
     const own = await personalAccountId("jonas");

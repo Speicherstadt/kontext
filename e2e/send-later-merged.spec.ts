@@ -5,7 +5,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { stopSending } from "../src/jmap/scheduled";
 import { copySent } from "../src/jmap/sent-copy";
-import { fileMail, planMail } from "./held-mail";
+import { fileMail, mailAfter, planMail } from "./held-mail";
 import {
   findMails,
   inboxSubjects,
@@ -37,7 +37,7 @@ test.describe("Geplant, danach die Unterhaltung zusammengelegt", () => {
     const other = unique("Wartet weiter");
     await login(page);
     const waiting = await plan(page, "info", other, 86_400_000);
-    const mail = await plan(page, "info", subject, 12_000);
+    const mail = await plan(page, "info", subject, 8_000);
     await page.goto("about:blank");
     try {
       expect(await mergeThread("jonas", mail)).not.toBe(mail.emailId);
@@ -57,7 +57,7 @@ test.describe("Geplant, danach die Unterhaltung zusammengelegt", () => {
   }) => {
     const subject = unique("Zusammengelegt gestoppt");
     await login(page);
-    const until = new Date(Date.now() + 15_000);
+    const until = new Date(Date.now() + 10_000);
     const mail = await planMail(page, "jonas", "info", subject, until);
     const client = jmapAs("jonas");
     const own = await personalAccountId("jonas");
@@ -88,7 +88,9 @@ test.describe("Geplant, danach die Unterhaltung zusammengelegt", () => {
   }) => {
     const subject = unique("Zusammengelegt zurückgeholt");
     await login(page);
-    const mail = await plan(page, "jonas", subject, 40_000);
+    const sendAt = new Date(Date.now() + 15_000);
+    const mail = await planMail(page, "jonas", "jonas", subject, sendAt);
+    const next = await mailAfter(sendAt);
     try {
       await mergeThread("jonas", mail);
       await page
@@ -103,10 +105,11 @@ test.describe("Geplant, danach die Unterhaltung zusammengelegt", () => {
       await expect(page.getByRole("textbox", { name: "Betreff" })).toHaveValue(subject);
       await expect.poll(() => foldersOf("jonas", subject)).toEqual(["drafts"]);
       // Über die Sendezeit hinaus: Sie geht nicht raus.
-      await page.waitForTimeout(42_000);
+      await next.arrived();
       expect(await inboxSubjects("anna")).not.toContain(subject);
       expect(await foldersOf("jonas", subject)).toEqual(["drafts"]);
     } finally {
+      await next.remove();
       await removeMails("jonas", "jonas", [subject]);
     }
   });
