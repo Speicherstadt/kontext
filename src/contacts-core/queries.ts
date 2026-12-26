@@ -149,7 +149,10 @@ export const startBook = (writable: BookRef[], preferred?: string): string =>
     writable[0]
   )?.key ?? "";
 
-/** The chosen book and its setter; until someone chooses, `startBook`, also of books that load later. */
+/**
+ * The chosen book and its setter; until someone chooses, `startBook`, also of books that load
+ * later. What depends on the book once entered sets it.
+ */
 export const useStartBook = (writable: BookRef[], preferred?: string) => {
   const [chosen, choose] = useState<string | null>(null);
   return [chosen ?? startBook(writable, preferred), choose] as const;

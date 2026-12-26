@@ -100,7 +100,11 @@ export const GroupEditor = ({ group, contacts, books, preferredBook }: Props) =>
     .filter((card) => members.has(card.uid!) || matchesSearch(card, filter))
     .sort((a, b) => sortKey(a).localeCompare(sortKey(b), "de"));
 
-  const toggle = (uid: string) => setMembers((current) => toggled(current, uid));
+  const toggle = (uid: string) => {
+    // The members are of this book's account: it stays, also when the own book loads later.
+    setBookKey(bookKey);
+    setMembers((current) => toggled(current, uid));
+  };
 
   const show = (card: { id: string; accountId: string }) =>
     navigate({
