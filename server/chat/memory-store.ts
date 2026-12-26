@@ -3,7 +3,6 @@
  * messages.ts, files.ts), without a database. For the route tests and for the demo, which runs
  * the chat's routes in the browser (src/demo). File contents are kept as blobs under their path.
  */
-import type { EmojiUse } from "../../src/lib/emoji-ranking";
 import {
   type Channel,
   type ChatFile,
@@ -14,6 +13,7 @@ import {
   toggleReaction,
 } from "./chat";
 import type { ChatFiles, StoredFile } from "./files";
+import { createUses } from "./memory-uses";
 import type { MessageStore } from "./messages";
 import type { ChatStore } from "./store";
 import { messageSummary, plainText } from "./summary";
@@ -88,12 +88,20 @@ const matchesQuery = (m: Message, channelIds: string[], words: string) =>
   !m.deleted &&
   fold(`${plainText(m)} ${m.cards.map((card) => card.label).join(" ")}`).includes(fold(words));
 
+/** Was von einer gelöschten Nachricht bleibt. */
+const emptied = () => ({
+  text: "",
+  mentions: [],
+  cards: [],
+  files: [],
+  reactions: [],
+  call: null,
+  deleted: true,
+});
+
 const createMessages = (files: ChatFiles, now: Clock) => {
   const messages: Message[] = [];
-  /** Wer wann womit reagiert hat: Die Nachricht selbst kennt nur wer und womit. */
-  const uses: (EmojiUse & { messageId: string; memberId: string })[] = [];
-  const forgetUses = (gone: (use: (typeof uses)[number]) => boolean) =>
-    uses.splice(0, uses.length, ...uses.filter((use) => !gone(use)));
+  const uses = createUses(now);
   /** What the channel itself shows: its own messages and answers shown there too. */
   const inChannel = (m: Message) => !m.parentId || m.alsoInChannel;
   const withReplies = (message: Message): Message => {
@@ -138,12 +146,10 @@ const createMessages = (files: ChatFiles, now: Clock) => {
     react: async (id, memberId, emoji, on) => {
       const message = find(id)!;
       message.reactions = toggleReaction(message.reactions, emoji, memberId, on);
-      forgetUses((u) => u.messageId === id && u.memberId === memberId && u.emoji === emoji);
-      if (on) uses.push({ messageId: id, memberId, emoji, at: now() });
+      uses.set(id, memberId, emoji, on);
       return withReplies(message);
     },
-    emojiUses: async (memberId, since) =>
-      uses.filter((use) => use.memberId === memberId && use.at >= since),
+    emojiUses: uses.of,
     prune: async () => 0,
     post: async ({ fileIds, ...post }) => {
       const id = `m${messages.length + 1}`;
@@ -182,16 +188,8 @@ const createMessages = (files: ChatFiles, now: Clock) => {
     },
     remove: async (id) => {
       const message = find(id)!;
-      Object.assign(message, {
-        text: "",
-        mentions: [],
-        cards: [],
-        files: [],
-        reactions: [],
-        call: null,
-        deleted: true,
-      });
-      forgetUses((use) => use.messageId === id);
+      Object.assign(message, emptied());
+      uses.forgetMessage(id);
       await files.removeOfMessage(id);
       return withReplies(message);
     },
