@@ -219,13 +219,13 @@ test.describe("Kalender", () => {
     await page.getByRole("dialog").getByRole("button", { name: "Speichern" }).click();
     await expect(day.getByText(`${title} verschoben`)).toBeVisible();
     await day.getByText(`${title} verschoben`).click();
-    const sent = deletionSent(page);
+    const sent = await deletionSent(page);
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Termin löschen", exact: true })
       .click();
     await expect(day.getByText(`${title} verschoben`)).toHaveCount(0);
-    await sent;
+    await sent();
   });
 
   test("Erinnerung per Mail: Stalwart schickt sie zur gewählten Zeit, auch ohne offene App", async ({
@@ -335,11 +335,11 @@ test.describe("Kalender", () => {
       .click();
     await expect(list.getByText(title, { exact: true })).toHaveCount(1);
     await list.getByText(title, { exact: true }).click();
-    const sent = deletionSent(page);
+    const sent = await deletionSent(page);
     await page.getByRole("dialog").getByRole("button", { name: "Serie löschen" }).click();
     // Die Liste allein: Die Meldung nennt den Titel noch.
     await expect(list.getByText(title)).toHaveCount(0);
-    await sent;
+    await sent();
   });
 
   test("ändert eine Serie ab einem Termin und löscht ab einem Termin", async ({ page }) => {
@@ -369,14 +369,14 @@ test.describe("Kalender", () => {
 
     // From the new series' second date on, gone; its first stays.
     await list.getByText(`${title} Baustelle`).nth(1).click();
-    const sent = deletionSent(page);
+    const sent = await deletionSent(page);
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Diesen und alle folgenden löschen" })
       .click();
     await expect(list.getByText(`${title} Baustelle`)).toHaveCount(1);
     await expect(list.getByText(title, { exact: true })).toHaveCount(2);
-    await sent;
+    await sent();
   });
 
   test("verschiebt einen Termin per Ziehen und ändert seine Länge", async ({ page }) => {
@@ -866,13 +866,13 @@ test.describe("Kalender am Handy @phone", () => {
     const list = page.getByRole("list", { name: "Liste" });
     await expect(list.getByText(title)).toHaveCount(3);
     await list.getByText(title).nth(1).click();
-    const sent = deletionSent(page);
+    const sent = await deletionSent(page);
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Diesen und alle folgenden löschen" })
       .click();
     await expect(list.getByText(title)).toHaveCount(1);
-    await sent;
+    await sent();
   });
 
   test("dupliziert einen Termin", async ({ page }) => {

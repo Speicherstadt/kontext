@@ -85,9 +85,12 @@ test.describe("Rechtsklick auf einen Termin", () => {
       expect(await event.exists()).toBe(true);
 
       await block.click({ button: "right" });
+      const sent = await deletionSent(page);
       await menu.getByRole("menuitem", { name: "Termin löschen" }).click();
       await expect(block).toHaveCount(0);
-      await expect.poll(event.exists, { timeout: 20_000 }).toBe(false);
+      expect(await event.exists()).toBe(true);
+      await sent();
+      await expect.poll(event.exists).toBe(false);
     } finally {
       await event.remove();
     }
@@ -138,10 +141,10 @@ test.describe("Rechtsklick auf einen Termin", () => {
         "Diesen und alle folgenden löschen",
         "Serie löschen",
       ]);
-      const sent = deletionSent(page);
+      const sent = await deletionSent(page);
       await choices.getByRole("menuitem", { name: "Diesen und alle folgenden löschen" }).click();
       await expect(block).toHaveCount(0);
-      await sent;
+      await sent();
       // Erst ohne Meldung ist nichts mehr offen, und die Seite darf neu laden.
       await expect(page.getByRole("status")).toHaveCount(0);
 

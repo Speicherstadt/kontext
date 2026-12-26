@@ -77,10 +77,14 @@ test.describe("„Rückgängig“ mit der Tastatur", () => {
     await addMail("jonas", "jonas", subject);
     await login(page);
     await page.getByRole("checkbox", { name: `„${subject}“ auswählen` }).click();
+    await page.clock.install();
     await page.getByRole("button", { name: "Archivieren" }).click();
     const undo = notice(page, "Archiviert").getByRole("button", { name: "Rückgängig" });
     await undo.focus();
-    await page.waitForTimeout(11_000);
+    await expect(undo).toBeFocused();
+    await page.clock.fastForward(11_000);
+    // Liefe die Meldung ab, wäre sie nach dem nächsten Zeichnen weg.
+    await page.waitForTimeout(500);
     await expect(undo).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("list", { name: "Posteingang" }).getByText(subject)).toBeVisible();

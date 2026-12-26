@@ -9,12 +9,12 @@ import { deletionSent, loginAt, unique } from "./helpers";
 const PLACE = "Bäckerei Müller, Bahnhofstraße 2, 79312 Emmendingen";
 
 const deleteShown = async (page: Page) => {
-  const sent = deletionSent(page);
+  const sent = await deletionSent(page);
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Termin löschen", exact: true })
     .click();
-  await sent;
+  await sent();
 };
 
 const pickPlaceAndOpenIt = async (page: Page) => {
