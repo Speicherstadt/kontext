@@ -142,4 +142,18 @@ describe("usePullToRefresh", () => {
     render(<List onRefresh={vi.fn()} enabled={false} />);
     expect(drag(0, 160)).toBe(true);
   });
+
+  it("bleibt nicht hängen, wenn onRefresh mit einem Fehler ablehnt", async () => {
+    const onRefresh = vi.fn(() => Promise.reject(new Error("kaputt")));
+    render(<List onRefresh={onRefresh} />);
+    drag(0, 160);
+    release(0, 160);
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    expect(screen.getByText("bereit")).toBeTruthy();
+    expect(shift()).toBe("");
+    drag(0, 160);
+    release(0, 160);
+    expect(onRefresh).toHaveBeenCalledTimes(2);
+    await act(() => vi.advanceTimersByTimeAsync(500));
+  });
 });
