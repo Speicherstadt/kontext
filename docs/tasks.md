@@ -53,7 +53,9 @@ her own board you can edit, but not delete.
 On the computer, a right-click on a task opens its menu, also with the context-menu key or
 Shift+F10 – in the list, on a card of the board, on the contact and as a chip in the calendar:
 
-- **Done**, or **Reopen** for a completed one.
+- **Done**, or **Reopen** for a completed one. Done shows a notice with **Undo**, also with `z` or Ctrl+Z
+  ([more](app.md#ruckgangig)), which puts the task back into the column it was in, wherever the menu is (the
+  ring in the calendar does the same).
 - **Status:** the columns of its board, the current one checked; on the board this moves a card
   without dragging it.
 - **Priority:** None, High, Medium or Low.
@@ -64,9 +66,6 @@ Shift+F10 – in the list, on a card of the board, on the contact and as a chip 
 Tasks cannot be selected, so the menu always acts on the one task. Shift+right-click shows the
 browser's own menu; on the phone a long press opens no menu of its own, and the task offers the same in its
 view.
-
-Ticking off a task in the [calendar](calendar-contacts.md#kalender) shows a message with **Undo**, also with `z` or
-Ctrl+Z ([more](app.md#ruckgangig)).
 
 ## Creating tasks { #aufgaben-anlegen }
 
