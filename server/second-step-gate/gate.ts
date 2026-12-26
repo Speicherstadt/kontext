@@ -9,7 +9,7 @@
  * Alles aus Kontexts Datenbank, ohne Stalwart zu fragen. Ist sie nicht lesbar, wirft `locked`, und wer
  * fragt, lässt niemanden durch.
  */
-import { and, inArray, isNotNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import type { Grants } from "../auth";
 import type { Db } from "../db";
 import { stalwartGrant } from "../db/schema";
@@ -21,6 +21,11 @@ export type SecondStepGate = {
   inForce: () => Promise<boolean>;
   /** Ob diese Sitzung jetzt gesperrt ist. */
   locked: (sessionId: string) => Promise<boolean>;
+  /**
+   * Ob diese Sitzung nur noch zur Einrichtung taugt: gesperrt, und ihr Zugang zu Stalwart ist noch da.
+   * `locked` gilt auch ohne Zugang; dann ist sie zu Ende, und die Person meldet sich neu an.
+   */
+  awaitsSetup: (sessionId: string) => Promise<boolean>;
   /** Ob eine Anmeldung mit dieser zweiten Stufe jetzt gesperrt wäre. */
   wouldLock: (secondStep: SecondStep | null) => Promise<boolean>;
   /** Von diesen Zeilen die, deren Sitzung nicht gesperrt ist. */
@@ -42,6 +47,14 @@ export const createSecondStepGate = (db: Db, now: () => number = Date.now): Seco
   return {
     inForce,
     locked: async (sessionId) => (await inForce()) && !(await proven([sessionId])).has(sessionId),
+    awaitsSetup: async (sessionId) => {
+      if (!(await inForce())) return false;
+      const [row] = await db
+        .select({ secondStep: stalwartGrant.secondStep })
+        .from(stalwartGrant)
+        .where(eq(stalwartGrant.sessionId, sessionId));
+      return row?.secondStep === null;
+    },
     wouldLock: async (secondStep) => !secondStep && (await inForce()),
     open: async (rows) => {
       if (!(await inForce()) || !rows.length) return rows;

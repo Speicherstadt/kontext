@@ -10,12 +10,19 @@ Versions without an entry are left out.
 
 - iPhone: pulling down at the top of a list or an open mail no longer drags the whole app along and makes it
   shake (#783).
+
+## 0.2.1 – 2026-12-26
+
 - Contacts: importing works right after opening *Address books*. Before, the button could stay disabled until the
   dialog was opened again. A new contact or group goes into your own book there, too.
 - Chat and calls: a message or call that comes in while the app is still opening now shows up right away. Before, it
   could be missing until you reloaded, and the call did not ring.
 - Tasks: “Done” in the right-click menu now offers “Undo”, like the ring in the calendar. The task goes back into the
   column it was in (#540).
+- Required second step: when the date arrives, an app that is just left open now goes to the setup page by itself.
+  Before, it could stand still without new mail until you clicked, or in rare cases sign you out.
+- Calendar: the hours no longer move down and back up while the appointments load, so a click lands on the hour you
+  aimed at.
 
 ## 0.2.0 – 2026-12-26
 

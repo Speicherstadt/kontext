@@ -49,7 +49,7 @@ export const AgendaView = ({ from, today, events, tasks = [], isInvitation }: Pr
     .filter(({ list, due }) => list.length + due.length > 0);
 
   if (days.length === 0)
-    return <p className="px-5 py-6 text-[14px] text-muted">{m.calendar_agenda_empty()}</p>;
+    return <p className="flex-1 px-5 py-6 text-[14px] text-muted">{m.calendar_agenda_empty()}</p>;
 
   return (
     // Am Handy unten Platz für „+“ (calendar-page.tsx), wie in den anderen Ansichten.

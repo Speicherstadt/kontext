@@ -47,7 +47,8 @@ export const unreadable = () =>
     { status: 503 },
   );
 
-const refusal = (request: Request): Response =>
+/** Die Antwort an eine gesperrte Sitzung; ein Aufruf der Seite selbst geht gleich zur Einrichtung. */
+const lockedAnswer = (request: Request): Response =>
   request.method === "GET" && request.headers.get("sec-fetch-dest") === "document"
     ? new Response(null, { status: 302, headers: { location: SETUP_PAGE } })
     : Response.json(
@@ -57,6 +58,26 @@ const refusal = (request: Request): Response =>
         },
         { status: 403 },
       );
+
+/** Die Absage, wenn `locked` gilt oder sich nicht lesen lässt; sonst null. */
+const refusalIf = (locked: Promise<boolean>, request: Request): Promise<Response | null> =>
+  locked.then(
+    (isLocked) => (isLocked ? lockedAnswer(request) : null),
+    (error: Error) => {
+      console.error(`Zweite Stufe: ${error.message}`);
+      return unreadable();
+    },
+  );
+
+/**
+ * Dasselbe für eine Anfrage, die schon hinter der Sperre ist (jmap-proxy.ts). Null auch für eine Sitzung,
+ * deren Zugang zu Stalwart endete: Sie ist zu Ende, mit oder ohne zweite Stufe.
+ */
+export const lockedResponse = (
+  gate: Pick<SecondStepGate, "awaitsSetup">,
+  sessionId: string,
+  request: Request,
+): Promise<Response | null> => refusalIf(gate.awaitsSetup(sessionId), request);
 
 /** Der Strom endet, sobald `closed` es sagt: vor jedem Stück und in festen Abständen. */
 const untilClosed = (
@@ -115,12 +136,8 @@ export const createSecondStepMiddleware = ({
   };
   return async (c, next) => {
     if (!OPEN_ROUTES.has(`${c.req.method} ${c.req.path}`) && !isStatic(c)) {
-      const locked = await lockedSession(c.req.raw).catch((error: Error) => {
-        console.error(`Zweite Stufe: ${error.message}`);
-        return "unreadable" as const;
-      });
-      if (locked === "unreadable") return unreadable();
-      if (locked) return refusal(c.req.raw);
+      const refused = await refusalIf(lockedSession(c.req.raw), c.req.raw);
+      if (refused) return refused;
     }
     await next();
     const { body } = c.res;
