@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { berlinDay } from "./berlin";
 import { addAttendees, address, choose, login, unique } from "./helpers";
+import { SCHREIBZEUG } from "./lane";
 import { openInquiry } from "./sidebar";
 
 /**
@@ -9,7 +10,6 @@ import { openInquiry } from "./sidebar";
  * view (the stand-in for Schreibzeug, dev/fake-schreibzeug.ts, records it). A shared mailbox has a
  * folder of its own, shared with its people.
  */
-const SCHREIBZEUG = "http://localhost:28097";
 
 /** A file in someone's Dokumente, made directly at the stand-in. */
 const fileOf = async (

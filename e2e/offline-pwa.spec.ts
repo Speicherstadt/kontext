@@ -6,10 +6,11 @@ import { expect, test } from "@playwright/test";
 import { berlinDay } from "./berlin";
 import { addContacts, named, removeCards } from "./contacts-helpers";
 import { addMail, address, jmapAs, login, personalAccountId, removeMails, unique } from "./helpers";
+import { APP } from "./lane";
 import { bar, install, mailText, onDevice, row, workerReady } from "./offline-helpers";
 
 // Der Server nimmt Anmeldungen nur von seiner öffentlichen Adresse an; Vite liefert dort dist/ aus.
-test.use({ baseURL: "http://localhost:5174" });
+test.use({ baseURL: APP });
 test.setTimeout(90_000);
 
 const CALENDARS = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"];

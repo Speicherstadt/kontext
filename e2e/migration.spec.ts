@@ -14,6 +14,7 @@ import {
   recentMails,
   STALWART,
 } from "./helpers";
+import { PORTS } from "./lane";
 
 test.describe("Umzug", () => {
   test("Umzug aus Outlook: PST hochladen, zweimal ohne Doppelte", async ({ page }) => {
@@ -139,7 +140,7 @@ test.describe("Umzug", () => {
     await choose(dialog.getByLabel("Für"), target);
     await choose(dialog.getByLabel("Anbieter"), "Anderer Server");
     await dialog.getByLabel("Server", { exact: true }).fill("127.0.0.1");
-    await dialog.getByLabel("Port").fill("20143");
+    await dialog.getByLabel("Port").fill(String(PORTS.imap));
     await dialog.getByLabel("Bisherige E-Mail-Adresse").fill(address("max"));
     await dialog.getByLabel("Passwort", { exact: true }).fill("falsch-falsch-falsch");
     await dialog.getByRole("button", { name: "Verbinden und übernehmen" }).click();

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addMail, address, login, unique } from "./helpers";
+import { addMail, address, login, loginAt, unique } from "./helpers";
 import { deliverMail } from "./protocols";
 
 test.describe("Übertragung", () => {
@@ -26,8 +26,7 @@ test.describe("Übertragung", () => {
 
 test.describe("Firmenverwaltung: Sicherheit der Mails", () => {
   test("zeigt je Domain, was fehlt, und was zu tun ist", async ({ page }) => {
-    await login(page);
-    await page.goto("/settings?section=company-security");
+    await loginAt(page, "/settings?section=company-security");
     // The tests look nothing up on the internet: nothing is set.
     const domain = page.getByRole("region", { name: "weber-haustechnik.test" });
     await expect(domain.getByRole("listitem").filter({ hasText: /^MTA-STS/ })).toContainText(

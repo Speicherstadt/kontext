@@ -11,7 +11,7 @@ import { useClient } from "@/auth/auth";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
-import { type BookRef, bookLabel, startBook } from "@/contacts-core/queries";
+import { type BookRef, bookLabel, useStartBook } from "@/contacts-core/queries";
 import { createContacts, listContacts, parseVCards } from "@/jmap/contacts";
 import { decodeText, parseCsv } from "@/lib/csv";
 import { type CsvField, csvCards, guessField } from "@/lib/csv-contacts";
@@ -45,8 +45,7 @@ export const VCardSection = ({ books }: { books: BookRef[] }) => {
   const client = useClient();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const writable = books.filter((book) => book.mayWrite);
-  const [bookKey, setBookKey] = useState(() => startBook(writable));
+  const [bookKey, setBookKey] = useStartBook(books.filter((b) => b.mayWrite));
   const [vcardPreview, setVcardPreview] = useState<Preview | null>(null);
   const [csv, setCsv] = useState<Csv | null>(null);
   const preview = useMemo(() => (csv ? csvPreview(csv) : vcardPreview), [csv, vcardPreview]);
@@ -73,6 +72,8 @@ export const VCardSection = ({ books }: { books: BookRef[] }) => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || !book) return;
+    // Compared with this book: it stays, also when the own book loads later.
+    setBookKey(book.key);
     void run(async () => {
       close();
       if (isCsv(file)) {

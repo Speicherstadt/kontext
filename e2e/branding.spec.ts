@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { BrandingView } from "../server/company/branding";
-import { login } from "./helpers";
+import { loginAt } from "./helpers";
 
 const ENTRY = "Firmenlogo";
 const PNG =
@@ -30,8 +30,7 @@ const asEnterprise = async (page: Page) => {
 
 test.describe("Firmenverwaltung: Firmenlogo", () => {
   test("bleibt in Stalwart Community verborgen", async ({ page }) => {
-    await login(page);
-    await page.goto("/settings?section=employees");
+    await loginAt(page, "/settings?section=employees");
     await expect(page.getByTestId("stalwart-edition")).toHaveText("Community (kostenlos)");
     await expect(page.getByRole("link", { name: ENTRY })).toHaveCount(0);
     await page.goto("/settings?section=company-branding");
@@ -40,8 +39,7 @@ test.describe("Firmenverwaltung: Firmenlogo", () => {
 
   test("zeigt mit Enterprise das Logo und entfernt es", async ({ page }) => {
     const saved = await asEnterprise(page);
-    await login(page);
-    await page.goto("/settings");
+    await loginAt(page, "/settings");
     await page.getByRole("link", { name: ENTRY }).click();
 
     const logo = page.getByRole("region", { name: "Firmenlogo" });
@@ -59,8 +57,7 @@ test.describe("Firmenlogo am Handy @phone", () => {
   test("verborgen in Community, mit Enterprise ohne seitliches Scrollen @phone", async ({
     page,
   }) => {
-    await login(page);
-    await page.goto("/settings");
+    await loginAt(page, "/settings");
     await expect(page.getByRole("link", { name: "Mitarbeiter" })).toBeVisible();
     await expect(page.getByRole("link", { name: ENTRY })).toHaveCount(0);
 

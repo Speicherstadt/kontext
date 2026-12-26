@@ -10,7 +10,7 @@ import type { Identity } from "../src/jmap/types";
 import {
   address,
   jmapAs,
-  login,
+  loginAt,
   mailboxWithRole,
   mailsWithSubject,
   personalAccountId,
@@ -171,8 +171,7 @@ test.describe("Signatur als HTML", () => {
 
   test("eigene Signatur mit Logo: Vorschau, Entwurf, Versand und Antwort", async ({ page }) => {
     test.setTimeout(90_000);
-    await login(page, "max");
-    await page.goto("/settings?section=signature");
+    await loginAt(page, "/settings?section=signature", "max");
     await pasteSource(page, SOURCE.replace("[Name]", "Max Becker").replaceAll("[Telefon]", "4711"));
     const preview = "section[aria-label='Vorschau']";
     await expect.poll(() => shownWidth(page, preview)).toBe(132);
@@ -232,8 +231,7 @@ test.describe("Signatur als HTML", () => {
   });
 
   test("die Signatur geht als Ganzes aus der Mail @phone", async ({ page }) => {
-    await login(page, "max");
-    await page.goto("/settings?section=signature");
+    await loginAt(page, "/settings?section=signature", "max");
     await pasteSource(page, SOURCE.replace("[Name]", "Max Becker"));
     await page.getByRole("button", { name: "Speichern" }).first().click();
     await expect(page.getByRole("status").filter({ hasText: "Gespeichert" })).toBeVisible();
@@ -245,8 +243,7 @@ test.describe("Signatur als HTML", () => {
   });
 
   test("ein kopiertes Logo kommt an seine Stelle: Menü, Tastatur und Editor", async ({ page }) => {
-    await login(page, "max");
-    await page.goto("/settings?section=signature");
+    await loginAt(page, "/settings?section=signature", "max");
     await copyLogo(page);
     const source = page.getByRole("textbox", { name: /HTML-Quelltext/ }).first();
     const gap = page.getByRole("button", { name: "Weber Logo einfügen" });
@@ -307,8 +304,7 @@ test.describe("Signatur als HTML", () => {
     await page.emulateMedia({ colorScheme: "dark" });
     const subject = unique("Angebot Wartung");
     await importMail(subject);
-    await login(page, "max");
-    await page.goto("/mail");
+    await loginAt(page, "/mail", "max");
     await page.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
     const mail = page.frameLocator("iframe").first();
     const picture = mail.getByRole("img", { name: "Weber Logo" });
@@ -343,8 +339,7 @@ test.describe("Signatur als HTML", () => {
   });
 
   test("ein Bild im Editor: Alternativtext, Breite und Link", async ({ page }) => {
-    await login(page, "max");
-    await page.goto("/settings?section=signature");
+    await loginAt(page, "/settings?section=signature", "max");
     const editor = page.getByRole("textbox", { name: `Signatur ${address("max")}` });
     await editor.click();
     await page.keyboard.type("Max Becker ");
@@ -376,8 +371,7 @@ test.describe("Signatur als HTML", () => {
     page,
   }) => {
     test.setTimeout(60_000);
-    await login(page, "jonas");
-    await page.goto("/settings?section=company-signature");
+    await loginAt(page, "/settings?section=company-signature", "jonas");
     await pasteSource(page, SOURCE);
     await expect(page.locator("section[aria-label='Vorschau']")).toContainText("Anna Weber");
     const apply = async () => {
@@ -402,8 +396,7 @@ test.describe("Signatur als HTML", () => {
   test("die Tastatur geht vom Text zu „Senden“; die Löschtaste entfernt die Signatur", async ({
     page,
   }) => {
-    await login(page, "max");
-    await page.goto("/settings?section=signature");
+    await loginAt(page, "/settings?section=signature", "max");
     await pasteSource(page, SOURCE.replace("[Name]", "Max Becker"));
     await page.getByRole("button", { name: "Speichern" }).first().click();
     await expect(page.getByRole("status").filter({ hasText: "Gespeichert" })).toBeVisible();
@@ -419,8 +412,7 @@ test.describe("Signatur als HTML", () => {
 
   test("im dunklen Design steht die Signatur im Editor auf weißem Papier", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
-    await login(page, "max");
-    await page.goto("/settings?section=signature");
+    await loginAt(page, "/settings?section=signature", "max");
     const field = page.getByRole("textbox", { name: /^Signatur/ }).first();
     await expect(field).toBeVisible();
     const colors = await field.evaluate((element) => {

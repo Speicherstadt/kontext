@@ -98,7 +98,8 @@ test.describe("Zweite Stufe als Pflicht", () => {
 
     for (const path of ["/jmap/session", "/api/access/sessions", "/api/mcp-keys", "/api/chat"])
       expect((await own.request.get(path)).status(), path).toBe(403);
-    await own.goto("/calendar");
+    // The open page notices the deadline by itself and may just be loading anew.
+    await expect(() => own.goto("/calendar")).toPass();
     await expect(heading(own)).toBeVisible();
     // Eine direkte Adresse des Servers, im Browser geöffnet, führt ebenso dorthin.
     await own.goto("/jmap/session");

@@ -12,6 +12,7 @@ import { enableTwoFactor } from "../src/jmap/settings";
 import { newSecret, otpauthUrl, totp } from "../src/lib/totp";
 import { stamp } from "./company-helpers";
 import { address, STALWART } from "./helpers";
+import { DATABASE } from "./lane";
 
 export type Person = { email: string; name: string; password: string };
 
@@ -35,9 +36,6 @@ export const turnOnCode = async ({ email, password }: Person): Promise<string> =
   expect(await enableTwoFactor(client, password, url, await totp(secret))).toBe("ok");
   return secret;
 };
-
-/** DATABASE_PATH in playwright.config.ts */
-const DATABASE = ".dev/e2e-server/kontext.db";
 
 /**
  * Setzt den Stichtag an der Oberfläche vorbei, die keinen in der Vergangenheit annimmt; null schaltet

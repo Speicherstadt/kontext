@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { login } from "./helpers";
+import { loginAt } from "./helpers";
 
 const SWITCH = "Exchange und ActiveSync freischalten (Beta)";
 
@@ -16,8 +16,7 @@ test.describe("Exchange und ActiveSync", () => {
   test("Schalter in der Firmenverwaltung blendet die Anleitung unter Synchronisieren ein und aus", async ({
     page,
   }) => {
-    await login(page);
-    await page.goto("/settings?section=sync");
+    await loginAt(page, "/settings?section=sync");
     await expect(page.getByText("Outlook und Handy-Apps (Exchange, Beta)")).toHaveCount(0);
 
     await page.goto("/settings?section=company-security");
@@ -38,8 +37,7 @@ test.describe("Exchange und ActiveSync", () => {
 
 test.describe("Exchange und ActiveSync am Handy @phone", () => {
   test("zeigt den Schalter ohne seitliches Scrollen @phone", async ({ page }) => {
-    await login(page);
-    await page.goto("/settings?section=company-security");
+    await loginAt(page, "/settings?section=company-security");
     await expect(page.getByRole("switch", { name: SWITCH })).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

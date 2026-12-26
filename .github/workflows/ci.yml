@@ -75,7 +75,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
   check:
-    name: Typecheck, lint, unit tests, build
+    name: Typecheck, lint, build
     needs: changes
     # Draft pull requests do not build; "Ready for review" starts the run
     if: ${{ !cancelled() && !github.event.pull_request.draft && needs.changes.outputs.code != 'false' }}
@@ -94,7 +94,6 @@ jobs:
       - run: bunx biome ci .
       # File size, pages in the accessibility test, translations, import cycles, `let` (@firsttris/checks, checks.json)
       - run: bun checks
-      - run: bun run test
       - run: bun run build
       # The demo on GitHub Pages (src/demo); published by the docs workflow after the merge.
       - run: bun run build:demo
@@ -106,6 +105,29 @@ jobs:
       # patterns; picomatch comes only with build tools (vite, vitest, paraglide, workbox), which
       # match the repository's own patterns, and is not in the production install of the image.
       - run: bun audit --audit-level=high --ignore GHSA-86w9-cpqp-85rv --ignore GHSA-fc5q-39xc-vjpf
+
+  # Three parts at once; Vitest splits by files
+  unit:
+    name: Unit tests (${{ matrix.part }}/3)
+    needs: changes
+    # Draft pull requests do not build; "Ready for review" starts the run
+    if: ${{ !cancelled() && !github.event.pull_request.draft && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.x
+      - uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ hashFiles('bun.lock') }}
+      - run: bun install --frozen-lockfile
+      - run: bun run test --shard=${{ matrix.part }}/3
 
   app-image:
     name: App image, started hardened
@@ -212,11 +234,13 @@ jobs:
         with:
           lockfile: bun.lock
 
-  # The end-to-end tests in four parts at once, each with a Stalwart and seed of its own (the tests
-  # share one server within a part and run one after the other there). Playwright splits by files,
-  # so a file whose tests build on each other (e2e/phone.spec.ts) stays in one part.
+  # The end-to-end tests in six parts at once. Each part runs two lanes next to each other, each
+  # with a Stalwart, server and seed of its own (e2e/lane.ts); within a lane the tests run one after
+  # the other. The files are dealt out by how long they took (e2e/split.ts, e2e/durations.json); a
+  # file whose tests build on each other (e2e/phone.spec.ts) stays in one lane. Another part: one
+  # more number in the matrix.
   e2e:
-    name: End-to-end tests (${{ matrix.shard }}/4)
+    name: End-to-end tests (${{ matrix.part }}/${{ strategy.job-total }})
     needs: image
     # The phone tests run the box's agent (dev/fake-box.ts), so a change in box/ runs them too
     if: ${{ !cancelled() && needs.image.result == 'success' }}
@@ -224,7 +248,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6]
     container:
       image: ${{ needs.image.outputs.image }}
       options: --ipc=host
@@ -253,7 +277,7 @@ jobs:
           key: stalwart-${{ hashFiles('dev/config.ts') }}
       - run: bun install --frozen-lockfile
       - if: ${{ github.event_name != 'schedule' && !inputs.repeat }}
-        run: bun run e2e --shard=${{ matrix.shard }}/4
+        run: bun run e2e:part --part ${{ matrix.part }}/${{ strategy.job-total }}
       # Nightly each test runs three times and without the retry, so one that passes only now and
       # then shows up there before it holds up a pull request. By hand too ("repeat"), to check a
       # fix for such a test on its branch. Three runs one after the other, each with a fresh
@@ -264,15 +288,14 @@ jobs:
         run: |
           failed=0
           for pass in 1 2 3; do
-            PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/pass-$pass \
-              bun run e2e --shard=${{ matrix.shard }}/4 --retries=0 --output=test-results/pass-$pass \
-              || failed=1
+            bun run e2e:part --part ${{ matrix.part }}/${{ strategy.job-total }} --out pass-$pass \
+              -- --retries=0 --trace=retain-on-failure || failed=1
           done
           exit $failed
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report-${{ matrix.shard }}
+          name: playwright-report-${{ matrix.part }}
           path: |
             playwright-report
             test-results

@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { openChannel } from "./chat-helpers";
-import { login } from "./helpers";
+import { login, loginAt } from "./helpers";
 
 /**
  * Eingabefelder zeigen den Fokus mit demselben Ring wie Buttons und Links (DESIGN.md, „Barrierefreiheit
@@ -197,8 +197,7 @@ const checkFields = async (page: Page, theme: "light" | "dark", forcedColors = f
  * wholly in view anyway, on main as well.
  */
 const checkRingInDialog = async (page: Page) => {
-  await login(page);
-  await page.goto("/calendar");
+  await loginAt(page, "/calendar");
   await page
     .getByRole("link", { name: "Neuer Termin", exact: true })
     .or(page.getByRole("button", { name: "Neuer Termin", exact: true }))

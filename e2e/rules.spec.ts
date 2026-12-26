@@ -6,6 +6,7 @@ import {
   findMail,
   inboxMails,
   login,
+  loginAt,
   removeMails,
   unique,
 } from "./helpers";
@@ -22,8 +23,7 @@ const deleteRule = async (page: Page, title: RegExp) => {
 test.describe("Regeln", () => {
   test("sortiert eine neue Mail nach einer Regel ins Archiv, gelesen", async ({ page }) => {
     const token = unique("Lieferschein");
-    await login(page, "anna");
-    await page.goto("/settings?section=rules");
+    await loginAt(page, "/settings?section=rules", "anna");
     await expect(page.getByText("Noch keine Regeln.")).toBeVisible();
     await page.getByRole("button", { name: "Neue Regel" }).click();
     const dialog = page.getByRole("dialog", { name: "Neue Regel" });
@@ -60,8 +60,7 @@ test.describe("Regeln", () => {
   test("erstellt eine Regel aus einer Mail; die Abwesenheitsnotiz bleibt an", async ({ page }) => {
     const subject = unique("Anfrage Wartung");
     await addMail("anna", "anna", subject);
-    await login(page, "anna");
-    await page.goto("/settings?section=vacation");
+    await loginAt(page, "/settings?section=vacation", "anna");
     await page.getByLabel("Abwesenheitsnotiz einschalten").check();
     await page.getByLabel("Betreff").fill("Anna ist im Urlaub");
     await page.getByLabel("Nachricht", { exact: true }).fill("Ab Montag wieder da.");
@@ -123,8 +122,7 @@ test.describe("Regeln auf vorhandene Mails und für gemeinsame Postfächer", () 
   test("wendet eine neue Regel auch auf den Posteingang an", async ({ page }) => {
     const token = unique("Angebot Heizung");
     await addMail("anna", "anna", `${token} von gestern`);
-    await login(page, "anna");
-    await page.goto("/settings?section=rules");
+    await loginAt(page, "/settings?section=rules", "anna");
     await page.getByRole("button", { name: "Neue Regel" }).click();
     const dialog = page.getByRole("dialog", { name: "Neue Regel" });
     await choose(dialog.getByLabel("Feld"), "Betreff");
@@ -149,8 +147,7 @@ test.describe("Regeln auf vorhandene Mails und für gemeinsame Postfächer", () 
   }) => {
     const token = unique("Reklamation");
     await addMail("jonas", "info", `${token} alt`);
-    await login(page, "jonas");
-    await page.goto("/settings?section=mailboxes");
+    await loginAt(page, "/settings?section=mailboxes", "jonas");
     await page.getByRole("button", { name: `Regeln für ${address("info")}` }).click();
     const rules = page.getByRole("dialog", { name: `Regeln für ${address("info")}` });
     await expect(rules.getByText("Noch keine Regeln.")).toBeVisible();
@@ -233,8 +230,7 @@ test.describe("Regeln für Mitarbeiter", () => {
 
       // Anna finds it among her own rules, to change or delete there.
       const anna = await (await browser.newContext()).newPage();
-      await login(anna, "anna");
-      await anna.goto("/settings?section=rules");
+      await loginAt(anna, "/settings?section=rules", "anna");
       await expect(anna.getByRole("list", { name: "Regeln" })).toContainText(token);
       await anna.context().close();
     } finally {
@@ -247,8 +243,7 @@ test.describe("Regeln für Mitarbeiter", () => {
 test.describe("Regeln am Handy @phone", () => {
   test("legt eine Regel an und löscht sie wieder @phone", async ({ page }) => {
     const token = unique("Newsletter");
-    await login(page, "anna");
-    await page.goto("/settings?section=rules");
+    await loginAt(page, "/settings?section=rules", "anna");
     await page.getByRole("button", { name: "Neue Regel" }).click();
     const dialog = page.getByRole("dialog", { name: "Neue Regel" });
     await dialog.getByLabel("Wert").fill(token);

@@ -4,7 +4,7 @@
  * /api/company/archive (server/company/archive-routes.ts, tested with Vitest) with `page.route`.
  */
 import { expect, type Page, test } from "@playwright/test";
-import { address, login, personalAccountId } from "./helpers";
+import { address, loginAt, personalAccountId } from "./helpers";
 
 type Item = {
   id: string;
@@ -95,8 +95,7 @@ const restoreAndDelete = async (page: Page) => {
 
 test.describe("Gelöschte Elemente", () => {
   test("ohne Enterprise-Lizenz gibt es sie nicht", async ({ page }) => {
-    await login(page);
-    await page.goto("/settings");
+    await loginAt(page, "/settings");
     await expect(page.getByRole("link", { name: "Darstellung" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Gelöschte Elemente" })).toHaveCount(0);
     await page.goto("/settings?section=deleted");
@@ -110,8 +109,7 @@ test.describe("Gelöschte Elemente", () => {
   test("vom Papierkorb aus wiederherstellen und endgültig löschen", async ({ page }) => {
     const ownId = await personalAccountId("jonas");
     const sent = await enterprise(page, { ownId });
-    await login(page);
-    await page.goto(`/mail/${ownId}/trash`);
+    await loginAt(page, `/mail/${ownId}/trash`);
     await page.getByRole("link", { name: "Endgültig Gelöschtes" }).click();
     await expect(page.getByRole("heading", { name: "Gelöschte Elemente" })).toBeVisible();
     await expect(page.getByTestId("deleted-retention")).toHaveText(
@@ -132,8 +130,7 @@ test.describe("Gelöschte Elemente", () => {
     page,
   }) => {
     const sent = await enterprise(page, { admin: true, ownId: "x" });
-    await login(page);
-    await page.goto("/settings?section=employees");
+    await loginAt(page, "/settings?section=employees");
     await page.getByRole("button", { name: /Anna Weber/ }).click();
     await page.getByRole("button", { name: "Gelöschte Elemente von Anna Weber" }).click();
     const dialog = page.getByRole("dialog", { name: "Gelöschte Elemente von Anna Weber" });
@@ -157,8 +154,7 @@ test.describe("Gelöschte Elemente", () => {
 test.describe("Gelöschte Elemente am Handy @phone", () => {
   test("in den Einstellungen wiederherstellen @phone", async ({ page }) => {
     await enterprise(page, { ownId: await personalAccountId("jonas") });
-    await login(page);
-    await page.goto("/settings");
+    await loginAt(page, "/settings");
     await page.getByRole("link", { name: "Gelöschte Elemente" }).click();
     await restoreAndDelete(page);
     const width = await page.evaluate(() => document.documentElement.scrollWidth);

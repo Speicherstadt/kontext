@@ -1,5 +1,13 @@
 import { expect, type Page, test } from "@playwright/test";
-import { address, givenKeywords, jmapAs, login, personalAccountId, unique } from "./helpers";
+import {
+  address,
+  givenKeywords,
+  jmapAs,
+  login,
+  loginAt,
+  personalAccountId,
+  unique,
+} from "./helpers";
 
 /** Max's own folders: made for each test and removed with what is in them. */
 const USER = "max";
@@ -125,8 +133,7 @@ test.describe(".eml-Dateien importieren", () => {
     const subject = unique("Angebot Frühjahr");
     const { accountId, folderId } = await newFolder(folder);
     try {
-      await login(page, USER);
-      await page.goto(`/mail/${accountId}/${folderId}`);
+      await loginAt(page, `/mail/${accountId}/${folderId}`, USER);
       await page
         .locator('input[type="file"][aria-label="E-Mails importieren (.eml, .mbox)"]')
         .setInputFiles([eml(subject), outlookMsg]);
@@ -172,8 +179,7 @@ test.describe(".eml-Dateien importieren", () => {
     const subjects: [string, string] = [unique("Neue Adresse"), unique("Termin Baustelle")];
     const { accountId, folderId } = await newFolder(folder);
     try {
-      await login(page, USER);
-      await page.goto(`/mail/${accountId}/${folderId}`);
+      await loginAt(page, `/mail/${accountId}/${folderId}`, USER);
       await importMboxByButton(page, folder, subjects);
       const mails = await stored(accountId, folderId);
       expect(mails.sort((a, b) => a.receivedAt.localeCompare(b.receivedAt))).toEqual([
@@ -200,8 +206,7 @@ test.describe(".eml-Dateien importieren", () => {
     const subjects: [string, string] = [unique("Neue Adresse"), unique("Termin Baustelle")];
     const { accountId, folderId } = await newFolder(folder);
     try {
-      await login(page, USER);
-      await page.goto(`/mail/${accountId}/${folderId}`);
+      await loginAt(page, `/mail/${accountId}/${folderId}`, USER);
       await importMboxByButton(page, folder, subjects);
     } finally {
       await removeFolder(accountId, folderId);
@@ -213,8 +218,7 @@ test.describe(".eml-Dateien importieren", () => {
     const subject = unique("Lieferschein");
     const { accountId, folderId } = await newFolder(folder);
     try {
-      await login(page, USER);
-      await page.goto(`/mail/${accountId}/${folderId}`);
+      await loginAt(page, `/mail/${accountId}/${folderId}`, USER);
       const button = page.getByRole("button", { name: "E-Mails importieren (.eml, .mbox)" });
       await expect(button).toBeVisible();
       const chooser = page.waitForEvent("filechooser");

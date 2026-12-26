@@ -6,6 +6,7 @@ import {
   givenKeywords,
   jmapAs,
   login,
+  loginAt,
   mailsWithSubject,
   unique,
 } from "./helpers";
@@ -611,8 +612,7 @@ test.describe("Wischen am Handy @phone", () => {
   test("was Wischen tut, stellt man je Gerät ein @phone", async ({ page }) => {
     const subject = unique("Wisch Papierkorb");
     await addMail("max", "max", subject);
-    await login(page, "max");
-    await page.goto("/settings?section=appearance");
+    await loginAt(page, "/settings?section=appearance", "max");
     await choose(page.getByLabel("Nach links wischen"), "Löschen");
     await choose(page.getByLabel("Nach rechts wischen"), "Nichts");
     await page.goto("/mail");

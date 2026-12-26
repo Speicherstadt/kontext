@@ -7,6 +7,7 @@ import {
   inboxSubjects,
   jmapAs,
   login,
+  loginAt,
   personalAccountId,
   showKeyboard,
   shownDate,
@@ -99,8 +100,7 @@ test.describe("Kalender", () => {
   test("legt einen Termin mit Einladung an, Anna sagt zu", async ({ page, browser }) => {
     test.setTimeout(90_000);
     const title = unique("Abnahme Bad");
-    await login(page);
-    await page.goto(`/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T15:00`);
+    await loginAt(page, `/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T15:00`);
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Titel").fill(title);
     await dialog.getByLabel("Ort").fill("Hauptstraße 41");
@@ -160,8 +160,7 @@ test.describe("Kalender", () => {
 
   test("dupliziert einen Termin auf einen anderen Tag", async ({ page }) => {
     const title = unique("Wartung Heizung");
-    await login(page);
-    await page.goto(`/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T14:00`);
+    await loginAt(page, `/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T14:00`);
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Titel").fill(title);
     await dialog.getByLabel("Ende Uhrzeit").fill("15:30");
@@ -210,8 +209,7 @@ test.describe("Kalender", () => {
 
   test("ändert und löscht einen Termin", async ({ page }) => {
     const title = unique("Telefonat");
-    await login(page);
-    await page.goto(`/calendar?event=new&start=${berlinDay()}T17:00`);
+    await loginAt(page, `/calendar?event=new&start=${berlinDay()}T17:00`);
     await page.getByRole("dialog").getByLabel("Titel").fill(title);
     await page.getByRole("dialog").getByRole("button", { name: "Speichern" }).click();
     const day = page.locator(`[data-day="${berlinDay()}"]`);
@@ -237,8 +235,7 @@ test.describe("Kalender", () => {
     const title = unique("Rückruf Hoffmann");
     // Five minutes before a start in six to seven minutes: the mail is due in one to two.
     const { date, time } = minutesAhead(6);
-    await login(page);
-    await page.goto(`/calendar?date=${date}&event=new&start=${date}T${time}`);
+    await loginAt(page, `/calendar?date=${date}&event=new&start=${date}T${time}`);
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Titel").fill(title);
     await expect(dialog.getByLabel("Erinnerung")).toContainText("15 Minuten vorher");
@@ -268,8 +265,7 @@ test.describe("Kalender", () => {
   test("ein Kalender gibt neuen Terminen seine Erinnerung mit", async ({ page }) => {
     const calendar = unique("Baustellen");
     const title = unique("Estrich prüfen");
-    await login(page);
-    await page.goto("/calendar");
+    await loginAt(page, "/calendar");
     await page.getByRole("button", { name: "Kalender verwalten" }).first().click();
     const manage = page.getByRole("dialog", { name: "Kalender verwalten" });
     await manage.getByLabel("Name des Kalenders").fill(calendar);
@@ -307,8 +303,7 @@ test.describe("Kalender", () => {
 
   test("legt eine Terminserie an, ändert und löscht einzelne Termine", async ({ page }) => {
     const title = unique("Wochenrunde");
-    await login(page);
-    await page.goto(`/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T08:00`);
+    await loginAt(page, `/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T08:00`);
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Titel").fill(title);
     await choose(dialog.getByLabel("Wiederholen"), "Wöchentlich");
@@ -349,8 +344,7 @@ test.describe("Kalender", () => {
 
   test("ändert eine Serie ab einem Termin und löscht ab einem Termin", async ({ page }) => {
     const title = unique("Montageplanung");
-    await login(page);
-    await page.goto(`/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T07:30`);
+    await loginAt(page, `/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T07:30`);
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Titel").fill(title);
     await choose(dialog.getByLabel("Wiederholen"), "Täglich");
@@ -387,8 +381,7 @@ test.describe("Kalender", () => {
 
   test("verschiebt einen Termin per Ziehen und ändert seine Länge", async ({ page }) => {
     const title = unique("Kundentermin");
-    await login(page);
-    await page.goto(`/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T10:00`);
+    await loginAt(page, `/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T10:00`);
     await page.getByRole("dialog").getByLabel("Titel").fill(title);
     await page.getByRole("dialog").getByRole("button", { name: "Speichern" }).click();
     const column = page.locator(`[data-day="${berlinDay(1)}"]`);
@@ -446,8 +439,7 @@ test.describe("Kalender", () => {
     page,
   }) => {
     const title = unique("Aufgezogen");
-    await login(page);
-    await page.goto(`/calendar?date=${berlinDay(1)}&view=day`);
+    await loginAt(page, `/calendar?date=${berlinDay(1)}&view=day`);
     const column = page.locator(`[data-day="${berlinDay(1)}"]`);
     const hour = (time: string) => column.getByRole("link", { name: new RegExp(`${time}$`) });
     await hour("15:00").scrollIntoViewIfNeeded();
@@ -482,8 +474,7 @@ test.describe("Kalender", () => {
 
   test("öffnet einen Link mit einer Termin-ID aus Ziffern", async ({ page }) => {
     // As the reminder push writes it (server/push/reminders.ts); JMAP ids may be all digits.
-    await login(page);
-    await page.goto(`/calendar?date=${berlinDay()}&event=0`);
+    await loginAt(page, `/calendar?date=${berlinDay()}&event=0`);
     // The calendar, not the router's error page.
     await expect(page.getByText(/KW \d+/)).toBeVisible();
   });
@@ -518,8 +509,7 @@ test.describe("Kalender", () => {
   });
 
   test("zeigt die wöchentliche Teambesprechung aus den Testdaten", async ({ page }) => {
-    await login(page);
-    await page.goto("/calendar?view=agenda");
+    await loginAt(page, "/calendar?view=agenda");
     const meetings = page.getByRole("list", { name: "Liste" }).getByRole("link", {
       name: /Teambesprechung/,
     });
@@ -529,8 +519,7 @@ test.describe("Kalender", () => {
   });
 
   test("prüft die Eingaben", async ({ page }) => {
-    await login(page);
-    await page.goto(`/calendar?event=new&start=${berlinDay()}T10:00`);
+    await loginAt(page, `/calendar?event=new&start=${berlinDay()}T10:00`);
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("button", { name: "Speichern" }).click();
     await expect(dialog.getByRole("alert")).toHaveText("Bitte einen Titel angeben.");
@@ -549,8 +538,7 @@ test.describe("Kalender teilen", () => {
     test.setTimeout(90_000);
     const calendar = unique("Baustellen");
     const title = unique("Estrich");
-    await login(page);
-    await page.goto("/calendar");
+    await loginAt(page, "/calendar");
 
     // A new calendar, shared with Anna to edit.
     await page.getByRole("button", { name: "Kalender verwalten" }).first().click();
@@ -582,8 +570,7 @@ test.describe("Kalender teilen", () => {
     const anna = await (
       await browser.newContext({ locale: "de-DE", timezoneId: "Europe/Berlin" })
     ).newPage();
-    await login(anna, "anna");
-    await anna.goto(`/calendar?date=${berlinDay(1)}`);
+    await loginAt(anna, `/calendar?date=${berlinDay(1)}`, "anna");
     const annaCalendar = anna.locator("label").filter({ hasText: calendar });
     await expect(annaCalendar).toContainText("Jonas Weber · Darf bearbeiten");
     const annaDay = anna.locator(`[data-day="${berlinDay(1)}"]`);
@@ -644,8 +631,7 @@ test.describe("Feiertage", () => {
     page,
   }) => {
     const christmas = `${berlinDay().slice(0, 4)}-12-25`;
-    await login(page, "max");
-    await page.goto("/calendar");
+    await loginAt(page, "/calendar", "max");
     await page.getByRole("button", { name: "Kalender verwalten" }).first().click();
     const manage = page.getByRole("dialog", { name: "Kalender verwalten" });
     await choose(manage.getByLabel("Bundesland"), "Saarland");
@@ -748,8 +734,7 @@ test.describe("Termine aus Datei", () => {
       CALENDARS,
     );
 
-    await login(page);
-    await page.goto("/calendar");
+    await loginAt(page, "/calendar");
     await page.getByRole("button", { name: "Kalender verwalten" }).first().click();
     const manage = page.getByRole("dialog", { name: "Kalender verwalten" });
     await manage.getByLabel("Name des Kalenders").fill(calendar);
@@ -836,8 +821,7 @@ test.describe("Kalender am Handy @phone", () => {
   });
 
   test("ein Feld unten im Termin-Sheet bleibt über der Tastatur sichtbar", async ({ page }) => {
-    await login(page);
-    await page.goto(`/calendar?event=new&start=${berlinDay()}T17:00`);
+    await loginAt(page, `/calendar?event=new&start=${berlinDay()}T17:00`);
     const dialog = page.getByRole("dialog");
     const notes = dialog.getByLabel("Notizen");
     await expect(notes).toBeVisible();
@@ -859,8 +843,7 @@ test.describe("Kalender am Handy @phone", () => {
 
   test("Termin mit Erinnerung eine Stunde vorher", async ({ page }) => {
     const title = unique("Ablesung Zähler");
-    await login(page);
-    await page.goto(`/calendar?event=new&start=${berlinDay(1)}T10:00`);
+    await loginAt(page, `/calendar?event=new&start=${berlinDay(1)}T10:00`);
     const sheet = page.getByRole("dialog");
     await sheet.getByLabel("Titel").fill(title);
     await choose(sheet.getByLabel("Erinnerung"), "1 Stunde vorher");
@@ -871,8 +854,7 @@ test.describe("Kalender am Handy @phone", () => {
 
   test("löscht eine Serie ab einem Termin", async ({ page }) => {
     const title = unique("Frühschicht");
-    await login(page);
-    await page.goto(`/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T06:00`);
+    await loginAt(page, `/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T06:00`);
     const sheet = page.getByRole("dialog");
     await sheet.getByLabel("Titel").fill(title);
     await choose(sheet.getByLabel("Wiederholen"), "Täglich");
@@ -895,8 +877,7 @@ test.describe("Kalender am Handy @phone", () => {
 
   test("dupliziert einen Termin", async ({ page }) => {
     const title = unique("Kundendienst");
-    await login(page);
-    await page.goto(`/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T08:00`);
+    await loginAt(page, `/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T08:00`);
     const sheet = page.getByRole("dialog");
     await sheet.getByLabel("Titel").fill(title);
     await sheet.getByLabel("Ort").fill("Mühlenstraße 3");
@@ -950,8 +931,7 @@ test.describe("Kalender am Tablet", () => {
   test("der Termin-Dialog bleibt über der Tastatur", async ({ page }) => {
     // Chrome on an Android tablet: the keyboard makes the page shorter, and the dialog sits in
     // the middle of what is left, not as a bottom sheet.
-    await login(page);
-    await page.goto(`/calendar?event=new&start=${berlinDay()}T17:00`);
+    await loginAt(page, `/calendar?event=new&start=${berlinDay()}T17:00`);
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Titel").focus();
     const visibleBottom = await showKeyboard(page, 500);
@@ -967,8 +947,7 @@ test.describe("Kalender am Tablet", () => {
   test("ein Feld unten im Dialog bleibt über der Tastatur sichtbar", async ({ page }) => {
     // The dialog gets shorter with the app; a field near its end must scroll into what is left,
     // not stay cut off below the dialog's edge.
-    await login(page);
-    await page.goto(`/calendar?event=new&start=${berlinDay()}T17:00`);
+    await loginAt(page, `/calendar?event=new&start=${berlinDay()}T17:00`);
     const dialog = page.getByRole("dialog");
     const notes = dialog.getByLabel("Notizen");
     await expect(notes).toBeVisible();

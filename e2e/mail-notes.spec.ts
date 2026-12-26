@@ -1,7 +1,15 @@
 /** Interne Notizen an einer Mail im gemeinsamen Postfach (#409). */
 import { readFile } from "node:fs/promises";
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { addMail, jmapAs, login, mailboxAccountId, mailsWithSubject, unique } from "./helpers";
+import {
+  addMail,
+  jmapAs,
+  login,
+  loginAt,
+  mailboxAccountId,
+  mailsWithSubject,
+  unique,
+} from "./helpers";
 import { openMailbox } from "./sidebar";
 
 const row = (page: Page, subject: string) =>
@@ -179,8 +187,7 @@ test("im eigenen Postfach gibt es keine Notizen", async ({ page }) => {
 test("am Handy: schreiben, mit dem Daumen ändern und löschen @phone", async ({ page }) => {
   const subject = unique("Notiz am Handy");
   await addMail("jonas", "info", subject);
-  await login(page, "jonas");
-  await page.goto(`/mail/${await mailboxAccountId("jonas", "info")}/inbox`);
+  await loginAt(page, `/mail/${await mailboxAccountId("jonas", "info")}/inbox`, "jonas");
   await row(page, subject).getByRole("link").click();
   await write(page, "Kunde ruft zurück");
   const edit = note(page, "Kunde ruft").getByRole("button", { name: "Notiz bearbeiten" });

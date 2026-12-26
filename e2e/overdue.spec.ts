@@ -11,7 +11,7 @@ import { withNote } from "../src/lib/mail-notes";
 import { overdueBefore } from "../src/lib/open-deadline";
 import { deleteAccount, stamp } from "./company-helpers";
 import { fakePushService } from "./fake-push";
-import { address, choose, jmapAs, login, personalAccountId } from "./helpers";
+import { address, choose, jmapAs, login, loginAt, personalAccountId } from "./helpers";
 import { openMailbox } from "./sidebar";
 
 const HOUR = 3_600_000;
@@ -207,8 +207,7 @@ test("am Handy, auch bei 320 px: Sanduhr neben allen anderen Marken und Satz üb
     });
     // Anna hat sie gerade offen.
     const annaPage = await colleague(page.context().browser()!);
-    await login(annaPage, "anna");
-    await annaPage.goto(`/mail/${id}/inbox?email=${mailId}`);
+    await loginAt(annaPage, `/mail/${id}/inbox?email=${mailId}`, "anna");
 
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto(`/mail/${id}/inbox`);

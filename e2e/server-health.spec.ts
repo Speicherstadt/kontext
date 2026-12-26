@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { ServerHealthView } from "../server/company/server-health-routes";
-import { login } from "./helpers";
+import { loginAt } from "./helpers";
 
 /**
  * The CI Stalwart is Community: the Serverzustand stays hidden there. Its Enterprise view is checked
@@ -61,8 +61,7 @@ const asEnterprise = async (page: Page) => {
 
 test.describe("Serverzustand", () => {
   test("fehlt mit Stalwart Community", async ({ page }) => {
-    await login(page);
-    await page.goto("/settings?section=employees");
+    await loginAt(page, "/settings?section=employees");
     await expect(page.getByTestId("stalwart-edition")).toHaveText("Community (kostenlos)");
     await expect(page.getByRole("link", { name: "Serverzustand" })).toHaveCount(0);
     await page.goto("/settings?section=company-health");
@@ -71,8 +70,7 @@ test.describe("Serverzustand", () => {
 
   test("zeigt Mailverkehr und Zustellprobleme mit Stalwart Enterprise", async ({ page }) => {
     const periods = await asEnterprise(page);
-    await login(page);
-    await page.goto("/settings?section=employees");
+    await loginAt(page, "/settings?section=employees");
     await page.getByRole("link", { name: "Serverzustand" }).click();
     const main = page.getByRole("main");
     await expect(main.getByText("1.234")).toBeVisible();
@@ -94,8 +92,7 @@ test.describe("Serverzustand", () => {
 test.describe("Serverzustand am Handy @phone", () => {
   test("passt ohne seitliches Scrollen @phone", async ({ page }) => {
     await asEnterprise(page);
-    await login(page);
-    await page.goto("/settings?section=company-health");
+    await loginAt(page, "/settings?section=company-health");
     await expect(page.getByText("max@kunde.test")).toBeVisible();
     const width = page.viewportSize()?.width ?? 0;
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(

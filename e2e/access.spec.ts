@@ -1,6 +1,6 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { DEV_PASSWORD } from "../dev/config";
-import { address, landsOnStart, login } from "./helpers";
+import { address, landsOnStart, loginAt } from "./helpers";
 
 /** Edge on ChromeOS: a browser no other test signs in with, so its rows are this test's. */
 const OTHER_BROWSER =
@@ -23,8 +23,7 @@ const devices = (page: Page) => page.getByRole("list", { name: "Angemeldete Brow
 test.describe("Zugänge", () => {
   test("zeigt die angemeldeten Browser und meldet einen anderen ab", async ({ page, browser }) => {
     const other = await secondBrowser(browser, "max");
-    await login(page, "max");
-    await page.goto("/settings?section=access");
+    await loginAt(page, "/settings?section=access", "max");
     await expect(devices(page).getByText("Dieses Gerät")).toHaveCount(1);
     const rows = devices(page).getByRole("listitem").filter({ hasText: "Edge auf ChromeOS" });
     await expect(rows.first()).toBeVisible();
@@ -52,8 +51,7 @@ test.describe("Zugänge", () => {
   });
 
   test("führt zu App-Passwörtern und Agenten", async ({ page }) => {
-    await login(page, "max");
-    await page.goto("/settings?section=access");
+    await loginAt(page, "/settings?section=access", "max");
     for (const title of ["App-Passwörter", "KI-Agenten", "Andere Programme"]) {
       await expect(page.getByRole("region", { name: title })).toBeVisible();
     }
@@ -67,8 +65,7 @@ test.describe("Zugänge", () => {
 
 test.describe("Zugänge am Handy @phone", () => {
   test("listet dieses Gerät ohne seitliches Scrollen @phone", async ({ page }) => {
-    await login(page, "sandra");
-    await page.goto("/settings?section=access");
+    await loginAt(page, "/settings?section=access", "sandra");
     await expect(devices(page).getByText("Dieses Gerät")).toBeVisible();
     const width = page.viewportSize()?.width ?? 0;
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(

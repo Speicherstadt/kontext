@@ -5,7 +5,7 @@
  */
 import { expect, type Page, test } from "@playwright/test";
 import { DEV_DOMAIN } from "../dev/config";
-import { login } from "./helpers";
+import { login, loginAt } from "./helpers";
 
 const ENTRY = "Anmeldung über Firmenkonto (SSO)";
 
@@ -81,8 +81,7 @@ const asEnterprise = async (page: Page) => {
 
 test.describe("Anmeldung über Firmenkonto", () => {
   test("bleibt ohne Stalwart Enterprise verborgen", async ({ page }) => {
-    await login(page);
-    await page.goto("/settings");
+    await loginAt(page, "/settings");
     await expect(page.getByRole("link", { name: "Mitarbeiter" })).toBeVisible();
     await expect(page.getByRole("link", { name: ENTRY })).toHaveCount(0);
     await page.goto("/settings?section=company-sso");
@@ -95,8 +94,7 @@ test.describe("Anmeldung über Firmenkonto", () => {
     page,
   }) => {
     await asEnterprise(page);
-    await login(page);
-    await page.goto("/settings");
+    await loginAt(page, "/settings");
     await page.getByRole("link", { name: ENTRY }).click();
     await expect(page.getByTestId("sso-redirect")).toHaveText(view.redirectUri);
     await expect(page.getByLabel("Aussteller-URL (Issuer)")).toHaveValue(view.directory.issuerUrl);
@@ -148,8 +146,7 @@ test.describe("Anmeldung über Firmenkonto", () => {
 test.describe("Anmeldung über Firmenkonto am Handy @phone", () => {
   test("zeigt Anbieter und SCIM ohne seitliches Scrollen @phone", async ({ page }) => {
     await asEnterprise(page);
-    await login(page);
-    await page.goto("/settings?section=company-sso");
+    await loginAt(page, "/settings?section=company-sso");
     await expect(page.getByRole("region", { name: "Anbieter" })).toBeVisible();
     await expect(page.getByTestId("scim-url")).toBeVisible();
     await expectNoSidewaysScroll(page);

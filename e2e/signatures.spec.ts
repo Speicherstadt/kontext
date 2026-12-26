@@ -16,6 +16,7 @@ import {
   inboxMails,
   jmapAs,
   login,
+  loginAt,
   personalAccountId,
   removeMails,
   unique,
@@ -90,8 +91,7 @@ test("in den Einstellungen anlegen und für Antworten zum Standard machen", asyn
   const subject = unique("Frage zur Dusche");
   await addMail("jonas", "jonas", subject);
   try {
-    await login(page);
-    await page.goto("/settings?section=signature");
+    await loginAt(page, "/settings?section=signature");
     const own = cardOf(page, "jonas");
     await expect(own.getByRole("textbox", { name: /^Signatur / })).toContainText(LONG);
     await expect(own.getByRole("combobox")).toHaveCount(0);
@@ -131,8 +131,7 @@ test("eine andere wird Standard für neue Mails, die bisherige bleibt in der Lis
   page,
 }) => {
   await change("jonas", (book) => withSignature(book, SHORT));
-  await login(page);
-  await page.goto("/settings?section=signature");
+  await loginAt(page, "/settings?section=signature");
   const own = cardOf(page, "jonas");
   await choose(own.getByLabel("Signatur für neue Mails"), "Kurz");
   await own.getByRole("button", { name: "Speichern" }).click();
@@ -316,8 +315,7 @@ test("mehrere Vorlagen der Firma; „Für alle übernehmen“ löscht keine eige
     await said(page, "übernommen");
 
     const sandra = await (await browser.newContext()).newPage();
-    await login(sandra, "sandra");
-    await sandra.goto("/settings?section=signature");
+    await loginAt(sandra, "/settings?section=signature", "sandra");
     await expect(more(sandra)).toContainText("Von Hand: S. Klein");
     const card = cardOf(sandra, "sandra");
     await expect(card.getByLabel("Signatur für neue Mails")).toContainText("Firmen-Signatur");

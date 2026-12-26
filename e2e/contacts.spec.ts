@@ -8,7 +8,7 @@ import {
 } from "../src/jmap/contacts";
 import { addDays, inBerlin } from "./berlin";
 import { addContacts, jonasCards, named, removeCards } from "./contacts-helpers";
-import { addMail, choose, jmapAs, login, personalAccountId, unique } from "./helpers";
+import { addMail, choose, jmapAs, login, loginAt, personalAccountId, unique } from "./helpers";
 import { atSeedDay, seedDay } from "./seed-day";
 
 /** Die Kontakte, wie Jonas sie am Tag der Testdaten sieht. */
@@ -105,8 +105,7 @@ test.describe("Kontakte nach Mitternacht", () => {
 
 test.describe("Kontaktgruppen", () => {
   test.beforeEach(async ({ page }) => {
-    await login(page);
-    await page.goto("/contacts");
+    await loginAt(page, "/contacts");
   });
 
   test("legt eine Gruppe an, schreibt allen und ändert sie", async ({ page }) => {
@@ -190,8 +189,7 @@ test.describe("vCard", () => {
         ].join("\r\n"),
       ),
     };
-    await login(page);
-    await page.goto("/contacts");
+    await loginAt(page, "/contacts");
     await page.getByRole("button", { name: "Adressbücher" }).click();
     const dialog = page.getByRole("dialog", { name: "Adressbücher" });
     await dialog.getByLabel("Name des Adressbuchs").fill(book);
@@ -252,8 +250,7 @@ test.describe("Adressbücher teilen", () => {
     test.setTimeout(90_000);
     const book = unique("Kunden");
     const surname = unique("Wagner");
-    await login(page);
-    await page.goto("/contacts");
+    await loginAt(page, "/contacts");
 
     // A new address book, shared with Anna to edit.
     await page.getByRole("button", { name: "Adressbücher" }).click();
@@ -381,8 +378,7 @@ test.describe("Weitere Kontakte", () => {
     const name = `Nora Neukunde ${id}`;
     const email = `nora-${id}@kunde.test`;
     await addMail("jonas", "jonas", unique("Anfrage Heizung"), { name, email });
-    await login(page);
-    await page.goto("/contacts");
+    await loginAt(page, "/contacts");
     await page.getByRole("link", { name: "Weitere Kontakte" }).click();
     await expect(page.getByRole("heading", { name: "Weitere Kontakte" })).toBeVisible();
 
@@ -421,8 +417,7 @@ test.describe("Zusammenführen und korrigieren", () => {
       },
       { kind: "group", name: { full: group }, members: { [`ina-a-${id}`]: true } },
     ]);
-    await login(page);
-    await page.goto("/contacts");
+    await loginAt(page, "/contacts");
     await page.getByRole("link", { name: /Zusammenführen und korrigieren/ }).click();
 
     const set = page.getByRole("article", { name: `Ina ${surname}` });
@@ -451,8 +446,7 @@ test.describe("Zusammenführen und korrigieren", () => {
       named("Udo", `Zweimal ${id.toLowerCase()}`),
       named("Udo", `Zweimal ${id.toLowerCase()}`),
     ]);
-    await login(page);
-    await page.goto("/contacts?manage=cleanup");
+    await loginAt(page, "/contacts?manage=cleanup");
 
     const fix = page.getByRole("listitem", { name: `KARL KRAUSE${id}` });
     await expect(fix).toContainText(`Karl Krause${id.toLowerCase()}`);
@@ -483,8 +477,7 @@ test.describe("Mehrere Kontakte", () => {
       { kind: "group", name: { full: group }, members: {} },
     ]);
     try {
-      await login(page);
-      await page.goto("/contacts");
+      await loginAt(page, "/contacts");
       await page.getByRole("searchbox", { name: "Kontakte suchen" }).fill(surname);
 
       // The box picks one, Shift on another line the range in between.
@@ -575,8 +568,7 @@ test.describe("Mehrere Kontakte", () => {
       await shareAddressBook(jonas, jonasId, book, {
         [annaId]: { mayRead: true, mayWrite: false, mayDelete: false, mayShare: false },
       });
-      await login(page, "anna");
-      await page.goto("/contacts");
+      await loginAt(page, "/contacts", "anna");
       await page.getByRole("searchbox", { name: "Kontakte suchen" }).fill(surname);
       await page.getByRole("checkbox", { name: `Udo ${surname} auswählen` }).click();
       await expect(page.getByText("1 ausgewählt")).toBeVisible();
@@ -613,8 +605,7 @@ test.describe("Kontakt mit mehreren Nummern", () => {
       },
     ]);
     try {
-      await login(page);
-      await page.goto("/contacts");
+      await loginAt(page, "/contacts");
       await page.getByRole("searchbox", { name: "Kontakte suchen" }).fill(surname);
       await page.getByRole("link", { name: new RegExp(`Rita ${surname}`) }).click();
       await page.getByRole("link", { name: "Bearbeiten" }).click();
@@ -666,8 +657,7 @@ test.describe("CSV-Import", () => {
     ].join("\r\n");
     const file = { name: "kunden.csv", mimeType: "text/csv", buffer: Buffer.from(csv, "latin1") };
     try {
-      await login(page);
-      await page.goto("/contacts");
+      await loginAt(page, "/contacts");
       await page.getByRole("button", { name: "Adressbücher" }).click();
       const dialog = page.getByRole("dialog", { name: "Adressbücher" });
       await dialog.getByLabel("vCard- oder CSV-Datei").setInputFiles(file);

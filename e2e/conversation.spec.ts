@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { address, choose, login, unique } from "./helpers";
+import { address, choose, login, loginAt, unique } from "./helpers";
 import { deliverMail } from "./protocols";
 import { mailboxHeading, mailboxNav, openMailbox } from "./sidebar";
 
@@ -86,8 +86,7 @@ test.describe("Unterhaltungen", () => {
       body: "Noch eine Frage.",
       inReplyTo: first,
     });
-    await login(page);
-    await page.goto("/settings?section=appearance");
+    await loginAt(page, "/settings?section=appearance");
     await page.getByText("Mails als Unterhaltungen gruppieren").click();
     await page
       .getByRole("link", { name: /^Mail($|, )/ })
@@ -201,8 +200,7 @@ test.describe("Unterhaltungen", () => {
       body: "Zweite Frage.",
       inReplyTo: first,
     });
-    await login(page);
-    await page.goto("/settings?section=appearance");
+    await loginAt(page, "/settings?section=appearance");
     await choose(page.getByLabel("Reihenfolge der Karten"), "Älteste oben");
     await page
       .getByRole("link", { name: /^Mail($|, )/ })

@@ -12,8 +12,8 @@ import {
   type BookRef,
   bookLabel,
   type Contact,
-  startBook,
   useContactMutations,
+  useStartBook,
 } from "@/contacts-core/queries";
 import { dataUri, squarePhoto } from "@/features/photos/make-photo";
 import { PhotoPicker } from "@/features/photos/photo-picker";
@@ -47,7 +47,7 @@ export const ContactEditor = ({ card, books, preferredBook }: Props) => {
   const [form, setForm] = useState(() => withRows(card ? toForm(card) : emptyContactForm));
   const [photo, setPhoto] = useState<string | undefined>(card ? contactPhoto(card) : undefined);
   const writable = books.filter((book) => book.mayWrite);
-  const [bookKey, setBookKey] = useState(() => startBook(writable, preferredBook));
+  const [bookKey, setBookKey] = useStartBook(writable, preferredBook);
   const { create, update } = useContactMutations();
   const navigate = useNavigate();
   const toast = useToast();
@@ -82,7 +82,7 @@ export const ContactEditor = ({ card, books, preferredBook }: Props) => {
         await update.mutateAsync({ contact: card, card: toCard() });
         await navigate({ to: "/contacts", search: (prev) => ({ ...prev, edit: undefined }) });
       } else {
-        const book = writable.find((b) => b.key === (bookKey || startBook(writable)));
+        const book = writable.find((b) => b.key === bookKey);
         if (!book) throw new Error(m.contacts_book());
         const id = await create.mutateAsync({ card: toCard(), book });
         await navigate({

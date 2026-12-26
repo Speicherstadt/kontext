@@ -6,6 +6,7 @@ import {
   findMails,
   jmapAs,
   login,
+  loginAt,
   personalAccountId,
   removeMails,
   revokeDeputy,
@@ -62,8 +63,7 @@ test.describe("Zugriff entzogen, ohne neu zu laden", () => {
     const local = `projekt-${Date.now().toString(36)}`;
     const subject = unique("Angefangen");
     try {
-      await login(page, "jonas");
-      await page.goto("/settings?section=mailboxes");
+      await loginAt(page, "/settings?section=mailboxes", "jonas");
       await page.getByRole("button", { name: "Postfach anlegen" }).click();
       const create = page.getByRole("dialog", { name: "Postfach anlegen" });
       await create.getByLabel("Name vor dem @").fill(local);

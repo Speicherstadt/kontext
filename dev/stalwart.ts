@@ -44,6 +44,8 @@ const { values: args } = parseArgs({
     seed: { type: "boolean", default: false },
     log: { type: "string" },
     reuse: { type: "boolean", default: false },
+    /** Only download the binary (dev/e2e-part.ts: two at once would write the same file). */
+    install: { type: "boolean", default: false },
     /** The port of the app in front of it: Stalwart's public URL, as in deploy/compose.yaml. */
     app: { type: "string", default: "5173" },
   },
@@ -369,6 +371,7 @@ const main = async (): Promise<void> => {
     });
   }
   await ensureBinary();
+  if (args.install) return;
   if (args.fresh) await rm(instanceDir, { recursive: true, force: true });
   if (!existsSync(configPath)) await firstStart();
 

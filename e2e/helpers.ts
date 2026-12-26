@@ -5,9 +5,10 @@ import { createContact, deleteContact, listAddressBooks } from "../src/jmap/cont
 import { applyDeputyPatches, loadDeputyObjects } from "../src/jmap/deputy";
 import { listPrincipals } from "../src/jmap/principals";
 import { revokePatches } from "../src/lib/deputy";
+import { PORTS } from "./lane";
 import { either } from "./ui-text";
 
-export const STALWART = "http://127.0.0.1:28080";
+export const STALWART = `http://127.0.0.1:${PORTS.stalwart}`;
 
 export const address = (user: string) => `${user}@${DEV_DOMAIN}`;
 
@@ -67,13 +68,13 @@ const signInWithForm = async (page: Page, user: string) => {
  * its own redirect: the URL could still show /mail when the bounce came, or a goto("/login") of
  * ours could abort the app's (net::ERR_ABORTED).
  */
-const signedInWithKept = async (page: Page, user: string) => {
+const signedInWithKept = async (page: Page, user: string, to?: string) => {
   const kept = sessions.get(user);
   if (!kept) return false;
   await page.context().addCookies(kept);
   if ((await page.context().request.get("/jmap/session")).ok()) {
-    await page.goto("/mail");
-    await expect(page).toHaveURL(/\/mail\//);
+    await page.goto(to ?? "/mail");
+    if (!to) await expect(page).toHaveURL(/\/mail\//);
     return true;
   }
   sessions.delete(user);
@@ -99,24 +100,56 @@ export const skipTour = (page: Page, email: string) =>
     }
   }, email);
 
+type LoginOptions = { offers?: boolean; tour?: boolean };
+
+/** What the app would find in this browser: no tour, no offers, mails go out at once. */
+const prepareBrowser = async (
+  page: Page,
+  user: string,
+  { offers = false, tour = false }: LoginOptions,
+) => {
+  if (!tour) await skipTour(page, address(user));
+  await page.addInitScript(
+    (hidden) => {
+      try {
+        for (const kind of hidden)
+          window.localStorage.setItem(
+            `kontext.notifications.offer.${kind}`,
+            JSON.stringify({ times: 2, at: 0 }),
+          );
+        // "Rückgängig" has its own tests (e2e/send-later.spec.ts); what a test chose stays.
+        const undo = "kontext.mail.undo";
+        if (window.localStorage.getItem(undo) === null) window.localStorage.setItem(undo, "0");
+      } catch {
+        // A frame without storage, e.g. the one a mail is shown in.
+      }
+    },
+    offers ? [] : ["install", "push"],
+  );
+};
+
 /**
  * The cards above the mail list that offer installing and notifications stay away unless a test
  * is about them (`offers`): they would push the list down in every other test. So does the tour
- * of the first start, unless a test is about it (`tour`).
+ * of the first start, unless a test is about it (`tour`). It ends in the inbox; a test that goes
+ * somewhere else first takes `loginAt`.
  */
-export const login = async (page: Page, user = "jonas", { offers = false, tour = false } = {}) => {
-  if (!tour) await skipTour(page, address(user));
-  if (!offers) {
-    await page.addInitScript(() => {
-      for (const kind of ["install", "push"]) {
-        const key = `kontext.notifications.offer.${kind}`;
-        window.localStorage.setItem(key, JSON.stringify({ times: 2, at: 0 }));
-      }
-    });
-  }
+export const login = async (page: Page, user = "jonas", options: LoginOptions = {}) => {
+  await prepareBrowser(page, user, options);
   if (!(await signedInWithKept(page, user))) await signInWithForm(page, user);
-  // Mails go out at once in the tests; "Rückgängig" has its own (e2e/send-later.spec.ts).
-  await page.evaluate(() => window.localStorage.setItem("kontext.mail.undo", "0"));
+};
+
+/** Signs in and opens `path` at once: by way of the inbox the app would load twice. */
+export const loginAt = async (
+  page: Page,
+  path: string,
+  user = "jonas",
+  options: LoginOptions = {},
+) => {
+  await prepareBrowser(page, user, options);
+  if (await signedInWithKept(page, user, path)) return;
+  await signInWithForm(page, user);
+  await page.goto(path);
 };
 
 /** A JMAP client for checks behind the UI's back, e.g. whether a mail arrived. */

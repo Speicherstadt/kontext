@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, unique } from "./helpers";
+import { login, loginAt, unique } from "./helpers";
 import { copySeedMail } from "./own-mails";
 import { printed, recordPrints } from "./printed";
 import { newsletter, pictureServer, removeNewsletter } from "./remote-pictures";
@@ -51,8 +51,7 @@ test.describe("Drucken", () => {
     const subject = unique("Frühjahrsaktion");
     const id = await newsletter(subject, pictures.url);
     try {
-      await login(page, "max");
-      await page.goto("/mail");
+      await loginAt(page, "/mail", "max");
       await page.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
       await expect(page.getByText("Bilder aus dem Internet sind blockiert.")).toBeVisible();
       await recordPrints(page);
@@ -82,8 +81,7 @@ test.describe("Drucken", () => {
   test("druckt die Woche und den Monat des Kalenders", async ({ page, browser }) => {
     // Der Tag des Seeds, nicht der Uhr: Nach Mitternacht sind seine Termine von gestern (#452).
     const seeded = await seedDay();
-    await login(page);
-    await page.goto(`/calendar?view=week&date=${seeded}`);
+    await loginAt(page, `/calendar?view=week&date=${seeded}`);
     await expect(
       page.locator(`[data-day="${seeded}"]`).getByText("Baubesprechung Hoffmann"),
     ).toBeVisible();

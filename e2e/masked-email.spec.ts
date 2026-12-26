@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { choose, login } from "./helpers";
+import { choose, loginAt } from "./helpers";
 
 /**
  * Masked addresses against the e2e Stalwart, a Community edition without a license: since
@@ -23,8 +23,7 @@ const createAddress = async (page: Page, description: string, prefix: string) =>
 
 test.describe("Maskierte Adressen", () => {
   test("legt ohne Enterprise eine an, schaltet sie ab und löscht sie", async ({ page }) => {
-    await login(page);
-    await page.goto("/settings");
+    await loginAt(page, "/settings");
     await page.getByRole("link", { name: "Maskierte Adressen" }).click();
 
     const prefix = prefixFor("baumarkt");
@@ -52,8 +51,7 @@ test.describe("Maskierte Adressen", () => {
   });
 
   test("nimmt einen Anfang mit Punkt nicht an", async ({ page }) => {
-    await login(page);
-    await page.goto("/settings?section=masked-email");
+    await loginAt(page, "/settings?section=masked-email");
     await page.getByLabel("Anfang der Adresse (optional)").fill("shop.de");
     await expect(page.getByText("Nur Buchstaben, Ziffern und _")).toBeVisible();
     await expect(page.getByRole("button", { name: "Adresse anlegen" })).toBeDisabled();
@@ -72,8 +70,7 @@ test.describe("Maskierte Adressen", () => {
         json: { methodResponses: [["error", forbidden, "0"]], sessionState: "s" },
       });
     });
-    await login(page);
-    await page.goto("/settings?section=masked-email");
+    await loginAt(page, "/settings?section=masked-email");
     await expect(page.getByText("brauchen Stalwart 1.1.1 oder neuer")).toBeVisible();
     await expect(page.getByRole("button", { name: "Adresse anlegen" })).toHaveCount(0);
   });
@@ -81,8 +78,7 @@ test.describe("Maskierte Adressen", () => {
 
 test.describe("Maskierte Adressen am Handy @phone", () => {
   test("legt eine an, ohne seitliches Scrollen @phone", async ({ page }) => {
-    await login(page, "anna");
-    await page.goto("/settings");
+    await loginAt(page, "/settings", "anna");
     await page.getByRole("link", { name: "Maskierte Adressen" }).click();
     const prefix = prefixFor("newsletter");
     await createAddress(page, "Newsletter", prefix);

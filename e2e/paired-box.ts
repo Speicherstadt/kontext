@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { expect, type Page } from "@playwright/test";
+import { PORTS } from "./lane";
 import { either } from "./ui-text";
 
 /**
@@ -24,7 +25,7 @@ export const pairBox = async (page: Page, controlPort: number) => {
   const box = spawn("bun", [
     "dev/fake-box.ts",
     "--url",
-    "http://127.0.0.1:28090",
+    `http://127.0.0.1:${PORTS.server}`,
     "--code",
     code,
     "--control",

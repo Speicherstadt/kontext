@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { berlinDay } from "./berlin";
-import { addSnippet, login, removeSnippet, shownDate, unique } from "./helpers";
+import { addSnippet, login, loginAt, removeSnippet, shownDate, unique } from "./helpers";
 import { openMailbox } from "./sidebar";
 
 test.describe("Textbausteine", () => {
@@ -9,8 +9,7 @@ test.describe("Textbausteine", () => {
     browser,
   }) => {
     const title = unique("Terminbestätigung");
-    await login(page);
-    await page.goto("/settings?section=snippets");
+    await loginAt(page, "/settings?section=snippets");
     const info = page
       .getByRole("region")
       .filter({ has: page.getByRole("heading", { name: "info@" }) });
@@ -40,8 +39,7 @@ test.describe("Textbausteine", () => {
 
     // Max does not work in info@: neither the snippets nor the place for them.
     const max = await (await browser.newContext()).newPage();
-    await login(max, "max");
-    await max.goto("/settings?section=snippets");
+    await loginAt(max, "/settings?section=snippets", "max");
     await expect(max.getByRole("heading", { name: "Meine Textbausteine" })).toBeVisible();
     await expect(max.getByRole("heading", { name: "info@" })).toHaveCount(0);
     await max.context().close();

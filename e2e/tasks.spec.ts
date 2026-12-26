@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { addMail, choose, login, openTasksOnPhone, unique } from "./helpers";
+import { addMail, choose, login, loginAt, openTasksOnPhone, unique } from "./helpers";
 import { openMailbox } from "./sidebar";
 
 type ApiTask = {
@@ -109,8 +109,7 @@ test.describe("Aufgaben", () => {
 
     // Anna, member of info@, finds it on the board and drags it to "In Arbeit".
     const anna = await (await browser.newContext()).newPage();
-    await login(anna, "anna");
-    await anna.goto(`/tasks?board=${created!.accountId}`);
+    await loginAt(anna, `/tasks?board=${created!.accountId}`, "anna");
     // Named by its full address: a bare "info@" says nothing to most people.
     await expect(
       anna.getByRole("heading", { name: "Board von info@weber-haustechnik.test" }),
@@ -137,8 +136,7 @@ test.describe("Aufgaben", () => {
   test("Erledigte ausblenden und eine Aufgabe in der Liste löschen", async ({ page }) => {
     const done = unique("Bohrmaschine zurückgeben");
     const gone = unique("Prospekt wegwerfen");
-    await login(page);
-    await page.goto("/tasks");
+    await loginAt(page, "/tasks");
     for (const name of [done, gone]) {
       await page.getByRole("textbox", { name: "Neue Aufgabe" }).fill(name);
       await page.keyboard.press("Enter");

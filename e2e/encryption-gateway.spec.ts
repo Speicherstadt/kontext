@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { generateKey } from "openpgp";
-import { login, unique } from "./helpers";
+import { loginAt, unique } from "./helpers";
 
 const SWITCH = "Mails an Empfänger mit bekanntem Schlüssel automatisch verschlüsseln";
 
@@ -25,8 +25,7 @@ test.describe("Firmenverwaltung: beim Versand verschlüsseln", () => {
       userIDs: [{ name: "Kanzlei", email }],
       format: "armored",
     });
-    await login(page);
-    await page.goto("/settings?section=company-security");
+    await loginAt(page, "/settings?section=company-security");
     const card = page.getByRole("region", { name: "Beim Versand verschlüsseln" });
     try {
       const toggle = card.getByRole("switch", { name: SWITCH });
@@ -58,8 +57,7 @@ test.describe("Firmenverwaltung: beim Versand verschlüsseln", () => {
 
 test.describe("Beim Versand verschlüsseln am Handy @phone", () => {
   test("zeigt Schalter und Eingabe ohne seitliches Scrollen @phone", async ({ page }) => {
-    await login(page);
-    await page.goto("/settings?section=company-security");
+    await loginAt(page, "/settings?section=company-security");
     const card = page.getByRole("region", { name: "Beim Versand verschlüsseln" });
     await expect(card.getByRole("switch", { name: SWITCH })).toBeVisible();
     await expect(card.getByLabel("Adresse des Empfängers")).toBeVisible();

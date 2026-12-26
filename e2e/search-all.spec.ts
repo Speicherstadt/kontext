@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { addMail, login, unique } from "./helpers";
+import { addMail, login, loginAt, unique } from "./helpers";
 
 /** Strg+K: ein Suchfeld für Mails, Kontakte, Termine, Aufgaben, Einstellungen und Bereiche (#742). */
 const dialog = (page: Page) => page.getByRole("dialog", { name: "Alles durchsuchen" });
@@ -41,8 +41,7 @@ test.describe("Suche über alles", () => {
   test("Strg+K geht auch beim Schreiben und in einer gelesenen Mail", async ({ page }) => {
     const subject = unique("Tastatur im Rahmen");
     await addMail("jonas", "jonas", subject, undefined, "<p>Hier klicken</p>");
-    await login(page);
-    await page.goto("/mail?compose=new");
+    await loginAt(page, "/mail?compose=new");
     const text = page.getByRole("textbox", { name: "Ihre Nachricht …" });
     await text.click();
     await page.keyboard.type("Hallo");
@@ -59,8 +58,7 @@ test.describe("Suche über alles", () => {
 
   test("behält beim Schreiben den Entwurf, wenn man einen Treffer öffnet", async ({ page }) => {
     const subject = unique("Entwurf vor der Suche");
-    await login(page);
-    await page.goto("/mail?compose=new");
+    await loginAt(page, "/mail?compose=new");
     await page.getByRole("textbox", { name: "Ihre Nachricht …" }).click();
     await page.keyboard.type("Angefangen");
     // Gleich weiter, bevor der Entwurf von selbst gespeichert ist.
@@ -82,8 +80,7 @@ test.describe("Suche über alles", () => {
   test("öffnet Kontakt, Mail, Termin, Aufgabe, Einstellung und Bereich", async ({ page }) => {
     const word = `Fundstelle${Date.now() % 1_000_000}`;
     await addMail("jonas", "jonas", `Zettel ${word}`);
-    await login(page);
-    await page.goto("/tasks");
+    await loginAt(page, "/tasks");
     await page.getByRole("textbox", { name: "Neue Aufgabe" }).fill(`Rückruf ${word}`);
     await page.keyboard.press("Enter");
     await expect(page.getByRole("link", { name: new RegExp(word) })).toBeVisible();
@@ -142,8 +139,7 @@ test.describe("Suche über alles", () => {
   });
 
   test("führt mit allen Treffern in den Bereich", async ({ page }) => {
-    await login(page);
-    await page.goto("/contacts");
+    await loginAt(page, "/contacts");
     await openWithKey(page);
     // In jeder Adresse der Testdaten, also mehr Treffer, als die Suche zeigt.
     await page.keyboard.type("test");
@@ -169,8 +165,7 @@ test.describe("Suche über alles", () => {
   test("zeigt die übrigen Treffer mit Hinweis, wenn Mail und Kalender nicht antworten", async ({
     page,
   }) => {
-    await login(page);
-    await page.goto("/contacts");
+    await loginAt(page, "/contacts");
     await expect(page.getByRole("link", { name: /Petra Keller/ })).toBeVisible();
     await openWithKey(page);
     await page.route(

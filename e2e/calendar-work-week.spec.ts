@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { choose, jmapAs, login } from "./helpers";
+import { choose, jmapAs, login, loginAt } from "./helpers";
 
 // A fixed week: Monday 2 to Sunday 8 November 2026; 56 px per hour (week-grid.tsx HOUR_HEIGHT).
 const MONDAY = "2026-11-02";
@@ -25,8 +25,7 @@ test.describe("Arbeitswoche und Arbeitszeit", () => {
     page,
   }) => {
     try {
-      await login(page);
-      await page.goto(`/calendar?view=week&date=${MONDAY}`);
+      await loginAt(page, `/calendar?view=week&date=${MONDAY}`);
       await expect(page.locator("[data-day]")).toHaveCount(7);
 
       await page.getByRole("link", { name: "Arbeitswoche" }).click();

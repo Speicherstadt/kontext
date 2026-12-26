@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { berlinDay } from "./berlin";
-import { jmapAs, login, personalAccountId, unique } from "./helpers";
+import { jmapAs, loginAt, personalAccountId, unique } from "./helpers";
 
 const CALENDARS = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"];
 const PLACE = "Rheinstraße 12, Bühl";
@@ -66,8 +66,7 @@ const shownLines = (page: Page, title: string) =>
 const wholeLines = async (page: Page, view: "week" | "day") => {
   const { name, remove } = await appointmentsToday([90, 60, 45, 30]);
   try {
-    await login(page);
-    await page.goto(`/calendar?view=${view}&date=${berlinDay()}`);
+    await loginAt(page, `/calendar?view=${view}&date=${berlinDay()}`);
     await expect(page.getByText(`${name} – 90 Minuten`)).toBeVisible();
     // Titel, Zeit, Ort: was nicht ganz passt, fehlt ganz.
     expect.soft(await shownLines(page, `${name} – 90 Minuten`)).toEqual([1, 1, 1]);

@@ -1,17 +1,21 @@
 import { defineConfig, devices } from "@playwright/test";
 import { SCHREIBZEUG_DEV_SECRET } from "./dev/config";
+import { APP, DATABASE, PORTS, SERVER_DIR, STALWART_INSTANCE } from "./e2e/lane";
 
 /**
  * E2E tests run against their own Stalwart (port 28080, fresh data, seeded), their own Kontext
- * server (28090) and their own Vite (5174), so a running dev setup is not touched.
+ * server (28090) and their own Vite (5174), so a running dev setup is not touched. Further lanes
+ * (e2e/lane.ts) have their own of each.
  */
-const STALWART_PORT = 28080;
-const SERVER_PORT = 28090;
-const APP_PORT = 5174;
-const GRAPH_PORT = 28095;
-const LIVEKIT_PORT = 27880;
-const SCHREIBZEUG_PORT = 28097;
-const PLACES_PORT = 28099;
+const {
+  stalwart: STALWART_PORT,
+  server: SERVER_PORT,
+  app: APP_PORT,
+  graph: GRAPH_PORT,
+  livekit: LIVEKIT_PORT,
+  schreibzeug: SCHREIBZEUG_PORT,
+  places: PLACES_PORT,
+} = PORTS;
 
 const launchOptions = {
   ...(process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {}),
@@ -33,14 +37,18 @@ export default defineConfig({
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
+  reporter: process.env.CI
+    ? [["github"], ["html", { open: "never" }], ["./e2e/duration-reporter.ts"]]
+    : "list",
   timeout: 30_000,
   expect: { timeout: 8_000 },
   use: {
-    baseURL: `http://localhost:${APP_PORT}`,
+    baseURL: APP,
     locale: "de-DE",
     timezoneId: "Europe/Berlin",
-    trace: "retain-on-failure",
+    // Recording costs every test time, the green ones too: in the CI only the second attempt does.
+    // Nightly there is none; dev/e2e-part.ts is told to record there.
+    trace: process.env.CI ? "on-first-retry" : "retain-on-failure",
     screenshot: "only-on-failure",
     launchOptions,
   },
@@ -99,7 +107,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `bun dev/stalwart.ts --instance e2e --http ${STALWART_PORT} --smtp 20025 --imap 20143 --submission 20587 --app ${APP_PORT} --fresh --seed`,
+      command: `bun dev/stalwart.ts --instance ${STALWART_INSTANCE} --http ${STALWART_PORT} --smtp ${PORTS.smtp} --imap ${PORTS.imap} --submission ${PORTS.submission} --app ${APP_PORT} --fresh --seed`,
       wait: { stdout: /Testdaten bereit/ },
       timeout: 180_000,
       reuseExistingServer: false,
@@ -129,13 +137,13 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: "rm -rf .dev/e2e-server && bun server/main.ts",
+      command: `rm -rf ${SERVER_DIR} && bun server/main.ts`,
       url: `http://127.0.0.1:${SERVER_PORT}/healthz`,
       env: {
         PORT: String(SERVER_PORT),
         STALWART_URL: `http://127.0.0.1:${STALWART_PORT}`,
-        BETTER_AUTH_URL: `http://localhost:${APP_PORT}`,
-        DATABASE_PATH: ".dev/e2e-server/kontext.db",
+        BETTER_AUTH_URL: APP,
+        DATABASE_PATH: DATABASE,
         // The built app (`bun run e2e` builds it first) for the pwa project.
         STATIC_DIR: "dist",
         SIGN_IN_PER_MINUTE: "1000",

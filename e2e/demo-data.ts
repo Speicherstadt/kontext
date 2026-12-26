@@ -4,8 +4,7 @@
  */
 import { fillDemo as fill } from "../dev/demo-data";
 import { STALWART } from "./helpers";
-
-const APP = "http://localhost:5174";
+import { APP, PORTS } from "./lane";
 
 /**
  * Where the app answers this test process. Vite listens on what `localhost` resolves to first; in
@@ -19,7 +18,7 @@ const answers = (url: string) =>
   );
 
 const reachableApp = async (): Promise<string> => {
-  for (const url of ["http://127.0.0.1:5174", "http://[::1]:5174"]) {
+  for (const url of [`http://127.0.0.1:${PORTS.app}`, `http://[::1]:${PORTS.app}`]) {
     if (await answers(url)) return url;
   }
   return APP;

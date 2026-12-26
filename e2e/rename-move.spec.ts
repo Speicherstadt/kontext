@@ -9,7 +9,7 @@ import {
   listAddressBooks,
   listContacts,
 } from "../src/jmap/contacts";
-import { jmapAs, login, personalAccountId, unique } from "./helpers";
+import { jmapAs, loginAt, personalAccountId, unique } from "./helpers";
 
 /** Desktop and phone run at the same time against one Stalwart. */
 const named = (text: string) => unique(`${text} ${test.info().project.name}`);
@@ -21,8 +21,7 @@ const renamesAndRecoloursACalendar = async (page: Page) => {
   const after = named("Montage");
   const id = await createCalendar(jonas, accountId, { name: before });
   try {
-    await login(page);
-    await page.goto("/calendar");
+    await loginAt(page, "/calendar");
     await page.getByRole("button", { name: "Kalender verwalten" }).first().click();
     const manage = page.getByRole("dialog", { name: "Kalender verwalten" });
     await manage.getByRole("button", { name: `Name und Farbe: ${before}` }).click();
@@ -63,8 +62,7 @@ const renamesABookAndMovesAContact = async (page: Page) => {
     },
   });
   try {
-    await login(page);
-    await page.goto("/contacts");
+    await loginAt(page, "/contacts");
 
     await page.getByRole("button", { name: "Adressbücher" }).click();
     await page

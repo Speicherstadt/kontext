@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { berlinDay } from "./berlin";
-import { addBirthday, login } from "./helpers";
+import { addBirthday, loginAt } from "./helpers";
 
 test.describe("Geburtstage im Kalender", () => {
   test("zeigt den Geburtstag im Monat, führt zum Kontakt und lässt sich ausblenden", async ({
@@ -9,8 +9,7 @@ test.describe("Geburtstage im Kalender", () => {
     const day = berlinDay(5);
     const birthday = await addBirthday("Birte", day, 40);
     try {
-      await login(page);
-      await page.goto(`/calendar?view=month&date=${day}`);
+      await loginAt(page, `/calendar?view=month&date=${day}`);
       const cell = page.locator(`[data-month-day="${day}"]`);
       const chip = cell.getByRole("link", { name: `${birthday.name} (40)` });
       await expect(chip).toBeVisible();
@@ -37,8 +36,7 @@ test.describe("Geburtstage im Kalender", () => {
     const day = berlinDay(3);
     const birthday = await addBirthday("Bodo", day);
     try {
-      await login(page);
-      await page.goto(`/calendar?view=agenda&date=${day}`);
+      await loginAt(page, `/calendar?view=agenda&date=${day}`);
       const agenda = page.getByRole("list", { name: "Liste" });
       await expect(agenda.getByRole("link", { name: birthday.name, exact: false })).toBeVisible();
       await expect(agenda.getByText(birthday.name, { exact: true })).toBeVisible();

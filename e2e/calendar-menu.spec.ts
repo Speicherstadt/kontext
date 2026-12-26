@@ -1,5 +1,5 @@
 import { expect, type Locator, test } from "@playwright/test";
-import { deletionSent, jmapAs, login, personalAccountId, unique } from "./helpers";
+import { deletionSent, jmapAs, loginAt, personalAccountId, unique } from "./helpers";
 
 const CALENDARS = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"];
 
@@ -61,8 +61,7 @@ test.describe("Rechtsklick auf einen Termin", () => {
     const date = day(1);
     const event = await addEvent({ title, start: `${date}T10:00:00` });
     try {
-      await login(page);
-      await page.goto(`/calendar?date=${date}&view=week`);
+      await loginAt(page, `/calendar?date=${date}&view=week`);
       const block = page.locator(`[data-day="${date}"]`).getByText(title);
       const menu = page.getByRole("menu", { name: title });
 
@@ -99,8 +98,7 @@ test.describe("Rechtsklick auf einen Termin", () => {
     const date = day(2);
     const event = await addEvent({ title, start: `${date}T08:00:00` });
     try {
-      await login(page);
-      await page.goto(`/calendar?date=${date}&view=month`);
+      await loginAt(page, `/calendar?date=${date}&view=month`);
       await page.locator(`[data-month-day="${date}"]`).getByText(title).click({ button: "right" });
       await page
         .getByRole("menu", { name: title })
@@ -129,8 +127,7 @@ test.describe("Rechtsklick auf einen Termin", () => {
       recurrenceRule: { "@type": "RecurrenceRule", frequency: "weekly", count: 3 },
     });
     try {
-      await login(page);
-      await page.goto(`/calendar?date=${second}&view=week`);
+      await loginAt(page, `/calendar?date=${second}&view=week`);
       const block = page.locator(`[data-day="${second}"]`).getByText(title);
       await block.click({ button: "right" });
       const menu = page.getByRole("menu", { name: title });
@@ -184,8 +181,7 @@ test.describe("Termine am Handy @phone", () => {
     const date = day(1);
     const event = await addEvent({ title, start: `${date}T11:00:00` });
     try {
-      await login(page);
-      await page.goto(`/calendar?date=${date}&view=day`);
+      await loginAt(page, `/calendar?date=${date}&view=day`);
       const block = page.getByText(title);
       await expect(block).toBeVisible();
 

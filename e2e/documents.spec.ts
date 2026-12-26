@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
-import { address, login } from "./helpers";
+import { address, login, loginAt } from "./helpers";
+import { SCHREIBZEUG } from "./lane";
 import { copySeedMail } from "./own-mails";
 
 /**
@@ -80,7 +81,7 @@ test.describe("Dokumente", () => {
     await rail(page).getByRole("link", { name: "Dokumente" }).click();
     await expect(documentsFrame(page).locator("#who")).toHaveText(/Angemeldet als/);
     const signedOut = page.waitForResponse(
-      (response) => response.url().includes(":28097/logout") && response.status() === 204,
+      (response) => response.url().includes(`${SCHREIBZEUG}/logout`) && response.status() === 204,
     );
     await rail(page)
       .getByRole("button", { name: /sandra/i })
@@ -97,7 +98,7 @@ test.describe("Dokumente", () => {
     await rail(page).getByRole("link", { name: "Dokumente" }).click();
     await expect(documentsFrame(page).locator("#who")).toHaveText(/Angemeldet als/);
     const sessions = async () =>
-      (await page.request.get(`http://localhost:28097/e2e/sessions/${address("anna")}`)).json();
+      (await page.request.get(`${SCHREIBZEUG}/e2e/sessions/${address("anna")}`)).json();
     expect(await sessions()).toBeGreaterThan(0);
     // Reloaded in Mail: no frame that could be told.
     await page.goto("/mail");
@@ -110,8 +111,7 @@ test.describe("Dokumente", () => {
 
 test.describe("Dokumente am Handy @phone", () => {
   test("gibt einer offenen Datei den ganzen Bildschirm @phone", async ({ page }) => {
-    await login(page, "anna");
-    await page.goto("/documents");
+    await loginAt(page, "/documents", "anna");
     const frame = documentsFrame(page);
     await expect(frame.locator("#who")).toHaveText("Angemeldet als Anna Weber");
     const tabBar = page.getByRole("navigation", { name: "Apps" });
@@ -125,7 +125,7 @@ test.describe("Dokumente am Handy @phone", () => {
   test("lässt die Tab-Leiste, wenn Schreibzeug nicht antwortet @phone", async ({ page }) => {
     await login(page, "anna");
     // The frame stays empty, so its back button is not there either: the tab bar is the way out.
-    await page.route("http://localhost:28097/**", (route) => route.abort());
+    await page.route(`${SCHREIBZEUG}/**`, (route) => route.abort());
     await page.goto("/documents/edit/42");
     await expect(page.locator('iframe[src*="embedded=kontext"]')).toBeAttached();
     await expect(page.getByRole("navigation", { name: "Apps" })).toBeVisible();

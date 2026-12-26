@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { DEV_PASSWORD } from "../dev/config";
-import { address, login, unique } from "./helpers";
+import { address, login, loginAt, unique } from "./helpers";
 
 const basic = (user: string) =>
   `Basic ${Buffer.from(`${address(user)}:${DEV_PASSWORD}`).toString("base64")}`;
@@ -74,8 +74,7 @@ test.describe("Aufgaben über CalDAV", () => {
   });
 
   test("die Einstellungen zeigen Adresse und Anleitung", async ({ page }) => {
-    await login(page);
-    await page.goto("/settings?section=sync");
+    await loginAt(page, "/settings?section=sync");
     const card = page.getByRole("region", { name: "Aufgaben in Thunderbird und auf dem Handy" });
     await expect(card).toContainText("/dav/");
     await expect(card).toContainText("Thunderbird");
@@ -86,8 +85,7 @@ test.describe("Aufgaben über CalDAV", () => {
     playwright,
   }) => {
     const name = unique("Thunderbird Büro");
-    await login(page, "max");
-    await page.goto("/settings?section=sync");
+    await loginAt(page, "/settings?section=sync", "max");
     const card = page.getByRole("region", { name: "App-Passwörter" });
     await card.getByLabel("Name").fill(name);
     await card.getByLabel("Ihr Passwort").fill(DEV_PASSWORD);

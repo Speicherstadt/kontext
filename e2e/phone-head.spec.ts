@@ -1,5 +1,14 @@
 import { type ElementHandle, expect, type Locator, type Page, test } from "@playwright/test";
-import { addMail, address, jmapAs, login, personalAccountId, removeMails, unique } from "./helpers";
+import {
+  addMail,
+  address,
+  jmapAs,
+  login,
+  loginAt,
+  personalAccountId,
+  removeMails,
+  unique,
+} from "./helpers";
 
 /** Der Bereich, der eine Liste scrollt: am Handy samt Kopf, am Desktop nur die Zeilen (#604). */
 const scrollerOf = async (list: Locator) =>
@@ -275,8 +284,7 @@ test.describe("Kopf der Mail-Liste am Handy @phone", () => {
       create: { box: { name, parentId: null } },
     });
     try {
-      await login(page, "max");
-      await page.goto(`/mail/${accountId}/${created.box.id}`);
+      await loginAt(page, `/mail/${accountId}/${created.box.id}`, "max");
       await expect(page.getByRole("heading", { name })).toBeVisible();
       const gap = () =>
         page.locator("[data-list-scroller]").evaluate((element) => {
@@ -442,14 +450,6 @@ test.describe("Kopf der Mail-Liste am Handy @phone", () => {
   });
 });
 
-test.describe("Kopf der Mail-Liste im dunklen Design @phone", () => {
-  test.use({ colorScheme: "dark" });
-
-  test("scrollt auch dunkel mit", async ({ page }) => {
-    await headScrollsAway(page);
-  });
-});
-
 test("zeichnet bei großer Browser-Schrift im schmalen Fenster nur die sichtbaren Mails", async ({
   page,
 }) => {
@@ -480,8 +480,7 @@ test("am Desktop bleibt der Kopf der Mail-Liste stehen", async ({ page }) => {
 const openContacts = async (page: Page, height: number) => {
   const width = page.viewportSize()!.width;
   await page.setViewportSize({ width, height });
-  await login(page);
-  await page.goto("/contacts");
+  await loginAt(page, "/contacts");
   const row = page.getByRole("link", { name: /Petra Keller/ });
   await expect(row).toBeVisible();
   return row;

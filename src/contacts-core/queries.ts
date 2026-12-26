@@ -3,6 +3,7 @@
  * like info@, and colleagues who shared an address book.
  */
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { useClient } from "@/auth/auth";
 import { useSession } from "@/auth/session";
 import { usePrincipals } from "@/directory/queries";
@@ -147,6 +148,15 @@ export const startBook = (writable: BookRef[], preferred?: string): string =>
     writable.find((book) => book.isPersonal && book.book.isDefault) ??
     writable[0]
   )?.key ?? "";
+
+/**
+ * The chosen book and its setter; until someone chooses, `startBook`, also of books that load
+ * later. What depends on the book once entered sets it.
+ */
+export const useStartBook = (writable: BookRef[], preferred?: string) => {
+  const [chosen, choose] = useState<string | null>(null);
+  return [chosen ?? startBook(writable, preferred), choose] as const;
+};
 
 /** The book a contact is in (the first one it belongs to that the user can see). */
 export const bookOf = (books: BookRef[], contact: Contact): BookRef | undefined =>

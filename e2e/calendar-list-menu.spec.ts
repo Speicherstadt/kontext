@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { jmapAs, login, longPress, personalAccountId, unique } from "./helpers";
+import { jmapAs, loginAt, longPress, personalAccountId, unique } from "./helpers";
 
 const USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"];
 
@@ -31,8 +31,7 @@ test.describe("Rechtsklick auf einen Kalender in der Seitenleiste", () => {
     const name = unique("Rechtsklick");
     const { accountId, id } = await newCalendar(name);
     try {
-      await login(page);
-      await page.goto("/calendar");
+      await loginAt(page, "/calendar");
       const row = page.getByText(name, { exact: true });
       const menu = page.getByRole("menu", { name: `Kalendermenü „${name}“` });
 
@@ -85,8 +84,7 @@ test.describe("Rechtsklick auf einen Kalender in der Seitenleiste", () => {
     const name = unique("Fokus");
     const { accountId, id } = await newCalendar(name);
     try {
-      await login(page);
-      await page.goto("/calendar");
+      await loginAt(page, "/calendar");
       const box = page.getByLabel(`${name} anzeigen`);
 
       await page.getByText(name, { exact: true }).click({ button: "right" });
@@ -109,8 +107,7 @@ test.describe("Rechtsklick auf einen Kalender in der Seitenleiste", () => {
   test("öffnet mit Shift+F10 auf der Box und lässt den Standardkalender stehen", async ({
     page,
   }) => {
-    await login(page);
-    await page.goto("/calendar");
+    await loginAt(page, "/calendar");
     // Der Standardkalender (wie in calendar.spec.ts „Kalender verwalten“).
     const box = page.getByLabel("Mein Kalender anzeigen");
     await box.focus();
@@ -123,8 +120,7 @@ test.describe("Rechtsklick auf einen Kalender in der Seitenleiste", () => {
   });
 
   test("lässt nach Escape die Kürzel des Kalenders und der App-Leiste gelten", async ({ page }) => {
-    await login(page);
-    await page.goto("/calendar");
+    await loginAt(page, "/calendar");
     await page.getByText("Mein Kalender", { exact: true }).click({ button: "right" });
     await expect(page.getByRole("menu", { name: "Kalendermenü „Mein Kalender“" })).toBeVisible();
     await page.keyboard.press("Escape");
@@ -138,8 +134,7 @@ test.describe("Rechtsklick auf einen Kalender in der Seitenleiste", () => {
   });
 
   test("auf „Geburtstage“: nur Anzeigen", async ({ page }) => {
-    await login(page);
-    await page.goto("/calendar");
+    await loginAt(page, "/calendar");
     await page.getByText("Geburtstage", { exact: true }).click({ button: "right" });
     const menu = page.getByRole("menu", { name: "Kalendermenü „Geburtstage“" });
     await expect(menu.getByRole("menuitemcheckbox")).toHaveText(["Anzeigen"]);
@@ -149,8 +144,7 @@ test.describe("Rechtsklick auf einen Kalender in der Seitenleiste", () => {
   test("am Handy: ein langer Druck in „Kalender verwalten“ öffnet kein eigenes Menü @phone", async ({
     page,
   }) => {
-    await login(page);
-    await page.goto("/calendar");
+    await loginAt(page, "/calendar");
     await page.getByRole("button", { name: "Kalender verwalten" }).click();
     const manage = page.getByRole("dialog", { name: "Kalender verwalten" });
     await longPress(manage.getByText("Geburtstage", { exact: true }));

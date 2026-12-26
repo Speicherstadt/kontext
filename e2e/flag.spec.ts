@@ -5,6 +5,7 @@ import {
   findMail,
   jmapAs,
   login,
+  loginAt,
   mailboxAccountId,
   personalAccountId,
   removeMails,
@@ -98,8 +99,7 @@ test.describe("Mail markieren", () => {
   });
 
   test("„Neue Mail“ aus „Markiert“ von info@ geht als info@ raus", async ({ page }) => {
-    await login(page);
-    await page.goto(`/mail/${await mailboxAccountId("jonas", "info")}/flagged`);
+    await loginAt(page, `/mail/${await mailboxAccountId("jonas", "info")}/flagged`);
     await expect(page.getByRole("heading", { level: 1, name: /^Markiert/ })).toBeVisible();
     await page.keyboard.press("c");
     await expect(page.getByLabel("Von", { exact: true })).toContainText("info@");
@@ -108,8 +108,7 @@ test.describe("Mail markieren", () => {
   test("die Seitenleiste bleibt, wenn es das Postfach der Adresse nicht mehr gibt", async ({
     page,
   }) => {
-    await login(page);
-    await page.goto("/mail/zzz/flagged");
+    await loginAt(page, "/mail/zzz/flagged");
     await expect(page.getByRole("link", { name: /^Alle Posteingänge/ })).toBeVisible();
   });
 

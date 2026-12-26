@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { login, unique } from "./helpers";
+import { login, loginAt, unique } from "./helpers";
 
 /** A small picture (1×1, red) as one picks it from the phone or computer. */
 const PICTURE = {
@@ -32,8 +32,7 @@ test.describe("Fotos", () => {
       // In the rail at once, as his own avatar.
       await expect(max.locator('img[src^="/api/photos/"]').first()).toBeVisible();
 
-      await login(page, "jonas");
-      await page.goto("/chat");
+      await loginAt(page, "/chat", "jonas");
       await page.getByRole("button", { name: "Neue Nachricht" }).click();
       const dialog = page.getByRole("dialog", { name: "Neue Nachricht" });
       const row = dialog.getByRole("checkbox", { name: "Max Becker" }).locator("..");
@@ -49,8 +48,7 @@ test.describe("Fotos", () => {
   });
 
   test("ein Kontakt bekommt ein Foto und verliert es wieder", async ({ page }) => {
-    await login(page, "jonas");
-    await page.goto("/contacts");
+    await loginAt(page, "/contacts", "jonas");
     const surname = unique("Foto");
     await page.getByRole("link", { name: "Neuer Kontakt" }).click();
     await page.getByLabel("Vorname").fill("Ida");

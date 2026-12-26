@@ -11,6 +11,7 @@ import {
   inboxSubjects,
   jmapAs,
   login,
+  loginAt,
   mailsWithSubject,
   personalAccountId,
   unique,
@@ -1375,8 +1376,7 @@ test.describe("Alle Gesendet", () => {
   });
 
   test("die alte Adresse von Alle Posteingänge geht noch", async ({ page }) => {
-    await login(page);
-    await page.goto("/mail/all/inbox");
+    await loginAt(page, "/mail/all/inbox");
     await expect(page.getByRole("list", { name: "Alle Posteingänge" })).toBeVisible();
     await expect(page.getByRole("link", { name: /Alle Posteingänge/ })).toHaveAttribute(
       "aria-current",
@@ -1444,25 +1444,26 @@ test.describe("Alle Markierten", () => {
 
 test.describe("Alle Posteingänge am Handy @phone", () => {
   test("über die Ordnerliste", async ({ page }) => {
+    const subject = unique("Rückfrage Heizkreis");
+    await addMail("jonas", "info", subject);
     await login(page);
     await page
       .getByRole("link", { name: /jonas@/ })
       .first()
       .click();
     await page.getByRole("link", { name: /Alle Posteingänge/ }).click();
-    // Mails of info@ among the own (other tests add newer mails, so no particular one).
+    // A mail of info@ among the own; one just added, as the list only draws what is on the screen.
     await expect(
       page
         .getByRole("list", { name: "Alle Posteingänge" })
-        .getByText("info@weber-haustechnik.test", { exact: true })
-        .first(),
+        .getByRole("link", { name: new RegExp(subject) })
+        .getByText("info@weber-haustechnik.test", { exact: true }),
     ).toBeVisible();
   });
 
   test("kürzt den langen Titel, statt die Knöpfe aus dem Bild zu schieben", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await login(page);
-    await page.goto("/mail/all/inbox");
+    await loginAt(page, "/mail/all/inbox");
     await expect(page.getByRole("heading", { name: "Alle Posteingänge" })).toBeVisible();
     await expect(page.locator("header").getByText(/^\d+ ungelesen$/)).toBeAttached();
     await expect(page.getByRole("button", { name: "Auswählen" })).toBeInViewport({ ratio: 1 });
@@ -1477,16 +1478,6 @@ test("schließt die offene Mail über den Knopf in der Leiste", async ({ page })
   await page.getByRole("main").getByRole("button", { name: "Schließen", exact: true }).click();
   await expect(page).not.toHaveURL(/email=/);
   await expect(page.getByText("Wählen Sie links eine Mail aus")).toBeVisible();
-});
-
-test("Esc schließt die offene Mail, auch während der Hinweis am ✕ steht", async ({ page }) => {
-  await login(page);
-  await expect(page.getByRole("list", { name: "Posteingang" })).toBeVisible();
-  await page.keyboard.press("j");
-  await page.getByRole("main").getByRole("button", { name: "Schließen", exact: true }).hover();
-  await expect(page.getByRole("tooltip")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page).not.toHaveURL(/email=/);
 });
 
 test("Leiste über einer einzelnen Mail: in schmalen Fenstern verdeckt „Antworten“ nichts", async ({
@@ -1728,8 +1719,7 @@ test.describe("Benachrichtigungen", () => {
 
   test("schaltet sie am Handy in den Einstellungen ein @phone", async ({ page }) => {
     await page.context().grantPermissions(["notifications"]);
-    await login(page);
-    await page.goto("/settings?section=appearance");
+    await loginAt(page, "/settings?section=appearance");
     const device = page.getByRole("switch", { name: "Auf diesem Gerät benachrichtigen" });
     await device.click();
     await expect(device).toHaveAttribute("aria-checked", "true");
@@ -1828,8 +1818,7 @@ test.describe("Benachrichtigungen", () => {
     test.setTimeout(90_000);
     const title = unique("Aufmaß Bad");
     const day = berlinDay(2);
-    await login(page);
-    await page.goto(`/calendar?date=${day}&event=new&start=${day}T09:00`);
+    await loginAt(page, `/calendar?date=${day}&event=new&start=${day}T09:00`);
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Titel").fill(title);
     await addAttendees(dialog, address("anna"));

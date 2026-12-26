@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { login } from "./helpers";
+import { loginAt } from "./helpers";
 
 /** Pastes as the browser does when only plain text is copied, e.g. a chat's Markdown answer. */
 const pasteText = (page: Page, text: string) =>
@@ -16,8 +16,7 @@ const pasteText = (page: Page, text: string) =>
 
 test.describe("Neue Mail: Einfügen und Einrücken", () => {
   test.beforeEach(async ({ page }) => {
-    await login(page);
-    await page.goto("/compose");
+    await loginAt(page, "/compose");
   });
 
   test("macht aus eingefügtem Text mit Spiegelstrichen eine Liste", async ({ page }) => {
