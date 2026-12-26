@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, type Request, test } from "@playwright/test";
 import { berlinDay } from "./berlin";
 import {
   addAttendees,
@@ -272,16 +272,20 @@ test.describe("Mail", () => {
 
   test("behält beim Schreiben den Fokus, auch wenn die Absender spät laden", async ({ page }) => {
     // Identities arrive late, while the recipient is already being typed.
+    const asksForThem = (request: Request) => (request.postData() ?? "").includes('"Identity/get"');
+    const typed = Promise.withResolvers<void>();
     await page.route(/\/jmap/, async (route) => {
-      if ((route.request().postData() ?? "").includes('"Identity/get"')) {
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-      }
+      if (asksForThem(route.request())) await typed.promise;
       await route.continue();
     });
+    const arrived = page.waitForResponse((response) => asksForThem(response.request()));
     await page.getByRole("link", { name: "Neue Mail" }).first().click();
     const to = page.getByRole("combobox", { name: "An" });
     await to.fill("anna");
-    await page.waitForTimeout(2000);
+    typed.resolve();
+    await (await arrived).finished();
+    // Time for the app to draw what it got.
+    await page.waitForTimeout(500);
     await expect(to).toBeFocused();
     await expect(page.getByRole("option", { name: /Anna Weber/ })).toBeVisible();
   });

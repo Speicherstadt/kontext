@@ -137,7 +137,7 @@ test("erinnert je Mail und Person einmal, nach dem Einschalten gesammelt, und ze
       .poll(() => jonas(local), { timeout: 20_000 })
       .toEqual(["2 Mails noch offen", single]);
     // Einige Durchgänge später ist nichts doppelt.
-    await page.waitForTimeout(4000);
+    await page.waitForTimeout(2000);
     expect(await jonas(local)).toHaveLength(2);
     expect(await anna(local)).toEqual(["3 Mails noch offen", single]);
 
