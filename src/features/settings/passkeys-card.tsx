@@ -88,7 +88,7 @@ const PasskeyRow = ({ passkey }: { passkey: Passkey }) => {
         </Button>
       ) : (
         <Button variant="ghost" onClick={() => setName(null)}>
-          {m.contacts_cancel()}
+          {m.common_cancel()}
         </Button>
       )}
       <ConfirmButton
@@ -168,7 +168,7 @@ const NewPasskeyForm = ({ onDone }: { onDone: () => void }) => {
       ) : null}
       <DialogActions>
         <Button variant="ghost" onClick={onDone}>
-          {m.contacts_cancel()}
+          {m.common_cancel()}
         </Button>
         <Button type="submit" variant="primary" disabled={create.isPending}>
           {m.passkeys_create()}

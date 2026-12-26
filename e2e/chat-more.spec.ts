@@ -134,11 +134,15 @@ test.describe("Chat: bearbeiten, löschen, suchen, stummschalten", () => {
     await page.getByRole("button", { name: "Mehr zum Kanal" }).click();
     await page.getByRole("menuitem", { name: "Kanal löschen" }).click();
     await page
-      .getByRole("alertdialog")
+      .getByRole("alertdialog", {
+        name: `Kanal „${slug}“ mit allen Nachrichten, Fotos und Dateien löschen?`,
+        exact: true,
+      })
       .getByRole("button", { name: "Kanal löschen", exact: true })
       .click();
-    await expect(
-      page.getByRole("navigation", { name: "Kanäle" }).first().getByRole("link", { name: slug }),
-    ).toHaveCount(0);
+    const channels = page.getByRole("navigation", { name: "Kanäle" }).first();
+    await expect(channels.getByRole("link", { name: slug })).toHaveCount(0);
+    // Das Gespräch und sein „…“ sind weg: Der Fokus steht bei einem Nachbarn in der Liste.
+    await expect(channels.locator("a:focus")).toHaveCount(1);
   });
 });

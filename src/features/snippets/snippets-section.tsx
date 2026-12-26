@@ -62,7 +62,7 @@ const SnippetForm = ({
       </Label>
       <div className="flex justify-end gap-2">
         <Button variant="ghost" onClick={onCancel}>
-          {m.snippets_cancel()}
+          {m.common_cancel()}
         </Button>
         <Button
           type="submit"

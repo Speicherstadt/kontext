@@ -110,6 +110,9 @@ Versions without an entry are left out.
   mailbox with a hyphen in its address stays on one line.
 - AI agents: when the mailbox is full, an agent now learns that nothing was saved and why, instead of “Internal error”.
 - Company admin: creating a SCIM token twice at the same moment no longer leaves two valid tokens.
+- Accessibility: with contrast themes on Windows, you can now see what is selected, open or highlighted in menus,
+  lists, filters and the navigation, and disabled buttons are no longer half transparent. Screen readers
+  no longer announce “All” as current while the mail list shows only unread mails (#770).
 - Accessibility: with contrast themes on Windows, switches show whether they are on and whether they can be used,
   and the dots for something new are visible. In the activity log, the first new entry after “Show more” has the
   usual focus ring, and “Change password” in your own employee entry is now a full-size button.
@@ -234,6 +237,12 @@ Versions without an entry are left out.
   you left them on each device; a folded folder is marked while the open folder is inside. The
   categories and the storage bar name their mailbox, and your own mailbox's heading is a little
   bolder (#555).
+- After deleting something with the keyboard, for example a chat message, a channel or a snippet, the
+  focus stays in the list, on the next entry or the previous one, instead of going back to the top of
+  the page. “Delete for good” under *Deleted items* now asks in the same dialog as deleting a calendar
+  or a channel, with the focus on “Cancel”. Questions about a channel put its name in quotation marks,
+  without “#”. A long name wraps in a dialog's title instead of pushing “Close” out, and in a narrow
+  window the button for a message's actions shows when the keyboard reaches it (#545).
 - Deputy: what a colleague shares appears in your open app at once, and what they take back
   disappears at once, both without reloading; until now, mails, events and contacts already loaded
   stayed visible after the access was gone. The same goes for single calendars and address books.
@@ -292,6 +301,9 @@ Versions without an entry are left out.
 - Sign-in: Kontext now notes with which second step (code, passkey, company account) a session was signed in, in
   preparation for a required second step (#422). Nothing changes yet; whoever signs in with a second step from this
   version on should not have to sign in again for it later.
+- Colors: when you pick a color for a category or a calendar, the ring around the chosen one is now easy to see. With
+  a contrast theme on Windows the picker shows its colors; until now it looked empty.
+- Mail: the paper clip in the list keeps its size when a row is full of badges.
 
 ## 0.1.51 – 2026-12-19
 

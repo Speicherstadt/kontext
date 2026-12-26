@@ -58,7 +58,7 @@ export const TimeDialog = ({
         {chosen && !ok ? <p className="m-0 text-[12px] text-danger">{invalid}</p> : null}
         <DialogActions>
           <Button variant="ghost" onClick={onClose}>
-            {m.mail_later_cancel()}
+            {m.common_cancel()}
           </Button>
           <Button type="submit" variant="primary" disabled={!ok}>
             {submit}

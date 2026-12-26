@@ -267,7 +267,9 @@ const Preview = ({ row, openedPreview }: { row: Row; openedPreview?: string | nu
     );
   return (
     <>
-      {email.hasAttachment ? <Paperclip size={12} aria-label={m.mail_attachments()} /> : null}
+      {email.hasAttachment ? (
+        <Paperclip size={12} className="shrink-0" aria-label={m.mail_attachments()} />
+      ) : null}
       {/* Füllt, was frei ist (Basis 0), aber nie weniger als ein kurzes Wort: Wird die Zeile zu
           voll, kürzen sich davor erst die Abzeichen mit Adresse und die Kategorien; was dann noch
           fehlt, schneidet die Zeile hinten ab. */}

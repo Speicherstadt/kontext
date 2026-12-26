@@ -2,12 +2,14 @@
  * "Weitere Kontakte": people from the latest mails of every mailbox the user reads who are in no
  * address book, with "Zu Kontakten hinzufügen" and "Mail schreiben" (src/lib/other-contacts.ts).
  */
+
 import { useQueries } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, Mail, Search, UserPlus } from "lucide-react";
+import { Mail, Search, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { useClient } from "@/auth/auth";
 import { useSession } from "@/auth/session";
+import { BackLink } from "@/components/back-link";
 import { EmptyText } from "@/components/needs-network";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -95,13 +97,7 @@ export const OtherContacts = () => {
 
   return (
     <div className="mx-auto flex max-w-[760px] flex-col gap-5 px-4 pt-3 pb-10 md:px-10 md:pt-9">
-      <Link
-        to="/contacts"
-        search={{}}
-        className="tap-area flex items-center gap-1 text-[14px] text-muted no-underline md:hidden"
-      >
-        <ChevronLeft size={20} /> {m.contacts_title()}
-      </Link>
+      <BackLink to="/contacts">{m.contacts_title()}</BackLink>
       <header className="flex flex-col gap-1.5">
         <h2 className="m-0 text-[22px] font-semibold">{m.contacts_other()}</h2>
         <p className="m-0 text-[14px] text-muted">{m.contacts_other_info()}</p>

@@ -315,7 +315,7 @@ export const RuleDialog = ({
           }
         >
           <Button variant="ghost" onClick={onClose}>
-            {m.rules_cancel()}
+            {m.common_cancel()}
           </Button>
           <Button type="submit" variant="primary" disabled={store.saving || !rules}>
             {m.rules_save()}

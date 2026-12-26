@@ -158,7 +158,7 @@ export const ShareDialog = ({
         ) : null}
         <DialogActions>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            {m.contacts_cancel()}
+            {m.common_cancel()}
           </Button>
           <Button type="submit" variant="primary" disabled={saving}>
             {m.contacts_save()}

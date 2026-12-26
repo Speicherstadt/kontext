@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EmailSummary } from "@/jmap/types";
+import { m } from "@/paraglide/messages";
 import type { Row } from "./list-frame";
 import { MarksLine, TopLine } from "./message-row-parts";
 
@@ -94,5 +95,12 @@ describe("TopLine for a screen reader (#706)", () => {
   it("adds nothing to a read mail", () => {
     renderTop(false);
     expect(linkName()).toMatch(/^Anna Weber/);
+  });
+});
+
+describe("MarksLine's paper clip", () => {
+  it("keeps its width where the badges fill the row (#752)", () => {
+    renderLine({ email: { ...email, hasAttachment: true } });
+    expect(screen.getByLabelText(m.mail_attachments()).classList).toContain("shrink-0");
   });
 });

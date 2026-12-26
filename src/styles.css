@@ -408,6 +408,52 @@
     outline-offset: var(--focus-offset);
   }
 }
+/* Erzwungene Farben (Kontrastdesigns von Windows) nehmen jedem Element Fläche und Schatten, und damit
+   das, woran ausgewählte und hervorgehobene Einträge sonst zu erkennen sind. Hier bekommen sie einen
+   Rahmen in der Systemfarbe dafür, abgelesen an dem, was auch Screenreader hören. Der Rahmen liegt
+   innen, der Fokusring außen; steht beides an einem Element, ist er doppelt. Ohne Layer, damit
+   `outline-none` ihn nicht wegnimmt. Ohne Rahmen bleiben die offene Seite in einem Menü (dort zählt,
+   was die Eingabetaste auslöst) und heute im Kalender (`date`); den gewählten Tag nennen dort `data-on`
+   und `aria-selected`. Eine offene Mail trägt ihn an der Karte, nicht um die Knöpfe darunter
+   (mail-card.tsx). */
+@media (forced-colors: active) {
+  :is(
+    [aria-current]:not(
+      [aria-current="false"],
+      [aria-current="date"],
+      [role^="menuitem"],
+      li:has(> div:first-child)
+    ),
+    li[aria-current="true"] > div:first-child,
+    [aria-pressed="true"],
+    [data-on],
+    [aria-selected="true"]:not([data-highlighted="false"]),
+    [data-highlighted]:not([data-highlighted="false"]),
+    label:has(> input.sr-only:checked)
+  ) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+    &:is(:focus-visible, :has(> input:focus-visible)):not([data-highlighted], .outline-none) {
+      outline: 6px double Highlight;
+    }
+    /* Den Fokusring zeichnet dort die ganze Zeile (message-row.tsx), der Rahmen rückt nach innen. */
+    &.outline-none:focus-visible:not([data-highlighted]) {
+      outline-offset: -6px;
+    }
+  }
+  /* Eine zugeklappte Mail ist ein Knopf so groß wie die Karte: Sein Fokusring rückt in ihren Rahmen. */
+  li[aria-current="true"] > div:first-child > button:focus-visible {
+    outline-offset: -6px;
+  }
+  /* Halb durchsichtig wäre der Text nicht mehr in einer Farbe des Designs. Nicht der Regler der
+     Sprachnachricht: Er liegt unsichtbar über der gezeichneten Leiste. */
+  :is(:disabled, [data-disabled], [aria-disabled="true"]):not([type="range"]) {
+    border-color: GrayText;
+    color: GrayText;
+    opacity: 1;
+  }
+}
+
 @utility safe-top {
   padding-top: var(--safe-top);
 }

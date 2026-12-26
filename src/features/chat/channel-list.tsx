@@ -107,12 +107,7 @@ export const ChannelSidebar = ({ channels, online, activeId, onNew }: Props) => 
       key={channel.id}
       label={title}
       menu={
-        <ChannelItems
-          channel={channel}
-          me={me}
-          title={channel.kind === "channel" ? `# ${title}` : title}
-          isOpen={channel.id === activeId}
-        />
+        <ChannelItems channel={channel} me={me} title={title} isOpen={channel.id === activeId} />
       }
     >
       {row}
