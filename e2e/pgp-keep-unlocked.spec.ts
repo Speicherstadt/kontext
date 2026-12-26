@@ -133,6 +133,8 @@ test.describe("Verschlüsselung: entsperrt lassen", () => {
     expect(await keptInBrowser(page)).not.toBeNull();
 
     // Die Sitzung endet, ohne dass dieser Tab es merkt (abgelaufen, Cookies gelöscht).
+    // Erst weg von der App: Ohne Sitzung liefe sie selbst nach /login und bräche page.goto ab.
+    await page.goto("about:blank");
     await context.clearCookies();
     await page.goto("/");
     await expect(page).toHaveURL(/\/login/);

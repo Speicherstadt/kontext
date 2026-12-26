@@ -88,6 +88,8 @@ test.describe("Zweite Stufe als Pflicht", () => {
     await login(page, "jonas");
     const person = await createPerson(page, name);
     await install(context);
+    // Erst weg von der App: Ohne Sitzung liefe sie selbst nach /login und bräche page.goto ab.
+    await page.goto("about:blank");
     await context.clearCookies();
     await signInWith(page, person.email, person.password);
     await landsOnStart(page);

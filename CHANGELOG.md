@@ -14,6 +14,10 @@ Versions without an entry are left out.
   could be missing until you reloaded, and the call did not ring.
 - Tasks: “Done” in the right-click menu now offers “Undo”, like the ring in the calendar. The task goes back into the
   column it was in (#540).
+- Required second step: when the date arrives, an app that is just left open now goes to the setup page by itself.
+  Before, it could stand still without new mail until you clicked, or in rare cases sign you out.
+- Calendar: the hours no longer move down and back up while the appointments load, so a click lands on the hour you
+  aimed at.
 
 ## 0.2.0 – 2026-12-26
 

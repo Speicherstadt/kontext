@@ -100,14 +100,12 @@ const move = (view: View, selected: string, direction: 1 | -1): string => {
   return addDays(selected, direction * { day: 1, week: 7, workweek: 7, agenda: AGENDA_DAYS }[view]);
 };
 
-/** Über der Ansicht: dass Termine noch laden oder ohne Netz nicht alle da sind. */
-const LoadState = ({
-  pending,
+/** Über der Ansicht: dass ohne Netz nicht alle Termine da sind. */
+const DeviceNote = ({
   calendars,
   view,
   day,
 }: {
-  pending: boolean;
   calendars: CalendarRef[];
   view: View;
   day: string;
@@ -120,13 +118,20 @@ const LoadState = ({
       : view === "workweek"
         ? { from: week[0]!, to: week.at(-1)! }
         : range(view, day);
-  return (
-    <>
-      {pending ? <p className="px-5 py-3 text-[13px] text-muted">{m.common_loading()}</p> : null}
-      <DeviceEventsNote calendars={calendars} {...shown} />
-    </>
-  );
+  return <DeviceEventsNote calendars={calendars} {...shown} />;
 };
+
+/**
+ * Am unteren Rand über der Ansicht, ohne Platz zu nehmen: Sonst rückte die Zeitleiste unter der Maus
+ * weg, sobald die Termine da sind, und ein Klick träfe eine andere Stunde.
+ */
+const Loading = () => (
+  <div className="pointer-events-none relative z-20 h-0 shrink-0">
+    <p className="absolute bottom-4 left-1/2 m-0 -translate-x-1/2 rounded-full border border-border bg-bg px-3 py-1 text-[13px] text-muted shadow-sm">
+      {m.common_loading()}
+    </p>
+  </div>
+);
 
 const weekFrom = (first: string): string[] =>
   Array.from({ length: 7 }, (_, index) => addDays(first, index));
@@ -361,8 +366,9 @@ export const CalendarPage = ({ search }: { search: Search }) => {
             {phone && view === "day" ? (
               <DayStrip week={week} selected={selected} today={today} />
             ) : null}
-            <LoadState pending={isPending} calendars={calendars} view={view} day={selected} />
+            <DeviceNote calendars={calendars} view={view} day={selected} />
             {body}
+            {isPending ? <Loading /> : null}
           </>
         )}
         <Link

@@ -232,7 +232,7 @@ export const createApp = async (env: Env) => {
   await mountInvitations(app, { env, grants, session });
   mountDav(app, { env, db, grants, gate, tasks, snoozes, changed: tasksChanged, signIn: mcp });
   mountCategories(app, categories, session);
-  mountJmap(app, createJmapProxy(env, auth, grants), session);
+  mountJmap(app, createJmapProxy(env, auth, grants, gate), session);
   if (env.STATIC_DIR) mountStatic(app, env.STATIC_DIR);
   return { app, auth, db };
 };

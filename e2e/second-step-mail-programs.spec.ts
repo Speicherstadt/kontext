@@ -115,6 +115,8 @@ test.describe("Mailprogramme mit der Pflicht zur zweiten Stufe", () => {
     const { person, own } = await newPerson(page, browser, "Nora Neu");
     setDeadline(PAST);
     await reaches(person, person.password, []);
+    // Erst weg von der App: Ohne Sitzung liefe sie selbst nach /login und bräche page.goto ab.
+    await own.goto("about:blank");
     await own.context().clearCookies();
     await signInWith(own, person.email, person.password);
     await expect(heading(own)).toBeVisible();
@@ -173,12 +175,19 @@ test.describe("Mailprogramme mit der Pflicht zur zweiten Stufe", () => {
     // Angriff: Ein neues Passwort hebt den Ablauf auf, bis der Abgleich ihn neu setzt. Bis dahin
     // entsteht ein App-Passwort, dann kommt das alte Passwort zurück, damit niemand etwas merkt.
     const other = "geklaut-werkbank-kontext";
+    // Schreibt der Abgleich gerade dasselbe Konto, lehnt Stalwart mit „serverUnavailable“ ab und ändert
+    // nichts. Jeder Wechsel wiederholt sich darum für sich: Bliebe das Zurücksetzen aus, gälte weiter
+    // `other`, und jeder neue Versuch käme mit dem falschen Passwort.
+    const change = (from: string, to: string) =>
+      expect(async () => {
+        expect(await changePassword(at(from), from, to)).toBe("ok");
+      }).toPass(LONG);
     await expect(async () => {
-      expect(await changePassword(at(person.password), person.password, other)).toBe("ok");
+      await change(person.password, other);
       try {
         await createMailAppPassword(at(other), "Fremdes Handy");
       } finally {
-        expect(await changePassword(at(other), other, person.password)).toBe("ok");
+        await change(other, person.password);
       }
     }).toPass(LONG);
     await reaches(person, person.password, []);

@@ -451,11 +451,16 @@ test.describe("Kalender", () => {
 
   test("zieht in der Zeitleiste einen Zeitraum auf und legt dort einen Termin an", async ({
     page,
-  }) => {
+  }, { retry, repeatEachIndex }) => {
     const title = unique("Aufgezogen");
-    await loginAt(page, `/calendar?date=${berlinDay(1)}&view=day`);
-    const column = page.locator(`[data-day="${berlinDay(1)}"]`);
+    // Hinter allem aus den Testdaten und für jeden Versuch ein eigener: Um 14 Uhr muss frei sein.
+    const day = berlinDay(100 + 5 * repeatEachIndex + retry);
+    await loginAt(page, `/calendar?date=${day}&view=day`);
+    const column = page.locator(`[data-day="${day}"]`);
     const hour = (time: string) => column.getByRole("link", { name: new RegExp(`${time}$`) });
+    // Erst messen, wenn alles da ist: Eine ganztägige Zeile rückte die Stunden noch nach unten.
+    await expect(page.getByRole("checkbox", { name: /anzeigen$/ }).first()).toBeVisible();
+    await expect(page.getByRole("main").getByText("Lädt …")).toHaveCount(0);
     await hour("15:00").scrollIntoViewIfNeeded();
     const two = (await hour("14:00").boundingBox())!;
     const three = (await hour("15:00").boundingBox())!;
@@ -484,6 +489,29 @@ test.describe("Kalender", () => {
     await expect(column.getByRole("link", { name: new RegExp(title) })).toContainText(
       "14:00–15:30",
     );
+  });
+
+  test("die Zeitleiste bleibt an ihrem Platz, während die Termine laden", async ({ page }) => {
+    // Ein Tag ohne Ganztägiges, dessen Zeile die Stunden zu Recht verschöbe.
+    const day = berlinDay(99);
+    await login(page);
+    // Die Fragen nach Terminen kommen erst an, wenn der Test sie freigibt.
+    const released = Promise.withResolvers<void>();
+    await page.route(
+      (url) => url.pathname === "/jmap" || url.pathname.startsWith("/jmap/"),
+      async (route) => {
+        if (route.request().postData()?.includes("CalendarEvent/query")) await released.promise;
+        await route.continue().catch(() => undefined);
+      },
+    );
+    await page.goto(`/calendar?date=${day}&view=day`);
+    const hour = page.locator(`[data-day="${day}"]`).getByRole("link", { name: /14:00$/ });
+    const loading = page.getByRole("main").getByText("Lädt …");
+    await expect(loading).toBeVisible();
+    const before = await hour.boundingBox();
+    released.resolve();
+    await expect(loading).toHaveCount(0);
+    expect(await hour.boundingBox()).toEqual(before);
   });
 
   test("öffnet einen Link mit einer Termin-ID aus Ziffern", async ({ page }) => {
