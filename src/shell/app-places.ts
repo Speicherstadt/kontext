@@ -5,6 +5,7 @@
  */
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { usePersonalAccountId } from "@/account/queries";
 import { type AppPlace, placeOf } from "@/lib/app-place";
 import { createStore } from "@/lib/store";
 
@@ -23,11 +24,14 @@ export const useRememberPlaces = (): void => {
 export const useAppTarget = () => {
   const { pathname, search } = useRouterState({ select: (state) => state.location });
   const known = places.use();
+  // „/mail“ leitet in den eigenen Posteingang um.
+  const ownInbox = `/mail/${usePersonalAccountId()}/inbox`;
   return (app: string) => {
     if (pathname.startsWith(app)) {
       // Schon in der Standardansicht: kein zweiter Eintrag, sonst bliebe „Zurück“ einmal ohne Wirkung.
       const replace =
-        pathname === app && Object.values(search).every((value) => value === undefined);
+        (pathname === app || pathname === ownInbox) &&
+        Object.values(search).every((value) => value === undefined);
       return { to: app, search: {}, state: { startView: true }, replace };
     }
     const place = known[app];

@@ -17,6 +17,13 @@ const Contacts = () => {
   useLeaveMissing(true, CONTACT);
   return <p>Kontakte</p>;
 };
+const BOOK = ["book"];
+const ContactInBook = () => {
+  const { book, id } = useSearch({ strict: false }) as { book?: string; id?: string };
+  useLeaveMissing(Boolean(book), BOOK);
+  useLeaveMissing(!book && Boolean(id), CONTACT);
+  return <p>Kontakte</p>;
+};
 
 afterEach(cleanup);
 
@@ -49,19 +56,12 @@ it("lässt der wieder aufgegangenen Mail ihr Postfach, wenn man von einem gelös
 });
 
 it("führt über das gelöschte Adressbuch weiter bis zur Liste, wenn auch der Kontakt fehlt", async () => {
-  const BOOK = ["book"];
-  const Page = () => {
-    const { book, id } = useSearch({ strict: false }) as { book?: string; id?: string };
-    useLeaveMissing(Boolean(book), BOOK);
-    useLeaveMissing(!book && Boolean(id), CONTACT);
-    return <p>Kontakte</p>;
-  };
   const root = createRootRoute({ component: Outlet });
   const router = createRouter({
     history: createMemoryHistory({ initialEntries: ["/start"] }),
     routeTree: root.addChildren([
       createRoute({ getParentRoute: () => root, path: "/start", component: () => <p>Start</p> }),
-      createRoute({ getParentRoute: () => root, path: "/contacts", component: Page }),
+      createRoute({ getParentRoute: () => root, path: "/contacts", component: ContactInBook }),
     ]),
   });
   render(<RouterProvider router={router as never} />);

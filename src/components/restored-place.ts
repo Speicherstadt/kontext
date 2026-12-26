@@ -25,7 +25,11 @@ export const useRestored = (): boolean =>
  */
 export const useLeaveMissing = (missing: boolean, keys: readonly string[]): void => {
   const navigate = useNavigate();
-  const leave = useRestored() && missing;
+  // Beim Verlassen nennt die Adresse schon die nächste Seite, während diese noch steht.
+  const arrived = useRouterState({
+    select: ({ location, resolvedLocation }) => location.pathname === resolvedLocation?.pathname,
+  });
+  const leave = useRestored() && arrived && missing;
   useEffect(() => {
     if (!leave) return;
     void navigate({
