@@ -99,8 +99,9 @@ test.describe("Benachrichtigungen bei geschlossener App (Web Push)", () => {
           .map(async (push) => JSON.parse(await decryptPayload(new Uint8Array(push.body), keys))),
       );
 
-    // An appointment in a minute and a half that reminds a minute before, made behind the
-    // UI's back: Stalwart tells the server, the server tells Sandra's device.
+    // An appointment in a good minute that reminds a minute before, made behind the UI's back:
+    // Stalwart tells the server, the server tells Sandra's device. The ten seconds until then
+    // are for the server, which listens to Stalwart for her from the subscription on.
     const using = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"];
     const client = jmapAs("sandra");
     const accountId = await personalAccountId("sandra");
@@ -110,7 +111,7 @@ test.describe("Benachrichtigungen bei geschlossener App (Web Push)", () => {
       using,
     );
     const calendar = list.find((c) => c.isDefault) ?? list[0]!;
-    const start = berlinClock(Date.now() + 90_000).replace(" ", "T");
+    const start = berlinClock(Date.now() + 70_000).replace(" ", "T");
     const title = unique("Heizungscheck");
     const { created } = await client.call<{ created: Record<string, { id: string }> }>(
       "CalendarEvent/set",
@@ -137,7 +138,7 @@ test.describe("Benachrichtigungen bei geschlossener App (Web Push)", () => {
       using,
     );
     const id = created.e!.id;
-    await expect.poll(pushes, { timeout: 120_000, intervals: [2000] }).toContainEqual({
+    await expect.poll(pushes, { timeout: 120_000, intervals: [500] }).toContainEqual({
       title: `Erinnerung: ${title}`,
       body: expect.stringMatching(/^\w{2}\., \d{2}\.\d{2}\., \d{2}:\d{2} · Werkstatt$/),
       url: `/calendar?date=${start.slice(0, 10)}&event=${id}&account=${accountId}`,

@@ -1,5 +1,6 @@
 /** Programme, die sich direkt beim Mailserver anmelden: was mit welchem Passwort noch geht. */
 import { connect } from "node:net";
+import { expect } from "@playwright/test";
 import { STALWART } from "./helpers";
 import { PORTS } from "./lane";
 import { IMAP_PORT } from "./protocols";
@@ -31,14 +32,22 @@ const imapOpen = async (email: string, password: string) =>
     await talk(IMAP_PORT, [`a LOGIN "${email}" "${password}"`], /^(\* OK|a (OK|NO|BAD)).*\r\n/m),
   );
 
-const smtpOpen = async (email: string, password: string) =>
-  /^235/m.test(
-    await talk(
+/**
+ * Stalwart nimmt nur wenige Verbindungen je Sekunde von einer Adresse an und trennt weitere ohne
+ * ein Wort: Das ist keine Ablehnung, also gleich noch einmal.
+ */
+const smtpOpen = async (email: string, password: string) => {
+  const answer = () =>
+    talk(
       PORTS.submission,
       ["EHLO test", `AUTH PLAIN ${btoa(`\0${email}\0${password}`)}`],
       /^\d{3} .*\r\n/m,
-    ),
-  );
+    );
+  // let: die letzte Antwort, bis eine kommt.
+  let last = "";
+  await expect.poll(async () => (last = await answer()), { intervals: [300] }).not.toBe("");
+  return /^235/m.test(last);
+};
 
 const caldavOpen = async (email: string, password: string) =>
   (

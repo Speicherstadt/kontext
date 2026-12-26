@@ -102,24 +102,33 @@ const newVera = async (page: Page, browser: Browser) => {
     return { folders: roles.sort(), keywords: givenKeywords(keywords) };
   };
 
-  const signOut = async () => {
+  /**
+   * Stellt die Zeit der Mail auf gleich und meldet Vera ab, bevor sie da ist; zurück kommt die Zeit.
+   * Das Menü steht vorher offen, damit dazwischen nur das Abmelden liegt.
+   */
+  const leaveBefore = async (mail: Snoozed, noReply = false) => {
     await vera
       .getByRole("navigation", { name: "Apps" })
       .getByRole("button", { name: /vera/i })
       .click();
-    await vera.getByRole("menuitem", { name: "Abmelden" }).click();
+    const signOut = vera.getByRole("menuitem", { name: "Abmelden" });
+    await expect(signOut).toBeVisible();
+    const until = new Date(Date.now() + DUE_MS);
+    await remember(vera, mail, until, noReply);
+    await signOut.click();
     await expect(vera).toHaveURL(/\/login/);
+    expect(Date.now(), "Vera ist abgemeldet, bevor die Zeit da ist").toBeLessThan(until.getTime());
+    return until;
   };
-  return { accountId, vera, share, hide, signIn, signOut, addTo, where };
+  return { accountId, vera, share, hide, signIn, leaveBefore, addTo, where };
 };
 
 /** Zeit genug, um sich vorher abzumelden. */
-const DUE_MS = 6000;
+const DUE_MS = 4000;
 
 type Snoozed = { accountId: string; emailId: string };
 
-const remember = async (page: Page, mail: Snoozed, inMs: number, noReply = false) => {
-  const until = new Date(Date.now() + inMs).toISOString();
+const remember = async (page: Page, mail: Snoozed, until: Date, noReply = false) => {
   const data = { accountId: mail.accountId, emailIds: [mail.emailId], until, noReply };
   expect((await page.request.put("/api/snoozes", { data })).ok()).toBe(true);
 };
@@ -144,10 +153,11 @@ const seenByMax = async ({ accountId, emailId }: Snoozed, role: string) => {
 };
 
 /**
- * Wartet, bis der Server alles behandelt hat, was bis jetzt fällig ist: Er geht nach der Zeit, und
- * eine eigene Mail von Max, die nicht in „Wiedervorlage“ liegt, vergisst er dann.
+ * Wartet, bis der Server mit Max' Anmeldung alles behandelt hat, was bis `due` fällig ist: Er geht
+ * in einem Durchgang nach der Zeit, und eine eigene Mail von Max mit einer späteren Zeit, die nicht
+ * in „Wiedervorlage“ liegt, vergisst er dann.
  */
-const everythingDueTried = async (max: Page) => {
+const everythingDueTried = async (max: Page, due: Date) => {
   const subject = unique("Danach dran");
   cleanups.push(() => removeMails("max", "max", [subject]));
   await addMail("max", "max", subject);
@@ -158,7 +168,7 @@ const everythingDueTried = async (max: Page) => {
     limit: 1,
   });
   const last = { accountId, emailId: ids[0]! };
-  await remember(max, last, DUE_MS);
+  await remember(max, last, new Date(Math.max(due.getTime(), Date.now()) + 1000));
   await expect.poll(() => isRemembered(max, last), { timeout: 20_000 }).toBe(false);
 };
 
@@ -181,7 +191,7 @@ test.describe("Nur die Vertretung ist angemeldet", () => {
     page,
     browser,
   }) => {
-    const { accountId, vera, share, hide, signIn, signOut, addTo, where } = await newVera(
+    const { accountId, vera, share, hide, signIn, leaveBefore, addTo, where } = await newVera(
       page,
       browser,
     );
@@ -201,10 +211,9 @@ test.describe("Nur die Vertretung ist angemeldet", () => {
       mails: 0,
       notFound: [hidden.emailId],
     });
-    await remember(vera, hidden, DUE_MS);
-    await signOut();
+    const due = await leaveBefore(hidden);
     await login(max, "max");
-    await everythingDueTried(max);
+    await everythingDueTried(max, due);
     expect((await where(hidden.emailId)).folders).toEqual(["snoozed"]);
     expect(await isRemembered(max, hidden)).toBe(true);
 
@@ -216,8 +225,7 @@ test.describe("Nur die Vertretung ist angemeldet", () => {
     // Noch einmal freigegeben, jetzt mit „Wiedervorlage“: Max' Anmeldung reicht.
     const seen = await put(unique("Vertretung sieht sie"));
     await share();
-    await remember(vera, seen, DUE_MS);
-    await signOut();
+    await leaveBefore(seen);
     await expect.poll(() => where(seen.emailId), { timeout: 20_000 }).toEqual(back);
     expect(await isRemembered(max, seen)).toBe(false);
   });
@@ -226,7 +234,7 @@ test.describe("Nur die Vertretung ist angemeldet", () => {
     page,
     browser,
   }) => {
-    const { accountId, vera, share, signOut, addTo, where } = await newVera(page, browser);
+    const { accountId, vera, share, leaveBefore, addTo, where } = await newVera(page, browser);
     const subject = unique("Vertretung sieht gleich mit");
     const mail = { accountId, emailId: await addTo("inbox", subject) };
     await share();
@@ -238,8 +246,7 @@ test.describe("Nur die Vertretung ist angemeldet", () => {
     ).rejects.toThrow();
 
     await login(await newPage(browser), "max");
-    await remember(vera, mail, DUE_MS);
-    await signOut();
+    await leaveBefore(mail);
     await expect
       .poll(() => where(mail.emailId), { timeout: 20_000 })
       .toEqual({ folders: ["inbox"], keywords: [RESURFACED] });
@@ -249,7 +256,7 @@ test.describe("Nur die Vertretung ist angemeldet", () => {
     page,
     browser,
   }) => {
-    const { accountId, vera, share, hide, signIn, signOut, addTo, where } = await newVera(
+    const { accountId, share, hide, signIn, leaveBefore, addTo, where } = await newVera(
       page,
       browser,
     );
@@ -258,10 +265,9 @@ test.describe("Nur die Vertretung ist angemeldet", () => {
     await hide("sent");
     const mail = { accountId, emailId: await addTo("sent", unique("Vertretung erinnert")) };
     expect(await seenByMax(mail, "sent")).toMatchObject({ folders: 0, mails: 0 });
-    await remember(vera, mail, DUE_MS, true);
-    await signOut();
+    const due = await leaveBefore(mail, true);
     await login(max, "max");
-    await everythingDueTried(max);
+    await everythingDueTried(max, due);
     expect(await isRemembered(max, mail)).toBe(true);
 
     await signIn();
@@ -276,15 +282,14 @@ test.describe("Nur die Vertretung ist angemeldet", () => {
     browser,
   }) => {
     const subject = unique("Zwei Vertretungen");
-    const { accountId, vera, share, signOut, addTo, where } = await newVera(page, browser);
+    const { accountId, vera, share, leaveBefore, addTo, where } = await newVera(page, browser);
     const mail = { accountId, emailId: await addTo("inbox", subject) };
     await snoozeInApp(vera, subject);
     await share("edit", "sandra");
     await share("read", "max");
     await login(await newPage(browser), "sandra");
     await login(await newPage(browser), "max");
-    await remember(vera, mail, DUE_MS);
-    await signOut();
+    await leaveBefore(mail);
     await expect
       .poll(() => where(mail.emailId), { timeout: 20_000 })
       .toEqual({ folders: ["inbox"], keywords: [RESURFACED] });

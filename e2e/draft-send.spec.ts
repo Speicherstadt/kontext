@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { updateIdentity } from "../src/jmap/settings";
+import { autosaveDue, stopwatch } from "./autosave";
 import {
   address,
   jmapAs,
@@ -21,6 +22,7 @@ const write = async (page: Page, subject: string) => {
 };
 
 const fillIn = async (page: Page, subject: string) => {
+  await stopwatch(page);
   await page.getByRole("combobox", { name: "An", exact: true }).fill("anna@weber-haustechnik.test");
   await page.keyboard.press(",");
   await page.getByLabel("Betreff").fill(subject);
@@ -52,6 +54,7 @@ test("Senden, während gespeichert wird, nimmt den Anhang aus dem neuen Entwurf 
     mimeType: "text/plain",
     buffer: Buffer.from(`Grundriss ${subject}`),
   });
+  await autosaveDue(page);
   // Danach liegt die Datei im Entwurf, und jede weitere Speicherung ersetzt ihn.
   await expect(saved(page)).toBeVisible({ timeout: 10_000 });
   const reached = Promise.withResolvers<void>();
@@ -65,6 +68,7 @@ test("Senden, während gespeichert wird, nimmt den Anhang aus dem neuen Entwurf 
   });
   await page.waitForTimeout(1000);
   await text(page).fill("Zweite Fassung");
+  await autosaveDue(page);
   await reached.promise;
   await page.getByRole("button", { name: "Senden", exact: true }).click();
   await expect(page.getByRole("button", { name: "Senden", exact: true })).toHaveCount(0);
@@ -76,6 +80,7 @@ test("Senden, während gespeichert wird, nimmt den Anhang aus dem neuen Entwurf 
 test("ist der Entwurf anderswo gelöscht, meldet Senden keinen Fehler", async ({ page }) => {
   const subject = unique("Rückfrage");
   await write(page, subject);
+  await autosaveDue(page);
   await expect(saved(page)).toBeVisible({ timeout: 10_000 });
   const jmap = jmapAs("jonas");
   const accountId = await personalAccountId("jonas");
@@ -103,6 +108,7 @@ test("auch über „Zurück“ im Browser, und nach dem Speichern jede weitere �
   await login(page);
   await page.getByRole("link", { name: "Neue Mail" }).first().click();
   await fillIn(page, subject);
+  await autosaveDue(page);
   await expect(saved(page)).toBeVisible({ timeout: 10_000 });
   const second = `${subject} neu`;
   await page.getByLabel("Betreff").fill(second);
@@ -133,7 +139,7 @@ test("Verworfenes taucht nach dem Wechsel nicht wieder als Entwurf auf", async (
   await expect(page.getByRole("form", { name: "Neue Mail" })).toHaveCount(0);
   await page.getByRole("link", { name: "Kalender", exact: true }).first().click();
   await expect(page).toHaveURL(/\/calendar/);
-  await page.waitForTimeout(2500);
+  await autosaveDue(page);
   expect(await onServer(subject)).toEqual([]);
 });
 

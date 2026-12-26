@@ -625,11 +625,21 @@ export const choose = async (select: Locator, option: string | RegExp) => {
 };
 
 /**
- * Ein gelöschter Termin geht erst an den Server, wenn die Meldung mit „Rückgängig“ weg ist: vor
- * dem Klick aufrufen und danach abwarten, sonst endet der Test (oder lädt neu) davor.
+ * Ein gelöschter Termin geht erst an den Server, wenn die Meldung mit „Rückgängig“ weg ist (zehn
+ * Sekunden, ACTION_MS in src/components/ui/toast.tsx). Vor dem Klick aufrufen; was zurückkommt,
+ * danach, sonst endet der Test (oder lädt neu) davor: Es spult die Uhr der Seite über die Frist.
+ * Die Uhr kommt erst hier und nicht vor der Anmeldung in die Seite: Mit ihr gingen Klicks daneben,
+ * während die Seite noch lädt. Danach geht die Seite zehn Sekunden vor.
  */
-export const deletionSent = (page: Page) =>
-  page.waitForResponse(
-    (response) => /"CalendarEvent\/set"/.test(response.request().postData() ?? ""),
+export const deletionSent = async (page: Page) => {
+  await page.clock.install();
+  const response = page.waitForResponse(
+    (answer) => /"CalendarEvent\/set"/.test(answer.request().postData() ?? ""),
     { timeout: 20_000 },
   );
+  return async () => {
+    await expect(page.getByRole("button", { name: either("mail_undo") }).last()).toBeVisible();
+    await page.clock.fastForward(10_500);
+    await response;
+  };
+};

@@ -7,6 +7,7 @@ import { updateIdentity } from "../src/jmap/settings";
 import { BOOK_FILE, changeSignatureBook, type SendCalls } from "../src/jmap/signature-book";
 import type { Identity } from "../src/jmap/types";
 import { type SignatureBook, withSignature } from "../src/lib/signature-book";
+import { autosaveDue } from "./autosave";
 import {
   addMail,
   address,
@@ -208,6 +209,8 @@ test("mit der Tastatur „Keine“, und eine unberührte Antwort wird kein Entwu
   await addMail("jonas", "jonas", subject);
   try {
     await login(page);
+    // Vor dem Öffnen der Mail: In ihren Rahmen kommt die Uhr nicht, während er lädt.
+    await page.clock.install();
     await page.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
     const answer = async () => {
       await page
@@ -216,9 +219,16 @@ test("mit der Tastatur „Keine“, und eine unberührte Antwort wird kein Entwu
         .click();
       await expect(bodyOf(page)).toContainText(SHORT.text);
     };
+    // Schon die Anfrage zählt: Ein Entwurf käme sonst vielleicht erst nach dem Nachsehen an.
+    const saved: string[] = [];
+    page.on("request", (request) => {
+      const body = request.postData() ?? "";
+      if (/"Email\/set"/.test(body) && /"create"/.test(body)) saved.push(body);
+    });
     await answer();
     // Länger, als das automatische Speichern wartet.
-    await page.waitForTimeout(4_000);
+    await autosaveDue(page);
+    expect(saved).toEqual([]);
     expect(await findMails("jonas", "jonas", [`Re: ${subject}`])).toHaveLength(0);
     // Ohne Rückfrage: Auch der eigene Standard für Antworten ist nichts Geschriebenes.
     await page.getByRole("button", { name: "Verwerfen" }).click();

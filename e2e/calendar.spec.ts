@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { assertSetOk } from "../src/jmap/client";
 import { berlinClock, berlinDay } from "./berlin";
 import {
   addAttendees,
@@ -71,6 +72,15 @@ const removeEvents = async (user: string, events: Stored[]) =>
     { accountId: await personalAccountId(user), destroy: events.map((event) => event.id) },
     CALENDARS,
   );
+
+/** Verlegt den Beginn eines Termins, sekundengenau; Stalwart plant die Erinnerung dazu neu. */
+const startAt = async (user: string, title: string, at: Date) => {
+  const accountId = await personalAccountId(user);
+  const [event] = await eventsTitled(user, title);
+  const update = { [event!.id]: { start: berlinClock(at).replace(" ", "T") } };
+  const set = await jmapAs(user).call("CalendarEvent/set", { accountId, update }, CALENDARS);
+  assertSetOk(set, "CalendarEvent/set");
+};
 
 /** What a copy must have like its original. */
 const details = ({ title, duration, description, locations, participants }: Stored) => ({
@@ -219,22 +229,21 @@ test.describe("Kalender", () => {
     await page.getByRole("dialog").getByRole("button", { name: "Speichern" }).click();
     await expect(day.getByText(`${title} verschoben`)).toBeVisible();
     await day.getByText(`${title} verschoben`).click();
-    const sent = deletionSent(page);
+    const sent = await deletionSent(page);
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Termin löschen", exact: true })
       .click();
     await expect(day.getByText(`${title} verschoben`)).toHaveCount(0);
-    await sent;
+    await sent();
   });
 
   test("Erinnerung per Mail: Stalwart schickt sie zur gewählten Zeit, auch ohne offene App", async ({
     page,
   }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(90_000);
     const title = unique("Rückruf Hoffmann");
-    // Five minutes before a start in six to seven minutes: the mail is due in one to two.
-    const { date, time } = minutesAhead(6);
+    const { date, time } = minutesAhead(30);
     await loginAt(page, `/calendar?date=${date}&event=new&start=${date}T${time}`);
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Titel").fill(title);
@@ -254,12 +263,17 @@ test.describe("Kalender", () => {
     await expect(page.getByRole("dialog").getByLabel("Erinnern per")).toContainText("Mail");
     await page.close();
 
-    await expect
-      .poll(async () => (await inboxSubjects("jonas")).some((subject) => subject.includes(title)), {
-        timeout: 200_000,
-        intervals: [5000],
-      })
-      .toBe(true);
+    const reminded = async () =>
+      (await inboxSubjects("jonas")).some((subject) => subject.includes(title));
+    expect(await reminded()).toBe(false);
+    // Die Oberfläche kennt nur volle Minuten: Der Beginn rückt hinter ihrem Rücken so nah, dass die
+    // Erinnerung, wie die App sie gespeichert hat, in wenigen Sekunden fällig ist.
+    const due = Date.now() + 5_000;
+    await startAt("jonas", title, new Date(due + 5 * 60_000));
+    expect(await alertsOf("jonas", title)).toEqual([{ offset: "-PT5M", action: "email" }]);
+    await expect.poll(reminded, { timeout: 60_000, intervals: [500] }).toBe(true);
+    // Nicht schon beim Verlegen; der Beginn hat keine Millisekunden.
+    expect(Date.now()).toBeGreaterThan(due - 1_000);
   });
 
   test("ein Kalender gibt neuen Terminen seine Erinnerung mit", async ({ page }) => {
@@ -335,11 +349,11 @@ test.describe("Kalender", () => {
       .click();
     await expect(list.getByText(title, { exact: true })).toHaveCount(1);
     await list.getByText(title, { exact: true }).click();
-    const sent = deletionSent(page);
+    const sent = await deletionSent(page);
     await page.getByRole("dialog").getByRole("button", { name: "Serie löschen" }).click();
     // Die Liste allein: Die Meldung nennt den Titel noch.
     await expect(list.getByText(title)).toHaveCount(0);
-    await sent;
+    await sent();
   });
 
   test("ändert eine Serie ab einem Termin und löscht ab einem Termin", async ({ page }) => {
@@ -369,14 +383,14 @@ test.describe("Kalender", () => {
 
     // From the new series' second date on, gone; its first stays.
     await list.getByText(`${title} Baustelle`).nth(1).click();
-    const sent = deletionSent(page);
+    const sent = await deletionSent(page);
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Diesen und alle folgenden löschen" })
       .click();
     await expect(list.getByText(`${title} Baustelle`)).toHaveCount(1);
     await expect(list.getByText(title, { exact: true })).toHaveCount(2);
-    await sent;
+    await sent();
   });
 
   test("verschiebt einen Termin per Ziehen und ändert seine Länge", async ({ page }) => {
@@ -866,13 +880,13 @@ test.describe("Kalender am Handy @phone", () => {
     const list = page.getByRole("list", { name: "Liste" });
     await expect(list.getByText(title)).toHaveCount(3);
     await list.getByText(title).nth(1).click();
-    const sent = deletionSent(page);
+    const sent = await deletionSent(page);
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Diesen und alle folgenden löschen" })
       .click();
     await expect(list.getByText(title)).toHaveCount(1);
-    await sent;
+    await sent();
   });
 
   test("dupliziert einen Termin", async ({ page }) => {

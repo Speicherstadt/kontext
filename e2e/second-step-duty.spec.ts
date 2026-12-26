@@ -273,7 +273,7 @@ test.describe("Zweite Stufe als Pflicht", () => {
   }) => {
     test.setTimeout(90_000);
     const { own } = await signedInPerson(page, browser, "Tilda Tippt");
-    setDeadline(new Date(Date.now() + 25_000).toISOString());
+    setDeadline(new Date(Date.now() + 20_000).toISOString());
     await own.goto("/mail?compose=new");
     await expect(own.getByRole("complementary", { name: /zweiten Stufe/ })).toBeVisible();
     await own.getByLabel("Betreff").fill("Stichtagsmail");

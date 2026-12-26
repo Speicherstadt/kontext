@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { DEV_DOMAIN } from "../dev/config";
+import { autosaveDue } from "./autosave";
 import {
   address,
   inboxSubjects,
@@ -114,10 +115,15 @@ test.describe("Verschlüsselung: PGP in Mails", () => {
     // Forwarding takes the opened content and its file, not the encrypted parts; the file stays
     // in the browser, as the forward goes encrypted too.
     const forwarded = recordUploads(max);
+    // In den Rahmen der Mail kommt die Uhr nicht, während er lädt.
+    await expect(
+      max.frameLocator("iframe[title='Inhalt der Mail']").getByText("Messwerte: 42 Grad"),
+    ).toBeVisible();
+    await max.clock.install();
     await max.getByRole("link", { name: "Weiterleiten" }).first().click();
     await expect(editor).toContainText("Messwerte: 42 Grad");
     await expect(max.getByText("messung.csv")).toBeVisible();
-    await max.waitForTimeout(2500);
+    await autosaveDue(max);
     expect(forwarded.filter((body) => body.includes("Grad;42"))).toEqual([]);
     await expect(max.getByText("encrypted.asc")).toHaveCount(0);
     await max.context().close();

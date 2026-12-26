@@ -20,8 +20,10 @@ import {
 } from "./helpers";
 import { openMailbox } from "./sidebar";
 
-/** Der Abstand der Nachfrage (SHARED_POLL_MS in src/features/live/use-shared-accounts.ts) und etwas Luft. */
-const WITHIN = { timeout: 30_000 + 8_000 };
+/** Der Abstand der Nachfrage, wie in src/features/live/use-shared-accounts.ts. */
+const SHARED_POLL_MS = 30_000;
+/** Er und etwas Luft. */
+const WITHIN = { timeout: SHARED_POLL_MS + 8_000 };
 
 const berlinToday = () =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
@@ -48,6 +50,7 @@ test.describe("Freigegebene Konten, ohne neu zu laden", () => {
       // über HTTP/1.1 je Server öffnet, und keine Anfrage käme mehr durch.
       const signedIn = async () => {
         const page = await (await browser.newContext()).newPage();
+        await page.clock.install();
         await login(page, "max");
         return page;
       };
@@ -71,6 +74,8 @@ test.describe("Freigegebene Konten, ohne neu zu laden", () => {
       const cardId = await createContact(sandra, accountId, book!.id, named("Nora", surname));
       cleanUp.push(() => deleteContact(sandra, accountId, cardId));
 
+      // Vorgespult ist die nächste Nachfrage sofort dran; die Fristen unten reichen auch ohne.
+      for (const page of [mail, calendar, contacts]) await page.clock.fastForward(SHARED_POLL_MS);
       // Jede für sich, damit ein Fehlschlag alle drei nennt.
       await Promise.all([
         expect.soft(mail.getByRole("listitem").filter({ hasText: subject })).toBeVisible(WITHIN),

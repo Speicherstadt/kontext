@@ -155,7 +155,7 @@ export default defineConfig({
         SECOND_STEP_TICK_MS: "1000",
         REMINDER_TICK_MS: "1000",
         RULE_TASK_TICK_MS: "1000",
-        OVERDUE_TICK_MS: "1000",
+        OVERDUE_TICK_MS: "250",
         UNSUBSCRIBE_ANY_TARGET: "true",
         CALENDAR_SUBSCRIBE_ANY_TARGET: "true",
         // No lookups on the internet in the tests: the check finds nothing set.
