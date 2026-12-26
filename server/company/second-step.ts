@@ -5,7 +5,7 @@
  * selbst prüft: Mit einem fremden Verzeichnis (LDAP, SQL) lässt sich keine zweite Stufe einrichten, darum
  * geht das Ausschalten dort immer.
  */
-import { Hono } from "hono";
+import { Hono, type MiddlewareHandler } from "hono";
 import { z } from "zod";
 import type { Db } from "../db";
 import type { SecondStep } from "../second-step";
@@ -18,13 +18,21 @@ export type SecondStepCompanyDeps = {
   /** Womit die Sitzung dieser Anfrage angemeldet wurde. */
   secondStepNow: (request: Request) => Promise<SecondStep | null>;
   externalDirectory: () => Promise<boolean>;
-  /** Vergleicht die Vermerke gleich mit den Konten (recheck.ts). */
+  /** Vergleicht die Vermerke und den Ablauf der Passwörter gleich mit den Konten (recheck.ts). */
   recheck: () => Promise<void>;
 };
 
 const bodySchema = z.object({ from: z.iso.datetime().nullable() });
 
 const conflict = (error: string) => Response.json({ error }, { status: 409 });
+
+/** Nach einer Änderung an Personen gleich abgleichen: Bis zum Takt reichte sonst das neue Passwort. */
+export const recheckAfterChange =
+  ({ recheck }: Pick<SecondStepCompanyDeps, "recheck">): MiddlewareHandler<Env> =>
+  async (c, next) => {
+    await next();
+    if (c.req.method !== "GET" && (c.res.ok || c.get("applied"))) void recheck();
+  };
 
 export const secondStepCompanyRoutes = (deps: SecondStepCompanyDeps) => {
   const { db, secondStepNow, externalDirectory, recheck } = deps;
@@ -57,6 +65,8 @@ export const secondStepCompanyRoutes = (deps: SecondStepCompanyDeps) => {
           "Bitte melden Sie sich zuerst selbst mit Code, Passkey oder Firmenkonto an. Erst dann lässt sich die Pflicht ausschalten.",
         );
       await saveDuty(db, null);
+      applied(c);
+      void recheck();
       return c.json({ from: null });
     }
     if (Date.parse(body.from) <= Date.now()) return bad("Der Stichtag muss in der Zukunft liegen.");

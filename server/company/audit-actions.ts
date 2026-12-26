@@ -17,7 +17,7 @@ const ACTIONS = {
     "rulesApplied",
     "availability",
   ],
-  access: ["password", "twoFactor", "secondStepSetup", "lock", "unlock"],
+  access: ["password", "twoFactor", "secondStepSetup", "appPassword", "lock", "unlock"],
   mailboxes: ["create", "change", "restore", "rules", "rulesApplied"],
   resources: ["create", "change", "delete"],
   security: [

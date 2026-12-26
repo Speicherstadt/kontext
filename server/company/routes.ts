@@ -27,7 +27,7 @@ import { readOpenDeadlines } from "./open-deadlines";
 import { phishingReportRoutes, readPhishingReport } from "./phishing-report";
 import { resourceRoutes } from "./resources";
 import { searchIndexStatus } from "./search-index";
-import { secondStepCompanyRoutes } from "./second-step";
+import { recheckAfterChange, secondStepCompanyRoutes } from "./second-step";
 import { checkDomain, httpsCheck } from "./security";
 import { senderLogoRoutes } from "./sender-logos";
 import { readSentCopies } from "./sent-copies";
@@ -197,6 +197,9 @@ export const createCompanyRoutes = (deps: CompanyDeps) => {
     return c.json({ ...company, selfId });
   });
   app.route("/audit", auditRoutes(deps.audit));
+  if (deps.secondStep)
+    for (const path of ["/employees/*", "/sso/*", "/deleted-accounts/*"])
+      app.use(path, recheckAfterChange(deps.secondStep));
   app.route("/employees", employeeRoutes(deps));
   app.route("/mailboxes", mailboxRoutes(deps));
   app.route("/signature", signatureRoutes(deps));

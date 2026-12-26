@@ -62,6 +62,13 @@ describe("Pflicht zur zweiten Stufe in der Firmenverwaltung", () => {
     expect(await readDuty(db)).toBeNull();
   });
 
+  it("nimmt beim Ausschalten den Ablauf der Passwörter gleich zurück", async () => {
+    const { db, put, recheck } = setup();
+    await saveDuty(db, { from: FUTURE });
+    expect((await put(null)).status).toBe(200);
+    expect(recheck).toHaveBeenCalledOnce();
+  });
+
   it("schaltet mit einem fremden Verzeichnis nicht ein", async () => {
     const { db, put } = setup({ externalDirectory: async () => true });
     expect((await put(FUTURE)).status).toBe(409);

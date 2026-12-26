@@ -51,7 +51,11 @@ describe("Hinweis vor dem Stichtag", () => {
     show(<SecondStepNotice />);
     const link = await screen.findByRole("link", { name: m.second_step_notice_setup_link() });
     expect(link.getAttribute("href")).toBe("/second-step");
-    expect(screen.getByRole("complementary").textContent).toContain("Ab dem 15.01.2099");
+    const notice = screen.getByRole("complementary").textContent;
+    expect(notice).toContain("Ab dem 15.01.2099");
+    expect(notice).toContain("Outlook, Apple Mail und Handys brauchen dann ein App-Passwort");
+    const appPassword = screen.getByRole("link", { name: "App-Passwort anlegen" });
+    expect(appPassword.getAttribute("href")).toBe("/settings");
     fireEvent.click(screen.getByRole("button", { name: m.second_step_notice_close() }));
     expect(screen.queryByRole("complementary")).toBeNull();
     cleanup();

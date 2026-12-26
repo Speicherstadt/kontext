@@ -45,6 +45,10 @@ vi.mock("./access-api", () => {
   };
 });
 vi.mock("./app-passwords-api", () => ({ useAppPasswords: () => ({ data: [] }) }));
+vi.mock("./mail-app-passwords-card", () => ({
+  useMailAppPasswords: () => ({ data: [] }),
+  MailAppPasswordRow: () => null,
+}));
 vi.mock("./app-passwords-card", () => ({ AppPasswordRow: () => null }));
 vi.mock("@/features/agents/agents-section", () => ({ AgentConnection: () => null }));
 vi.mock("@/features/agents/api", () => ({ useConnections: () => ({ data: [] }) }));

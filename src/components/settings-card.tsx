@@ -2,10 +2,13 @@ import { type ReactNode, useId } from "react";
 
 /** A titled block of settings with its own save button. */
 export const SettingsCard = ({
+  anchor,
   title,
   description,
   children,
 }: {
+  /** Das Ziel eines Links mit `hash`. */
+  anchor?: string;
   title: string;
   description?: string;
   children: ReactNode;
@@ -14,6 +17,7 @@ export const SettingsCard = ({
   const id = useId();
   return (
     <section
+      id={anchor}
       aria-labelledby={id}
       className="flex flex-col gap-4 rounded-xl border border-border p-4 md:p-5"
     >

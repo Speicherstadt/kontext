@@ -229,6 +229,7 @@ export const companyWithAudit = (
       updateAccounts: done,
       destroyAccount: done,
       externalDirectory: async () => false,
+      directoryDomains: async () => new Set<string>(),
       indexQueue: async () => [],
     },
     mailstore: mailstoreOf(),

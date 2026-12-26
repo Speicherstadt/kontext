@@ -27,7 +27,18 @@ export type StalwartAccount = {
   emailAddress?: string;
   roles?: RoleRef;
   permissions?: PermissionsRef;
-  credentials?: Record<string, { "@type": string; otpUrl?: string | null }>;
+  credentials?: Record<
+    string,
+    {
+      "@type": string;
+      otpUrl?: string | null;
+      expiresAt?: string | null;
+      /** Nur bei App-Passwörtern, API-Schlüsseln und Passkeys. */
+      description?: string;
+      createdAt?: string;
+      credentialId?: string;
+    }
+  >;
   memberGroupIds?: Record<string, true>;
   aliases?: Record<string, AliasRef>;
   usedDiskQuota?: number;

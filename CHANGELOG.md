@@ -131,11 +131,18 @@ Versions without an entry are left out.
   the warning from 8 GB on now count everything stored. The first Sundays after the update can still
   take longer, until the lock on files left over from before has run out.
 - Company admin: **require a second step** (code or passkey) for everyone from a deadline, under *Employees*. The dialog
-  says first who has none yet, which AI agents and app passwords stop working, and that mail programs signing in
-  directly at the mail server are not covered. Until then, those affected see a notice; from the deadline, Kontext
-  opens only the page to set it up. Every code or passkey added meanwhile is in the activity log and goes to the
-  person as a mail. Signing in with the company account counts. If nobody gets in anymore,
-  `server/second-step-off.ts` turns it off on the server (#422).
+  says first who has none yet and which AI agents and app passwords stop working. Mail programs and phones that sign in
+  directly at the mail server, such as Outlook or Apple Mail, then need an app password: the password of people
+  without a second step no longer works there until they set one up. Exception: with only a passkey and no code, the
+  password still works in mail programs. Until then, those affected see a notice; from the deadline, Kontext
+  opens only the page to set it up. Every code, passkey and app password for mail programs added meanwhile is
+  in the activity log and goes to the person as a mail. Signing in with the company account counts. If nobody gets in anymore,
+  `server/second-step-off.ts` turns it off on the server and makes those passwords work again; also run it before
+  removing Kontext (#422).
+- Settings: **app passwords for mail programs and phones** under *Password and security*, one per device, to create and
+  revoke yourself. Until now this was only possible in Stalwart (#422).
+- Tasks: a task that a program adds or changes over CalDAV while the page is still loading now appears right away, not only
+  after the next change.
 - Company admin: the employee list shows for each person whether a code, a passkey, both or no second step is set
   up, or that they sign in via the company account, and above it for how many (#422).
 - Company admin: **Reset second step** replaces “Reset code sign-in”. After a lost phone it removes the code and all

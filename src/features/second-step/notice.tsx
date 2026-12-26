@@ -58,9 +58,21 @@ export const SecondStepNotice = () => {
           ? m.second_step_notice_setup({ date: notice.date })
           : m.second_step_notice_access({ date: notice.date })}{" "}
         {notice.kind === "setup" ? (
-          <Link to="/second-step" className={LINK}>
-            {m.second_step_notice_setup_link()}
-          </Link>
+          <>
+            {m.second_step_notice_mail_programs()}{" "}
+            <Link to="/second-step" className={LINK}>
+              {m.second_step_notice_setup_link()}
+            </Link>
+            {" · "}
+            <Link
+              to="/settings"
+              search={{ section: "security" }}
+              hash="mail-programs"
+              className={LINK}
+            >
+              {m.second_step_notice_mail_programs_link()}
+            </Link>
+          </>
         ) : (
           <Link to="/settings" search={{ section: "access" }} className={LINK}>
             {m.second_step_notice_access_link()}

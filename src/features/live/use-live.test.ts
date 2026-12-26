@@ -197,7 +197,15 @@ describe("useLive", () => {
       },
     );
     const queryClient = new QueryClient();
-    const keys = [["categories"], ["snippets"], ["photos"], ["logos"], ["info", "snoozes"]];
+    // Aufgaben: Ein Programm legt über CalDAV eine an, während die Seite sich noch verbindet.
+    const keys = [
+      ["categories"],
+      ["snippets"],
+      ["photos"],
+      ["logos"],
+      ["info", "snoozes"],
+      ["tasks"],
+    ];
     const load = () => {
       for (const queryKey of keys) queryClient.setQueryData(queryKey, []);
     };

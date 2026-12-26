@@ -44,6 +44,7 @@ export const ACTION_TEXT: Record<AuditAction, () => string> = {
   "access.password": m.audit_access_password,
   "access.twoFactor": m.audit_access_two_factor,
   "access.secondStepSetup": m.audit_access_second_step_setup,
+  "access.appPassword": m.audit_access_app_password,
   "access.lock": m.audit_access_lock,
   "access.unlock": m.audit_access_unlock,
   "mailboxes.create": m.audit_mailboxes_create,
