@@ -121,4 +121,27 @@ test.describe("Chat am Handy @phone", () => {
     await expect(channels.getByRole("link", { name: slug })).toHaveCount(0);
     await expect(channels.locator("a:focus")).toHaveCount(1);
   });
+
+  test("auch nach einem App-Wechsel steht der Fokus nach dem Löschen in der Kanalliste @phone", async ({
+    page,
+  }) => {
+    await login(page);
+    const slug = await newChannel(page, []);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Mehr zum Kanal" }).focus();
+    await page.keyboard.press("0");
+    await expect(page).toHaveURL(/\/start$/);
+    await page.keyboard.press("5");
+    await expect(page.getByRole("heading", { name: `# ${slug}` })).toBeVisible();
+    await page.getByRole("button", { name: "Mehr zum Kanal" }).click();
+    await page.getByRole("menuitem", { name: "Kanal löschen" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Kanal löschen", exact: true })
+      .click();
+    const channels = page.getByRole("navigation", { name: "Kanäle" });
+    await expect(channels.getByRole("link", { name: slug })).toHaveCount(0);
+    await expect(channels.locator("a:focus")).toHaveCount(1);
+    await expect(page).toHaveURL(/\/chat$/);
+  });
 });

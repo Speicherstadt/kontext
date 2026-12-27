@@ -25,11 +25,13 @@ export const useRestored = (): boolean =>
  */
 export const useLeaveMissing = (missing: boolean, keys: readonly string[]): void => {
   const navigate = useNavigate();
-  // Beim Verlassen nennt die Adresse schon die nächste Seite, während diese noch steht.
-  const arrived = useRouterState({
-    select: ({ location, resolvedLocation }) => location.href === resolvedLocation?.href,
+  // Beim Verlassen nennt die Adresse schon die nächste Seite, während diese noch steht. Fehlt nichts,
+  // zeichnet ein Wechsel die Seite auch nicht neu: Beim Löschen eines Kanals verschwände sonst die
+  // Unterhaltung, bevor am Handy die Liste da ist, die den Fokus nimmt.
+  const leave = useRouterState({
+    select: ({ location, resolvedLocation }) =>
+      missing && Boolean(location.state.restored) && location.href === resolvedLocation?.href,
   });
-  const leave = useRestored() && arrived && missing;
   useEffect(() => {
     if (!leave) return;
     void navigate({
