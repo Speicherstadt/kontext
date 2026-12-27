@@ -2757,6 +2757,12 @@ empty and unchanged, and the contact view shows it. The same mapping is used by 
 tools `create_contact` and `update_contact` of the [AI agents](agents.md), whose `email` and `phone` stand
 for the first address and number.
 
+**Fields from other programs** (`src/lib/contact-fields.ts`, for the app and the server): as with
+[appointments](#wiederkehrende-termine), wherever Kontext reads a card from Stalwart or from the copy on the
+device, a field whose value does not have the type RFC 9553 gives it counts as left out. So does an entry
+without the value it stands for, such as a phone number without `number`. Fields Kontext does not know stay as
+they are. Both share their building blocks (`src/lib/shape.ts`).
+
 ## Contact groups { #kontaktgruppen }
 
 A group is a JSContact card with `kind: "group"`; its `members` holds the members' `uid`s (RFC 9553).

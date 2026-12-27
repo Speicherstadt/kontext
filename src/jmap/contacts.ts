@@ -1,5 +1,6 @@
 /** Contacts over JMAP (draft-ietf-jmap-contacts): address books and JSContact cards. */
 import { chunk } from "@/lib/chunk";
+import { contactFields } from "@/lib/contact-fields";
 import type { ContactCard, Media } from "@/lib/jscontact";
 import type { Rights, ShareWith } from "@/lib/sharing";
 import { assertSetOk, CAPABILITIES, type JmapClient } from "./client";
@@ -26,7 +27,8 @@ export const listAddressBooks = (client: JmapClient, accountId: string): Promise
 
 /**
  * The cards of one address book. Always asked per book, also in shared accounts, so the list
- * holds exactly what is in the books the user can see.
+ * holds exactly what is in the books the user can see. Alle Ansichten lesen hierüber: Ein Feld in
+ * anderer Form fehlt (contact-fields.ts).
  */
 export const listContacts = async (
   client: JmapClient,
@@ -47,7 +49,7 @@ export const listContacts = async (
       { accountId, ids: page },
       USING,
     );
-    cards.push(...list);
+    cards.push(...list.map(contactFields));
   }
   return withInlinePhotos(client, accountId, cards);
 };
@@ -146,7 +148,8 @@ export const parseVCards = async (
       ...page.map((_, i) => {
         const blobId = blobs[`v${i}`]?.id;
         const value = blobId ? parsed[blobId] : undefined;
-        return (Array.isArray(value) ? value[0] : value) ?? null;
+        const card = Array.isArray(value) ? value[0] : value;
+        return card ? contactFields(card) : null;
       }),
     );
   }

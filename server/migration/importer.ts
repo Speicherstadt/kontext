@@ -4,6 +4,7 @@
  * ContactCard/parse and appointments with CalendarEvent/parse, then /set. Blobs go inline with
  * Blob/upload (RFC 9404) where they fit into one request (Stalwart: 10 MB per request).
  */
+import { contactFields } from "../../src/lib/contact-fields";
 import { eventFields } from "../../src/lib/event-fields";
 import type { CategoryStore } from "../categories/store";
 import { pagesInTurn } from "../in-turn";
@@ -45,9 +46,8 @@ const CALENDARS = [
 export const INLINE_LIMIT = 6_000_000;
 const PAGE = 500;
 
-/** Die Termine je Datei, gelesen wie überall in Kontext. */
-const asEvents = (files: unknown[][]) =>
-  files.map((entries) => (entries as object[]).map(eventFields));
+/** Kontakte und Termine aus einer Datei, gelesen wie überall in Kontext. */
+const FIELDS = { "ContactCard/parse": contactFields, "CalendarEvent/parse": eventFields };
 
 /**
  * Schlüssel für den Dublettenabgleich, wenn Entwürfe getrennt zählen: Ein Entwurf (`$draft`, das
@@ -188,7 +188,7 @@ export const createImporter = (
   /** Parses files (vCard or iCalendar) in Stalwart; per file the parsed objects. */
   const parse = async (
     accountId: string,
-    method: "ContactCard/parse" | "CalendarEvent/parse",
+    method: keyof typeof FIELDS,
     type: string,
     texts: string[],
     using: string[],
@@ -210,11 +210,10 @@ export const createImporter = (
       using,
     );
     const blobs = (uploaded![1].created ?? {}) as Record<string, { id: string }>;
-    const results = (parsed![1].parsed ?? {}) as Record<string, unknown>;
-    return texts.map((_, i) => {
-      const value = results[blobs[`b${i}`]?.id ?? ""];
-      return value === undefined ? [] : Array.isArray(value) ? value : [value];
-    });
+    const results = (parsed![1].parsed ?? {}) as Record<string, object | object[]>;
+    return texts.map((_, i) =>
+      [results[blobs[`b${i}`]?.id ?? ""] ?? []].flat().map((entry) => FIELDS[method](entry)),
+    );
   };
 
   const defaultId = async (accountId: string, method: string, using: string[]) => {
@@ -258,7 +257,8 @@ export const createImporter = (
     createFolder,
     importMails,
     contacts: {
-      known: (accountId: string) => collect(accountId, "ContactCard", ["name", "emails"], CONTACTS),
+      known: async (accountId: string) =>
+        (await collect(accountId, "ContactCard", ["name", "emails"], CONTACTS)).map(contactFields),
       parse: (accountId: string, texts: string[]) =>
         parse(accountId, "ContactCard/parse", "text/vcard", texts, CONTACTS),
       defaultBook: (accountId: string) => defaultId(accountId, "AddressBook/get", CONTACTS),
@@ -273,7 +273,7 @@ export const createImporter = (
           ),
         ),
       parse: (accountId: string, texts: string[]) =>
-        parse(accountId, "CalendarEvent/parse", "text/calendar", texts, CALENDARS).then(asEvents),
+        parse(accountId, "CalendarEvent/parse", "text/calendar", texts, CALENDARS),
       defaultCalendar: (accountId: string) => defaultId(accountId, "Calendar/get", CALENDARS),
       create: (accountId: string, events: Record<string, unknown>[]) =>
         create(accountId, "CalendarEvent/set", events, CALENDARS),
