@@ -49,6 +49,18 @@ const PAGE = 500;
 /** Kontakte und Termine aus einer Datei, gelesen wie überall in Kontext. */
 const FIELDS = { "ContactCard/parse": contactFields, "CalendarEvent/parse": eventFields };
 
+/** Was Stalwart aus der Datei unter `key` gelesen hat; nichts, wenn sie nicht lesbar war. */
+const entriesOf = (
+  method: keyof typeof FIELDS,
+  key: string,
+  uploaded: Response,
+  parsed: Response,
+): unknown[] => {
+  const blobs = (uploaded.created ?? {}) as Record<string, { id: string }>;
+  const results = (parsed.parsed ?? {}) as Record<string, object | object[]>;
+  return [results[blobs[key]?.id ?? ""] ?? []].flat().map((entry) => FIELDS[method](entry));
+};
+
 /**
  * Schlüssel für den Dublettenabgleich, wenn Entwürfe getrennt zählen: Ein Entwurf (`$draft`, das
  * JMAP-Gegenstück zu IMAPs `\Draft`, RFC 8621 §10.4.1) trägt die Message-ID der Mail, die später
@@ -209,11 +221,7 @@ export const createImporter = (
       ],
       using,
     );
-    const blobs = (uploaded![1].created ?? {}) as Record<string, { id: string }>;
-    const results = (parsed![1].parsed ?? {}) as Record<string, object | object[]>;
-    return texts.map((_, i) =>
-      [results[blobs[`b${i}`]?.id ?? ""] ?? []].flat().map((entry) => FIELDS[method](entry)),
-    );
+    return texts.map((_, i) => entriesOf(method, `b${i}`, uploaded![1], parsed![1]));
   };
 
   const defaultId = async (accountId: string, method: string, using: string[]) => {
