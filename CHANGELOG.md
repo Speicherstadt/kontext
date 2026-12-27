@@ -8,6 +8,9 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Calendar: exporting a calendar and sending invitations writes the time zones faster, also for series that run
+  for a very long time.
+
 ## 0.2.2 – 2026-12-26
 
 - Mail on the phone: pulling down at the top of the mail list loads it again and, where “Fetch now” is shown, also

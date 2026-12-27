@@ -8,8 +8,22 @@
 import { intlZone } from "./local-time";
 
 const YEARS_AROUND = 2;
+/** Davor kennt die tz-Datenbank keinen Wechsel: Der erste, von der Ortszeit weg, ist von 1844. */
+const FIRST_CHANGE_YEAR = 1800;
+/**
+ * So weit reicht die Liste einer Zone ohne Jahresregel, auch wenn die Serie später endet. Die
+ * tz-Datenbank führt Wechsel, die am Ramadan hängen, bis 2087 einzeln auf (Marokko, Gaza); danach
+ * schreibt sie nur die heutigen Regeln fort. Der Kompromiss: Hinter der Liste behält ein Programm
+ * den letzten Versatz, dort kann eine Zeit in so einer Zone um eine Stunde abweichen.
+ */
+const LAST_LISTED_YEAR = 2100;
 const MINUTE = 60_000;
 const DAY = 86_400_000;
+/**
+ * Schritt der Suche. Er muss kürzer sein als der Abstand zweier Wechsel, sonst heben sie sich
+ * darin auf: Der kleinste ist eine Woche weniger eine Stunde (Recife 2000, Gaza 2040).
+ */
+const SEARCH_STEP = 5 * DAY;
 const WEEKDAYS = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
@@ -42,7 +56,7 @@ type Change = { at: number; from: number; to: number };
 
 /**
  * Die erste Minute in (low, high] mit dem neuen Offset, durch Halbieren; rekursiv, die Tiefe ist
- * der Logarithmus der Minuten dazwischen (für einen Tag 11).
+ * der Logarithmus der Minuten dazwischen (für fünf Tage 13).
  */
 const changeMinute = (
   zone: string,
@@ -57,19 +71,19 @@ const changeMinute = (
     : changeMinute(zone, low, mid, before);
 };
 
-/** The offset changes of the zone in the years, found day by day, then to the minute. */
+/** Die Wechsel des Versatzes in den Jahren, in Schritten gesucht, dann auf die Minute genau. */
 export const changesIn = (zone: string, fromYear: number, toYear: number): Change[] => {
   const first = Date.UTC(fromYear, 0, 1);
-  const days = Math.max(0, Math.ceil((Date.UTC(toYear + 1, 0, 1) - first) / DAY)) || 0;
-  // Der Offset zu Beginn jedes Tages und des Tages nach dem letzten; der erste auch ohne Tage,
-  // so wirft ein ungültiges Jahr wie bisher.
-  const offsets = Array.from({ length: days + 1 }, (_, day) =>
-    offsetAt(zone, new Date(first + day * DAY)),
-  );
-  return offsets.slice(1).flatMap((to, day) => {
-    const from = offsets[day]!;
-    const at = first + day * DAY;
-    return to === from ? [] : [{ at: changeMinute(zone, at, at + DAY), from, to }];
+  const span = Math.max(0, Date.UTC(toYear + 1, 0, 1) - first) || 0;
+  // Der Versatz zu Beginn jedes Schritts und am Ende; der erste auch ohne Spanne, so wirft ein
+  // ungültiges Jahr.
+  const samples = Array.from({ length: Math.ceil(span / SEARCH_STEP) + 1 }, (_, step) => {
+    const at = first + Math.min(step * SEARCH_STEP, span);
+    return { at, offset: offsetAt(zone, new Date(at)) };
+  });
+  return samples.slice(1).flatMap(({ at, offset: to }, step) => {
+    const { at: before, offset: from } = samples[step]!;
+    return to === from ? [] : [{ at: changeMinute(zone, before, at, from), from, to }];
   });
 };
 
@@ -121,12 +135,15 @@ const observances = (kind: "STANDARD" | "DAYLIGHT", changes: Change[]): string[]
  * The VTIMEZONE lines for the zone, from the year of the event to `lastYear` (the end of a
  * series), with a few years around: changes that follow one rule become it and hold on from
  * there; a zone without such a rule (Israel, Egypt, Chile, Morocco) has each change listed, and
- * after the last one listed a program keeps that offset – so the list must reach the series' end.
+ * after the last one listed a program keeps that offset – so the list reaches the series' end, up
+ * to LAST_LISTED_YEAR.
  */
 export const vtimezone = (zone: string, year: number, lastYear = year): string[] => {
   // Eine unbekannte Zone geht nur mit ihrem Namen hinaus, ohne erfundenen Versatz.
   if (!intlZone(zone)) return [];
-  const changes = changesIn(zone, year - YEARS_AROUND, Math.max(year, lastYear) + YEARS_AROUND);
+  const last = Math.max(year, Math.min(lastYear, LAST_LISTED_YEAR));
+  const from = Math.max(FIRST_CHANGE_YEAR, year - YEARS_AROUND);
+  const changes = changesIn(zone, from, last + YEARS_AROUND);
   const fixed = offsetText(offsetAt(zone, new Date(Date.UTC(year, 0, 1))));
   const body = changes.length
     ? [
