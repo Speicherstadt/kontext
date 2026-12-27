@@ -100,6 +100,19 @@ describe("eventFields", () => {
     });
   });
 
+  it("prüft auch Online-Orte und worauf sich eine Erinnerung bezieht", () => {
+    const { virtualLocations, alerts } = rich;
+    expect(
+      eventFields({
+        virtualLocations: { ...virtualLocations, w: { name: 5, uri: ["x"], features: {} } },
+        alerts: { k2: { ...alerts.k2, relatedTo: { k1: { relation: { parent: "ja" } }, k3: 5 } } },
+      }),
+    ).toEqual({
+      virtualLocations: { ...virtualLocations, w: { features: {} } },
+      alerts: { k2: { ...alerts.k2, relatedTo: { k1: { relation: {} } } } },
+    });
+  });
+
   it("liest von einer Regel, was gilt; ohne frequency gibt es keine (RFC 8984 §4.3.3)", () => {
     const rule = (recurrenceRule: unknown) =>
       eventFields<{ recurrenceRule?: unknown }>({ recurrenceRule }).recurrenceRule;
@@ -155,6 +168,31 @@ describe("eventPatchFields", () => {
       "participants/j/roles/chair": true,
       "participants/j/name": null,
       "x-fremd/y": 5,
+    });
+  });
+
+  it("liest auch die Änderung an einem schon geänderten Termin einer Serie", () => {
+    // Schlüssel, wie Stalwart sie bildet (crates/jmap/src/calendar_event_notification/patch.rs).
+    const date = "recurrenceOverrides/2026-12-28T10:00:00";
+    const changes = {
+      [`${date}/start`]: "2026-12-29T10:00:00",
+      [`${date}/title`]: "Aufmaß",
+      [`${date}/duration`]: null,
+      [`${date}/locations~1l~1name`]: "Hof",
+      [`${date}/participants~1a~01b~1name`]: "Petra",
+    };
+    expect(eventPatchFields(changes)).toBe(changes);
+    expect(
+      eventPatchFields({
+        ...changes,
+        [`${date}/title`]: 5,
+        [`${date}/locations~1l~1name`]: 5,
+        "recurrenceOverrides/bald/title": "Aufmaß",
+      }),
+    ).toEqual({
+      [`${date}/start`]: "2026-12-29T10:00:00",
+      [`${date}/duration`]: null,
+      [`${date}/participants~1a~01b~1name`]: "Petra",
     });
   });
 
