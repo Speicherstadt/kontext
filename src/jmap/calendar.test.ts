@@ -133,8 +133,20 @@ describe("queryEvents against Stalwart 1.0", () => {
     const events = await queryEvents(client, "a", new Date("2026-01-01"), new Date("2028-01-01"));
     expect(events.map((event) => event.id)).toEqual(["a", "both", "b"]);
     expect(queries.length).toBeGreaterThan(1);
-    expect(queries[0]![0]).toBe("2026-01-01T00:00:00Z");
-    expect(queries.at(-1)![1]).toBe("2028-01-01T00:00:00Z");
+    expect(queries[0]![0]).toBe("2026-01-01T01:00:00");
+    expect(queries.at(-1)![1]).toBe("2028-01-01T01:00:00");
+  });
+
+  it("fragt in Ortszeit, sonst fehlen die letzten Stunden des Zeitraums", async () => {
+    const { client, queries } = strictStalwart();
+    const day = (from: string, to: string) =>
+      queryEvents(client, "a", new Date(from), new Date(to));
+    await day("2026-12-26T23:00:00Z", "2026-12-27T23:00:00Z");
+    await day("2026-06-09T22:00:00Z", "2026-06-10T22:00:00Z");
+    expect(queries).toEqual([
+      ["2026-12-27T00:00:00", "2026-12-28T00:00:00"],
+      ["2026-06-10T00:00:00", "2026-06-11T00:00:00"],
+    ]);
   });
 });
 
