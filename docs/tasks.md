@@ -16,7 +16,7 @@ Hoffmann”, the Hoffmann job site), so that their tasks don't sit among all the
 
 ## Views { #ansichten }
 
-- **My tasks, Today, Upcoming, Done.**
+- **My tasks, Today, Upcoming, Done.** Completed tasks stay visible and searchable for 30 days.
 - **List or Kanban:** grouped by due date or as a board with Open, In progress, Waiting,
   Done – drag cards between the columns.
 - **Custom columns** per board (“Material bestellt”, material ordered …), up to ten.
@@ -69,15 +69,16 @@ view.
 
 ## Creating tasks { #aufgaben-anlegen }
 
-- **Quick entry:** a word at the end sets the due date: “Rückruf Hoffmann morgen” or “Call back Hoffmann
-  tomorrow” is due tomorrow. German and English words work in either interface language: `heute`, `morgen`,
-  `übermorgen`, `today`, `tomorrow`, the weekday names (`montag` … `sonntag`, `monday` … `sunday`) and dates like
-  “30.10.”, and the short German weekdays (`mo`, `sa`). Short English weekdays (`mon`, `sat`) are not
-  recognized because they would clash with titles such as “Kabel Sat”; neither are phrases of several words (“day
-  after tomorrow”), because only the last word counts. A shortcut anywhere in the text sets the priority and is removed
-  from the title: `!hoch` or `!high`, `!mittel` or `!medium`, `!niedrig` or `!low`. The day stays the last word:
-  “Rohrbruch Keller !hoch heute” is a task “Rohrbruch Keller” with high priority, due today. A word without the `!`
-  (“Regal hoch hängen”) stays in the title.
+- **Quick entry:** words in the title set due date and priority.
+    - **Due date:** the last word only: “Call back Hoffmann tomorrow” (or “Rückruf Hoffmann morgen”) is due
+      tomorrow. German and English words work in either interface language: `heute`, `morgen`, `übermorgen`,
+      `today`, `tomorrow`, the weekday names (`montag` … `sonntag`, `monday` … `sunday`), the short German
+      weekdays (`mo`, `sa`) and dates like “30.10.”.
+    - **Priority:** `!hoch` or `!high`, `!mittel` or `!medium`, `!niedrig` or `!low`, anywhere in the text; the
+      shortcut is removed from the title. “Rohrbruch Keller !hoch heute” is a task “Rohrbruch Keller” with high
+      priority, due today. A word without the `!` (“Regal hoch hängen”) stays in the title.
+    - **Not recognized:** short English weekdays (`mon`, `sat`) and phrases of several words (“day after
+      tomorrow”).
 - **From a mail:** “Task” (`t`) takes the subject, links the mail and the contact
   and archives the mail if you want; the mail then shows its task. “Create tasks”
   makes one per selected mail.
@@ -90,16 +91,16 @@ view.
 - **From a missed call:** “Call back”, which checks itself off as soon as someone has spoken with the
   number ([Telephony](telephony.md)).
 - **Recurring:** daily, on weekdays, weekly, monthly, yearly.
-- **Priority** in the “New task” dialog and in the task.
 - **Checklists, notes, assignees, due date, reminder**, linked
   [documents](documents.md). The reminder can already be chosen in the “New task” dialog;
   a different due day takes it along there, just as in the task.
 
 ## Everywhere in Kontext { #uberall-im-kontext }
 
-- **On the contact** you see their open tasks – those linked to the card and those for every
-  mail with them, including older ones and mails in shared mailboxes like info@ –, **in the calendar** what is due on each day,
-  **in the bell** newly assigned tasks and those due today.
+- **On the contact** you see their open tasks: those linked to the card and those for every mail with them,
+  including older ones and mails in shared mailboxes like info@.
+- **In the calendar** you see what is due on each day, **in the bell** newly assigned tasks and those due
+  today.
 - **Reminders and assignments** arrive as notifications on the device, even when Kontext is
   closed.
 - **Live:** New or moved tasks of colleagues appear right away.
@@ -127,6 +128,5 @@ revoked individually; the list shows when each one was last used.
 Priority travels as the standard iCalendar value ([details](architecture-modules.md#aufgaben)). An app
 saving a task without priority removes it in Kontext too, like the other fields.
 
-Thunderbird, DAVx⁵ and the iPhone only ask for what has changed since the last sync
-(`sync-collection`), instead of loading all tasks every time.
+Thunderbird, DAVx⁵ and the iPhone only load what has changed since the last sync.
 [More](architecture-modules.md#aufgaben)

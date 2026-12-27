@@ -75,20 +75,18 @@ room, and the box first dials LiveKit SIP (that room) and then the number throug
 
 A keypad sends tones (DTMF) for voice menus.
 
-### Hanging up
-
-In Kontext (the box hangs up, with all lines dialed in), by the caller (the box
-reports the end) or when the person leaves the room, say because the tab is closed (LiveKit's
-webhook) and nobody is left.
-
 ### End of a call
 
-The outside line reports it itself, wherever it currently is (ringing, in the room, on hold, on
-voicemail): a hangup handler (`kontext-ended`) instead of the `h` extension per context.
+A call ends:
 
-- An outgoing call that is not answered reports its end through the line into the room
-  (`kontext-out-ended`, reason from `DIALSTATUS`).
-- CI has Asterisk read the configuration with all features (`box/sample-config.ts`).
+- in Kontext (the box hangs up, with all lines dialed in);
+- by the caller (the box reports the end);
+- when the person leaves the room, say because the tab is closed (LiveKit's webhook), and nobody is left.
+
+The outside line reports its end itself, wherever it currently is (ringing, in the room, on hold, on
+voicemail): a hangup handler (`kontext-ended`) instead of the `h` extension per context. An outgoing call that
+is not answered reports its end through the line into the room (`kontext-out-ended`, reason from
+`DIALSTATUS`).
 
 ## Connection and setup { #verbindung }
 
@@ -125,6 +123,7 @@ The agent writes the files to `/etc/asterisk` and reloads Asterisk through the m
   (`box/agent/registrar.ts`): `fritz.box` also points to the Fritzbox's IPv6 address, but the box's
   transports are IPv4 – otherwise Asterisk would never send the registration, and calls from the
   IPv4 address would match no endpoint.
+- CI has Asterisk read the configuration with all features (`box/sample-config.ts`).
 
 ### Cloud phone system
 
@@ -249,12 +248,13 @@ takes it out of the room; “Resume” (`resume`) dials the room again (`kontext
 
 ### Recording calls
 
-If the company administration allows it, the call window has “Record”. Kontext sends `record`; the
-box takes the outside line out of the room (`kontext-record-call`), plays the chosen announcement
-(“Dieses Gespräch wird aufgezeichnet”, “This call is being recorded”: the consent required by § 201
-StGB), starts `MixMonitor` (both directions, `a` appends on a restart) and dials it back into the
-room.
+If the company administration allows it, the call window has “Record”. Kontext sends `record`; the box takes
+the outside line out of the room (`kontext-record-call`), plays the announcement if one is selected (for
+example “Dieses Gespräch wird aufgezeichnet”, “This call is being recorded”), starts `MixMonitor` (both
+directions, `a` appends on a restart) and dials it back into the room.
 
+- **Consent** is required by § 201 StGB. The announcement is optional (“No announcement”): without one,
+  whoever records must get the caller's consent themselves.
 - “Stop recording” sends `record-stop` (`StopMixMonitor`).
 - At the end of the call `kontext-ended` reports the file as `Talk`, the agent uploads it (`PUT
   /api/phone/box/files/recording/<anruf>`), Kontext stores it with the call (`phone/recordings/`);

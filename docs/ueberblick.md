@@ -37,7 +37,7 @@ A tour in pictures, made to forward to customers and colleagues, is the
 | [**Encryption**](encryption.md) | OpenPGP and S/MIME in the browser, “Send confidentially” to any recipient, end-to-end encrypted chat |
 | [**AI agents (MCP)**](agents.md) | Claude & co. look up customers, mails, appointments and tasks, create drafts and invite colleagues to appointments – never send outside or delete |
 | [**Company admin and migration**](company.md) | employees, shared mailboxes with permissions, out of office with a deputy, leaving employees, migration from Microsoft 365, Gmail, Outlook (PST) |
-| [**App, phone and account**](app.md) | a [start page](app.md#startseite) with what is waiting for you; installable as an app on the PC, on Android and on the iPhone; notifications even when the app is closed; on the phone every view as its own screen with a tab bar (you choose which apps it holds); light and dark, sign-in with a code |
+| [**App, phone and account**](app.md) | [start page](app.md#startseite), installable on PC, Android and iPhone, notifications even when the app is closed, phone views with a tab bar of your choice, light and dark, sign-in with a code |
 | [**Accessibility**](accessibility.md) | target WCAG 2.2 AA (EN 301 549, BITV 2.0): screen readers, keyboard, contrast, reduced motion; every page checked automatically with axe |
 
 ## Running it { #betrieb }
@@ -53,5 +53,3 @@ need them. Backups go encrypted with Restic to S3 with Object Lock.
 What comes next and which points are still open is in the
 [roadmap](https://github.com/Speicherstadt/kontext/blob/main/ROADMAP.md); what changed in each version
 is in the [changelog](https://github.com/Speicherstadt/kontext/blob/main/CHANGELOG.md).
-
-Next: [Installation](installation.md) · [Architecture](architecture.md) · [Development](development.md)

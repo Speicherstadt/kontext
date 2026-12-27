@@ -22,7 +22,7 @@ Volume=stalwart-config:/etc/stalwart
 Volume=stalwart-data:/var/lib/stalwart
 # Hardened: read-only except the volumes above (/tmp Podman mounts as tmpfs itself with ReadOnly),
 # no new privileges, no capabilities but NET_BIND_SERVICE for the mail ports, which Stalwart (uid
-# 2000) binds through a file capability on its binary (docs/installation.md, Hardening)
+# 2000) binds through a file capability on its binary (docs/installation-reference.md, Hardening)
 ReadOnly=true
 DropCapability=ALL
 AddCapability=CAP_NET_BIND_SERVICE

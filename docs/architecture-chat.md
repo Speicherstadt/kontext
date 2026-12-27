@@ -13,6 +13,8 @@ no chat.
 People are their personal account ID from the JMAP session (in Stalwart also the
 principal ID); the app fetches the names via the principals, as with tasks.
 
+### Channels and rights { #chat-kanale-rechte }
+
 - **Channels:** `#allgemein` for everyone in the company; one channel per shared mailbox (info@,
   rechnung@), seen by anyone who has the mailbox in their JMAP session – anyone who leaves info@
   also loses the channel; custom channels with selected members (names lowercase with
@@ -21,6 +23,21 @@ principal ID); the app fetches the names via the principals, as with tasks.
   The server creates `#allgemein` and the mailbox channels on the first look at the chat.
 - **Who sees what:** `canSee` in `server/chat/chat.ts` – every request and every live event
   only goes to people allowed to see the channel.
+- **New members:** anyone who joins a channel has read it up to that point; in `#allgemein` and the
+  mailbox channels, without a read marker only the last seven days count as unread.
+- **Mute, leave, delete:** muted channels do not count toward the unread count on the chat
+  and the app icon and do not notify. Any member can leave a custom channel (the
+  last one takes it along, as with deleting); only whoever created it can delete it – with all
+  messages and files.
+  `#allgemein`, mailbox channels and direct messages can only be muted.
+- **Retention:** Company admin sets under “Team chat” how long messages
+  are kept (unlimited, 30 days to 5 years; `company_setting` `chat_retention_days`). The server
+  deletes older ones on save, on startup and hourly (`server/chat/retention.ts`), together with
+  cards, reactions, photos and files; a thread only goes once its last reply is that
+  old too. At the start of the history it says how long messages are kept.
+
+### Messages { #chat-nachrichten }
+
 - **Read and unread:** per person and channel, the point in time up to which things are read; what you
   write yourself is read. The server counts unread messages and mentions, and the app shows them on the
   chat in the sidebar and tab bar and on the app icon. In direct messages, “Seen” appears under your
@@ -47,19 +64,21 @@ principal ID); the app fetches the names via the principals, as with tasks.
   `src/components/link-text.ts` only reads, and a link that may be shown in another order asks. The
   copy of a mail (`mail-copy.tsx`) shows in the same frame as every mail (`MailFrame`), in a box that scrolls.
 - **Formatting** (migration `0044_green_stardust`): new messages carry the value `markdown` in the nullable
-  column `chat_messages.format`; older ones have none and show their text
-  as typed (`segments` in `src/lib/chat.ts`). The parser (`server/chat/format.ts`, pure, no
-  package) knows `**fett**`, `_kursiv_` (only at word boundaries, `rechnung_2026_final.pdf` stays
-  text), lines with `- ` as a list and `[Text](URL)` with `http`, `https` or `mailto`. It recognizes links and
-  mentions first as fixed building blocks; bold and italic may enclose them, never
-  cut them apart. From this the app builds `<strong>`, `<em>`, `<ul>` and `<a>` (`formatted-text.tsx`),
-  no HTML from the sender. Channel list, notification, search (`folded`), “Replied to a
-  thread” and the screen reader announcement show the text without markup characters (`plainText` and
-  `messageSummary` in `server/chat/summary.ts`). An edit keeps the flag; an
-  older message does not get it retroactively. In confidential channels the column stays
-  empty, and the flag is inside the encrypted content (see
-  [Encryption](encryption.md)). The bar above the field (`message-format-toolbar.tsx`)
-  appears when text is selected and sits inside the field's frame, so on the phone above the keyboard.
+  column `chat_messages.format`; older ones have none and show their text as typed (`segments` in
+  `src/lib/chat.ts`).
+    - The parser (`server/chat/format.ts`, pure, no package) knows `**fett**`, `_kursiv_` (only at word
+      boundaries, `rechnung_2026_final.pdf` stays text), lines with `- ` as a list and `[Text](URL)` with
+      `http`, `https` or `mailto`.
+    - It recognizes links and mentions first as fixed building blocks; bold and italic may enclose them, never
+      cut them apart.
+    - From this the app builds `<strong>`, `<em>`, `<ul>` and `<a>` (`formatted-text.tsx`), no HTML from the
+      sender.
+    - Channel list, notification, search (`folded`), “Replied to a thread” and the screen reader announcement
+      show the text without markup characters (`plainText` and `messageSummary` in `server/chat/summary.ts`).
+    - An edit keeps the flag; an older message does not get it retroactively. In confidential channels the
+      column stays empty, and the flag is inside the encrypted content (see [Encryption](encryption.md)).
+    - The bar above the field (`message-format-toolbar.tsx`) appears when text is selected and sits inside the
+      field's frame, so on the phone above the keyboard.
 - **Replying in a thread:** “Reply” on a message opens its thread – on wide
   screens next to the conversation, on the phone in its place (there without the keyboard, which only comes with
   a tap in the field). Replies carry `parent_id`, are
@@ -76,20 +95,18 @@ principal ID); the app fetches the names via the principals, as with tasks.
   remains that of a reply. In confidential channels it is encrypted like every message; the
   flag itself is in the clear, and the line decrypts the thread's first message in the
   browser to show its text.
-- **Actions on a message** (`src/features/chat/message-actions.tsx`): on the PC, hovering shows
-  a small bar floating over the outer top corner of the bubble (right for your own,
-  left for others') (React, Reply, “…” with
-  Task, Edit, Delete); it takes up no space, nothing shifts. On the phone
-  there is nothing next to the bubbles: a long press (`use-long-press.ts`) opens a sheet from the bottom
-  with the reactions in a row and below them Reply in thread, Copy text, Task,
-  Edit and Delete, as in messengers. Text in bubbles cannot be selected there
-  (the long press belongs to the message); “Copy text” is there instead. A screen reader
-  reaches the sheet via an invisible “Message actions” button. A right-click on the message
-  (`ui/context-menu.tsx`) opens the sheet's actions as a menu (`MessageItems`, also behind the
-  bar's “…”); a web link opens the link's menu (`link-menu.tsx`), also within marked text, while photos and
-  files in it (not voice messages), `mailto:` links, other marked text and a message being edited keep
-  the browser's menu. A channel in the sidebar has the same right-click menu as “…” above the
-  conversation (`ChannelItems` in `channel-menu.tsx`).
+- **Actions on a message** (`src/features/chat/message-actions.tsx`):
+    - PC: the bar on hover floats over the outer top corner of the bubble (right for your own, left for
+      others'); it takes up no space, nothing shifts.
+    - Phone: there is nothing next to the bubbles; a long press (`use-long-press.ts`) opens the sheet. Text in
+      bubbles cannot be selected there (the long press belongs to the message); “Copy text” is there instead.
+    - A screen reader reaches the sheet via an invisible “Message actions” button.
+    - A right-click (`ui/context-menu.tsx`) opens the sheet's actions as a menu (`MessageItems`, also behind
+      the bar's “…”); a web link opens the link's menu (`link-menu.tsx`), also within marked text, while
+      photos and files (not voice messages), `mailto:` links, other marked text and a message being edited
+      keep the browser's menu.
+    - A channel in the sidebar has the same right-click menu as “…” above the conversation (`ChannelItems` in
+      `channel-menu.tsx`). Leaving or deleting a channel that is not open leaves the open one where it is.
 - **Reactions:** 👍 ❤️ 😂 🎉 👀 ✅ 🙏 via the smiley on every message (on the phone in the sheet), each
   emoji once per person (`chat_reactions`); a click on a reaction sets or removes your own, and the tooltip
   says who. Arrives for everyone immediately, without a notification.
@@ -103,11 +120,17 @@ principal ID); the app fetches the names via the principals, as with tasks.
   of emoji characters, with skin tone, ZWJ sequences, flags (two regional indicators or England's
   tag sequence) and keycaps (“1️⃣”); not words, digits or several emojis in a row,
   at most 32 characters.
-- **Retention:** Company admin sets under “Team chat” how long messages
-  are kept (unlimited, 30 days to 5 years; `company_setting` `chat_retention_days`). The server
-  deletes older ones on save, on startup and hourly (`server/chat/retention.ts`), together with
-  cards, reactions, photos and files; a thread only goes once its last reply is that
-  old too. At the start of the history it says how long messages are kept.
+- **Editing and deleting:** only your own messages; an edited one carries “(edited)”,
+  a deleted one keeps its place (“Message deleted”), and text, cards, photos and files are
+  then really gone. Both arrive for the others immediately.
+- **Search:** across all channels you see – in the text and in the cards (subject, title, name),
+  from two letters on; a hit leads to the spot in the history, a reply into its thread.
+  Case does not matter, umlauts included: every message carries its text and the
+  titles of its cards in lowercase (`folded`, filled in for older messages at startup), since
+  SQLite only compares case-insensitively for ASCII.
+
+### Files and voice { #chat-dateien-sprache }
+
 - **Photos and files:** up to 10 per message, 25 MB per file; via paper clip, camera (phone),
   dragging onto the conversation or pasting. The app shrinks photos beforehand (longer side
   2048 px, JPEG) so they arrive quickly on the go too, and sends a preview image along
@@ -117,29 +140,35 @@ principal ID); the app fetches the names via the principals, as with tasks.
   to people who see the channel; the browser displays photos (JPEG, PNG, WebP, GIF), everything else
   is downloaded (`Content-Security-Policy: sandbox`, never HTML or SVG from the same
   origin). Uploads that were never sent are deleted by the server after one day.
-  “Download” on a photo opens the share menu on iPhone and iPad (“Save Image”,
+- **Downloading:** “Download” on a photo opens the share menu on iPhone and iPad (“Save Image”,
   `use-shared-file.ts`): Safari's download page would have no way back in the installed app.
   Other files open there next to the app; Android and desktop download as usual.
-- **Voice messages:** the app records with `MediaRecorder` (Opus in WebM, in Safari AAC in
-  MP4; `src/lib/voice.ts`) and uploads the recording like a file, with `kind=voice`: Bun
-  reads the type of a file in the form from its name (`.webm` would be `video/webm`), so the server
-  sets it by extension (`voiceType` in `server/chat/chat.ts`). It serves audio (`AUDIO_TYPES`)
-  like photos with its type, and with byte ranges (`Range`,
-  `server/chat/range.ts`), without which Safari plays nothing. The app computes length and waveform
-  from the decoded sound (`OfflineAudioContext`), because a browser's WebM recording does not state
-  its length; for your own recording already from the local file while it uploads
-  (`use-attachments.ts`, cached under the file ID), so the sent message appears with its
-  waveform right away. Until then the recording bar stays, and the file does not appear as an
-  attachment above the field. An `AnalyserNode` on the microphone reads the level during recording
-  (`use-voice-recorder.ts`, `liveLevel` in `src/lib/voice.ts`); the app reads playback progress
-  every frame (`requestAnimationFrame`), because `timeupdate` only comes about four times per
-  second. On playback the app sets the audio session to “playback”
-  (`src/lib/audio-session.ts`, Audio Session API): on the iPhone, decoding otherwise makes it
-  “ambient” (muted by the silent switch), a recording leaves it at “play-and-record” (quiet,
-  at the earpiece), and the first playback would stay silent. Under “playback”, however, Safari
-  ends the microphone: as long as a recording or a call holds it (`holdMicrophone`), the
-  session stays with the browser, and a new recording pauses playback first. In a
-  confidential channel the recording is encrypted like any file.
+- **Voice messages, recording and upload:** the app records with `MediaRecorder` (Opus in WebM, in Safari AAC
+  in MP4; `src/lib/voice.ts`) and uploads the recording like a file, with `kind=voice`.
+    - Bun reads the type of a file in the form from its name (`.webm` would be `video/webm`), so the server
+      sets it by extension (`voiceType` in `server/chat/chat.ts`).
+    - An `AnalyserNode` on the microphone reads the level during recording (`use-voice-recorder.ts`,
+      `liveLevel` in `src/lib/voice.ts`).
+    - The app computes length and waveform from the decoded sound (`OfflineAudioContext`), because a browser's
+      WebM recording does not state its length; for your own recording already from the local file while it
+      uploads (`use-attachments.ts`, cached under the file ID), so the sent message appears with its waveform
+      right away. Until then the recording bar stays, and the file does not appear as an attachment above the
+      field.
+    - In a confidential channel the recording is encrypted like any file.
+- **Voice messages, playback:** the server serves audio (`AUDIO_TYPES`) like photos with its type, and with
+  byte ranges (`Range`, `server/chat/range.ts`), without which Safari plays nothing.
+    - The waveform fills evenly while playing, next to it the duration; only one message plays at a time.
+    - The app reads playback progress every frame (`requestAnimationFrame`), because `timeupdate` only comes
+      about four times per second.
+- **Audio session on the iPhone** (`src/lib/audio-session.ts`, Audio Session API):
+    - On playback the app sets it to “playback”. Otherwise decoding makes it “ambient” (muted by the silent
+      switch), a recording leaves it at “play-and-record” (quiet, at the earpiece), and the first playback
+      would stay silent.
+    - Under “playback”, however, Safari ends the microphone: as long as a recording or a call holds it
+      (`holdMicrophone`), the session stays with the browser, and a new recording pauses playback first.
+
+### Cards and tasks { #chat-karten-aufgaben }
+
 - **Cards:** mails, tasks and contacts are attached to a message as a card (`chat_cards`).
   The card records what it is about (subject, sender, time; title; name, company, email) – only
   someone who may see the mail, task or contact anyway can open it. Everyone else sees that
@@ -160,21 +189,6 @@ principal ID); the app fetches the names via the principals, as with tasks.
   (`threadId`) was already discussed, then those where the same sender came up, then the
   mailbox's channel. Afterwards the mail shows “Discussed in #… · n replies” and leads to the
   spot in the chat.
-- **Editing and deleting:** only your own messages; an edited one carries “(edited)”,
-  a deleted one keeps its place (“Message deleted”), and text, cards, photos and files are
-  then really gone. Both arrive for the others immediately.
-- **Search:** across all channels you see – in the text and in the cards (subject, title, name),
-  from two letters on; a hit leads to the spot in the history, a reply into its thread.
-  Case does not matter, umlauts included: every message carries its text and the
-  titles of its cards in lowercase (`folded`, filled in for older messages at startup), since
-  SQLite only compares case-insensitively for ASCII.
-- **Mute, leave, delete:** muted channels do not count toward the unread count on the chat
-  and the app icon and do not notify. Any member can leave a custom channel (the
-  last one takes it along, as with deleting); only whoever created it can delete it – with all
-  messages and files.
-  `#allgemein`, mailbox channels and direct messages can only be muted.
-- **New members:** anyone who joins a channel has read it up to that point; in `#allgemein` and the
-  mailbox channels, without a read marker only the last seven days count as unread.
 - **Task from a message:** in every message's menu; the task is linked to the message
   (`kind: "chat"`), the message shows the task with its status, and the task leads
   back to the message. From the channel of a shared mailbox it lands on that mailbox's board.

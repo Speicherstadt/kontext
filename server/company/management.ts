@@ -45,7 +45,7 @@ const UNKNOWN_RIGHT_MESSAGE =
   "Stalwart kennt ein Recht nicht, das Kontext verlangt, und ist damit älter als für diese " +
   "Kontext-Version nötig. Zuerst Stalwart auf die Version heben, die deploy/.env.example als " +
   "STALWART_VERSION nennt (in deploy/.env; Quadlet: Image= in stalwart.container), dann den " +
-  "Befehl erneut ausführen (docs/installation.md, „6. Updates“).";
+  "Befehl erneut ausführen (docs/installation-updates.md).";
 
 /** Stalwart's reasons in words for the Firmenverwaltung and the setup command. */
 export const describeSetError = (error: SetError): string => {
@@ -225,7 +225,7 @@ export const createManagement = (request: StalwartRequest) => {
 
   /**
    * What waits for the search index (search-index.ts); null when the key may not read it
-   * (`sysIndexQueueStatusGet`, docs/installation.md) or Stalwart is older than 1.0.
+   * (`sysIndexQueueStatusGet`, docs/installation-enterprise.md) or Stalwart is older than 1.0.
    */
   const indexQueue = async (): Promise<IndexQueueEntry[] | null> =>
     call<{ list: IndexQueueEntry[] }>("x:IndexQueueStatus/get", { ids: null })

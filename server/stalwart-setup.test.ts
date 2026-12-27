@@ -526,7 +526,7 @@ describe("the role on a Stalwart updated from before 1.2 straight to 1.2.4", () 
       | { role: { enabledPermissions: Record<string, true> } }
       | undefined;
     const granted = Object.keys(created?.role.enabledPermissions ?? {});
-    // By hand: the documented rights (docs/installation.md) without the two groups of two.
+    // By hand: the documented rights (docs/installation-company-admin.md) without the two groups of two.
     expect(granted).toHaveLength(51 - 4);
     for (const right of ["sysEncryptionGet", "actionReloadSettings", "sysArchivedItemGet"])
       expect(granted).toContain(right);
@@ -623,7 +623,7 @@ describe("the role on a Stalwart older than the version Kontext asks for", () =>
     expect(message).toContain("Rolle „Kontext-Server“");
     expect(message).toContain("STALWART_VERSION");
     expect(message).toContain("deploy/.env.example");
-    expect(message).toContain("docs/installation.md");
+    expect(message).toContain("docs/installation-updates.md");
     expect(message).not.toContain("Invalid");
   };
 

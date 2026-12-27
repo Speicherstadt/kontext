@@ -41,22 +41,22 @@ sender changes, the next save writes it in the new account and then deletes the 
 (`src/features/mail/draft-place.ts`). If the group's account returns no identities or lacks
 Drafts or Sent, the mail stays in your own account.
 
-“Keep sent mails” (`src/lib/sent-copy.ts`) is kept by the Kontext server per group in
-`company_setting` (key `sentCopies`, only when different from the default `group`); every
-signed-in user reads it via `GET /api/company/sent-copies`, the company admin sets it with
-`PATCH /api/company/mailboxes/:id` (`sentCopy`). With `sender`, a mail from your own
-mailbox goes through your own account and its identity – the sender name is then that of the
-identity, because “Person (Mailbox)” belongs to mails that sit in the mailbox's Sent. In the
-shared mailbox itself it stays with the group's account: whoever writes there is deliberately working
-in the mailbox. With `both`, the app copies the mail right after submission with `Email/copy`
-(RFC 8621 §4.7, `crates/jmap/src/email/copy.rs`) into your own Sent folder, marked read and
-with a hidden keyword that points to the mail in the mailbox
-(`src/jmap/sent-copy.ts`). Immediately rather than at actual sending, because a
-held-back mail (“Undo”, “Schedule send”) already sits in the mailbox's Sent or Scheduled and
-the app need not still be open hours later; if you take it back, `take-back.ts` deletes the
-copy via this keyword, which Stalwart answers immediately from its cache (a search
-for the Message-ID waits for the search index). If the copy fails, the mail is still
-sent; the app just says so.
+“Keep sent mails” (`src/lib/sent-copy.ts`) is kept by the Kontext server per group in `company_setting` (key
+`sentCopies`, only when different from the default `group`); every signed-in user reads it via
+`GET /api/company/sent-copies`, the company admin sets it with `PATCH /api/company/mailboxes/:id` (`sentCopy`).
+
+- **`sender`:** a mail from your own mailbox goes through your own account and its identity – the sender name is
+  then that of the identity, because “Person (Mailbox)” belongs to mails that sit in the mailbox's Sent. In the
+  shared mailbox itself it stays with the group's account: whoever writes there is deliberately working in the
+  mailbox.
+- **`both`:** the app copies the mail right after submission with `Email/copy` (RFC 8621 §4.7,
+  `crates/jmap/src/email/copy.rs`) into your own Sent folder, marked read and with a hidden keyword that points
+  to the mail in the mailbox (`src/jmap/sent-copy.ts`).
+    - Immediately rather than at actual sending, because a held-back mail (“Undo”, “Schedule send”) already
+      sits in the mailbox's Sent or Scheduled and the app need not still be open hours later.
+    - If you take it back, `take-back.ts` deletes the copy via this keyword, which Stalwart answers
+      immediately from its cache (a search for the Message-ID waits for the search index).
+    - If the copy fails, the mail is still sent; the app just says so.
 
 The server (tasks, categories, snippets, chat, DAV) does not read the level from the session's `isReadOnly`:
 Stalwart (0.16 as well as 1.0) sends every additional account with `isReadOnly: false` and `isPersonal:
@@ -119,13 +119,14 @@ someone. Only those whose folder gives them `maySetMetadata` may write the assig
 does not give it, which is why the menu is missing there.
 
 Archiving ticks off the open mails assigned to whoever archives them (`finishedByArchiving` in
-`src/lib/assignment.ts`), in the same `Email/set` as the move, so both happen or neither. Mails
-assigned to colleagues stay open; deleting a mail or marking it as spam leaves its assignment as it
-is. Moving a mail into the Archive folder by “Move to …” or by dragging counts as archiving.
-Archiving it while making a task from it does not tick it off (`keepAssigned`): the work is still to
-be done. Stalwart wants `maySetMetadata` in every folder involved and otherwise refuses the move as
-well (`crates/jmap/src/email/set.rs`), so without it Kontext only archives the mail. “Undo” opens
-the assignment again, unless someone changed it since.
+`src/lib/assignment.ts`), in the same `Email/set` as the move, so both happen or neither.
+
+- Mails assigned to colleagues stay open; deleting a mail or marking it as spam leaves its assignment as it is.
+- Moving a mail into the Archive folder by “Move to …” or by dragging counts as archiving.
+- Archiving it while making a task from it does not tick it off (`keepAssigned`): the work is still to be done.
+- Stalwart wants `maySetMetadata` in every folder involved and otherwise refuses the move as well
+  (`crates/jmap/src/email/set.rs`), so without it Kontext only archives the mail.
+- “Undo” opens the assignment again, unless someone changed it since.
 
 The menu offers only the members of the mailbox, plus whoever currently has the mail. JMAP does not name
 the members of a group (the principal has none, `crates/jmap-proto/src/object/principal.rs`),
@@ -205,6 +206,8 @@ The mouse does the same: drag a row of the list onto a folder or a mailbox in th
 sidebar (`src/features/mail/mail-drag.ts`, HTML drag and drop). Only mails from folders with
 `mayRemoveItems` can be dragged; on the phone the menu remains.
 
+### Sidebar and folder order { #seitenleiste-und-ordnerreihenfolge }
+
 Folders are reordered through `sortOrder` (RFC 8621 §2, `src/lib/reorder.ts`): the app numbers the
 siblings and writes only what changed, in one `Mailbox/set`; where a dragged folder may land is
 decided in `src/lib/folder-drop.ts`. Stalwart keeps the value on the folder, not per
@@ -228,11 +231,6 @@ out through one component (`src/features/mail/sidebar-section.tsx`), and folders
 someone set differently from how they start, so one list covers those that start unfolded and
 those that start folded in. The folder lists are the ones “All inboxes” loads anyway, so
 unfolding costs no request.
-Hairlines separate the combined folders, your mailbox, “Mailboxes” and the categories; inside a
-mailbox, a fainter line separates the standard folders from its own folders. A mailbox's heading
-is not a group: as large as the rows, in the text colour, as an account in Outlook or
-Thunderbird; your own is a little bolder than the others, and “Mailboxes” stays small and grey.
-
 ## Other mailboxes { #weitere-postfacher }
 
 Under *Settings → Other mailboxes*, each person connects their other addresses (Gmail, GMX,
@@ -250,30 +248,30 @@ recipient. So the Kontext server does both:
   pulling the list down, `use-refresh-mails.ts`), via IMAP, read-only, with the
   same folder matching as the migration. Mails and push appear like any other mail, also on the
   phone and in the mail client.
-  - *Which folders*: the provider's inbox; with “Also fetch the other folders” (`all_folders`,
-    chosen when connecting) every real folder. Views, spam and trash stay out as in the migration,
-    and so do drafts: one carries the Message-ID of the mail later sent from it (`folders.ts`). A
-    folder the provider refuses to open is skipped and named in the account's note. A run takes
-    the folders with the least new mail first (the inbox first among equals): a folder still
-    bringing over its old mail would otherwise use up the upload quota run after run, and what was
-    sent or arrived elsewhere since would wait behind it.
-  - *From when*: only what arrives after connecting, on request also what is there now; a folder
-    created later at the provider comes over completely. The state is kept per folder path
-    (`state`; older accounts kept only the inbox's).
-  - *Where to*: via `Email/import` (server key) into the person's own folders – the provider's
-    special folders on their role, so its Sent goes to Sent – or into a folder of their own named
-    after the address, with the provider's folders below it by name.
-  - *Duplicates*: they drop out by Message-ID, and a mail in several folders comes in once, as in
-    the migration. The comparison is against the mails from one day before the oldest new one,
-    not against the whole account (`Email/query` with `after`; a search by Message-ID would need
-    Stalwart's header index, which is off by default). On a folder's first run (also one created
-    later at the provider) and when the provider has rebuilt a folder (new `UIDVALIDITY`, all
-    mails show up again), Kontext compares against the whole account. Drafts are matched
-    separately: a draft carries the Message-ID of the mail later sent from it, so that mail comes
-    in as a mail of its own instead of being taken for the draft (a draft that is already there
-    still drops out).
-  - *Upload quota*: a big first run stops at [Stalwart's upload quota](architecture-company.md#umzug) and continues in
-    the next runs (the account shows a note).
+    - *Which folders*: the provider's inbox; with “Also fetch the other folders” (`all_folders`,
+      chosen when connecting) every real folder. Views, spam and trash stay out as in the migration,
+      and so do drafts: one carries the Message-ID of the mail later sent from it (`folders.ts`). A
+      folder the provider refuses to open is skipped and named in the account's note. A run takes
+      the folders with the least new mail first (the inbox first among equals): a folder still
+      bringing over its old mail would otherwise use up the upload quota run after run, and what was
+      sent or arrived elsewhere since would wait behind it.
+    - *From when*: only what arrives after connecting, on request also what is there now; a folder
+      created later at the provider comes over completely. The state is kept per folder path
+      (`state`; older accounts kept only the inbox's).
+    - *Where to*: via `Email/import` (server key) into the person's own folders – the provider's
+      special folders on their role, so its Sent goes to Sent – or into a folder of their own named
+      after the address, with the provider's folders below it by name.
+    - *Duplicates*: they drop out by Message-ID, and a mail in several folders comes in once, as in
+      the migration. The comparison is against the mails from one day before the oldest new one,
+      not against the whole account (`Email/query` with `after`; a search by Message-ID would need
+      Stalwart's header index, which is off by default). On a folder's first run (also one created
+      later at the provider) and when the provider has rebuilt a folder (new `UIDVALIDITY`, all
+      mails show up again), Kontext compares against the whole account. Drafts are matched
+      separately: a draft carries the Message-ID of the mail later sent from it, so that mail comes
+      in as a mail of its own instead of being taken for the draft (a draft that is already there
+      still drops out).
+    - *Upload quota*: a big first run stops at [Stalwart's upload quota](architecture-company.md#umzug) and continues in
+      the next runs (the account shows a note).
 - **Kontext leads**: read status, moving and deleting stay in Kontext; nothing is changed or
   deleted at the provider. That removes the need for two-way sync; anyone who wants to go back
   takes everything with them from the provider.

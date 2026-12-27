@@ -21,14 +21,6 @@ existing phones stay set up on the system.
 
 ![A call rings in Kontext: card with contact, company, number and latest mail from Petra Keller, next to it the inbox](screenshots/phone-call.png)
 
-## Existing cloud phone system { #bestehende-cloud-telefonanlage }
-
-The phone box can register as a SIP device of an existing phone system. You keep managing phone numbers, extensions and desk phones in the phone system.
-
-1. In the cloud phone system, create a separate SIP device for Kontext. Assign it the phone number you want and let it ring together with the existing phone for incoming calls.
-2. In Kontext, under **Company admin → Telephony**, turn on the option **Cloud phone system**. Enter the SIP registrar and the credentials of the device. For the [Easybell cloud phone system](https://www.easybell.de/hilfe/cloud-telefonanlage/dns-srv-umstellung/) the registrar is `pbx.easybell.de`. The phone box uses SIP over UDP. For a host name without a port it looks up the SIP DNS record (SRV).
-3. For each further extension, create a separate SIP device with its own user name. Enter the credentials under **Other numbers** and assign the people responsible. Their calls from Kontext use the assigned line.
-
 ## What you do with it { #was-man-damit-tut }
 
 - **Calls with context:** The people who should ring see a card with name,
@@ -41,9 +33,8 @@ The phone box can register as a SIP device of an existing phone system. You keep
   *Phone* page; a keypad sends tones for voice menus (DTMF).
 - **Call list** with answered, missed and rejected calls, a note on the call and
   “Call back”.
-- **Recent calls on the contact:** From the call list, up to five completed
-  calls to the stored phone numbers appear. Each entry shows direction, time, team member
-  or outcome and the note, if there is one.
+- **Recent calls on the contact:** A contact shows the last five completed calls with its numbers,
+  each with direction, time, team member or outcome and the note, if there is one.
 - **Document a call:** The call card shows the most recent note that exists in the call list
   for the contact. During the call you can save a new note and
   create a task or an event.
@@ -69,8 +60,9 @@ The phone box can register as a SIP device of an existing phone system. You keep
   any number or to a phone on the Fritzbox (`**610`).
 - **Hold, consult, three-way conference:** hold music for the caller, ask a colleague first,
   then bring the caller back and talk as three – or leave the two alone.
-- **Record calls**, if the company allows it: the box plays a notice to the caller beforehand
-  (consent under § 201 StGB, the German Criminal Code); the recording is stored with the call, it is not mailed.
+- **Record calls**, if the company allows it; the recording is stored with the call, it is not mailed.
+  Recording needs the caller's consent (§ 201 StGB, the German Criminal Code): if an announcement is
+  selected, the box plays it first. Without one, you must get the consent yourself.
 
 ## Who rings when { #wer-klingelt-wann }
 
@@ -164,7 +156,7 @@ the office, at home and on the go, without a VPN.
     sees “Answered on the phone” and not who picked up, and cannot transfer to them.
 
     It is better to move them to the box (create them in Kontext, delete them in the phone system,
-    see [Installation](installation.md#telefonie)): then they ring together with Kontext, reach each
+    see [Installation](installation-modules.md#telefonie)): then they ring together with Kontext, reach each
     other by speed dial, can be chosen when transferring, and their calls are in the list.
 
     If the box is not running, they stay silent; phones that stay on the phone system (for example
@@ -182,7 +174,7 @@ the office, at home and on the go, without a VPN.
 ??? question "Does it work without a Fritzbox?"
 
     Yes: the box registers as a SIP device of an existing cloud phone system
-    ([above](#bestehende-cloud-telefonanlage)). easybell has been tested; other providers that allow
+    ([below](#bestehende-cloud-telefonanlage)). easybell has been tested; other providers that allow
     SIP over UDP should work, but are untested. The door intercom requires a Fritzbox. A direct SIP
     trunk with the provider is on the roadmap.
 
@@ -195,7 +187,22 @@ the office, at home and on the go, without a VPN.
 - on the server **LiveKit** and **LiveKit SIP** (in `compose.yaml` with the profile `calls`);
 - **no desk phones:** a headset on the computer or the phone is enough.
 
-Setup step by step: [Installation → Telephony](installation.md#telefonie). How the box,
+Setup step by step: [Installation → Telephony](installation-modules.md#telefonie). How the box,
 Asterisk, LiveKit SIP and Kontext work together: [Architecture → Telephony](architecture-telephony.md#telefonie).
 What comes next (SIP trunk directly with the provider, SIP over TLS, call queue, more
 desk phones): [Roadmap](https://github.com/Speicherstadt/kontext/blob/main/ROADMAP.md).
+
+## Existing cloud phone system { #bestehende-cloud-telefonanlage }
+
+The phone box can register as a SIP device of an existing phone system. You keep managing phone numbers,
+extensions and desk phones in the phone system.
+
+1. In the cloud phone system, create a separate SIP device for Kontext. Assign it the phone number you want
+   and let it ring together with the existing phone for incoming calls.
+2. In Kontext, under **Company admin → Telephony**, turn on the option **Cloud phone system**. Enter the SIP
+   registrar and the credentials of the device. For the [Easybell cloud phone
+   system](https://www.easybell.de/hilfe/cloud-telefonanlage/dns-srv-umstellung/) the registrar is
+   `pbx.easybell.de`. The phone box uses SIP over UDP. For a host name without a port it looks up the SIP DNS
+   record (SRV).
+3. For each further extension, create a separate SIP device with its own user name. Enter the credentials
+   under **Other numbers** and assign the people responsible. Their calls from Kontext use the assigned line.

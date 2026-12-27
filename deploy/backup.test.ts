@@ -184,7 +184,7 @@ describe("backup.sh", () => {
   });
 
   it("backs up a Compose server behind a reverse proxy with several trusted proxies", () => {
-    // backup.sh liest .env mit sh: mehrere Netze stehen in Anführungszeichen (docs/installation.md)
+    // backup.sh liest .env mit sh: mehrere Netze stehen in Anführungszeichen (docs/installation-backups.md)
     const proxy =
       'COMPOSE_PROFILES=proxy,documents\nKONTEXT_TRUSTED_PROXIES="10.89.250.0/24 192.0.2.1"\n';
     const { result, read } = setup("compose", { composeEnv: proxy });

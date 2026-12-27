@@ -110,6 +110,7 @@ Each area has its own page.
 - [Sharing address books and calendars](architecture-calendar.md#adressbucher-und-kalender-teilen){ #adressbucher-und-kalender-teilen }
     - [Deputy](architecture-calendar.md#vertretung){ #vertretung }
     - [Private events](architecture-calendar.md#private-termine){ #private-termine }
+- [Printing the calendar](architecture-calendar.md#kalender-drucken)
 - [Photos](architecture-calendar.md#fotos){ #fotos }
     - [Company logos](architecture-calendar.md#logos){ #logos }
 - [Contact form](architecture-calendar.md#kontaktformular){ #kontaktformular }
@@ -161,6 +162,20 @@ Each area has its own page.
     - [Passkeys](architecture-sign-in.md#passkeys){ #passkeys }
     - [Sign-in with a company account](architecture-sign-in.md#anmeldung-uber-firmenkonto){ #anmeldung-uber-firmenkonto }
 
+### Encryption
+
+- [Transport and checks](architecture-encryption.md#transport)
+- [Own keys](architecture-encryption.md#eigene-schlussel)
+- [Keeping the key unlocked](architecture-encryption.md#entsperrt-lassen)
+- [Unlocking with a passkey](architecture-encryption.md#passkey)
+- [PGP mail](architecture-encryption.md#pgp-mails)
+- [Storage encryption by Stalwart](architecture-encryption.md#speicherverschlusselung)
+- [S/MIME](architecture-encryption.md#smime)
+- [Link with code](architecture-encryption.md#link)
+- [Attachments while sending confidentially](architecture-encryption.md#anhange)
+- [Encryption by Stalwart when sending](architecture-encryption.md#versand-durch-stalwart)
+- [Confidential chat](architecture-encryption.md#chat)
+
 ## Code { #code }
 
 | Folder          | Contents                                                                                                                   |
@@ -170,7 +185,7 @@ Each area has its own page.
 | `src/features/` | the views, each with its data hooks (`queries.ts`): mail, calendar, contacts, tasks, chat, calls (`calls/`), telephony (`phone/`), documents, agents, company admin, settings, encryption (`pgp/`, `smime/`, `secure/`) |
 | `src/routes/`   | TanStack Router routes; a view's state is in the URL (open email, folder, event); a value a route cannot read (an old bookmark, a typo) counts as not set, so the view opens with its default |
 | `src/sw/`       | service worker: app cache, Web Push, sharing into Kontext                                                                  |
-| `server/`       | Kontext server: sign-in and JMAP forwarding, one folder per feature – company admin (`company/`), migration (`migration/`), other mailboxes (`external/`), rules, categories, tasks and CalDAV (`tasks/`, `dav/`), chat, calls (`calls/`), telephony (`phone/`), push, live connection, follow-up, snippets, encryption (`pgp/`, `smime/`, `secure/`), provider for Schreibzeug (`oidc/`, `documents/`), agents via MCP (`mcp/`) |
+| `server/`       | Kontext server: sign-in and JMAP forwarding, one folder per feature; among them `external/` (other mailboxes), `tasks/` and `dav/` (tasks, CalDAV), `oidc/` (provider for Schreibzeug), `mcp/` (agents) |
 | `box/`          | the phone box: Asterisk and the box agent, which writes configuration and dialplan                                         |
 | `dev/`          | local Stalwart, test data (seed), mocks (Graph, Photon, Schreibzeug, phone box)                                            |
 | `deploy/`       | Caddy, Compose, Quadlets, LiveKit, backup                                                                                  |
