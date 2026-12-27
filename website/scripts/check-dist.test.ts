@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { brokenLinks, parsePage } from "./check-dist.ts";
+import { brokenLinks, FOREIGN, parsePage } from "./check-dist.ts";
 
 test("meldet fehlende Dateien und Anker, nicht Fremdes und die Demo", () => {
   const page = parsePage(
@@ -18,4 +18,10 @@ test("meldet fehlende Dateien und Anker, nicht Fremdes und die Demo", () => {
     "en/a.html: ../b.html#weg (Anker fehlt)",
     "en/a.html: /c.html (Datei fehlt)",
   ]);
+});
+
+test("erkennt fremde Schriften, auch als @import", () => {
+  expect(FOREIGN.test('@import "https://fonts.googleapis.com/css2?family=Inter";')).toBe(true);
+  expect(FOREIGN.test("src:url(https://fonts.gstatic.com/a.woff2)")).toBe(true);
+  expect(FOREIGN.test('<a href="https://github.com/x">')).toBe(false);
 });

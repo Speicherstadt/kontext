@@ -9,8 +9,8 @@ import { join, resolve } from "node:path";
 const SITE = "https://kontext.email";
 /** Kommt erst im Workflow dazu (bun run build:demo) */
 const DEMO = "/demo/";
-const FOREIGN =
-  /(?:(?:src|href)=["']|url\(["']?)(?:https?:)?\/\/(?:fonts\.googleapis|fonts\.gstatic|unpkg|cdn\.jsdelivr)/;
+export const FOREIGN =
+  /(?:(?:src|href)=["']|url\(["']?|@import\s*["'])(?:https?:)?\/\/(?:fonts\.googleapis|fonts\.gstatic|unpkg|cdn\.jsdelivr)/;
 
 export type Page = { path: string; ids: Set<string>; links: string[]; html: string };
 

@@ -64,12 +64,20 @@ const admonitions = (lines: string[]): string[] =>
 
 const OPEN_MARKDOWN = /^( *<\w+\b[^>]*?) +markdown(?:="1")?(>) *$/;
 
+const htmlLine = (line: string) => {
+  if (OPEN_MARKDOWN.test(line)) return [line.replace(OPEN_MARKDOWN, "$1$2"), ""];
+  return /^ *<\/div> *$/.test(line) ? ["", line] : [line];
+};
+
 /** `<div markdown>`: Leerzeilen um den Inhalt, damit CommonMark ihn als Markdown liest. */
 const markdownInHtml = (lines: string[]) =>
-  lines.flatMap((line) => {
-    if (OPEN_MARKDOWN.test(line)) return [line.replace(OPEN_MARKDOWN, "$1$2"), ""];
-    return /^ *<\/div> *$/.test(line) ? ["", line] : [line];
-  });
+  lines.reduce(
+    (done, line) => {
+      const fence = fenceAfter(line, done.fence);
+      return { out: [...done.out, ...(fence ? [line] : htmlLine(line))], fence };
+    },
+    { out: [] as string[], fence: "" },
+  ).out;
 
 export const translateSource = (source: string) =>
   markdownInHtml(admonitions(source.split("\n"))).join("\n");

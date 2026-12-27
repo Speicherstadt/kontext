@@ -61,6 +61,11 @@ describe("Hinweiskästen und Klappfragen", () => {
     expect(translateSource(source)).toBe(source);
   });
 
+  test("auch <div markdown> in einem Codeblock bleibt", () => {
+    const source = "```html\n<div markdown>\nx\n</div>\n```";
+    expect(translateSource(source)).toBe(source);
+  });
+
   test("ein unbekannter Typ bricht den Build ab", () => {
     expect(() => translateSource("!!! abstract\n    a")).toThrow("abstract");
   });
