@@ -171,7 +171,7 @@ Stalwart's admin interface and without IT skills.
   calendar. There the company logo then appears instead of Stalwart's logo (PNG, JPEG, WebP or SVG
   up to 256 KB; PNG is shown by all mail programs, Stalwart turns SVG and WebP into PNG for the
   mails). The mails themselves follow Stalwart's built-in templates. With Community the entry is
-  missing ([how it works](architecture.md#firmenlogo)).
+  missing ([how it works](architecture-company.md#firmenlogo)).
 - **Deleted items** (only with Stalwart Enterprise): under *Backup* the
   company admin sets how many days Stalwart keeps permanently deleted mails – 0 (as it is at
   first) keeps nothing; the duration applies to what is deleted from then on. For that long each
@@ -353,5 +353,5 @@ Whoever wants to keep their old address permanently connects it as a
 [further mailbox](mail.md#weitere-postfacher-gmail-gmx-webde-co).
 
 Setup: [Installation → Turn on company admin](installation.md#firmenverwaltung-einschalten)
-and [Migration](installation.md#umzug). Technical details: [Architecture → Company admin](architecture.md#firmenverwaltung)
-and [Migration](architecture.md#umzug).
+and [Migration](installation.md#umzug). Technical details: [Architecture → Company admin](architecture-company.md#firmenverwaltung)
+and [Migration](architecture-company.md#umzug).

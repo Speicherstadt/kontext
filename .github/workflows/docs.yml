@@ -66,6 +66,10 @@ jobs:
       # Without the git history the date is missing without failing the build; here it shows
       - run: |
           grep -q 'class="revision-date"' site/index.html
+      # A bare <title> in the text (a placeholder outside backticks) swallows the rest of the page,
+      # scripts and diagrams included, without failing the build: write &lt;title>
+      - run: |
+          for page in site/*.html; do test "$(grep -o '<title>' "$page" | wc -l)" = 1 || { echo "$page"; exit 1; }; done
       # Search engines: every page with its own description in the front matter (else every page
       # had site_description), Open Graph on every page, structured data on the start page,
       # noindex only on the 404 page and the pages that moved (overrides/main.html,

@@ -129,6 +129,16 @@ nav:
       - Installation: installation.md
       - Hosted or with a partner: hosted.md
   - Technical:
-      - Architecture: architecture.md
+      - Architecture:
+          - Overview: architecture.md
+          - Mailboxes, rules and search: architecture-mailboxes.md
+          - Reading and sending mail: architecture-mail.md
+          - Calendar and contacts: architecture-calendar.md
+          - Team chat, calls and live connection: architecture-chat.md
+          - Telephony: architecture-telephony.md
+          - Tasks, documents and agents: architecture-modules.md
+          - Company admin and migration: architecture-company.md
+          - App and notifications: architecture-app.md
+          - Sign-in: architecture-sign-in.md
       - Development: development.md
       - Contributing: mitwirken.md

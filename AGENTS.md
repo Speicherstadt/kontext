@@ -10,8 +10,9 @@ steht und was nie passieren darf. Sie gilt für jeden Agenten; `CLAUDE.md` verwe
 ## Doku
 
 Die Doku liegt in `docs/` (<https://kontext.email/>). Vor dem Start die Seiten lesen, die die Änderung berühren:
-`architecture.md` für das Zusammenspiel, `development.md` für den lokalen Stalwart, die Testdaten und die Tests,
-`installation.md` für einen Kundenserver. Links in README und Doku zeigen auf die Website, nicht auf `docs/*.md`.
+`architecture.md` für das Zusammenspiel (je Bereich eine Seite `architecture-*.md`), `development.md` für den lokalen
+Stalwart, die Testdaten und die Tests, `installation.md` für einen Kundenserver. Links in README und Doku zeigen auf
+die Website, nicht auf `docs/*.md`.
 
 ## Skills
 
