@@ -93,7 +93,7 @@ incoming calls, **even when Kontext is fully closed**.
   events, plus under “Shares and changes” what Stalwart reports: “Anna Weber shared a
   calendar with you” or “Sandra Klein moved ‘Wartung’” (also changed, cancelled) –
   for events someone else changed in a calendar you can see. A click opens
-  it and removes the entry from the bell, on all devices. More on this in the [architecture](architecture.md#benachrichtigungen).
+  it and removes the entry from the bell, on all devices. More on this in the [architecture](architecture-app.md#benachrichtigungen).
 - A click or tap beside the open bell only closes it: what lies there reacts only to the next
   click.
 
@@ -219,7 +219,7 @@ anyway. Server updates are installed by the operator
   “Sign in with a passkey” on the sign-in page signs you in, without an email address and without a code. Each
   passkey can be renamed and deleted; deleting signs out all sessions. The
   mail server stores the passkeys next to the password. Mail programs and phones keep signing in
-  with a password or app password. [More](architecture.md#passkeys)
+  with a password or app password. [More](architecture-sign-in.md#passkeys)
 - **Mail programs and phones** on the same page: an app password for each device that signs in directly at the mail
   server, such as Outlook, Apple Mail or Thunderbird. “Add app password”, give it a name, “Create app password”, and enter it there instead
   of your password; it is shown only once. You need one with sign-in with code, and if your company requires a second
@@ -237,7 +237,7 @@ anyway. Server updates are installed by the operator
   “Sign out all others” does so even if only this browser is listed. Plus
   other programs that signed in directly with the mail server via OAuth (“Revoke
   access”), the app passwords for mail programs and for tasks, the AI agents and the further mailboxes, each with a
-  way to where you manage them. [More](architecture.md#zugange)
+  way to where you manage them. [More](architecture-sign-in.md#zugange)
 - **Lost the phone with the authenticator app or a passkey:** The company admin resets the second step
   (*Settings → Company → Employees*). That removes the code and all passkeys and signs you out of Kontext
   everywhere, including on the lost phone; AI agents and app passwords from Kontext stop working. After that you

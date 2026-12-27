@@ -29,4 +29,4 @@ a mail.
 Schreibzeug also runs on its own, with “Sign in with Kontext” (OpenID Connect).
 
 Setup: [Installation → Documents](installation.md#dokumente). Technical details:
-[Architecture → Documents](architecture.md#dokumente).
+[Architecture → Documents](architecture-modules.md#dokumente).

@@ -406,7 +406,7 @@ are set up by the setup command below):
 - `httpRsvpEnable`: otherwise Stalwart's invitation mails have *Yes/No/Maybe* buttons pointing to
   `https://mail.firma.de/calendar/rsvp` – Caddy answers there, not Stalwart, and the click ends
   in a TLS error. Kontext sends invitations itself, with buttons pointing to its own page
-  (see [Invitations](architecture.md#einladungen)); Stalwart's mails only remain when a
+  (see [Invitations](architecture-calendar.md#einladungen)); Stalwart's mails only remain when a
   phone or mail program invites via CalDAV.
 - `saslMechanisms`: Stalwart's default has a second rule that offers `oauthbearer` and
   `xoauth2` on 587 already **before** STARTTLS (an external scan reports this). Without it, 587
@@ -629,7 +629,7 @@ echo QUIT | openssl s_client -starttls smtp -connect mail.firma.de:25 -verify_re
     - *Most recently seen HELO values* shows how the IP last identified itself. Foreign
       names from before your own start belong to the previous tenant. Do **not** follow the recommendation
       to set the PTR to this name: PTR, HELO and A record stay `mail.firma.de`.
-    - In the form, *Immediate removal*; as the reason: new tenant since <date>, the HELOs seen
+    - In the form, *Immediate removal*; as the reason: new tenant since &lt;date>, the HELOs seen
       belong to the previous tenant, own mail server with PTR/HELO `mail.firma.de`, SPF, DKIM,
       DMARC, no open relay. Type of mail “Personal and business correspondence”, volume per
       week, *new IP: Yes*. Then the link in the confirmation mail; a staff member reviews the case

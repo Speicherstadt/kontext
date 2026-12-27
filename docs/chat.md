@@ -98,4 +98,4 @@ encrypted data. How, and with which limits:
 [Encryption → Building block 5](encryption.md#baustein-5-vertrauliche-unterhaltungen-im-chat).
 
 Setting up calls: [Installation → Calls](installation.md#anrufe). Technical details:
-[Architecture → Team chat](architecture.md#team-chat) and [Calls](architecture.md#anrufe).
+[Architecture → Team chat](architecture-chat.md#team-chat) and [Calls](architecture-chat.md#anrufe).

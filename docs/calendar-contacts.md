@@ -20,7 +20,7 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   and pen scroll instead. Change or delete recurring
   events: “This event only”, **“This and all following”** or “All events in the
   series”. From a given event on, the existing series ends before it, and a new one with the
-  changes starts there – like in Google and Outlook. [More](architecture.md#wiederkehrende-termine)
+  changes starts there – like in Google and Outlook. [More](architecture-calendar.md#wiederkehrende-termine)
 - **Work week and working hours:** The work week shows Monday to Friday without the
   weekend; the chosen view is in the address and stays when you page through or reload.
   Under *Settings → Appearance → Working hours* each person maintains their working hours
@@ -35,19 +35,19 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
 - **Search events:** The “Search events” field at the top (on the phone behind the magnifying glass) finds events
   by title, location, description and attendees (“Hoffmann”), past and upcoming, in the
   calendars shown; the upcoming ones are at the top. A series appears once. A hit
-  opens the event on its day. [More](architecture.md#termine-und-aufgaben-suchen)
+  opens the event on its day. [More](architecture-mailboxes.md#termine-und-aufgaben-suchen)
 - **Notes with links:** Web addresses in an event's notes are links. Notes in HTML, as Outlook writes
   them for a Teams invitation, appear formatted, with “Join the meeting” as a link; scripts and
   pictures from the internet stay out, as in a mail. If you edit such an event and leave the notes
   as they are, they stay formatted; if you change them, they are saved as text, and the links stay
   as addresses. The answer page of an invitation shows the notes the same way.
   Long notes are folded after a few lines; “Show more” shows them whole, and so does moving to
-  a link in them with Tab. [More](architecture.md#notizen-eines-termins)
+  a link in them with Tab. [More](architecture-calendar.md#notizen-eines-termins)
 - **Invitations in mail:** When an invitation arrives by mail – from Outlook, Google, Apple or from
   colleagues –, above the text you see what, when and where, whether the event is already in the calendar and
   what you replied, plus **Accept**, **Maybe**, **Decline** and **Add to calendar**.
   The reply goes to the organizer, the event lands in the calendar; if the organizer cancels,
-  “Remove from calendar” takes it out. [More](architecture.md#einladungen-in-der-mail)
+  “Remove from calendar” takes it out. [More](architecture-calendar.md#einladungen-in-der-mail)
 
   ![Invitation from Petra Keller in the mail with Accept, Maybe, Decline and Add to calendar](screenshots/mail-invitation.png)
 
@@ -61,11 +61,11 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   day or on days before; as a **Notification** on the devices or as **Mail**. Both arrive even
   when Kontext is closed: Stalwart sends the mail, the Kontext server delivers the notification as a
   push (where notifications are on). New events remind 15 minutes before by
-  notification, as before. [More](architecture.md#erinnerungen-an-termine)
+  notification, as before. [More](architecture-calendar.md#erinnerungen-an-termine)
 
   ![New event with a reminder one day before by mail](screenshots/event-reminder.png)
 - **Name and color:** In *Manage calendars* the pencil next to one of your own calendars opens
-  its name and its color (seven to choose from). [More](architecture.md#adressbucher-und-kalender-teilen)
+  its name and its color (seven to choose from). [More](architecture-calendar.md#adressbucher-und-kalender-teilen)
 - **Reminder per calendar:** In *Manage calendars* the bell next to a calendar opens the
   reminder that new events in it get, separately for events with a time and all-day ones.
   For example “Baustellen” (construction sites): one day before by mail. The new event takes it into the form; you
@@ -96,32 +96,32 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
 - **Invitations in the Kontext look:** Kontext sends them itself, on behalf of the organizer, with
   the time including time zone, location, video meeting, attendees and the buttons Yes / No / Maybe.
   One click is enough, also for customers without an account; Gmail, Outlook and Apple also show their
-  own buttons. Changes and cancellations go out the same way. [More](architecture.md#einladungen)
+  own buttons. Changes and cancellations go out the same way. [More](architecture-calendar.md#einladungen)
 - **Invite as info@:** An event in the calendar of a shared mailbox (info@, rechnung@)
   invites as the mailbox: info@ is the organizer, the invitation goes out from info@ and
   is in its “Sent”, and the replies come back to info@ – to everyone who looks after the mailbox,
-  not to the colleague who entered the event. [More](architecture.md#einladungen)
+  not to the colleague who entered the event. [More](architecture-calendar.md#einladungen)
 - **Invite colleagues:** In the “Attendees” field Kontext suggests the colleagues from the
   company as you type (then contacts and contact groups); you do not need to know the address.
 - **Who's free?** When you invite colleagues, Kontext shows who is busy at that time and
   suggests the next times when everyone is free – like Outlook's
   Scheduling Assistant. In the company everyone sees when colleagues are busy (without titles);
-  can be switched off per calendar. [More](architecture.md#verfugbarkeit)
+  can be switched off per calendar. [More](architecture-calendar.md#verfugbarkeit)
 - **Private events:** “Private” in the editor (in your own calendars and those of the shared
   mailboxes) keeps the details to yourself: whoever sees the calendar through a share –
   deputy, colleagues with read access – sees only “Private” with the time, without title, location, notes
   and attendees, and cannot change the event. Stalwart itself already leaves out the details.
-  Private events carry a small lock. [More](architecture.md#private-termine)
+  Private events carry a small lock. [More](architecture-calendar.md#private-termine)
 - **Add public holidays:** Under *Manage calendars* choose the federal state; Kontext creates the
-  calendar “Feiertage <state>” and enters the statutory public holidays for this and
+  calendar “Feiertage &lt;state>” and enters the statutory public holidays for this and
   next year, all-day and as “free” (they do not block anyone's availability). Through
   CalDAV they are on the phone too. Clicking again in the new year adds what is missing.
-  [More](architecture.md#feiertage)
+  [More](architecture-calendar.md#feiertage)
 - **Subscribe to calendars:** Under *Manage calendars* add a calendar by its address
   (iCal, `webcal://`), for example school holidays, garbage collection or a supplier's events. It appears
   as a calendar of its own, also through CalDAV on the phone, updates every six hours (or
   at the push of a button) and does not count for availability. “End subscription” deletes it again.
-  [More](architecture.md#kalender-abonnieren)
+  [More](architecture-calendar.md#kalender-abonnieren)
 
   ![Manage calendars with a subscribed calendar and the address of a second one](screenshots/calendar-subscriptions.png)
 
@@ -132,7 +132,7 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   “Series”, and how many are new and how many already exist (same UID); “Import” enters
   only the new ones. Series keep their changed events. Attendees get no
   message. Unlike a subscription, nothing stays connected: importing a new version of the file
-  again only adds what is new. [More](architecture.md#termine-aus-einer-datei)
+  again only adds what is new. [More](architecture-calendar.md#termine-aus-einer-datei)
 
   ![Manage calendars with the preview of an .ics file: four new events, one already there](screenshots/calendar-ics-import.png)
 
@@ -167,7 +167,7 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   (from OpenStreetMap), for example “Bäckerei Müller, Hauptstraße 5, 79098 Freiburg”; free text like
   “Besprechungsraum 2” (meeting room 2) still works. What you type there is sent by the Kontext server to the
   location service Photon (komoot), not by the browser; can be switched off with `PLACES_URL=`.
-  [More](architecture.md#orte-im-termin)
+  [More](architecture-calendar.md#orte-im-termin)
 - **Open in maps:** On the event, the link opens the location in Apple Maps (iPhone, iPad, Mac) or
   Google Maps (otherwise); on the phone the maps app opens, and navigation is one tap away.
   Kontext itself shows no map.
@@ -184,7 +184,7 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   appears on 28 February in other years. Under *My calendars* the checkmark
   at “Birthdays” hides them (per device). The calendar is computed in Kontext from the contacts:
   it is always up to date, but cannot be edited and is not on the phone through CalDAV.
-  [More](architecture.md#geburtstage)
+  [More](architecture-calendar.md#geburtstage)
 
   ![The month with four birthdays from the contacts, “Geburtstage” (Birthdays) under My calendars](screenshots/birthdays.png)
 
@@ -216,10 +216,10 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   “+ Email”), position and department, website (its link is checked
   [as in a mail](mail.md#sicherheit)), birthday (it appears in the calendar under
   “Birthdays”), postal code and country as separate fields. Whatever else a contact from the phone or from a vCard
-  has is kept when editing. [More](architecture.md#kontaktformular)
+  has is kept when editing. [More](architecture-calendar.md#kontaktformular)
 - **Photos** on contacts: visible in the list, next to their mails and when they call; through
   CardDAV also on the phone. Everyone also sets up their own photo for
-  chat, calls and tasks under *Settings → Profile*. [More](architecture.md#fotos)
+  chat, calls and tasks under *Settings → Profile*. [More](architecture-calendar.md#fotos)
 - **Groups** like “Lieferanten” (suppliers) that a mail goes to.
 - **vCard import and export**, **CSV import** (a customer list from Excel or an export from
   Outlook or Google; UTF-8, UTF-16 or Windows-1252, “;” or “,”) under *Address books*: Kontext
@@ -246,7 +246,7 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
 - **Move to …** on the contact (and for several selected ones) puts it into another
   address book of the same account, for example from “My contacts” to “Lieferanten”. Only
   address books you may write to are offered, and only if you may take it out of its current
-  one. [More](architecture.md#adressbucher-und-kalender-teilen)
+  one. [More](architecture-calendar.md#adressbucher-und-kalender-teilen)
 - **Several contacts at once:** The checkbox in front of a contact selects it, with Shift
   all from the contact you last opened or selected, with Ctrl/⌘ individual ones in addition; on phone and tablet “Select” or a long press starts
   the selection, then a tap selects (not while a contact or a group is being edited); `Esc` clears it. Above the list you then see “Add to group”, “Move to …”, “Export as
