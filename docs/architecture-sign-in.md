@@ -167,17 +167,17 @@ passed along via `X-Forwarded-For`).
 
 *Settings → Access* shows in one place who and what accesses the account:
 
-- **Signed-in browsers** from Better Auth's session table (`/api/access/sessions`,
-  `server/access/`): browser and system from the user agent, IP address, signed in since and
-  last active (the last renewal of the Stalwart token, about hourly when in use). The
-  sessions behind app passwords and agents do not count, they have their own sections,
-  nor do expired ones: Better Auth only deletes a session when its cookie comes back once more,
-  and a cookie that expired with it never comes back.
-  You can sign out any other session of the person or all others at once, which also
-  [signs the person out of Documents](architecture-modules.md#dokumente); your own ends with “Sign out” in the menu.
-  With Documents, “Sign out all others” is there even if no other browser is listed. Better Auth's
-  own routes for ending sessions are off (`DISABLED_PATHS` in `server/auth.ts`), also OpenID Connect's, so
-  the discovery document for Documents names no `end_session_endpoint`.
+- **Signed-in browsers** from Better Auth's session table (`/api/access/sessions`, `server/access/`): browser
+  and system from the user agent, IP address, signed in since and last active (the last renewal of the
+  Stalwart token, about hourly when in use).
+    - The sessions behind app passwords and agents do not count, they have their own sections, nor do expired
+      ones: Better Auth only deletes a session when its cookie comes back once more, and a cookie that expired
+      with it never comes back.
+    - You can sign out any other session of the person or all others at once, which also [signs the person out
+      of Documents](architecture-modules.md#dokumente); your own ends with “Sign out” in the menu. With
+      Documents, “Sign out all others” is there even if no other browser is listed.
+    - Better Auth's own routes for ending sessions are off (`DISABLED_PATHS` in `server/auth.ts`), also OpenID
+      Connect's, so the discovery document for Documents names no `end_session_endpoint`.
 - **Other programs:** Stalwart's grants (`x:OAuthGrant`, new in 1.0) for programs that sign
   in directly to Stalwart via OAuth. Every user may read and delete their own
   (`sysOAuthGrant*` is part of the default permissions, `crates/common/src/auth/permissions.rs`), so

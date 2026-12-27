@@ -32,12 +32,13 @@ The [setup command](installation.md#einrichtungsbefehl) creates the role, accoun
 by hand in Stalwart's admin interface, it goes like this:
 
 1. Create a **role** `Kontext-Server`: it inherits the role *User* and additionally gets all rights in
-   the two tables. The app never shows the boss other people's mails.
+   the two tables.
 
 | Rights | What for |
 | --- | --- |
 | `sysAccountGet`, `sysAccountQuery`, `sysAccountCreate`, `sysAccountUpdate`, `sysRoleGet`, `sysRoleCreate`, `sysDomainGet`, `sysAuthenticationGet` | accounts and roles |
-| `impersonate` | work in the employees' mailboxes (out of office, read access for shared mailboxes), enter replies to invitations |
+| `impersonate` | work in the employees' mailboxes (out of office, read access for shared mailboxes) and enter replies to invitations; the app never shows the boss other people's mails in doing so |
+| `sysAccountDestroy` | delete [rooms and equipment](company.md#gemeinsame-postfacher) |
 | `sysIndexQueueStatusGet` | show when Stalwart is building the search index |
 | `sysEncryptionGet`, `sysEncryptionUpdate`, `sysExternalPublicKeyGet`, `sysExternalPublicKeyCreate`, `sysExternalPublicKeyDestroy` | turn on [encryption by Stalwart](encryption.md#verschlusseln-durch-stalwart), manage the recipients' keys |
 | `sysExchangeGet`, `sysExchangeUpdate` | Exchange and ActiveSync |
@@ -52,7 +53,7 @@ Only needed with [Stalwart Enterprise](installation-enterprise.md#stalwart-enter
 | `sysBrandingGet`, `sysBrandingUpdate` | [company logo](company.md#server) in Stalwart's calendar mails |
 | `sysArchivedItemGet`, `sysArchivedItemQuery`, `sysArchivedItemUpdate`, `sysArchivedItemDestroy`, `sysDataRetentionGet`, `sysDataRetentionUpdate` | restore deleted items |
 | `sysAiModelGet`, `sysAiModelCreate`, `sysAiModelUpdate`, `sysAiModelDestroy`, `sysSpamAiGet`, `sysSpamAiUpdate` | [AI spam filter](installation-enterprise.md#ki-spamfilter) |
-| `sysAccountDestroy`, `sysTaskGet`, `sysTaskQuery`, `sysTaskDestroy`, `taskDestroyAccount` | delete employees and restore [deleted accounts](company.md#geloschte-konten) |
+| `sysTaskGet`, `sysTaskQuery`, `sysTaskDestroy`, `taskDestroyAccount` | delete employees (with `sysAccountDestroy` above) and restore [deleted accounts](company.md#geloschte-konten) |
 | `sysDirectoryGet`, `sysDirectoryCreate`, `sysDirectoryUpdate`, `sysDirectoryDestroy`, `sysDomainUpdate`, `scimAccess` | [sign-in with company account](installation-enterprise.md#sso-entra-id) |
 
 2. Create an **account** `kontext-server@firma.de` with this role (instead of *User*) and a long

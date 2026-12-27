@@ -100,16 +100,20 @@ file via `Volume=/opt/kontext/deploy/smime-roots.pem:/etc/kontext/smime-roots.pe
 ## Hardening { #hartung }
 
 Kontext, Schreibzeug and Stalwart run hardened (`deploy/compose.yaml`, in the Quadlets `ReadOnly`,
-`DropCapability`, `NoNewPrivileges`): the container's file system is read-only except for
-the volume `/data` and `/tmp` (in memory), the process has no capabilities and cannot
-gain new privileges. The helpers are hardened the same way: LiveKit and LiveKit SIP (open to the
-internet for calls and telephony) run as an unprivileged user, Redis as its own user `redis`, Caddy
-keeps only the right to bind ports 80 and 443; each of them also has a memory limit. Everything the
-servers write (database, files in the chat, photos, the migration from Outlook including `readpst`)
-lives in `/data`. Kontext's image contains only the
-packages the server loads at runtime, no build tools; CI starts it hardened like this and
-checks that every import resolves. If you need to change something in the container as root, allow the required
-capability for that one call (example under [Updates](installation-updates.md#6-updates)).
+`DropCapability`, `NoNewPrivileges`):
+
+- The container's file system is read-only except for the volume `/data` and `/tmp` (in memory), the process
+  has no capabilities and cannot gain new privileges.
+- Everything the servers write (database, files in the chat, photos, the migration from Outlook including
+  `readpst`) lives in `/data`.
+- The helpers are hardened the same way: LiveKit and LiveKit SIP (open to the internet for calls and
+  telephony) run as an unprivileged user, Redis as its own user `redis`, Caddy keeps only the right to bind
+  ports 80 and 443; each of them also has a memory limit.
+- Kontext's image contains only the packages the server loads at runtime, no build tools; CI starts it
+  hardened like this and checks that every import resolves.
+
+If you need to change something in the container as root, allow the required capability for that one call
+(example under [Updates](installation-updates.md#6-updates)).
 
 Stalwart needs an exception: it runs as uid 2000 and opens the mail ports 25, 465, 587 and
 993 through a capability on its binary (`NET_BIND_SERVICE`). This one stays allowed

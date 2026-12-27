@@ -251,7 +251,7 @@ Under *Settings → Company → Email security* unless named otherwise.
 
 ### Encryption
 
-- **Encrypt when sending:** a switch with which Stalwart itself encrypts mails to recipients outside the company if
+- **Encrypt when sending** (*Settings → Company → Email security*): a switch with which Stalwart itself encrypts mails to recipients outside the company if
   it knows their key, and the list of these keys – pasted, looked up by Stalwart (Web Key Directory,
   keys.openpgp.org) or learned from received mails; each can be removed
   ([Encryption](encryption.md#verschlusseln-durch-stalwart)).
@@ -262,7 +262,7 @@ Under *Settings → Company → Email security* unless named otherwise.
 
 ### Outlook and phone apps (Exchange, Beta)
 
-Turns on Exchange and ActiveSync in Stalwart (`x:Exchange.enable`), so that Outlook, iPhone and Android can sync
+*Settings → Company → Email security* turns on Exchange and ActiveSync in Stalwart (`x:Exchange.enable`), so that Outlook, iPhone and Android can sync
 mail, calendar and contacts directly ([App](app.md#profil-passwort-und-anmeldung-mit-code),
 [Installation](installation-updates.md#stalwart-121)).
 

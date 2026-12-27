@@ -526,14 +526,14 @@ account”), so the deputy replies from their own account. The colleague then se
 calendars sees no mailbox; Stalwart then rejects `AddressBook/get` for the account entirely (checked against
 0.16.27).
 
-“Share” sets exactly the chosen level; someone who already had more gets the chosen one.
-“Who has access” lists every colleague with read or write rights on one of the objects, including from the
-share dialogs, with the highest level per kind and “2 of 3” if not everything is shared.
-“Revoke all” takes away **all** these rights, not only those from the deputy setup: a list that still left
-something open after being emptied would be misleading, and Kontext does not record anywhere where a share
-came from. The exception is availability: if all other colleagues see a calendar's free and busy times (the
-company default), she keeps that; otherwise the entry goes away entirely. The list does not show shares with
-groups (shared mailboxes) and leaves them in place.
+- “Share” sets exactly the chosen level; someone who already had more gets the chosen one.
+- “Who has access” lists every colleague with read or write rights on one of the objects, including from the
+  share dialogs, with the highest level per kind and “2 of 3” if not everything is shared.
+- “Revoke all” takes away **all** these rights, not only those from the deputy setup: a list that still left
+  something open after being emptied would be misleading, and Kontext does not record anywhere where a share
+  came from. The exception is availability: if all other colleagues see a calendar's free and busy times (the
+  company default), she keeps that; otherwise the entry goes away entirely.
+- The list does not show shares with groups (shared mailboxes) and leaves them in place.
 
 ### Changes without reload { #freigaben-live }
 
@@ -596,19 +596,22 @@ mails, events and contacts there show after up to 30 seconds:
 
 “Private” in the editor sets `privacy: "private"` (RFC 8984 §4.4.3), offered only in your own calendars and
 those of shared mailboxes: Stalwart only lets the owner set anything other than `public`
-(`assert_privacy_allowed` in `crates/jmap/src/calendar_event/privacy.rs`). The hiding is done by the server,
-not the app: whoever sees the event through a share (deputy, colleagues with read rights) only gets times,
-recurrence and `privacy` from `CalendarEvent/get` – no title, location, notes, attendees or reminders
-(`into_private_view` in `crates/groupware/src/calendar/privacy.rs`, `crates/jmap/src/calendar_event/get.rs`).
-Text search does not find private events for them (`crates/jmap/src/calendar_event/query.rs`), and they may
-not change or delete them (`assert_privacy_access`); the same applies via CalDAV. So even someone who queries
-the JMAP API directly reads nothing more. For members of a shared mailbox, its calendar counts as their own
-(`AccessToken::is_member`): they see everything, may change private events in it and mark events as private
-(`isOwner` in `src/features/calendar/queries.ts`). `secret` (Outlook's “confidential”) is hidden from others
-entirely by Stalwart; the app keeps it on save.
-“Private” applies to the whole series: in the patch of a single occurrence Stalwart discards
-`privacy` (`is_forbidden_override_patch` in `crates/calcard/src/jscalendar/types.rs`), so the app writes a
-“Private” changed with “This event only” into the series.
+(`assert_privacy_allowed` in `crates/jmap/src/calendar_event/privacy.rs`).
+
+- The hiding is done by the server, not the app: whoever sees the event through a share (deputy, colleagues
+  with read rights) only gets times, recurrence and `privacy` from `CalendarEvent/get` – no title, location,
+  notes, attendees or reminders (`into_private_view` in `crates/groupware/src/calendar/privacy.rs`,
+  `crates/jmap/src/calendar_event/get.rs`). Text search does not find private events for them
+  (`crates/jmap/src/calendar_event/query.rs`), and they may not change or delete them
+  (`assert_privacy_access`); the same applies via CalDAV. So even someone who queries the JMAP API directly
+  reads nothing more.
+- For members of a shared mailbox, its calendar counts as their own (`AccessToken::is_member`): they see
+  everything, may change private events in it and mark events as private (`isOwner` in
+  `src/features/calendar/queries.ts`).
+- `secret` (Outlook's “confidential”) is hidden from others entirely by Stalwart; the app keeps it on save.
+- “Private” applies to the whole series: in the patch of a single occurrence Stalwart discards `privacy`
+  (`is_forbidden_override_patch` in `crates/calcard/src/jscalendar/types.rs`), so the app writes a “Private”
+  changed with “This event only” into the series.
 
 The app shows an event without a title but with `privacy` as “Private” (`eventTitle` in
 `src/lib/jscalendar.ts`), private events with a small lock, and leaves out “Edit”, “Duplicate”, “Task for the
@@ -630,17 +633,19 @@ initials. Two sources:
   their own. It shows up in chat, in calls, on tasks, in the employee list, when sharing and next to mail from
   colleagues (found via the account ID or the email address, `src/lib/photo.ts`). A new photo reaches
   the open apps [without a reload](architecture-chat.md#geteilte-daten).
-- **Photos in contacts.** JSContact keeps them in `media` with `kind: "photo"` (RFC 9553 §2.6.4). Stalwart
-  only accepts `uri` there, no `blobId` (`crates/jmap/src/contact/set.rs`), so the app writes the photo into
-  the card as a `data:` URI; via CardDAV it reaches the phone as `PHOTO`. The app only shows photos embedded
-  in the card: a link to a picture elsewhere would tell that server when you look at the contact. From an
-  iPhone or Mac (vCard 3.0, `PHOTO;ENCODING=b;TYPE=JPEG`), Stalwart returns the photo without an image type
-  as `data:;base64,…` (calcard 0.3.14, `src/vcard/utils.rs`); the app then recognizes JPEG, PNG, GIF and WebP
-  by the first bytes, never SVG. Logos and sounds in `media` are kept on save. Stalwart 1.0 only returns a
-  stored photo as a `blobId`; `listContacts` fetches the bytes with `Blob/get` (RFC 9404, `data:asBase64`)
-  and puts them back as a `data:` URI (`src/jmap/contacts.ts`). In an address book shared by a colleague,
-  Stalwart 1.0.1 rejects `Blob/get` (`accountNotSupportedByMethod`); the contacts then appear without those
-  photos.
+- **Photos in contacts.** JSContact keeps them in `media` with `kind: "photo"` (RFC 9553 §2.6.4).
+    - Stalwart only accepts `uri` there, no `blobId` (`crates/jmap/src/contact/set.rs`), so the app writes the
+      photo into the card as a `data:` URI; via CardDAV it reaches the phone as `PHOTO`.
+    - The app only shows photos embedded in the card: a link to a picture elsewhere would tell that server
+      when you look at the contact.
+    - From an iPhone or Mac (vCard 3.0, `PHOTO;ENCODING=b;TYPE=JPEG`), Stalwart returns the photo without an
+      image type as `data:;base64,…` (calcard 0.3.14, `src/vcard/utils.rs`); the app then recognizes JPEG,
+      PNG, GIF and WebP by the first bytes, never SVG.
+    - Logos and sounds in `media` are kept on save.
+    - Stalwart 1.0 only returns a stored photo as a `blobId`; `listContacts` fetches the bytes with `Blob/get`
+      (RFC 9404, `data:asBase64`) and puts them back as a `data:` URI (`src/jmap/contacts.ts`). In an address
+      book shared by a colleague, Stalwart 1.0.1 rejects `Blob/get` (`accountNotSupportedByMethod`); the
+      contacts then appear without those photos.
 
 A mail itself carries no photo: Gmail shows profile pictures from Google's own accounts, not from the mail.
 Next to a mail, Kontext shows the photo of the colleague or contact with the sender's address, but only if
@@ -715,16 +720,19 @@ postal code, city and country (`addresses`, components `name`, `postcode`, `loca
 In JSContact the kind of a number is stored in two fields: mobile and fax as `features` (`mobile`, `fax`),
 work and home as `voice` with the context `work` or `private`.
 
-A card from an iPhone, from a vCard or from merging holds more than the form shows. So that nothing is lost
-on save, `formToCard` only writes the properties whose fields have changed (JMAP always replaces a property
-as a whole), and keeps within them what the form does not know: keys of the entries, a second address,
-region, roles, further departments, titles and middle names in the name, documents among the links, other
-anniversaries. Only what would be wrong after a change is dropped: `full` of name and address, `countryCode`
-for a different country. The form shows older contacts with “77815 Bühl” in one field as postal code and
-city separately. A birthday without a year (vCard `BDAY:--0504`) fits no date field; the form leaves it
-empty and unchanged, and the contact view shows it. The same mapping is used by “Save as contact” and by the
-tools `create_contact` and `update_contact` of the [AI agents](agents.md), whose `email` and `phone` stand
-for the first address and number.
+A card from an iPhone, from a vCard or from merging holds more than the form shows.
+
+- So that nothing is lost on save, `formToCard` only writes the properties whose fields have changed (JMAP
+  always replaces a property as a whole), and keeps within them what the form does not know: keys of the
+  entries, a second address, region, roles, further departments, titles and middle names in the name,
+  documents among the links, other anniversaries.
+- Only what would be wrong after a change is dropped: `full` of name and address, `countryCode` for a
+  different country.
+- The form shows older contacts with “77815 Bühl” in one field as postal code and city separately. A birthday
+  without a year (vCard `BDAY:--0504`) fits no date field; the form leaves it empty and unchanged, and the
+  contact view shows it.
+- The same mapping is used by “Save as contact” and by the tools `create_contact` and `update_contact` of the
+  [AI agents](agents.md), whose `email` and `phone` stand for the first address and number.
 
 ## Contact groups { #kontaktgruppen }
 

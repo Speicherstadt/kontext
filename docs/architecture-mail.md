@@ -32,16 +32,16 @@ Drafts, trash and spam do not count; the mail being read always does.
     - “In reply to …” appears when the first `In-Reply-To` (RFC 5322 §3.6.4) names a mail of the
       conversation other than the one right before it; for that the thread is fetched with
       `messageId` and `inReplyTo` (RFC 8621 §4.1.3).
-    - The head with subject and participants stays at the top; on the phone it scrolls away with the
-      mails, so the text gets the room. Below the newest card,
-      `reply-buttons.tsx` answers that mail (on the phone at the bottom of the screen), so where the
-      answer goes follows `src/lib/reply-target.ts`; the keys `r`, `a` and `f` and the toolbar's
-      “More” do the same. An answer from a card or below it names its mail in the search parameter `source`
-      (`composeSource` in `src/features/mail/search-params.ts`), so `email`, the mail chosen in the
-      list, stays.
-      Archive, delete, move, spam, unread and snooze in the toolbar apply to the whole conversation in
-      the folder, as when the list is grouped; the other actions (flag, assign, category, print and
-      the rest of “More”) to the mail chosen in the list. The toolbar's own “Reply” is hidden.
+    - The head with subject and participants stays at the top; on the phone it scrolls away with the mails, so
+      the text gets the room.
+        - Below the newest card, `reply-buttons.tsx` answers that mail (on the phone at the bottom of the
+          screen), so where the answer goes follows `src/lib/reply-target.ts`; the keys `r`, `a` and `f` and
+          the toolbar's “More” do the same.
+        - An answer from a card or below it names its mail in the search parameter `source` (`composeSource`
+          in `src/features/mail/search-params.ts`), so `email`, the mail chosen in the list, stays.
+        - Archive, delete, move, spam, unread and snooze in the toolbar apply to the whole conversation in the
+          folder, as when the list is grouped; the other actions (flag, assign, category, print and the rest
+          of “More”) to the mail chosen in the list. The toolbar's own “Reply” is hidden.
 - **As one mail:** “Single email” (Settings → Appearance, per device, like the order of the cards in
   `src/mail-core/conversation-settings.ts`) shows above the mail, collapsed, “3 earlier messages in
   this conversation”, below it the replies that came since. A row leads to that mail; replies from
@@ -105,21 +105,24 @@ It adjusts these things for other people's mails:
 
 ## Selecting several mails { #mehrere-mails-auswahlen }
 
-On desktop every row has a column of its own on the left with the sender's picture, which turns into
-a checkbox when the mouse is over the column; a click anywhere in the column selects without opening
-the mail, because the column sits next to the link, not on top of it. Ctrl/⌘-click on the row
-selects it, Shift-click adds the range from the mail clicked last, whether it was selected or opened
-(`rangeStart` in `src/lib/selection.ts`), `x` the open mail. A plain click still opens the mail, as
-in Gmail: list and reading pane are side by side, and the selection stays. On phones and
-tablets, which cannot hover, selecting starts with “Select” beside the title or a long press on a
-mail; while it is active, a tap on the row selects instead of opening the mail (`rowClick` in
-`src/lib/selection.ts`, `src/components/use-long-press.ts`). While something is selected, a bar
-lies over the list's title and search, so the rows do not move; it repeats the search term, and `/`
-clears the selection before it focuses the search. Its actions: archive, delete, snooze, spam,
-read/unread, flag, tasks, forward as attachment, category, move. They stay on one line: what has no
-room goes behind “More actions” (`src/lib/fitting.ts`), next to replying when one mail is selected.
-On the phone the list's header scrolls with the rows (`src/features/mail/list-scroll.ts`), and only
-this bar stays at the top; the same goes for the bar in Contacts.
+On desktop every row has a column of its own on the left with the sender's picture, which turns into a
+checkbox when the mouse is over the column; a click anywhere in the column selects without opening the mail,
+because the column sits next to the link, not on top of it.
+
+- Ctrl/⌘-click on the row selects it, Shift-click adds the range from the mail clicked last, whether it was
+  selected or opened (`rangeStart` in `src/lib/selection.ts`), `x` the open mail.
+- A plain click still opens the mail, as in Gmail: list and reading pane are side by side, and the selection
+  stays.
+- On phones and tablets, which cannot hover, selecting starts with “Select” beside the title or a long press
+  on a mail; while it is active, a tap on the row selects instead of opening the mail (`rowClick` in
+  `src/lib/selection.ts`, `src/components/use-long-press.ts`).
+- While something is selected, a bar lies over the list's title and search, so the rows do not move; it
+  repeats the search term, and `/` clears the selection before it focuses the search. Its actions: archive,
+  delete, snooze, spam, read/unread, flag, tasks, forward as attachment, category, move. They stay on one
+  line: what has no room goes behind “More actions” (`src/lib/fitting.ts`), next to replying when one mail is
+  selected.
+- On the phone the list's header scrolls with the rows (`src/features/mail/list-scroll.ts`), and only this bar
+  stays at the top; the same goes for the bar in Contacts.
 
 From `md` on, the list's right edge can be dragged between 320 and 640 px, or moved with the arrow
 keys; a double-click brings back the default (`src/components/shell/list-column.tsx`). The width is
@@ -142,19 +145,20 @@ bottommost (RFC 8621 §4.1.3), and everything below Stalwart's header came with 
 be forged by the sender. Mails without this header did not come from outside (from colleagues via
 your own server, or from a migration); they are not rated.
 
-With Stalwart Enterprise and the [AI spam filter](installation-enterprise.md#ki-spamfilter) turned on, there is
-also `X-Spam-AI` with the language model's verdict (`phishing; p=0.93; confidence=0.88; …`,
-`crates/spam-filter/src/analysis/ai/verdict.rs`). Stalwart does not remove a header of the same name
-that the sender sends along, and only asks the model for borderline mails – so “the topmost”
-is not enough here. On delivery Stalwart puts a block above the mail
-(`crates/smtp/src/inbound/data.rs`, `crates/smtp/src/queue/spool.rs`): its `Received`,
-`Authentication-Results`, `Received-SPF`, then `X-Spam-Result`, `X-Spam-AI`, `X-Spam-Score`
-(`crates/spam-filter/src/analysis/score.rs`). So the app fetches all headers in their order
-(`headers`) and takes `X-Spam-AI` only if it sits between `X-Spam-Result` and the first
-`X-Spam-Score`, below a `Received` with only these headers in between
-(`src/lib/spam-ai.ts`); a copy from the sender always sits below Stalwart's `X-Spam-Score` and
-does not count, not even in the details. Next to the sender the app only shows phishing,
-malware, spam, advertising and “unsure”.
+With Stalwart Enterprise and the [AI spam filter](installation-enterprise.md#ki-spamfilter) turned on, there
+is also `X-Spam-AI` with the language model's verdict (`phishing; p=0.93; confidence=0.88; …`,
+`crates/spam-filter/src/analysis/ai/verdict.rs`).
+
+- Stalwart does not remove a header of the same name that the sender sends along, and only asks the model for
+  borderline mails – so “the topmost” is not enough here.
+- On delivery Stalwart puts a block above the mail (`crates/smtp/src/inbound/data.rs`,
+  `crates/smtp/src/queue/spool.rs`): its `Received`, `Authentication-Results`, `Received-SPF`, then
+  `X-Spam-Result`, `X-Spam-AI`, `X-Spam-Score` (`crates/spam-filter/src/analysis/score.rs`).
+- So the app fetches all headers in their order (`headers`) and takes `X-Spam-AI` only if it sits between
+  `X-Spam-Result` and the first `X-Spam-Score`, below a `Received` with only these headers in between
+  (`src/lib/spam-ai.ts`); a copy from the sender always sits below Stalwart's `X-Spam-Score` and does not
+  count, not even in the details.
+- Next to the sender the app only shows phishing, malware, spam, advertising and “unsure”.
 
 The rules are in `src/lib/sender-check.ts`:
 
@@ -166,16 +170,22 @@ The rules are in `src/lib/sender-check.ts`:
 | “Sender not verified”                             | DMARC failed, or SPF hard-failed without a valid DKIM signature                                        |
 | “Replies go to …”                                 | `Reply-To` is under a different registered domain than the sender – a pattern in invoice fraud         |
 
-Lookalike domains (`src/lib/lookalike.ts`) are checked against the domains of the accounts in the JMAP session and,
-from `/api/company/external-hint`, the company's own and partner domains, whether the hint “External” is on or not.
-A domain that is one of them, lies below one or has the same registered name with ending (`shop.firma.de` for
-`firma.de` or `mail.firma.de`; from the Public Suffix List as for links, see [Link check](#linkpruefung), so
-`evil.github.io` is not `firma.github.io`) is never a lookalike, nor is a trusted domain or one below it, but only on
-a mail whose verified sender lies under it (`trustedFor` in `src/lib/sender-check.ts`), so that nobody else can use it:
-a `Reply-To` under a trusted domain still warns when the sender is under another. Otherwise it is
-one when, compared as skeletons of UTS #39 §4
-(characters that look alike count as the same, IDN labels decoded first, RFC 3492; a domain with an invalid `xn--`
-label or longer than 253 characters is compared both as it stands and as it reads):
+Lookalike domains (`src/lib/lookalike.ts`) are checked against the domains of the accounts in the JMAP session
+and, from `/api/company/external-hint`, the company's own and partner domains, whether the hint “External” is on
+or not.
+
+**Never a lookalike:**
+
+- A domain that is one of them, lies below one or has the same registered name with ending (`shop.firma.de` for
+  `firma.de` or `mail.firma.de`; from the Public Suffix List as for links, see [Link check](#linkpruefung), so
+  `evil.github.io` is not `firma.github.io`).
+- A trusted domain or one below it, but only on a mail whose verified sender lies under it (`trustedFor` in
+  `src/lib/sender-check.ts`), so that nobody else can use it: a `Reply-To` under a trusted domain still warns
+  when the sender is under another.
+
+Otherwise a domain is one when, compared as skeletons of UTS #39 §4 (characters that look alike count as the
+same, IDN labels decoded first, RFC 3492; a domain with an invalid `xn--` label or longer than 253 characters is
+compared both as it stands and as it reads):
 
 - the registered name with its ending is the same as a protected one's, or the whole domain contains that as labels
   (`firma.de.example.com`);
@@ -215,13 +225,16 @@ The list and the mail's header show it as a red “Name mismatch” instead of �
 comes first. A known limit: services that send in a colleague's name from their own address (GitHub's
 `notifications@github.com` with “Jonas Weber”) match too, and nothing exempts them.
 
-A sender is verified if DMARC did not fail and either DMARC passed or SPF or DKIM passed for a domain aligned with its
-own: relaxed alignment (RFC 9989 §4.4, formerly RFC 7489 §3.1), the same organizational domain. Stalwart finds it for
-DMARC by the DNS tree walk; without DNS, Kontext determines it from the Public Suffix List (`src/lib/public-suffix.ts`,
-ICANN and private sections), as for lookalike domains above (`bounce.firma.de` verifies `news.firma.de`, `andere.co.uk`
-does not verify `firma.co.uk`, nor `evil.waw.pl` `firma.waw.pl`, nor `evil.duckdns.org` `bank.duckdns.org`). Text longer
-than 253 characters or an address literal is no domain and aligns with nothing. An SPF “softfail” alone does not warn,
-because forwarded mails often have it; “not set up” is common for small companies and only appears in the details.
+A sender is verified if DMARC did not fail and either DMARC passed or SPF or DKIM passed for a domain aligned
+with its own: relaxed alignment (RFC 9989 §4.4, formerly RFC 7489 §3.1), the same organizational domain.
+
+- Stalwart finds it for DMARC by the DNS tree walk; without DNS, Kontext determines it from the Public Suffix
+  List (`src/lib/public-suffix.ts`, ICANN and private sections), as for lookalike domains above
+  (`bounce.firma.de` verifies `news.firma.de`, `andere.co.uk` does not verify `firma.co.uk`, nor `evil.waw.pl`
+  `firma.waw.pl`, nor `evil.duckdns.org` `bank.duckdns.org`).
+- Text longer than 253 characters or an address literal is no domain and aligns with nothing.
+- An SPF “softfail” alone does not warn, because forwarded mails often have it; “not set up” is common for
+  small companies and only appears in the details.
 
 As in DMARC (RFC 9989 §4.4.2), SPF counts only for the MAIL FROM identity (`smtp.mailfrom`); a result for the HELO
 name alone (`smtp.helo`) is ignored. Stalwart checks both by default and then always writes `smtp.mailfrom` too, so a
@@ -229,17 +242,18 @@ HELO result alone only appears with the MAIL FROM check turned off. For an empty
 `postmaster@<HELO>` but writes `smtp.mailfrom=<>` (mail-auth, `src/auth_results.rs`), which names no domain: such a
 mail is verified only by DMARC or an aligned DKIM signature, not by SPF.
 
-“First contact” (`src/lib/first-contact.ts`) uses the same header: only a mail with
-`Authentication-Results` on top, from no colleague (principal), own address or contact, can be
-one. For each such sender among the loaded mails of the list the app asks once whether the account
-has an older mail from or to the address: an `Email/query` with `from`/`to`/`cc`/`bcc` and
-`before`, `limit: 1` (RFC 8621 §4.4), about the sender's oldest loaded mail; with
-`inMailboxOtherThan` the spam folder, so a mail that lies only there is no contact (the trash still
-is one). The rows ask together (`src/lib/batched.ts`), so loading a page costs one request, one more
-for every further 16 senders (Stalwart's default `maxMethodCalls`), and the answers are cached per account, address and date;
-the reading pane reuses them. Stalwart answers these filters from its full-text index
-(`crates/email/src/message/query/filter.rs`), which it fills in the background: a reply sent
-seconds ago may not count yet.
+“First contact” (`src/lib/first-contact.ts`) uses the same header: only a mail with `Authentication-Results`
+on top, from no colleague (principal), own address or contact, can be one.
+
+- For each such sender among the loaded mails of the list the app asks once whether the account has an older
+  mail from or to the address: an `Email/query` with `from`/`to`/`cc`/`bcc` and `before`, `limit: 1` (RFC 8621
+  §4.4), about the sender's oldest loaded mail; with `inMailboxOtherThan` the spam folder, so a mail that lies
+  only there is no contact (the trash still is one).
+- The rows ask together (`src/lib/batched.ts`), so loading a page costs one request, one more for every
+  further 16 senders (Stalwart's default `maxMethodCalls`), and the answers are cached per account, address
+  and date; the reading pane reuses them.
+- Stalwart answers these filters from its full-text index (`crates/email/src/message/query/filter.rs`), which
+  it fills in the background: a reply sent seconds ago may not count yet.
 
 “Show details” below the sender expands sender, recipients, reply-to, date, size,
 attachments and message ID, alongside the individual checks (SPF, DKIM, DMARC, reverse DNS)
@@ -279,20 +293,22 @@ the sender's domain (DMARC, or matching SPF/DKIM); one without any check
 (imported, from colleagues) counts, one that failed never does – a forged sender
 does not unlock images.
 
-Blocked means: `sanitizeMailHtml` (`src/lib/html.ts`, CSS in `src/lib/mail-css.ts`) removes
-every address the browser would fetch – `src`, `background`, `poster`, `href` of
-SVG images, also `//host/…`, and in CSS `url(…)` and addresses in `image-set(…)` or in custom
-properties (`--u: "…"`) in `style` attributes, in all other attributes that can be
-CSS (SVG: `fill`, `mask` …), and in `<style>`; `@import` is dropped entirely – and counts them for
-“Load”. For this the CSS is tokenized the way the browser reads it (CSS Syntax 3,
-`src/lib/css-tokens.ts`: comments, escapes, open `url(` at the end), the addresses the way the
-URL parser reads them (tabs and control characters are dropped). Whatever fetches nothing stays character for
-character as it was: embedded images and fonts (`cid:`, `data:`), text such as
-`content: "https://…"`; once the images are allowed, also all attributes except `style`. Behind that,
-a Content Security Policy in the frame's document (`mailDocument`) forbids loading from
-outside until the images are allowed; the print page (`src/lib/print.ts`) always forbids it.
-The one exception is your own draft opened again: addresses that are in one of your own signatures stay
-(`knownUrls`, `webAddressesIn` in `src/lib/signature-html.ts`), all others are blocked there too.
+Blocked means: `sanitizeMailHtml` (`src/lib/html.ts`, CSS in `src/lib/mail-css.ts`) removes every address the
+browser would fetch – `src`, `background`, `poster`, `href` of SVG images, also `//host/…`, and in CSS
+`url(…)` and addresses in `image-set(…)` or in custom properties (`--u: "…"`) in `style` attributes, in all
+other attributes that can be CSS (SVG: `fill`, `mask` …), and in `<style>`; `@import` is dropped entirely –
+and counts them for “Load”.
+
+- For this the CSS is tokenized the way the browser reads it (CSS Syntax 3, `src/lib/css-tokens.ts`: comments,
+  escapes, open `url(` at the end), the addresses the way the URL parser reads them (tabs and control
+  characters are dropped).
+- Whatever fetches nothing stays character for character as it was: embedded images and fonts (`cid:`,
+  `data:`), text such as `content: "https://…"`; once the images are allowed, also all attributes except
+  `style`.
+- Behind that, a Content Security Policy in the frame's document (`mailDocument`) forbids loading from outside
+  until the images are allowed; the print page (`src/lib/print.ts`) always forbids it.
+- The one exception is your own draft opened again: addresses that are in one of your own signatures stay
+  (`knownUrls`, `webAddressesIn` in `src/lib/signature-html.ts`), all others are blocked there too.
 
 Every link of the mail – HTML's `<a>` and `<area>` and SVG's `<a>` alike – gets `target="_blank"` and
 `rel="noopener noreferrer"`: SVG's `<a>` ignores the frame's `<base target="_blank">` and would
@@ -364,26 +380,29 @@ is only loaded when a PDF is visible and does its work in its worker (same origi
 colored tile by file type (`src/lib/attachment-kind.ts`).
 
 A click on the preview opens PDFs and photos in a new tab, at their download address with `view=1`.
-Its path ends in the file's name, and the server answers `Content-Disposition: inline` with it
-(`showInTab` in `server/headers.ts`), so a file saved from the tab keeps its name. The name always
-gets the extension of what the tab shows (`attachmentViewUrl`): a `Rechnung.pdf.exe` shown as a PDF
-must not be saved as a program past the question before risky downloads. A `blob:` address would
-name the saved file after its UUID. Only the demo, which has no server, opens the blob the preview
-has already loaded. Everything else is only downloaded: as a page, SVG and HTML would run with the
-app's permissions. What opens is decided by the type the file really has, never by its name (an
-“Rechnung.pdf” can be HTML). Every blob from a mail gets its type from Kontext
-(`src/lib/safe-blob.ts`): download links (PGP, “Send confidentially”, confidential chat files) are
-`application/octet-stream`, embedded images (`cid:`) only raster images as `blob:` (also without an
-image type, recognized by their first bytes) or SVG as a `data:` address, which no tab opens as a
-page; other parts get no address. The server sends downloads through `/jmap/download/…` with
-`Content-Security-Policy: sandbox` (except for a PDF opened in a tab, where it could stop the
-browser's viewer) and `nosniff`, and whatever is not an image or PDF as `application/octet-stream`,
-always with a single type – so no `<script src>` loads an attachment as a script either
-(`server/headers.ts`). The server sets the app's Content Security Policy itself; Caddy only adds it
-where a response has none of its own. It does not allow `'unsafe-eval'`; that is why Zod runs
-without JIT (`z.config({ jitless: true })` in `src/lib/zod.ts`, the app takes `z` only from there),
-otherwise the browser would log a violation in the console on Zod's probe with `new Function`. The
-test data has real PDFs (`dev/pdf.ts`) and a floor plan as SVG.
+
+- Its path ends in the file's name, and the server answers `Content-Disposition: inline` with it (`showInTab`
+  in `server/headers.ts`), so a file saved from the tab keeps its name.
+- The name always gets the extension of what the tab shows (`attachmentViewUrl`): a `Rechnung.pdf.exe` shown
+  as a PDF must not be saved as a program past the question before risky downloads. A `blob:` address would
+  name the saved file after its UUID.
+- Only the demo, which has no server, opens the blob the preview has already loaded.
+- Everything else is only downloaded: as a page, SVG and HTML would run with the app's permissions. What opens
+  is decided by the type the file really has, never by its name (an “Rechnung.pdf” can be HTML).
+- Every blob from a mail gets its type from Kontext (`src/lib/safe-blob.ts`): download links (PGP, “Send
+  confidentially”, confidential chat files) are `application/octet-stream`, embedded images (`cid:`) only
+  raster images as `blob:` (also without an image type, recognized by their first bytes) or SVG as a `data:`
+  address, which no tab opens as a page; other parts get no address.
+- The server sends downloads through `/jmap/download/…` with `Content-Security-Policy: sandbox` (except for a
+  PDF opened in a tab, where it could stop the browser's viewer) and `nosniff`, and whatever is not an image
+  or PDF as `application/octet-stream`, always with a single type – so no `<script src>` loads an attachment
+  as a script either (`server/headers.ts`).
+- The server sets the app's Content Security Policy itself; Caddy only adds it where a response has none of
+  its own.
+- It does not allow `'unsafe-eval'`; that is why Zod runs without JIT (`z.config({ jitless: true })` in
+  `src/lib/zod.ts`, the app takes `z` only from there), otherwise the browser would log a violation in the
+  console on Zod's probe with `new Function`.
+- The test data has real PDFs (`dev/pdf.ts`) and a floor plan as SVG.
 
 **Sending:** an image in the text goes out as an inline image (`cid:`, together with the HTML in
 `multipart/related`). “Forward as attachment” uses the raw version that Stalwart has of every mail (JMAP
@@ -576,15 +595,16 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
   submissions three days after the send time (`expungeSubmissionsAfter`,
   `crates/email/src/message/delete.rs`); if no one is signed in until then, such a mail or copy counts
   as sent.
-- **Merged conversation:** if Stalwart merges the conversation with another after scheduling, the mail gets
-  a new id, while the submission and the stored time keep the old one. In Stalwart an id is made of the
-  conversation and the mail (`crates/types/src/id.rs` in 1.3.2), and only the mail's part lasts, so server
-  and app compare that part, always within one account (`src/lib/mail-id.ts`); ids of any other form count
-  only as a whole. If the server does not find the mail under the stored id, it looks for it in Scheduled
-  (`findMerged` in `server/merged-mail.ts`); if that fails, it keeps the time and tries again.
-  “Unsend” and deleting then need a second call to move the mail; if the tab closes before it, the server
-  puts the mail among the drafts at the send time. After deleting, your own copy goes to Trash only then,
-  too.
+- **Merged conversation:** if Stalwart merges the conversation with another after scheduling, the mail gets a
+  new id, while the submission and the stored time keep the old one.
+    - In Stalwart an id is made of the conversation and the mail (`crates/types/src/id.rs` in 1.3.2), and only
+      the mail's part lasts, so server and app compare that part, always within one account
+      (`src/lib/mail-id.ts`); ids of any other form count only as a whole.
+    - If the server does not find the mail under the stored id, it looks for it in Scheduled (`findMerged` in
+      `server/merged-mail.ts`); if that fails, it keeps the time and tries again.
+    - “Unsend” and deleting then need a second call to move the mail; if the tab closes before it, the server
+      puts the mail among the drafts at the send time. After deleting, your own copy goes to Trash only then,
+      too.
 - **Time:** `GET /api/scheduled` gives it to everyone who can see the Scheduled folder, including deputies
   and read-only access. “Unsend” is only offered to members, as Stalwart shows only them the submission;
   the notice in the mail tells the others why. If Kontext does not deliver the times, members see
@@ -611,20 +631,22 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
 
 ## Snippets { #textbausteine }
 
-Canned replies are stored in Kontext's SQLite (`snippets`, `server/snippets/`), per account: your
-own only for yourself, those of a shared mailbox for everyone who works in it – anyone who may do
-more than read the mailbox may create and edit them, and the others see it
-[without a reload](architecture-chat.md#geteilte-daten). They are managed under Settings → Snippets;
-in the compose window, “Insert snippet” (at the end of the formatting bar) offers your own and
-those of the sending mailbox. The text goes in at the cursor. `src/lib/snippet-fill.ts` (pure, with
-tests) fills the placeholders: `{Vorname}` and `{Name}` from the first recipient, `{Datum}`
-(today, `dateStyle: "medium"` in `LOCALE`) and `{Absender}` (your own name as it appears in From)
-– for these four the case does not matter. Every other `{Wort}` (a letter first, up to 40
-characters, spaces allowed) is a field of its own: `snippetFields` lists them, and “Fill in the
-snippet” asks for all of them at once. The snippet's HTML is filled first (`textToHtml`), and the
-values are escaped in the process – so paragraphs and links stay, and a `<` in an answer is text.
-Unanswered fields stay as they are. The dialog only opens once the menu is closed: otherwise the
-menu's focus trap would pull focus back out of the first field.
+Canned replies are stored in Kontext's SQLite (`snippets`, `server/snippets/`), per account: your own only for
+yourself, those of a shared mailbox for everyone who works in it – anyone who may do more than read the
+mailbox may create and edit them, and the others see it [without a
+reload](architecture-chat.md#geteilte-daten).
+
+- They are managed under Settings → Snippets; in the compose window, “Insert snippet” (at the end of the
+  formatting bar) offers your own and those of the sending mailbox.
+- The text goes in at the cursor. `src/lib/snippet-fill.ts` (pure, with tests) fills the placeholders:
+  `{Vorname}` and `{Name}` from the first recipient, `{Datum}` (today, `dateStyle: "medium"` in `LOCALE`) and
+  `{Absender}` (your own name as it appears in From) – for these four the case does not matter.
+- Every other `{Wort}` (a letter first, up to 40 characters, spaces allowed) is a field of its own:
+  `snippetFields` lists them, and “Fill in the snippet” asks for all of them at once.
+- The snippet's HTML is filled first (`textToHtml`), and the values are escaped in the process – so paragraphs
+  and links stay, and a `<` in an answer is text. Unanswered fields stay as they are.
+- The dialog only opens once the menu is closed: otherwise the menu's focus trap would pull focus back out of
+  the first field.
 
 ## Snooze { #wiedervorlage }
 
@@ -640,23 +662,26 @@ A mail “out of the way until …”: the button with the alarm clock above the
   `server/snooze/`), per account – in info@ the team sees when a mail comes back, also when
   only the time changes ([shared data](architecture-chat.md#geteilte-daten)). The time is saved
   first, then the mail is moved; a time without a mail in the folder expires.
-- **Back:** every minute the server brings back what is due (`waker.ts`), with the token of the
-  newest session of whoever snoozed the mail – if they are signed out, with that of a colleague
-  who may write to the mailbox. The mail comes back unread to the inbox, with the keyword
-  `kontext.resurfaced`, and the person who snoozed it gets a notification – if it came back via a
-  colleague's session, without sender and subject (they might have lost access to the mailbox in
-  the meantime). No background job uses expired sessions.
-  If someone has moved the mail elsewhere in the meantime, it stays where it is, and its time is
-  forgotten. An error or a missing answer from Stalwart is not taken for that: the time stays, and the
-  server tries again a minute later.
-- **Who can tell:** Stalwart shows a [deputy](architecture-calendar.md#vertretung) only the folders shared with them and answers for a mail
-  in any other as if it did not exist. Snoozed may be one of these: earlier versions created it without
-  shares, and shares can be taken back per folder. So a mail that is not found is forgotten only with a session that is sure of it
-  (`Sees` in `server/snooze/snooze.ts`): that of the owner or a member of the shared mailbox, who see
-  everything, even if Snoozed no longer exists, or one that may read Snoozed. Any other, and one that fails
-  (a deputy who may only read), leaves the mail to the next session; if none is left, the time stays and the
-  server tries again a minute later. As such mails can wait for weeks and are always first in line, a run asks
-  each session only once which accounts it sees, and does not log that the right session is missing.
+- **Back:** every minute the server brings back what is due (`waker.ts`), with the token of the newest session
+  of whoever snoozed the mail – if they are signed out, with that of a colleague who may write to the mailbox.
+    - The mail comes back unread to the inbox, with the keyword `kontext.resurfaced`, and the person who
+      snoozed it gets a notification – if it came back via a colleague's session, without sender and subject
+      (they might have lost access to the mailbox in the meantime). No background job uses expired sessions.
+    - If someone has moved the mail elsewhere in the meantime, it stays where it is, and its time is
+      forgotten.
+    - An error or a missing answer from Stalwart is not taken for that: the time stays, and the server tries
+      again a minute later.
+- **Who can tell:** Stalwart shows a [deputy](architecture-calendar.md#vertretung) only the folders shared
+  with them and answers for a mail in any other as if it did not exist.
+    - Snoozed may be one of these: earlier versions created it without shares, and shares can be taken back
+      per folder.
+    - So a mail that is not found is forgotten only with a session that is sure of it (`Sees` in
+      `server/snooze/snooze.ts`): that of the owner or a member of the shared mailbox, who see everything,
+      even if Snoozed no longer exists, or one that may read Snoozed.
+    - Any other, and one that fails (a deputy who may only read), leaves the mail to the next session; if none
+      is left, the time stays and the server tries again a minute later.
+    - As such mails can wait for weeks and are always first in line, a run asks each session only once which
+      accounts it sees, and does not log that the right session is missing.
 - **Merged conversation:** if Stalwart merges the conversation with another, the mail gets a new id, as
   [described for scheduled mails](#geplant), while the time is stored under the old one. The server then looks
   for the mail in Snoozed by the part of the id that lasts and brings it back under the new id, which the
@@ -712,15 +737,15 @@ A delivery status notification (DSN) comes from the mail server, not from the re
   (`crates/smtp/src/queue/dsn.rs`) – also for delivery within its own server, with
   `Original-Envelope-Id` and the mail's headers as `message/rfc822`. `dsnBlobIds` of the
   `EmailSubmission` stays empty; Kontext therefore looks for the reports among the mails.
-- **Seeing:** Whether a sent mail requested a report is in its
-  `EmailSubmission` (`EmailSubmission/query` with `emailIds`). The search looks for mails from the time of
-  sending with its subject (Stalwart indexes the returned headers, not the
-  status part), in pages of 50 up to 1000 mails – a failure report can come days later,
-  after many mails with the same words; what is kept is whatever is a `multipart/report; report-type=delivery-status` and
-  whose `Original-Envelope-Id` matches. A report itself shows its
-  `message/delivery-status` part (RFC 3464) in readable form at the top: per recipient delivered, not delivered,
-  delayed or relayed without confirmation, the time and the `Diagnostic-Code`; the part
-  no longer appears among the attachments.
+- **Seeing:** Whether a sent mail requested a report is in its `EmailSubmission` (`EmailSubmission/query` with
+  `emailIds`).
+    - The search looks for mails from the time of sending with its subject (Stalwart indexes the returned
+      headers, not the status part), in pages of 50 up to 1000 mails – a failure report can come days later,
+      after many mails with the same words; what is kept is whatever is a `multipart/report;
+      report-type=delivery-status` and whose `Original-Envelope-Id` matches.
+    - A report itself shows its `message/delivery-status` part (RFC 3464) in readable form at the top: per
+      recipient delivered, not delivered, delayed or relayed without confirmation, the time and the
+      `Diagnostic-Code`; the part no longer appears among the attachments.
 - **Limits:** Whether a foreign server sends a report is up to it; if it cannot do DSN,
   the last server that can reports “relayed without confirmation” (`relayed`).
   Encrypted and signed mails (which Kontext builds itself and sends via `Email/import`)
@@ -741,27 +766,26 @@ Kontext uses JMAP MDN per RFC 9007 (Stalwart 1.2: `MDN/send` and `MDN/parse`, ca
   Stalwart builds the `multipart/report` format and sends the receipt without a copy in
   “Sent” (`crates/jmap/src/mdn/send.rs`). On declining, Kontext sets `$MDNSent` directly.
   Stalwart returns keywords in lowercase; comparison is case-insensitive.
-- **Seeing:** A sent mail with the request shows “Read by … · time”. A receipt
-  names the mail in `In-Reply-To`/`References` – or, with some programs, only in the
-  `Original-Message-ID` field of its report part (RFC 8098 §3.2.5), often under a different subject
-  (“Read: …”, “Gelesen: …”, “Zur Kenntnis genommen”). Stalwart indexes neither these headers nor
-  the report part (`crates/email/src/message/index/search.rs`: `Headers` only when specifically
-  turned on). So the search looks, from the time of sending, for mails **from one of the recipients or
-  with the subject** (up to 20 recipients, in pages up to 500 hits, like the delivery reports via
-  `src/jmap/search-pages.ts`); what is kept is whatever is a receipt (`Content-Type`) and names this
-  mail. If the headers do not name it, Kontext reads the reports in a batch via
-  `MDN/parse`.
-- **Filing quietly:** Incoming receipts for your own sent mails belong with the sent
-  mail, not in the inbox. For every mailbox you may remove mails from (your own
-  and shared ones), the app checks on every change for unread receipts from the last
-  14 days in the inbox (`QuietReceipts`, `receiptsToFile`; the newest 100 first, so that
-  other unread mails do not hide new receipts), reads their report part and
-  compares with the newest 200 sent mails to their senders. Only a receipt that
-  names a mail in “Sent” that itself asked for a receipt moves, marked read, to the
-  archive (created as when archiving, if there is none yet). Everything else – a mail that
-  merely looks like a receipt, one for an unknown mail – stays where it is. This
-  happens in the open app, not on the server: Sieve could only go by appearance
-  and could not check a sent mail.
+- **Seeing:** A sent mail with the request shows “Read by … · time”.
+    - A receipt names the mail in `In-Reply-To`/`References` – or, with some programs, only in the
+      `Original-Message-ID` field of its report part (RFC 8098 §3.2.5), often under a different subject
+      (“Read: …”, “Gelesen: …”, “Zur Kenntnis genommen”).
+    - Stalwart indexes neither these headers nor the report part (`crates/email/src/message/index/search.rs`:
+      `Headers` only when specifically turned on).
+    - So the search looks, from the time of sending, for mails **from one of the recipients or with the
+      subject** (up to 20 recipients, in pages up to 500 hits, like the delivery reports via
+      `src/jmap/search-pages.ts`); what is kept is whatever is a receipt (`Content-Type`) and names this mail.
+    - If the headers do not name it, Kontext reads the reports in a batch via `MDN/parse`.
+- **Filing quietly:** Incoming receipts for your own sent mails belong with the sent mail, not in the inbox.
+    - For every mailbox you may remove mails from (your own and shared ones), the app checks on every change
+      for unread receipts from the last 14 days in the inbox (`QuietReceipts`, `receiptsToFile`; the newest
+      100 first, so that other unread mails do not hide new receipts), reads their report part and compares
+      with the newest 200 sent mails to their senders.
+    - Only a receipt that names a mail in “Sent” that itself asked for a receipt moves, marked read, to the
+      archive (created as when archiving, if there is none yet).
+    - Everything else – a mail that merely looks like a receipt, one for an unknown mail – stays where it is.
+    - This happens in the open app, not on the server: Sieve could only go by appearance and could not check a
+      sent mail.
 
 ## Unsubscribing from newsletters { #newsletter-abbestellen }
 
@@ -787,13 +811,14 @@ go straight to the trash.
 ## Printing { #drucken }
 
 “Print” in the mail's “…” menu, `p` or Ctrl+P (Cmd+P) prints the open mail, not the app around it:
-`src/lib/print.ts` builds a page of its own (subject, from, to, cc, date, the mailbox for shared
-mailboxes, the text, the names of the attachments; light, A4), `print-mail.ts` loads it into an
-invisible frame without scripts and opens the browser's print dialog. The text is the same cleaned
-text as in the reading pane, and embedded images come along. Images from the internet come along
-exactly when the reading pane shows them: the sender is trusted and verified, or you clicked
-“Load” on this mail. `src/features/mail/remote-images.ts` remembers that choice per mail for the
-session, and the reading pane and printing both read it from there. Even then the frame stays
-without scripts, and the page has its own Content Security Policy (`printPolicy` in `print.ts`):
-only images may come from outside, no stylesheets, fonts or media. A slow image holds up the print
-dialog for at most eight seconds (`print-frame.ts`).
+`src/lib/print.ts` builds a page of its own (subject, from, to, cc, date, the mailbox for shared mailboxes,
+the text, the names of the attachments; light, A4), `print-mail.ts` loads it into an invisible frame without
+scripts and opens the browser's print dialog.
+
+- The text is the same cleaned text as in the reading pane, and embedded images come along.
+- Images from the internet come along exactly when the reading pane shows them: the sender is trusted and
+  verified, or you clicked “Load” on this mail. `src/features/mail/remote-images.ts` remembers that choice per
+  mail for the session, and the reading pane and printing both read it from there.
+- Even then the frame stays without scripts, and the page has its own Content Security Policy (`printPolicy`
+  in `print.ts`): only images may come from outside, no stylesheets, fonts or media. A slow image holds up the
+  print dialog for at most eight seconds (`print-frame.ts`).

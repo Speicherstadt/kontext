@@ -124,15 +124,19 @@ The real box (`box/`, Asterisk and the agent) is built with
 
 ## Local Stalwart { #lokaler-stalwart }
 
-`dev/stalwart.ts` stores the data under `.dev/stalwart/`. On the first start it boots Stalwart
-in recovery mode, creates the listeners on ports above 1024 (HTTP 18080, SMTP 10025,
-IMAP 10143) and then starts normally. The admin is `admin` / `kontext-admin-dev`. On every start
-it registers Kontext as OAuth client `kontext` if it is missing, allows directory queries and
-turns off `shareFreeBusy` (availability only through the calendars' sharing) as well as Stalwart's booking pages and polls, with the same code as the [setup command](installation.md#einrichtungsbefehl)
-(`server/stalwart-setup.ts`). It also encrypts and compresses the storage
-(`server/stalwart-storage.ts`), with the fixed key `DEV_BLOB_KEY` from `dev/config.ts`, which it
-passes to Stalwart as `STALWART_BLOB_KEY`; so development and e2e tests run like a
-set-up server.
+`dev/stalwart.ts` stores the data under `.dev/stalwart/`. On the first start it boots Stalwart in recovery mode,
+creates the listeners on ports above 1024 (HTTP 18080, SMTP 10025, IMAP 10143) and then starts normally. The
+admin is `admin` / `kontext-admin-dev`.
+
+On every start:
+
+- it registers Kontext as OAuth client `kontext` if it is missing,
+- it allows directory queries and turns off `shareFreeBusy` (availability only through the calendars' sharing)
+  as well as Stalwart's booking pages and polls, with the same code as the
+  [setup command](installation.md#einrichtungsbefehl) (`server/stalwart-setup.ts`),
+- it encrypts and compresses the storage (`server/stalwart-storage.ts`), with the fixed key `DEV_BLOB_KEY` from
+  `dev/config.ts`, which it passes to Stalwart as `STALWART_BLOB_KEY`; so development and e2e tests run like a
+  set-up server.
 
 The script turns off Stalwart's own web interface (`/admin`, `/account`) on the first start:
 Kontext does not need it, and Stalwart downloads it from GitHub before opening the ports (up to 60 s
@@ -184,26 +188,30 @@ applies the migrations on start.
 
 ## Test data { #testdaten }
 
-`bun run seed` (or `--seed`) creates the company “Weber Haustechnik”: four employees, the
-shared mailboxes info@ and rechnung@, folders, mails with attachments, an HTML newsletter with
-images from the internet, a test mail full of XSS tricks, an inquiry from a new sender that looks
-as if it came in from the internet (`fromOutside`: `Authentication-Results` on top, as Stalwart
-writes them; the other mails are imported without them), contacts with the groups “Lieferanten” (suppliers)
-and “Team” (three with a birthday in the coming weeks), events from yesterday to four days ahead, a weekly team meeting, a Teams invitation with notes in HTML (`dev/seed-teams.ts`) and open invitations. Anna has
-her own event today from 1:30 to 3 pm so that the screenshot shows a
-busy colleague at any time of day: Stalwart sends no invitation for an event that is already over at seed time.
-The script is idempotent – it only adds what is missing.
+`bun run seed` (or `--seed`) creates the company “Weber Haustechnik”. The script is idempotent: it only adds
+what is missing.
 
-Tasks and chat are not in Stalwart but in the Kontext server's database; the seed
-does not reach them. That is why `bun run dev` creates them after the start (`dev:demo`, `dev/fill-demo.ts`),
-as soon as the test data is in Stalwart and the server answers (`dev/demo-data.ts`): the tasks on info@'s board and on Jonas' own, the channel
-`#baustelle-hoffmann` with a site measurement, a mail card and a task from a message, a word in info@
-and `#allgemein`, and a direct message to Jonas. For that the four sign in via
-`POST /api/auth/sign-in/stalwart`, like the login form. This happens only once per
-database: if #baustelle-hoffmann is already there, everything stays as it is. If you want to start over,
-delete `.dev/server/`. The screenshots use the same data
-(`e2e/demo-data.ts`); the e2e tests do not, they expect an empty chat and no tasks, and their
-seed (`dev/stalwart.ts --seed`) only fills Stalwart.
+- Four employees, the shared mailboxes info@ and rechnung@, folders.
+- Mails with attachments, an HTML newsletter with images from the internet, a test mail full of XSS tricks.
+- An inquiry from a new sender that looks as if it came in from the internet (`fromOutside`:
+  `Authentication-Results` on top, as Stalwart writes them; the other mails are imported without them).
+- Contacts with the groups “Lieferanten” (suppliers) and “Team” (three with a birthday in the coming weeks).
+- Events from yesterday to four days ahead, a weekly team meeting, a Teams invitation with notes in HTML
+  (`dev/seed-teams.ts`) and open invitations.
+- Anna has her own event today from 1:30 to 3 pm so that the screenshot shows a busy colleague at any time of
+  day: Stalwart sends no invitation for an event that is already over at seed time.
+
+Tasks and chat are not in Stalwart but in the Kontext server's database; the seed does not reach them. That is
+why `bun run dev` creates them after the start (`dev:demo`, `dev/fill-demo.ts`), as soon as the test data is
+in Stalwart and the server answers (`dev/demo-data.ts`): the tasks on info@'s board and on Jonas' own, the
+channel `#baustelle-hoffmann` with a site measurement, a mail card and a task from a message, a word in info@
+and `#allgemein`, and a direct message to Jonas. For that the four sign in via `POST
+/api/auth/sign-in/stalwart`, like the login form.
+
+This happens only once per database: if #baustelle-hoffmann is already there, everything stays as it is. If
+you want to start over, delete `.dev/server/`. The screenshots use the same data (`e2e/demo-data.ts`); the e2e
+tests do not, they expect an empty chat and no tasks, and their seed (`dev/stalwart.ts --seed`) only fills
+Stalwart.
 
 | Login                                                   | Password                    |
 | ------------------------------------------------------- | --------------------------- |
@@ -280,16 +288,17 @@ Before the first `bun run e2e` (or `bun run screenshots`), download Playwright's
 without its print preview, which would otherwise hold the keyboard for a moment after printing. In
 CI the tests run in the official Playwright image, which includes the browser.
 
-`bun run check` does types, lint, unit and component tests and the build. `bun run e2e` builds
-the app first (`bun run build`: `vite build`, then Brotli and gzip in advance, `dev/precompress.ts`), because the PWA tests need the service worker, which only exists in the build;
-it is deliberately off in the dev server so that reloading takes nothing from a cache. The other
-tests then also run against the built app (`vite preview`, `E2E_BUILT=1`), which loads immediately
-instead of compiling each module on first use; its service worker is blocked there.
-If you start `playwright test` directly, you get the dev server. Each person signs in once
-per test run through the form; after that their tests start with the cookies of that session
-(`login` in `e2e/helpers.ts`), and after signing out, locking or a new password, with the
-form again. Whether a kept session is still valid, `login` asks the server (`/jmap/session`) instead
-of waiting to see where the app jumps – that raced with the app's own redirect.
+`bun run check` does types, lint, unit and component tests and the build. `bun run e2e` builds the app first
+(`bun run build`: `vite build`, then Brotli and gzip in advance, `dev/precompress.ts`), because the PWA tests
+need the service worker, which only exists in the build; it is deliberately off in the dev server so that
+reloading takes nothing from a cache. The other tests then also run against the built app (`vite preview`,
+`E2E_BUILT=1`), which loads immediately instead of compiling each module on first use; its service worker is
+blocked there. If you start `playwright test` directly, you get the dev server.
+
+Each person signs in once per test run through the form; after that their tests start with the cookies of that
+session (`login` in `e2e/helpers.ts`), and after signing out, locking or a new password, with the form again.
+Whether a kept session is still valid, `login` asks the server (`/jmap/session`) instead of waiting to see
+where the app jumps – that raced with the app's own redirect.
 
 ### Parts and lanes { #e2e-teile }
 
@@ -405,9 +414,9 @@ integration tests can connect.
 ### Documentation { #doku-bauen }
 
 `.github/workflows/docs.yml` builds the pages with [Zensical](https://zensical.org/), the successor of
-MkDocs Material (`--strict`), for every pull request and every push to `main` that changes `docs/` or
-`mkdocs.yml`. On `main` they are then published with the demo on GitHub Pages at
-[kontext.email](https://kontext.email/).
+MkDocs Material (`--strict`). A pull request is built when it changes `docs/`, `mkdocs.yml`, `overrides/`,
+`requirements-docs.txt`, `dev/docs-revision-date/` or the workflow itself. Every push to `main` publishes the
+pages with the demo on GitHub Pages at [kontext.email](https://kontext.email/).
 
 Locally: `pip install -r requirements-docs.txt && zensical serve`.
 
@@ -504,3 +513,7 @@ What _Release_ does:
 
 The workflows come from [firsttris/workflows](https://github.com/firsttris/workflows)
 (`docker-release.yml`, `bump-version.yml`).
+
+## Demo { #demo }
+
+How the demo in the browser works and is built: [Demo](demo-build.md).

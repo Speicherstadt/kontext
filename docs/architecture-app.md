@@ -19,16 +19,15 @@ the manifest is in `vite.config.ts`, the service worker in `src/sw/service-worke
   Workbox only loads what changed and clears out the old cache (`cleanupOutdatedCaches`). The app
   checks for a new version every hour and every time it comes back to the foreground
   (`src/pwa/pwa-status.tsx`).
-- **Reload on request.** A new version waits and announces itself with “A new version of
-  Kontext is available. – Reload”; it only takes over after the click, so a mail you have started
-  is not lost. Before reloading, the click saves every open mail as a draft
-  (`flushDrafts`, as on sign-out after inactivity); if that fails, the page reloads anyway.
-  Other open tabs, which the new worker also reloads, save their open mails beforehand
-  in the same way (`onNeedReload`).
-  After the click the page always reloads – even a tab that was loaded with
-  Ctrl+Shift+R past the service worker, or when another tab has already taken over the
-  new version (`src/pwa/activate-update.ts`). If all windows are closed, the new one starts on the next open
-  anyway.
+- **Reload on request.** A new version waits and announces itself with “A new version of Kontext is available. –
+  Reload”; it only takes over after the click, so a mail you have started is not lost.
+    - Before reloading, the click saves every open mail as a draft (`flushDrafts`, as on sign-out after inactivity);
+      if that fails, the page reloads anyway.
+    - Other open tabs, which the new worker also reloads, save their open mails beforehand in the same way
+      (`onNeedReload`).
+    - After the click the page always reloads – even a tab that was loaded with Ctrl+Shift+R past the service worker,
+      or when another tab has already taken over the new version (`src/pwa/activate-update.ts`).
+    - If all windows are closed, the new one starts on the next open anyway.
 - **Which version is running:** *Settings → About Kontext* shows the
   version of the loaded app (from `package.json` at build time). The server reports
   its own at `/api/version` (without sign-in like `/healthz`; the app's public files
@@ -88,15 +87,14 @@ if it has passed, the app signs out instead, and the server learns of it on the 
 
 ### Load size { #ladegroesse }
 
-- **Small over mobile data.** The first load needs about 150 kB of script (Brotli); each page loads
-  its part only when it is needed. Large libraries only come with their task:
-  OpenPGP.js and node-forge with an encrypted or signed mail, tiptap with
-  writing, LiveKit with a call, pdf.js with a PDF preview. That's why none of them is imported
-  statically in code the lists need (`src/lib/fingerprint.ts` instead of `server/pgp/keys.ts`),
-  and the texts only as `m.name` (`src/messages-usage.test.ts`): a computed `m[…]` would have brought all
-  texts into every page. Everything needed offline is precached; LiveKit,
-  node-forge, pdf.js and the font cuts for Cyrillic and Vietnamese are not (they sit
-  in the browser cache after first use).
+- **Small over mobile data.** The first load needs about 150 kB of script (Brotli); each page loads its part only
+  when it is needed.
+    - Large libraries only come with their task: OpenPGP.js and node-forge with an encrypted or signed mail, tiptap
+      with writing, LiveKit with a call, pdf.js with a PDF preview. That's why none of them is imported statically in
+      code the lists need (`src/lib/fingerprint.ts` instead of `server/pgp/keys.ts`), and the texts only as `m.name`
+      (`src/messages-usage.test.ts`): a computed `m[…]` would have brought all texts into every page.
+    - Everything needed offline is precached; LiveKit, node-forge, pdf.js and the font cuts for Cyrillic and
+      Vietnamese are not (they sit in the browser cache after first use).
 - **Brotli.** `bun run build` puts a `.br` and a `.gz` next to every text file
   (`dev/precompress.ts`); the server serves the one the browser accepts (`precompressed` in
   `server/wiring/static.ts`), Caddy passes it through unchanged. Caddy itself cannot do Brotli and
@@ -242,18 +240,18 @@ On top of that comes what Stalwart itself reports, under “Shares and changes�
   (`mayReadItems`, for address books `mayRead`). Left out are the free/busy times the Kontext server shares
   with every colleague (`server/company/availability.ts`), other changed rights, and mail folders – a deputy
   would get one entry per folder.
-- **Changed events** (`CalendarEventNotification`, draft-ietf-jmap-calendars): if someone else changes an
-  event in a calendar you can see – for example in info@'s calendar – or a change comes from an organizer,
-  the entry is in the calendar's account; everyone except the person who made the change can see it
-  (`can_view` in `crates/groupware/src/calendar/notification.rs`). The bell shows moves (start, duration,
-  recurrence), cancellations (deleted or `status: cancelled`) and other changes; new events are already
-  listed under “Invitations”, and replies from attendees come as mail. Stalwart only reports calendars shared
-  by colleagues with `isSubscribed`, which Kontext does not set. Also left out is what the Kontext server
-  writes into subscribed calendars (`server/subscriptions/`): with its key, the change is made by the account
-  `kontext-server@…`, in development by the admin without an address. For each account, Kontext fetches the
-  50 newest entries excluding new events (`CalendarEventNotification/query`): those stay unread for 30 days
-  (`expungeSchedulingInboxAfter`), in a busy info@ calendar more than a `…/get` without ids answers (500,
-  `maxGetResults`).
+- **Changed events** (`CalendarEventNotification`, draft-ietf-jmap-calendars): if someone else changes an event in a
+  calendar you can see – for example in info@'s calendar – or a change comes from an organizer, the entry is in the
+  calendar's account; everyone except the person who made the change can see it (`can_view` in
+  `crates/groupware/src/calendar/notification.rs`).
+    - **Shown:** moves (start, duration, recurrence), cancellations (deleted or `status: cancelled`) and other
+      changes. New events are already listed under “Invitations”, and replies from attendees come as mail.
+    - **Left out:** Stalwart only reports calendars shared by colleagues with `isSubscribed`, which Kontext does not
+      set. Also left out is what the Kontext server writes into subscribed calendars (`server/subscriptions/`): with
+      its key, the change is made by the account `kontext-server@…`, in development by the admin without an address.
+    - **Limit:** for each account, Kontext fetches the 50 newest entries excluding new events
+      (`CalendarEventNotification/query`): those stay unread for 30 days (`expungeSchedulingInboxAfter`), in a busy
+      info@ calendar more than a `…/get` without ids answers (500, `maxGetResults`).
 
 A click opens the calendar or contacts and deletes the entry with `…/set` `destroy`; Stalwart then hides it
 only for you, on all devices. Both kinds live under their account's key, so push keeps them up to date like
@@ -261,15 +259,19 @@ mail; new ones count toward the dot on the bell.
 
 ### Badges { #abzeichen }
 
-There is no bell on the phone; so that you know where the new thing is after a push notification, the apps
-in the tab bar (and on the PC in the sidebar) carry a number from the same state
-(`app-badges.ts`, `appBadges` in `src/lib/notifications.ts`): Mail shows all unread mail in the inboxes
-(your own and shared ones), the same number as “All inboxes” in the sidebar and on the app icon – so the
-sidebar leads to the mailbox where it is; Calendar shows invitations without an answer whose event is within
-the next 14 days (ones further away would otherwise pile up into a number nobody pays attention to); Tasks
-shows those assigned to me that I have not seen yet, Chat the unread messages. Reading, replying or opening
-the tasks makes the number go away; tasks count as seen as soon as you open the app or the bell
-(`kontext.notifications.seen` in the browser). If an app sits under “More”, “More” adds up its numbers.
+There is no bell on the phone. So that you know where the new thing is after a push notification, the apps in the
+tab bar (and on the PC in the sidebar) carry a number from the same state (`app-badges.ts`, `appBadges` in
+`src/lib/notifications.ts`):
+
+- **Mail:** all unread mail in the inboxes (your own and shared ones), the same number as “All inboxes” in the sidebar
+  and on the app icon – so the sidebar leads to the mailbox where it is.
+- **Calendar:** invitations without an answer whose event is within the next 14 days (ones further away would
+  otherwise pile up into a number nobody pays attention to).
+- **Tasks:** those assigned to me that I have not seen yet.
+- **Chat:** the unread messages.
+
+Reading, replying or opening the tasks makes the number go away; tasks count as seen as soon as you open the app or
+the bell (`kontext.notifications.seen` in the browser). If an app sits under “More”, “More” adds up its numbers.
 
 ### Registering a device { #geraet-anmelden }
 
@@ -293,14 +295,14 @@ remembered in the browser, per device.
 
 ### Web Push { #web-push }
 
-- **When the app is closed:** new mail in all inboxes, chat messages to you (direct messages, @mentions, not
-  from muted channels) and incoming [calls](architecture-chat.md#anrufe) arrive as push, even when Kontext is fully closed. The
-  push is sent by the Kontext server (`server/push/`): with its
-  VAPID key (RFC 8292, generated on first start and stored sealed in the database) and end-to-end encrypted
-  for that one device (RFC 8291) – the push service of Google, Apple, Mozilla or Microsoft does not see the
-  content. For mail, the server listens to Stalwart's JMAP event stream, per person with the token of their
-  most recent session. (Stalwart could send push itself, but a browser has only one sender key, and that is
-  already the chat's.)
+- **When the app is closed:** new mail in all inboxes, chat messages to you (direct messages, @mentions, not from
+  muted channels) and incoming [calls](architecture-chat.md#anrufe) arrive as push, even when Kontext is fully closed.
+    - The push is sent by the Kontext server (`server/push/`) with its VAPID key (RFC 8292, generated on first start
+      and stored sealed in the database) and end-to-end encrypted for that one device (RFC 8291) – the push service of
+      Google, Apple, Mozilla or Microsoft does not see the content.
+    - For mail, the server listens to Stalwart's JMAP event stream, per person with the token of their most recent
+      session. (Stalwart could send push itself, but a browser has only one sender key, and that is already the
+      chat's.)
 - **Right away or not at all:** every push goes out with `Urgency: high` (RFC 8030 §5.3). With “normal”,
   Android holds it back while the phone is asleep and delivers it hours later. A new mail is valid at the
   push service for only one hour (`TTL`), other pushes for 24 hours. If it does not reach the device by then,
@@ -360,13 +362,16 @@ spot.
 
 ### Keyboard shortcuts { #kuerzel }
 
-Keyboard shortcuts are single keys as in Gmail (and Ctrl+K, [Searching everything](architecture-mailboxes.md#suche-ueber-alles)) and are listed in `src/lib/shortcuts.ts`; the help
-(`?` or the keyboard icon at the bottom of the bar) and the settings show the same list. While an
-input field or a dialog has focus, no key does anything. A checkbox counts as an input field, except
-for the keys of the calendar, of the contacts (not while editing), of the app bar and for `/`, `j` and `k` in the mail list (`onCheckbox` in
-`src/components/use-shortcuts.ts`): closing the context menu of a calendar or a task leaves the focus
-on its checkbox. The same goes for Esc in mail and contacts: it first clears the selection; the open mail
-closes only with the next press (`last`), not while the key is held.
+Keyboard shortcuts are single keys as in Gmail (and Ctrl+K,
+[Searching everything](architecture-mailboxes.md#suche-ueber-alles)) and are listed in `src/lib/shortcuts.ts`; the
+help (`?` or the keyboard icon at the bottom of the bar) and the settings show the same list.
+
+- While an input field or a dialog has focus, no key does anything.
+- A checkbox counts as an input field, except for the keys of the calendar, of the contacts (not while editing), of
+  the app bar and for `/`, `j` and `k` in the mail list (`onCheckbox` in `src/components/use-shortcuts.ts`): closing
+  the context menu of a calendar or a task leaves the focus on its checkbox.
+- The same goes for Esc in mail and contacts: it first clears the selection; the open mail closes only with the next
+  press (`last`), not while the key is held.
 
 `z` and Ctrl+Z belong to the notices, not to a page: `ToastProvider` (`src/components/ui/toast.tsx`) sits
 above the router, so they work in every area and only while a notice offers it. An action to be taken back is

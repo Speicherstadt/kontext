@@ -47,7 +47,8 @@ It also works without an agent of your own: at the top of the chat is the **Assi
 (“Was gab es zuletzt mit Keller Elektro?” – what happened last with Keller Elektro?, “Schreib Frau Keller, dass wir Dienstag kommen” – write to Ms. Keller that we're coming on Tuesday), it
 uses the same tools as a connected agent, with the permissions of the person asking, and
 creates drafts, appointments, contacts and tasks on request; what it has created is listed below
-its answer. The same limits as above apply.
+its answer. Like an agent, it sends nothing outside and deletes nothing: you send drafts yourself, and to
+appointments it only invites colleagues.
 
 - **Setting up:** The company admin enters a key for the
   Claude API (console.anthropic.com) under *Settings → Chat* and chooses the model

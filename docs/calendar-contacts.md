@@ -40,25 +40,26 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   opens the event on its day. [More](architecture-mailboxes.md#termine-und-aufgaben-suchen)
 - **Move the start:** If you change the date or time of the start, the end moves with it; the
   duration stays, as in Google and Apple.
-- **Duplicate an event:** On the event, “Duplicate” opens the editor with a copy: same
-  title, location, video meeting, attendees, notes, reminder, “Show as”, calendar,
-  documents and duration – for example for the second appointment at the site. The date is at first that
-  of the original; if you change the start, the end moves with it. A new event is saved, so the
-  attendees get an invitation as with any new one. From a series Kontext copies
-  only the one event, without recurrence (you can choose it again in the editor); the copy has
-  nothing to do with the series anymore. Duplicate also works for events you may only read
-  (for example an invitation); the copy then lands in your own calendar.
+- **Duplicate an event:** On the event, “Duplicate” opens the editor with a copy: same title, location, video
+  meeting, attendees, notes, reminder, “Show as”, calendar, documents and duration – for example for the
+  second appointment at the site.
+    - The date is at first that of the original; if you change the start, the end moves with it. A new event
+      is saved, so the attendees get an invitation as with any new one.
+    - From a series Kontext copies only the one event, without recurrence (you can choose it again in the
+      editor); the copy has nothing to do with the series anymore.
+    - Duplicate also works for events you may only read (for example an invitation); the copy then lands in
+      your own calendar.
 
     ![Event “Baubesprechung Hoffmann” as a copy in the editor](screenshots/event-duplicate.png)
 
-- **Right-click on an appointment** in the day, week, month or list opens its menu, also with the
-  context-menu key or Shift+F10: what the event itself offers, under the same conditions – open,
-  edit, duplicate, answer an invitation (the answer given has a checkmark), task for the
-  appointment and delete. Deleting asks no question, as on the event (see **Undo** below); for an event of a series
-  “Delete” leads to “Delete this event only”, “Delete this and all following” (not on the first
-  date) and “Delete series”.
-  A colleague's private event only offers “Open”; birthdays have no menu. Shift+right-click shows
-  the browser's own menu; on the phone a long press opens no menu.
+- **Right-click on an appointment** in the day, week, month or list opens its menu, also with the context-menu
+  key or Shift+F10: what the event itself offers, under the same conditions – open, edit, duplicate, answer an
+  invitation (the answer given has a checkmark), task for the appointment and delete.
+    - Deleting asks no question, as on the event (see **Undo** below); for an event of a series “Delete” leads
+      to “Delete this event only”, “Delete this and all following” (not on the first date) and “Delete
+      series”.
+    - A colleague's private event only offers “Open”; birthdays have no menu.
+    - Shift+right-click shows the browser's own menu; on the phone a long press opens no menu.
 - **Undo:** after deleting an appointment (also one date, “this and all following” or a series) a
   notice offers **Undo**; `z` or Ctrl+Z do the same ([how it works everywhere](app.md#ruckgangig)). Until the notice is gone
   the appointment is only hidden: nothing is deleted and no cancellation goes to the attendees.
@@ -183,14 +184,14 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
 
     ![Manage calendars with a subscribed calendar and the address of a second one](screenshots/calendar-subscriptions.png)
 
-- **Import events from a file:** Under *Manage calendars → Import from a file* choose an
-  iCalendar file (`.ics`) – for example an export from Google, Outlook or Apple or a
-  supplier's events – and the calendar they should go into (your own, shared ones you may edit
-  and those of info@ & Co.). The preview shows each event with date and time, series as
-  “Series”, and how many are new and how many already exist (same UID); “Import” enters
-  only the new ones. Series keep their changed events. Attendees get no
-  message. Unlike a subscription, nothing stays connected: importing a new version of the file
-  again only adds what is new. [More](architecture-calendar.md#termine-aus-einer-datei)
+- **Import events from a file:** Under *Manage calendars → Import from a file* choose an iCalendar file
+  (`.ics`) – for example an export from Google, Outlook or Apple or a supplier's events – and the calendar
+  they should go into (your own, shared ones you may edit and those of info@ & Co.).
+    - The preview shows each event with date and time, series as “Series”, and how many are new and how many
+      already exist (same UID); “Import” enters only the new ones.
+    - Series keep their changed events. Attendees get no message.
+    - Unlike a subscription, nothing stays connected: importing a new version of the file again only adds what
+      is new. [More](architecture-calendar.md#termine-aus-einer-datei)
 
     ![Manage calendars with the preview of an .ics file: four new events, one already there](screenshots/calendar-ics-import.png)
 

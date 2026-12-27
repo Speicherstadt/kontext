@@ -32,21 +32,23 @@ IMAP and SMTP.
     - A thin line, then the mailbox's own folders, the inbox's subfolders first.
     - In the other mailboxes, Flagged, Drafts, Snoozed, Spam and Trash only show while they hold mails or
       are open. [Scheduled](architecture-mail.md#geplant) does so in your own mailbox, too.
-- **Folding the sidebar:** every mailbox and “Mailboxes” fold in and out at their heading, as in
-  Outlook or Thunderbird; the heading only folds, it does not open the inbox. A mail dragged
-  onto a folded heading and held there for half a second unfolds it, so you can drop it into a
-  folder inside. A folder with subfolders folds with the arrow in place of its icon; it starts
-  unfolded. Your mailbox and “Mailboxes” start unfolded, each mailbox in it folded in; the sidebar
-  remembers your choice on each device until you sign out. While the open folder is in a folded-in
-  part, its heading (or parent folder) is marked.
-- **Assigning mails:** In info@, “Assign” gives a mail to a person (“Assign to me”, a
-  colleague from the mailbox, nobody) and ticks it off as “Done”. Everyone in the mailbox sees it on the mail and
-  in the list, there behind the sender (“Anna”, then “Done”). Your own open ones stand
-  out as a filled teal badge. The filters “Assigned to me” and “Open” show what is
-  still waiting for you or for the team; under “Assigned to me” no row is marked, as all are yours.
-  Archiving a mail assigned to you ticks it off as “Done”; “Undo” takes back both. If you make a task
-  from it and archive it along the way, it stays open, since the work is not done yet.
-  [More](architecture-mailboxes.md#mails-zuweisen)
+- **Folding the sidebar:** every mailbox and “Mailboxes” fold in and out at their heading, as in Outlook or
+  Thunderbird; the heading only folds, it does not open the inbox.
+    - A mail dragged onto a folded heading and held there for half a second unfolds it, so you can drop it
+      into a folder inside.
+    - A folder with subfolders folds with the arrow in place of its icon; it starts unfolded.
+    - Your mailbox and “Mailboxes” start unfolded, each mailbox in it folded in; the sidebar remembers your
+      choice on each device until you sign out. While the open folder is in a folded-in part, its heading (or
+      parent folder) is marked.
+- **Assigning mails:** In info@, “Assign” gives a mail to a person (“Assign to me”, a colleague from the
+  mailbox, nobody) and ticks it off as “Done”.
+    - Everyone in the mailbox sees it on the mail and in the list, there behind the sender (“Anna”, then
+      “Done”). Your own open ones stand out as a filled teal badge.
+    - The filters “Assigned to me” and “Open” show what is still waiting for you or for the team; under
+      “Assigned to me” no row is marked, as all are yours.
+    - Archiving a mail assigned to you ticks it off as “Done”; “Undo” takes back both. If you make a task from
+      it and archive it along the way, it stays open, since the work is not done yet.
+      [More](architecture-mailboxes.md#mails-zuweisen)
 - **Mails open for too long:** the company can set per shared mailbox after how many working days an open
   mail is overdue ([Remind of open mails](company.md#gemeinsame-postfacher)).
   [More](architecture-mailboxes.md#offene-mails)
@@ -59,32 +61,37 @@ IMAP and SMTP.
       working morning at eight, and public holidays are not known.
     - **Left out:** newsletters and automatic mails; only mails in the inbox count.
     - To see what has waited longest, choose “Open” and sort by “Oldest first”.
-- **Internal notes:** in a shared mailbox, “Internal note” above a mail keeps something for the team at the mail
-  itself (“goodwill until Friday, agreed on the phone”). Every member sees it with name and time; you change and
-  delete only your own. If you changed the same note in another window meanwhile, Kontext shows that text and asks
-  before it overwrites it. A conversation shows the notes of all its mails, and in the list a small note sign says that
-  there is one. A note is plain text of up to 2,000 characters and stays inside: it is not part of a reply, a
-  forwarded or printed mail, a mail saved as a file or an exported mailbox, and AI agents do not get it. The
-  search does not find mails by their notes. If you move a mail to another mailbox, its notes go with it, and
-  the members there can read them. [More](architecture-mailboxes.md#interne-notizen)
-- **Who is at this mail right now:** while a colleague has a mail of a shared mailbox open, it says above the
-  mail “Anna Weber is reading this too”, and “Anna Weber is replying” while they write a reply; in the list
-  the mail carries a small eye or pen, with the name on hover. If you reply all the same, Kontext asks once.
-  It goes away when the mail is closed, the reply sent or discarded, or the app is in the background
-  (a reply that has been started still counts); after a lost connection or a laptop put to sleep it takes up to
-  two minutes. Only people who can open the mailbox see it, and nothing about it is stored. In your own mailbox and in one released
-  to a deputy it does not exist. [More](architecture-chat.md#wer-ist-an-der-mail)
-- **All inboxes** in one list: your own mailbox and the shared ones together. Next to it, the
-  same over all mailboxes: **All assigned to me** (your open mails from info@, rechnung@ and the
-  like, with their number), **All flagged** (with their number), **All snoozed** (what comes
-  back first on top), **All scheduled** (what goes out next on top;
-  only while a mail waits in one of the other mailboxes) and **All sent** (also what went
-  out from info@; no unread count). Each
-  row from another mailbox than your own names it; a mail opened there is read and answered in
-  its own mailbox. In a full row the badge keeps the name up to the @ (“info@…”); its tooltip
-  and a screen reader give the whole address. Categories after it shorten to “● Wa…” instead;
-  only in the narrowest list, next to a task or “First contact”, is even that cut off.
-  [More](architecture-mailboxes.md#alle-posteingange)
+- **Internal notes:** in a shared mailbox, “Internal note” above a mail keeps something for the team at the
+  mail itself (“goodwill until Friday, agreed on the phone”).
+    - Every member sees it with name and time; you change and delete only your own. If you changed the same
+      note in another window meanwhile, Kontext shows that text and asks before it overwrites it.
+    - A conversation shows the notes of all its mails, and in the list a small note sign says that there is
+      one.
+    - A note is plain text of up to 2,000 characters and stays inside: it is not part of a reply, a forwarded
+      or printed mail, a mail saved as a file or an exported mailbox, and AI agents do not get it. The search
+      does not find mails by their notes.
+    - If you move a mail to another mailbox, its notes go with it, and the members there can read them.
+      [More](architecture-mailboxes.md#interne-notizen)
+- **Who is at this mail right now:**
+    - while a colleague has a mail of a shared mailbox open, it says above the mail “Anna Weber is reading
+      this too”, and “Anna Weber is replying” while they write a reply; in the list the mail carries a small
+      eye or pen, with the name on hover.
+    - If you reply all the same, Kontext asks once.
+    - It goes away when the mail is closed, the reply sent or discarded, or the app is in the background (a
+      reply that has been started still counts); after a lost connection or a laptop put to sleep it takes up
+      to two minutes.
+    - Only people who can open the mailbox see it, and nothing about it is stored. In your own mailbox and in
+      one released to a deputy it does not exist. [More](architecture-chat.md#wer-ist-an-der-mail)
+- **All inboxes** in one list: your own mailbox and the shared ones together.
+    - Next to it, the same over all mailboxes: **All assigned to me** (your open mails from info@, rechnung@
+      and the like, with their number), **All flagged** (with their number), **All snoozed** (what comes back
+      first on top), **All scheduled** (what goes out next on top; only while a mail waits in one of the other
+      mailboxes) and **All sent** (also what went out from info@; no unread count).
+    - Each row from another mailbox than your own names it; a mail opened there is read and answered in its
+      own mailbox.
+    - In a full row the badge keeps the name up to the @ (“info@…”); its tooltip and a screen reader give the
+      whole address. Categories after it shorten to “● Wa…” instead; only in the narrowest list, next to a
+      task or “First contact”, is even that cut off. [More](architecture-mailboxes.md#alle-posteingange)
 - **Several addresses** (aliases in Stalwart, for example in a second domain of the company):
     - Your own mailbox is named after the person instead of the main address; the tooltip in the
       sidebar shows all addresses.
@@ -147,27 +154,29 @@ IMAP and SMTP.
   (“Moved to ‘Done’ in info@…”). “+” at a mailbox's heading (on desktop when hovering it) creates a folder there
   where your permissions allow it: a mailbox you may only read has no “+”, and in one handed over to
   you the dialog offers only the folders that take subfolders, never the top level.
-- **Managing folders:** “…” next to a folder in the sidebar (with a mouse when hovering,
-  on a touch screen always: on the phone in the folder screen, on a tablet in the sidebar)
-  offers **Rename**, **Move** (under another of your own folders or all the way to the top, except in a mailbox that was handed over to you or
-  shared with you as a deputy) and **Delete**. When deleting, the mails in it go to the
-  trash; the subfolders are deleted too after a confirmation. **Mark all as
-  read** is available for every folder with unread mails, including the inbox, and applies
-  to all mails in the folder, not just the loaded ones. The standard folders (Inbox, Sent,
-  Drafts, Archive, Spam, Trash) cannot be renamed, moved or deleted; in
-  shared mailboxes the menu only shows what your own permissions allow. On the desktop, a
-  right-click on the folder (or the context-menu key, Shift+F10) opens the same menu;
-  Shift+right-click shows the browser's own menu.
-- **Changing the order:** **Move up** and **Move down** in the same menu change a folder's place
-  among the folders next to it. On the desktop you can also drag it: onto the edge of another folder to put
-  it before or after that one (a blue line shows where, indented to the level), onto its middle to
-  put it inside (the folder gets a blue frame). This also brings a subfolder back to the top level, with
-  the same exception as **Move**. The standard
-  folders keep their place, and subfolders of the inbox stay ahead of the others. The order is stored with
-  the folder, so in a shared mailbox such as info@ it changes for everyone, and it takes the permission to
-  rename the folders. A folder you create in Kontext goes to the end once you have set an order; before that, folders are
-  sorted by name. The **mailboxes** under “Mailboxes” are reordered the same way, with “…” at
-  their heading, a right-click or by dragging. That order is yours alone and applies on all your devices.
+- **Managing folders:** “…” next to a folder in the sidebar (with a mouse when hovering, on a touch screen
+  always: on the phone in the folder screen, on a tablet in the sidebar) offers **Rename**, **Move** (under
+  another of your own folders or all the way to the top, except in a mailbox that was handed over to you or
+  shared with you as a deputy) and **Delete**.
+    - When deleting, the mails in it go to the trash; the subfolders are deleted too after a confirmation.
+    - **Mark all as read** is available for every folder with unread mails, including the inbox, and applies
+      to all mails in the folder, not just the loaded ones.
+    - The standard folders (Inbox, Sent, Drafts, Archive, Spam, Trash) cannot be renamed, moved or deleted; in
+      shared mailboxes the menu only shows what your own permissions allow.
+    - On the desktop, a right-click on the folder (or the context-menu key, Shift+F10) opens the same menu;
+      Shift+right-click shows the browser's own menu.
+- **Changing the order:** **Move up** and **Move down** in the same menu change a folder's place among the
+  folders next to it.
+    - On the desktop you can also drag it: onto the edge of another folder to put it before or after that one
+      (a blue line shows where, indented to the level), onto its middle to put it inside (the folder gets a
+      blue frame). This also brings a subfolder back to the top level, with the same exception as **Move**.
+    - The standard folders keep their place, and subfolders of the inbox stay ahead of the others.
+    - The order is stored with the folder, so in a shared mailbox such as info@ it changes for everyone, and
+      it takes the permission to rename the folders.
+    - A folder you create in Kontext goes to the end once you have set an order; before that, folders are
+      sorted by name.
+    - The **mailboxes** under “Mailboxes” are reordered the same way, with “…” at their heading, a right-click
+      or by dragging. That order is yours alone and applies on all your devices.
 - **Importing .eml files:** individual mails saved as a file (from Thunderbird, Apple Mail or Kontext's
   “Forward as attachment”).
     - Use the button to the right of “All / Unread” (into the open folder, also several at once), or drag them
@@ -195,48 +204,47 @@ IMAP and SMTP.
 
     ![Folder “Altablage 2024” with three imported mails; at the bottom the message “3 mails imported” and “Not imported: Rechnung Dezember.msg (Outlook format .msg is not supported)”](screenshots/eml-import.png)
 
-- **Exporting a folder as .mbox:** “…” next to a folder with mails → **Export as .mbox**
-  saves all mails of the folder (without subfolders), oldest first, as one file
-  `<Ordner>.mbox` (mboxrd, RFC 4155), which Thunderbird (ImportExportTools), Apple Mail and Kontext's
-  own import read. Read, flagged and answered are written into it as `Status` and `X-Status`,
-  in place of the markers that a mail taken over from an .mbox still carries from the old file
-  (`X-Gmail-Labels`, `X-Mozilla-Status`).
-  The browser loads the mails one by one and assembles the file before saving: Chrome and
-  Edge move large files out to disk, Firefox and Safari keep more in
-  memory. Folders up to about 1 GB are no problem; for larger ones or a whole mailbox,
-  a mail program via IMAP is the way.
+- **Exporting a folder as .mbox:** “…” next to a folder with mails → **Export as .mbox** saves all mails of
+  the folder (without subfolders), oldest first, as one file `<Ordner>.mbox` (mboxrd, RFC 4155), which
+  Thunderbird (ImportExportTools), Apple Mail and Kontext's own import read.
+    - Read, flagged and answered are written into it as `Status` and `X-Status`, in place of the markers that
+      a mail taken over from an .mbox still carries from the old file (`X-Gmail-Labels`, `X-Mozilla-Status`).
+    - The browser loads the mails one by one and assembles the file before saving: Chrome and Edge move large
+      files out to disk, Firefox and Safari keep more in memory.
+    - Folders up to about 1 GB are no problem; for larger ones or a whole mailbox, a mail program via IMAP is
+      the way.
 - **Sender picture** on every row of the list, like in Gmail: the photo of the colleague or
   contact, otherwise the initials; in “Sent”, the first recipient. A sender that the
   [check](#sicherheit) does not verify gets no photo. Photos only come from your own
   contacts and profiles.
 - **Company logo**, once the [company administration](company.md#e-mail-sicherheit) has turned on “Sender
-  logos”: without a photo, mail from a company you know shows its logo, as a square; people are round. You know a
-  company when its domain belongs to a contact in a shared address book (one of a shared mailbox or a colleague, or your
-  own that you share), or is a partner or trusted domain. The sender must be verified, and there is no logo
-  next to “Lookalike domain” or “Name mismatch”, nor for mail providers such as Gmail or GMX. The opened mail also drops
-  it when the reply address is suspicious, which the list does not know. The logo is the icon of the company's website;
-  some websites have none that Kontext can read, then the initials stay. The server fetches it on its own schedule,
-  never because you open a mail, so the company does not learn when you read what
-  ([how it works](architecture-calendar.md#logos)).
-- **The bar above a mail:** the actions for almost every mail, all the same: “Archive”
-  (`e`), “Delete” (`#`), “Mark as spam” (`!`, in spam “Not spam”), “Snooze” (`w`),
-  “Flag” (`s`) and in shared mailboxes “Assign”. Everything else
-  is under “More actions” (the three dots): reply, reply all, forward, print, save as
-  .eml, mark as unread (`U`), move, category, task (`t`), discuss
-  (`b`) and rule. If the reading pane is wide enough, each action shows its name; where space
-  is tight, on the phone or in the narrower reading pane, all show only their icon.
-  With [“Single email”](app.md#darstellung), “Reply” is also on the right in the bar, unless the
-  reading pane is very narrow.
-  On the PC, the ✕ at the far right or `Esc` closes the mail; on the phone, the arrow on the left does.
-- **Several mails at once** (checkbox on the left of every row, Ctrl/Shift-click, `x`; on phone
-  and tablet “Select” or a long press, then a tap on the row): archive, delete, snooze, spam, read/unread,
-  flag, create tasks, forward as attachment, category, move. The checkbox sits in place of the
-  picture and appears as soon as the mouse is over the picture, the
-  keyboard focus is there or mails are selected. The actions stay on one line; in a narrow list the
-  last ones are under “More actions” (the three dots). Shift-click selects everything from the mail
-  you last opened or selected. Selected mails are tinted blue, the
-  open one more strongly; flagged ones stay orange. `Esc` clears the selection before it closes the
-  open mail.
+  logos”: without a photo, mail from a company you know shows its logo, as a square; people are round.
+    - You know a company when its domain belongs to a contact in a shared address book (one of a shared
+      mailbox or a colleague, or your own that you share), or is a partner or trusted domain.
+    - The sender must be verified, and there is no logo next to “Lookalike domain” or “Name mismatch”, nor for
+      mail providers such as Gmail or GMX. The opened mail also drops it when the reply address is suspicious,
+      which the list does not know.
+    - The logo is the icon of the company's website; some websites have none that Kontext can read, then the
+      initials stay. The server fetches it on its own schedule, never because you open a mail, so the company
+      does not learn when you read what ([how it works](architecture-calendar.md#logos)).
+- **The bar above a mail:** the actions for almost every mail, all the same: “Archive” (`e`), “Delete” (`#`),
+  “Mark as spam” (`!`, in spam “Not spam”), “Snooze” (`w`), “Flag” (`s`) and in shared mailboxes “Assign”.
+    - Everything else is under “More actions” (the three dots): reply, reply all, forward, print, save as
+      .eml, mark as unread (`U`), move, category, task (`t`), discuss (`b`) and rule.
+    - If the reading pane is wide enough, each action shows its name; where space is tight, on the phone or in
+      the narrower reading pane, all show only their icon.
+    - With [“Single email”](app.md#darstellung), “Reply” is also on the right in the bar, unless the reading
+      pane is very narrow.
+    - On the PC, the ✕ at the far right or `Esc` closes the mail; on the phone, the arrow on the left does.
+- **Several mails at once** (checkbox on the left of every row, Ctrl/Shift-click, `x`; on phone and tablet
+  “Select” or a long press, then a tap on the row): archive, delete, snooze, spam, read/unread, flag, create
+  tasks, forward as attachment, category, move.
+    - The checkbox sits in place of the picture and appears as soon as the mouse is over the picture, the
+      keyboard focus is there or mails are selected.
+    - The actions stay on one line; in a narrow list the last ones are under “More actions” (the three dots).
+    - Shift-click selects everything from the mail you last opened or selected.
+    - Selected mails are tinted blue, the open one more strongly; flagged ones stay orange. `Esc` clears the
+      selection before it closes the open mail.
 - **Width of the list:** drag the line between the list and the open mail; a double-click brings
   back the default. With the keyboard, Tab to the line and use ← and →. The width is kept per device.
 - **Right-click on a mail** in the list opens its menu, also with the context-menu key or
@@ -260,15 +268,15 @@ IMAP and SMTP.
 
     ![Trash with “Empty trash” and the confirmation](screenshots/empty-trash.png)
 
-- **Restoring mail deleted for good** (only with Stalwart Enterprise): Stalwart keeps
-  mails deleted for good for as many days as the company administration sets under *Backup*
-  (none at first). Under *Settings → Deleted items*, or in the trash
-  via **Deleted for good**, they are listed with subject, sender, deletion date and how long they
-  will still be kept; likewise for shared mailboxes you are a member of.
-  **Restore** puts the mail back in the inbox a moment later,
-  **Delete for good** removes it from retention. The list shows other kinds (files, events,
-  contacts, filter rules), but Stalwart 1.1 only restores mails. With
-  the Community Edition the entry does not exist.
+- **Restoring mail deleted for good** (only with Stalwart Enterprise): Stalwart keeps mails deleted for good
+  for as many days as the company administration sets under *Backup* (none at first).
+    - Under *Settings → Deleted items*, or in the trash via **Deleted for good**, they are listed with
+      subject, sender, deletion date and how long they will still be kept; likewise for shared mailboxes you
+      are a member of.
+    - **Restore** puts the mail back in the inbox a moment later, **Delete for good** removes it from
+      retention.
+    - The list shows other kinds (files, events, contacts, filter rules), but Stalwart 1.1 only restores
+      mails. With the Community Edition the entry does not exist.
 
 - **Conversations while reading:** every mail of the conversation is a card, the newest on top, quotes
   collapsed.
@@ -351,27 +359,28 @@ IMAP and SMTP.
   `**bold**` and `[links](https://…)` are read too; lines between ```` ``` ```` stay as they
   are. A single line goes into the sentence where it lands unchanged, and text copied together
   with its formatting (from a web page or a mail) keeps that formatting.
-- **Images in the text:** via “Insert picture” in the bar, by pasting from the clipboard
-  (such as a screenshot) or by dragging into the text; photos (JPEG), PNG, GIF and WebP. By
-  the corners you can drag an image larger or smaller; the aspect ratio stays. It goes
-  out as an inline image, so
-  Outlook, Gmail and Apple Mail show it in the text instead of as an attachment; a draft keeps its images.
-  Other files, including SVG, still go along as attachments. Images in the quoted or
-  forwarded original stay in the text and go out again as inline images; a
-  forward also takes the attachments along. Images from the internet only stay in the quote if they
-  were loaded in the mail.
+- **Images in the text:** via “Insert picture” in the bar, by pasting from the clipboard (such as a
+  screenshot) or by dragging into the text; photos (JPEG), PNG, GIF and WebP.
+    - By the corners you can drag an image larger or smaller; the aspect ratio stays.
+    - It goes out as an inline image, so Outlook, Gmail and Apple Mail show it in the text instead of as an
+      attachment; a draft keeps its images.
+    - Other files, including SVG, still go along as attachments.
+    - Images in the quoted or forwarded original stay in the text and go out again as inline images; a forward
+      also takes the attachments along. Images from the internet only stay in the quote if they were loaded in
+      the mail.
 
     ![New mail with a photo in the text, selected with the corners for dragging](screenshots/compose-image.png)
 
-- **“Reply to”** (Reply-To): next to “Cc / Bcc”, “Reply to” shows another address field,
-  with the same suggestions. Replies to the mail then go to these addresses instead of the
-  sender – for example a mail from Jonas that the office should answer from info@. The field
-  applies to every kind of sending, also encrypted or signed (there it is on the outside and in the
-  protected headers), and is kept in the draft. A default per sender address is
-  under *Settings → Signature* (“Reply to”, several addresses separated by commas); it fills the field
-  for every new mail, reply and forward from this address (also from within the shared
-  mailbox), and if you change the sender,
-  you get that sender's default – unless you changed the field yourself.
+- **“Reply to”** (Reply-To): next to “Cc / Bcc”, “Reply to” shows another address field, with the same
+  suggestions.
+    - Replies to the mail then go to these addresses instead of the sender – for example a mail from Jonas
+      that the office should answer from info@.
+    - The field applies to every kind of sending, also encrypted or signed (there it is on the outside and in
+      the protected headers), and is kept in the draft.
+    - A default per sender address is under *Settings → Signature* (“Reply to”, several addresses separated by
+      commas); it fills the field for every new mail, reply and forward from this address (also from within
+      the shared mailbox), and if you change the sender, you get that sender's default – unless you changed
+      the field yourself.
 
     Conversely, Kontext replies to a mail with “Reply to” to that address, not to the
     sender (for an outside address with the warning when reading, see below).
@@ -427,13 +436,14 @@ IMAP and SMTP.
   stops the sending, and “Undo” then leaves it as a draft. Once it is on its way, it can no longer be
   deleted there. Archive, move, snooze and spam are not offered for it.
   [More](architecture-mail.md#geplant)
-- **Remind me if there’s no reply** (under “More actions” in “New mail”): pick a time with the same
-  choices as for snoozing (today, tomorrow, Monday, in a week or a set time). If nobody has answered by
-  then, the sent mail is back at the top of the inbox, unread, and you get a notification; it
-  stays in Sent as well. An answer in the same conversation cancels the reminder; an out-of-office reply
-  does not. Not for mails sent through another mailbox (Gmail, GMX, …), nor with a shared
-  mailbox's address that goes out through your own account: the answer then arrives in the shared
-  mailbox. [More](architecture-mail.md#wiedervorlage)
+- **Remind me if there’s no reply** (under “More actions” in “New mail”): pick a time with the same choices as
+  for snoozing (today, tomorrow, Monday, in a week or a set time).
+    - If nobody has answered by then, the sent mail is back at the top of the inbox, unread, and you get a
+      notification; it stays in Sent as well.
+    - An answer in the same conversation cancels the reminder; an out-of-office reply does not.
+    - Not for mails sent through another mailbox (Gmail, GMX, …), nor with a shared mailbox's address that
+      goes out through your own account: the answer then arrives in the shared mailbox.
+      [More](architecture-mail.md#wiedervorlage)
 - Request a **read receipt**; you answer a requested one with one click, never automatically.
   The sent mail shows “Read by …”, even if the recipient's program titles the
   receipt differently or only refers to the mail in the report. Kontext files the receipts themselves
@@ -472,17 +482,17 @@ IMAP and SMTP.
   the message with name, end date and deputy – after that it can be changed freely.
 - **For colleagues** (for example in case of illness), the company administration enters the out of office, with a
   deputy in the reply ([Company admin](company.md)).
-- **Deputy in one step** under *Settings → Deputy*: choose a colleague,
-  tick “View” or “Edit”, mailbox, calendar and contacts, “Share”. She finds
-  the mailbox under “Mailboxes” (“Mailbox of …”), calendar and contacts under “Shared with
-  me”. “View” shows mails, events and contacts and lets her mark mails as read and
-  flag them (Stalwart does not separate that); “Edit” also files mails, deletes them and changes
-  events and contacts. The deputy cannot send on your behalf or create folders; folders created
-  later are not included (simply share again), except Scheduled.
-  What arrives or changes in what you shared shows in her open app within 30 seconds, without reloading.
-  “Who has access” shows every colleague who may read or change any of it, including what was shared individually
-  via “Share”. “Revoke all” takes all of that away from her at once; only that she,
-  like everyone, sees when you are busy remains. [More](architecture-calendar.md#vertretung)
+- **Deputy in one step** under *Settings → Deputy*: choose a colleague, tick “View” or “Edit”, mailbox,
+  calendar and contacts, “Share”.
+    - She finds the mailbox under “Mailboxes” (“Mailbox of …”), calendar and contacts under “Shared with me”.
+    - “View” shows mails, events and contacts and lets her mark mails as read and flag them (Stalwart does not
+      separate that); “Edit” also files mails, deletes them and changes events and contacts.
+    - The deputy cannot send on your behalf or create folders; folders created later are not included (simply
+      share again), except Scheduled.
+    - What arrives or changes in what you shared shows in her open app within 30 seconds, without reloading.
+    - “Who has access” shows every colleague who may read or change any of it, including what was shared
+      individually via “Share”. “Revoke all” takes all of that away from her at once; only that she, like
+      everyone, sees when you are busy remains. [More](architecture-calendar.md#vertretung)
 
     ![Settings, Deputy: Max Becker may edit mailbox, calendar and contacts](screenshots/deputy.png)
 
@@ -493,14 +503,16 @@ IMAP and SMTP.
     - **Changing the sender:** if you choose another address under “From”, its signature takes the place of the
       previous one, also in a draft you open again; the rest of the text stays. If you changed the signature in this mail
       by hand, Kontext asks before it replaces it. One you deleted does not come back.
-    - **Several signatures:** under “More signatures” you create, edit, duplicate and delete further ones, each with a
-      name, for example a short one or one in English. For every address you then choose the default for
-      new mails and the one for replies and forwarded mails, “None” included. With a single signature nothing
-      changes: it applies to both. While writing, “Choose signature” in the bar swaps only the signature; your text
-      and the quote stay. A draft keeps your choice, and so does the mail when you change the sender. If you changed
-      the signature in this mail by hand, Kontext asks before it replaces it. Deleting a signature that is a default
-      leaves that address without one. All of them together may take 5 MB. They are in your mailbox, in the file
-      `kontext-signatures.json`; please do not delete it. Other mail programs see only the default for new mails.
+    - **Several signatures:** under “More signatures” you create, edit, duplicate and delete further ones,
+      each with a name, for example a short one or one in English.
+        - For every address you then choose the default for new mails and the one for replies and forwarded
+          mails, “None” included. With a single signature nothing changes: it applies to both.
+        - While writing, “Choose signature” in the bar swaps only the signature; your text and the quote stay.
+          A draft keeps your choice, and so does the mail when you change the sender. If you changed the
+          signature in this mail by hand, Kontext asks before it replaces it.
+        - Deleting a signature that is a default leaves that address without one.
+        - All of them together may take 5 MB. They are in your mailbox, in the file `kontext-signatures.json`;
+          please do not delete it. Other mail programs see only the default for new mails.
     - **Logo and pictures:** “Insert picture” in the bar, or paste or drop one. It appears at most 240
       pixels wide at first, and Kontext shrinks a large photo to match. Click a picture and choose “Edit picture” for its
       alternative text, width and link. Pictures go out inside the mail, so the recipient sees
@@ -532,29 +544,34 @@ IMAP and SMTP.
   outside pretends to be your own company, or replies go to a different domain than the sender's (a
   pattern in invoice fraud); “Show details” shows SPF, DKIM, DMARC and the spam score.
   [More](architecture-mail.md#prufung-des-absenders)
-- **Lookalike domains:** if the sender or the reply address uses a domain that only looks like your own or a partner's
-  (`weber-haustechnlk.de`, `weberhaustechnik.de`, `weber-haustechnik-de.com`, or with a Cyrillic “е”), the mail
-  warns above the text; for the sender, the list and the mail also show “Lookalike domain” in red instead of
-  “External”. There is nothing to switch on: the partner domains from the
-  [company administration](company.md#e-mail-sicherheit) count even while the hint “External” is off.
-  A false alarm (a real customer at `schmitt.de` beside your `schmidt.de`): if the warning is about the sender's
-  domain and the sender is verified, company
-  admins choose **Mark as trusted** under the warning (it enters exactly the sender's domain, `mail.schmitt.de`
-  rather than `schmitt.de`; another subdomain is entered on its own if needed), everyone else **Report false alarm**, which sends the mail to the address for **Report as
-  phishing** (below; without one, the button is missing). Nobody can hide the warning just for themselves. A trusted
-  domain then gets no red mark, only “External” while that hint is on, and only while its sender is verified;
-  “Show details” says it is marked as trusted. [More](architecture-mail.md#prufung-des-absenders)
+- **Lookalike domains:** if the sender or the reply address uses a domain that only looks like your own or a
+  partner's (`weber-haustechnlk.de`, `weberhaustechnik.de`, `weber-haustechnik-de.com`, or with a Cyrillic
+  “е”), the mail warns above the text; for the sender, the list and the mail also show “Lookalike domain” in
+  red instead of “External”.
+    - There is nothing to switch on: the partner domains from the [company
+      administration](company.md#e-mail-sicherheit) count even while the hint “External” is off.
+    - A false alarm (a real customer at `schmitt.de` beside your `schmidt.de`): if the warning is about the
+      sender's domain and the sender is verified, company admins choose **Mark as trusted** under the warning
+      (it enters exactly the sender's domain, `mail.schmitt.de` rather than `schmitt.de`; another subdomain is
+      entered on its own if needed), everyone else **Report false alarm**, which sends the mail to the address
+      for **Report as phishing** (below; without one, the button is missing).
+    - Nobody can hide the warning just for themselves.
+    - A trusted domain then gets no red mark, only “External” while that hint is on, and only while its sender
+      is verified; “Show details” says it is marked as trusted.
+      [More](architecture-mail.md#prufung-des-absenders)
 
     ![Warning above a mail from weber-haustechnlk.test, “Lookalike domain” in red in the list](screenshots/lookalike-domain.png)
 
-- **Colleague's name from a foreign address:** if the sender's name is that of a colleague (“Jonas Weber”, also
-  “Weber, Jonas”, “Dr. Jonas Weber”, “Jonas Weber (CEO)”, “Jurgen Muller” for “Jürgen Müller”, or with other accents
-  or lookalike characters) or their address, but the mail comes
-  from an address outside the company's own domains (`jw.chef@freemail.example`), the mail warns above the text and
-  the list and the mail show “Name mismatch” in red instead of “External”. Names of only one word (“Max”) don't count.
-  Notification services that send with a colleague's name from their own address (“Jonas Weber” via
-  `notifications@github.com`) get the warning too; there is no setting to exempt them.
-  [More](architecture-mail.md#prufung-des-absenders)
+- **Colleague's name from a foreign address:**
+    - if the sender's name is that of a colleague (“Jonas Weber”, also “Weber, Jonas”, “Dr. Jonas Weber”,
+      “Jonas Weber (CEO)”, “Jurgen Muller” for “Jürgen Müller”, or with other accents or lookalike characters)
+      or their address, but the mail comes from an address outside the company's own domains
+      (`jw.chef@freemail.example`), the mail warns above the text and the list and the mail show “Name
+      mismatch” in red instead of “External”.
+    - Names of only one word (“Max”) don't count.
+    - Notification services that send with a colleague's name from their own address (“Jonas Weber” via
+      `notifications@github.com`) get the warning too; there is no setting to exempt them.
+      [More](architecture-mail.md#prufung-des-absenders)
 
     ![Warning above a mail from “Jonas Weber” at a private address, “Name mismatch” in red in the list](screenshots/colleague-name.png)
 
@@ -577,15 +594,15 @@ IMAP and SMTP.
   count as having had mail with someone.
   [More](architecture-mail.md#prufung-des-absenders)
 - **Mark as spam** (`!`) and “Not spam” – the filter learns from both.
-- **Verdict of the AI spam filter** (only with Stalwart Enterprise, turned on by the company
-  administration): If the language model considers a mail phishing or malware, the
-  sender is followed in red by “AI: Phishing” or “AI: Malware”, for spam and unwanted advertising in
-  yellow, and “AI: unsure” if the model was not sure; the reasoning shows when
-  hovering. Ordinary mail, confirmations and newsletters get no hint. “Show
-  details” always names the verdict, with probability and reasoning. For this Kontext reads the
-  verdict that Stalwart writes into the mail, never one sent along by the sender
-  ([more](architecture-mail.md#prufung-des-absenders)); in “Only observe” mode it only appears in the details
-  ([Installation → AI spam filter](installation-enterprise.md#ki-spamfilter)).
+- **Verdict of the AI spam filter** (only with Stalwart Enterprise, turned on by the company administration):
+    - If the language model considers a mail phishing or malware, the sender is followed in red by “AI:
+      Phishing” or “AI: Malware”, for spam and unwanted advertising in yellow, and “AI: unsure” if the model
+      was not sure; the reasoning shows when hovering.
+    - Ordinary mail, confirmations and newsletters get no hint. “Show details” always names the verdict, with
+      probability and reasoning.
+    - For this Kontext reads the verdict that Stalwart writes into the mail, never one sent along by the
+      sender ([more](architecture-mail.md#prufung-des-absenders)); in “Only observe” mode it only appears in
+      the details ([Installation → AI spam filter](installation-enterprise.md#ki-spamfilter)).
 - **Report as phishing** in the “More actions” menu, as soon as the company administration has entered an address
   for it ([Company](company.md#e-mail-sicherheit)): the mail goes as an
   attachment (.eml) to IT or the IT service provider and lands in spam.
@@ -630,7 +647,8 @@ IMAP and SMTP.
     - a ZIP file that is encrypted, holds such a file or another archive (also a `winmail.dat`), names a file
       differently in two places, or cannot be read
     - a [winmail.dat](#anhange-drucken-tastatur) that stays packed and holds such a file or an archive, cannot
-      be read or has more than 200 files (several in one mail count together)
+      be read or has more than 200 files (several in one mail count together, in an
+      opened encrypted mail each counts by itself)
 
     Encrypted and S/MIME-wrapped mails from outside, also those Stalwart
     [stores encrypted](encryption.md#auf-dem-server-verschlusselt-ablegen), are checked once opened. **Not checked:** ZIP files over
@@ -665,16 +683,17 @@ the address off (mails to it are then rejected) or delete it.
 
 ## Other mailboxes: Gmail, GMX, WEB.DE & co. { #weitere-postfacher-gmail-gmx-webde-co }
 
-Under *Settings → Other mailboxes* each person connects their other addresses: new mail
-comes into Kontext every two minutes, from the inbox or, with “Also fetch the other folders”
-(chosen when connecting), from every folder there (Sent, your own folders and labels; not Drafts,
-Spam or Trash). Waiting for a mail there, such as a confirmation code? The icon with the
-circling arrows at the top of the mail list fetches all of them right away, except one whose
-sign-in failed. It shows in your inbox, in “All inboxes” and in the folder an account fetches
-into; its tooltip names the last fetch and any problem with it.
-Sending happens as this address through the provider's server (so that SPF and DMARC are
-right), replies go out from the address the mail was sent to.
-[More](architecture-mailboxes.md#weitere-postfacher)
+Under *Settings → Other mailboxes* each person connects their other addresses.
+
+- **Fetching:** new mail comes into Kontext every two minutes, from the inbox or, with “Also fetch the other
+  folders” (chosen when connecting), from every folder there (Sent, your own folders and labels; not Drafts,
+  Spam or Trash).
+- **Right away:** waiting for a mail there, such as a confirmation code? The icon with the circling arrows at
+  the top of the mail list fetches all of them, except one whose sign-in failed. It shows in your inbox, in
+  “All inboxes” and in the folder an account fetches into; its tooltip names the last fetch and any problem
+  with it.
+- **Sending** happens as this address through the provider's server (so that SPF and DMARC are right), replies
+  go out from the address the mail was sent to. [More](architecture-mailboxes.md#weitere-postfacher)
 
 Limits of another mailbox:
 

@@ -233,18 +233,21 @@ A file from Documents can be shared or linked here; a click opens it in the modu
 
 ### Folders of shared mailboxes { #dokumente-postfaecher }
 
-Every shared mailbox (info@, rechnung@) has its own folder in
-Documents, named after its address (`server/documents/mailboxes.ts`); Kontext remembers its ID
-(table `mailbox_folders`), because members may rename it. It belongs to the mailbox itself, not to
-whoever puts something there first: Kontext acts there as the mailbox, with a token for
-`mailbox:<Konto-ID>` and the mailbox's address, which Schreibzeug treats like a person. Kontext
-shares the folder with the mailbox's people as Stalwart has them (read with the admin key as in the
-company admin, `server/documents/company-mailboxes.ts`): members may edit, those who only read may
-open; those who are no longer part of it lose it. In Kontext the folders are at the top of the
-picker dialog, an attachment of an email from info@ goes to its folder first; in Schreibzeug they are
-under “Für mich freigegeben” (shared with me). A file in it belongs to the mailbox; so if the person
-may not share it themselves, Kontext shares it as the mailbox they are working in. Without
-`STALWART_ADMIN_KEY` there are no mailbox folders.
+Every shared mailbox (info@, rechnung@) has its own folder in Documents, named after its address
+(`server/documents/mailboxes.ts`); Kontext remembers its ID (table `mailbox_folders`), because members may
+rename it.
+
+- It belongs to the mailbox itself, not to whoever puts something there first: Kontext acts there as the
+  mailbox, with a token for `mailbox:<Konto-ID>` and the mailbox's address, which Schreibzeug treats like a
+  person.
+- Kontext shares the folder with the mailbox's people as Stalwart has them (read with the admin key as in the
+  company admin, `server/documents/company-mailboxes.ts`): members may edit, those who only read may open;
+  those who are no longer part of it lose it.
+- In Kontext the folders are at the top of the picker dialog, an attachment of an email from info@ goes to its
+  folder first; in Schreibzeug they are under “Für mich freigegeben” (shared with me).
+- A file in it belongs to the mailbox; so if the person may not share it themselves, Kontext shares it as the
+  mailbox they are working in.
+- Without `STALWART_ADMIN_KEY` there are no mailbox folders.
 
 The folder is synced when the app starts (`GET /api/documents/mailboxes`, re-read at most every 30
 seconds) and immediately when the company admin changes members or readers of a mailbox – on the

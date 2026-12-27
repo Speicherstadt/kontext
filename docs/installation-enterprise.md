@@ -90,16 +90,19 @@ Company admin under *Email security → AI spam filter*:
   trying it out.
 
 Kontext writes this to Stalwart (`AiModel` “Kontext-Spamfilter” and `SpamAi`) and reloads Stalwart's
-settings; if Stalwart rejects something (wrong address, key), its message is shown there.
-The key then lives in Stalwart's database (and in its backup), not in Kontext;
-Company admin only shows that one is stored. “Remove” turns the filter off and
-deletes model and key from Stalwart. Stalwart writes the verdict as the header `X-Spam-AI`
-into the mail; Kontext shows it when reading ([Mail → Security](mail.md#sicherheit)). Which mails
-go to the model is determined by Stalwart's default: only those with a spam score in the borderline range, not
-the clearly good or clearly bad ones. Anyone who wants to set up the filter for a server without a license
-gets “Needs Stalwart Enterprise”; without a license, Stalwart would not
-use it. A server set up before this feature needs the
-[setup command](installation.md#einrichtungsbefehl) once for the rights `sysAiModel…` and `sysSpamAi…`.
+settings.
+
+- If Stalwart rejects something (wrong address, key), its message is shown there.
+- The key then lives in Stalwart's database (and in its backup), not in Kontext; Company admin only shows
+  that one is stored.
+- “Remove” turns the filter off and deletes model and key from Stalwart.
+- Stalwart writes the verdict as the header `X-Spam-AI` into the mail; Kontext shows it when reading
+  ([Mail → Security](mail.md#sicherheit)).
+- Which mails go to the model is determined by Stalwart's default: only those with a spam score in the
+  borderline range, not the clearly good or clearly bad ones.
+- Without a license, Stalwart would not use the filter: setting it up gets “Needs Stalwart Enterprise”.
+- A server set up before this feature needs the [setup command](installation.md#einrichtungsbefehl) once for
+  the rights `sysAiModel…` and `sysSpamAi…`.
 
 **Privacy:** For each of these mails, Stalwart sends the sender and reply-to address, subject, the
 recipients' domains, the results of SPF, DKIM and DMARC, the links with their targets, the

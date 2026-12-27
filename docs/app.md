@@ -65,6 +65,7 @@ in the tab bar at the bottom. “Next” and “Back” page through, “Skip”
 - Once installed, Kontext has its own window and icon, the number of unread mails on the icon
   (all inboxes together) and shortcuts for New mail, Calendar and Contacts. You stay
   signed in until you sign out.
+
 ### Without a network { #ohne-netz }
 
 The installed app still lets you read. A line at the top says “No connection” and from when the data is. Changes,
@@ -235,15 +236,16 @@ anyway. Server updates are installed by the operator ([Installation, updates](in
   this page until you have signed in with one of them, and your password no longer works in mail programs until then:
   create an app password for them before that date. AI agents and app passwords marked “Created
   without a second step” have to be created again.
-- **Access** (*Settings → Access*): who and what accesses your account, in one
-  place. The signed-in browsers (“Firefox on Windows”, “Safari on iPhone”) with “signed in”,
-  “last active” and IP address; your own is marked as “This device”. Each other one can be
-  signed out individually, or all others at once – for example after a lost phone. If you
-  use [Documents](documents.md), either also signs you out there everywhere, including in this browser;
-  “Sign out all others” does so even if only this browser is listed. Plus
-  other programs that signed in directly with the mail server via OAuth (“Revoke
-  access”), the app passwords for mail programs and for tasks, the AI agents and the further mailboxes, each with a
-  way to where you manage them. [More](architecture-sign-in.md#zugange)
+- **Access** (*Settings → Access*): who and what accesses your account, in one place.
+  [More](architecture-sign-in.md#zugange)
+    - **Signed-in browsers** (“Firefox on Windows”, “Safari on iPhone”) with “signed in”, “last active” and IP
+      address; your own is marked as “This device”.
+    - **Sign out:** each other one individually, or all others at once – for example after a lost phone. If you use
+      [Documents](documents.md), either also signs you out there everywhere, including in this browser; “Sign out all
+      others” does so even if only this browser is listed.
+    - Also listed, each with a way to where you manage them: other programs that signed in directly with the mail
+      server via OAuth (“Revoke access”), the app passwords for mail programs and for tasks, the AI agents and the
+      further mailboxes.
 - **Lost the phone with the authenticator app or a passkey:** The company admin resets the second step
   (*Settings → Company → Employees*). That removes the code and all passkeys and signs you out of Kontext
   everywhere, including on the lost phone; AI agents and app passwords from Kontext stop working. After that you

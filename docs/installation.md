@@ -11,7 +11,7 @@ For ten users, a small VPS is enough (2 vCPU, 4 GB RAM, 80 GB SSD).
 
 There are two ways:
 
-- **Docker Compose:** this page. Secure a new VPS first, [steps 1–5 there](vps.md).
+- **Docker Compose:** this page. Secure a new VPS first, [steps 1–5 there](vps.md); the [firewall](vps.md#8-firewall) there is written for Podman.
 - **A fresh VPS with Podman and Quadlet:** [Setting up a VPS](vps.md) is a complete guide of its own and
   sends you here only for single steps. Don't install Docker there.
 

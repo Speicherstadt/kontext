@@ -53,16 +53,18 @@ principal ID); the app fetches the names via the principals, as with tasks.
   (from `md`) photo; a bubble is at most 42rem or 80 % wide. Both tones keep 4.5:1 with text,
   links (`accent-ink`), the line under a suspicious link (`danger`) and “edited” (`muted`) in light and
   dark.
-- **Links in messages** are drawn as `ForeignLink` (`src/components/foreign-link.tsx`), which marks
-  itself if suspicious ([Where a link leads](mail.md#sicherheit)). One `ForeignLinkGuard` per list
-  (channel, thread) listens for all of them, new, edited and older messages included, and holds the
-  status line, the question and the menu, so that pointing at a link does not redraw the list. The
-  app's own links beside them (files, cards, tasks) are left alone. A `ForeignLink` stands apart from
-  the text around it and shows its text without characters that rearrange it (`linkLabel` in
-  `src/lib/link-order.ts`), an address always from left to right (`unicode-bidi: isolate`), other
-  text in the direction of its first letter (`plaintext`). In a mail's frame nothing is rearranged:
-  `src/components/link-text.ts` only reads, and a link that may be shown in another order asks. The
-  copy of a mail (`mail-copy.tsx`) shows in the same frame as every mail (`MailFrame`), in a box that scrolls.
+- **Links in messages** are drawn as `ForeignLink` (`src/components/foreign-link.tsx`), which marks itself if
+  suspicious ([Where a link leads](mail.md#sicherheit)).
+    - One `ForeignLinkGuard` per list (channel, thread) listens for all of them, new, edited and older
+      messages included, and holds the status line, the question and the menu, so that pointing at a link does
+      not redraw the list. The app's own links beside them (files, cards, tasks) are left alone.
+    - A `ForeignLink` stands apart from the text around it and shows its text without characters that
+      rearrange it (`linkLabel` in `src/lib/link-order.ts`), an address always from left to right
+      (`unicode-bidi: isolate`), other text in the direction of its first letter (`plaintext`).
+    - In a mail's frame nothing is rearranged: `src/components/link-text.ts` only reads, and a link that may
+      be shown in another order asks.
+    - The copy of a mail (`mail-copy.tsx`) shows in the same frame as every mail (`MailFrame`), in a box that
+      scrolls.
 - **Formatting** (migration `0044_green_stardust`): new messages carry the value `markdown` in the nullable
   column `chat_messages.format`; older ones have none and show their text as typed (`segments` in
   `src/lib/chat.ts`).
@@ -79,22 +81,21 @@ principal ID); the app fetches the names via the principals, as with tasks.
       column stays empty, and the flag is inside the encrypted content (see [Encryption](encryption.md)).
     - The bar above the field (`message-format-toolbar.tsx`) appears when text is selected and sits inside the
       field's frame, so on the phone above the keyboard.
-- **Replying in a thread:** “Reply” on a message opens its thread – on wide
-  screens next to the conversation, on the phone in its place (there without the keyboard, which only comes with
-  a tap in the field). Replies carry `parent_id`, are
-  not shown in the channel and do not count as unread there; under the message it says “3 replies ·
-  last 10:42” with the avatars, and “New” if some came since the last read. Anyone who has
-  written in the thread (including the first message) gets new replies on their device
-  (`notifyWho`). There are no replies to replies.
-- **Also send to channel:** under the field in the thread there is a checkbox “Also send to channel”
-  (like Slack's “Also send to channel”); it applies to one reply. Such a reply carries
-  `also_in_channel` (migration `0040_chat_also_in_channel`) and also appears in the channel's
-  history, with the line “Replied to a thread: …” above it, which leads into the thread
-  (`thread-note.tsx`); in the thread it says “Also sent to the channel” below it. It counts as
-  unread in the channel, moves it up in the list and is its last message; the notification
-  remains that of a reply. In confidential channels it is encrypted like every message; the
-  flag itself is in the clear, and the line decrypts the thread's first message in the
-  browser to show its text.
+- **Replying in a thread:** “Reply” on a message opens its thread – on wide screens next to the conversation,
+  on the phone in its place (there without the keyboard, which only comes with a tap in the field).
+    - Replies carry `parent_id`, are not shown in the channel and do not count as unread there; under the
+      message it says “3 replies · last 10:42” with the avatars, and “New” if some came since the last read.
+    - Anyone who has written in the thread (including the first message) gets new replies on their device
+      (`notifyWho`). There are no replies to replies.
+- **Also send to channel:** under the field in the thread there is a checkbox “Also send to channel” (like
+  Slack's “Also send to channel”); it applies to one reply.
+    - Such a reply carries `also_in_channel` (migration `0040_chat_also_in_channel`) and also appears in the
+      channel's history, with the line “Replied to a thread: …” above it, which leads into the thread
+      (`thread-note.tsx`); in the thread it says “Also sent to the channel” below it.
+    - It counts as unread in the channel, moves it up in the list and is its last message; the notification
+      remains that of a reply.
+    - In confidential channels it is encrypted like every message; the flag itself is in the clear, and the
+      line decrypts the thread's first message in the browser to show its text.
 - **Actions on a message** (`src/features/chat/message-actions.tsx`):
     - PC: the bar on hover floats over the outer top corner of the bubble (right for your own, left for
       others'); it takes up no space, nothing shifts.
@@ -110,16 +111,16 @@ principal ID); the app fetches the names via the principals, as with tasks.
 - **Reactions:** 👍 ❤️ 😂 🎉 👀 ✅ 🙏 via the smiley on every message (on the phone in the sheet), each
   emoji once per person (`chat_reactions`); a click on a reaction sets or removes your own, and the tooltip
   says who. Arrives for everyone immediately, without a notification.
-- **Any emoji:** “+” after the seven (on the phone in the sheet) opens `emoji-picker.tsx`: a search
-  by German and English words (“daumen”, “thumbs”, umlauts also as ae/oe/ue/ss), a
-  row of categories and a good 430 emojis in a grid. The list is text in
-  `src/lib/emoji-faces.ts` and `emoji-things.ts`, one line per emoji with its words, without a
-  library: a complete Unicode list with names in two languages would be many times
-  larger, and whatever is missing the device's keyboard provides. The server accepts any single emoji
-  (`isOneEmoji` in `server/chat/chat.ts`): exactly one grapheme cluster (`Intl.Segmenter`, UAX #29)
-  of emoji characters, with skin tone, ZWJ sequences, flags (two regional indicators or England's
-  tag sequence) and keycaps (“1️⃣”); not words, digits or several emojis in a row,
-  at most 32 characters.
+- **Any emoji:** “+” after the seven (on the phone in the sheet) opens `emoji-picker.tsx`: a search by German
+  and English words (“daumen”, “thumbs”, umlauts also as ae/oe/ue/ss), a row of categories and a good 430
+  emojis in a grid.
+    - The list is text in `src/lib/emoji-faces.ts` and `emoji-things.ts`, one line per emoji with its words,
+      without a library: a complete Unicode list with names in two languages would be many times larger, and
+      whatever is missing the device's keyboard provides.
+    - The server accepts any single emoji (`isOneEmoji` in `server/chat/chat.ts`): exactly one grapheme
+      cluster (`Intl.Segmenter`, UAX #29) of emoji characters, with skin tone, ZWJ sequences, flags (two
+      regional indicators or England's tag sequence) and keycaps (“1️⃣”); not words, digits or several emojis
+      in a row, at most 32 characters.
 - **Editing and deleting:** only your own messages; an edited one carries “(edited)”,
   a deleted one keeps its place (“Message deleted”), and text, cards, photos and files are
   then really gone. Both arrive for the others immediately.
@@ -131,15 +132,16 @@ principal ID); the app fetches the names via the principals, as with tasks.
 
 ### Files and voice { #chat-dateien-sprache }
 
-- **Photos and files:** up to 10 per message, 25 MB per file; via paper clip, camera (phone),
-  dragging onto the conversation or pasting. The app shrinks photos beforehand (longer side
-  2048 px, JPEG) so they arrive quickly on the go too, and sends a preview image along
-  (640 px, `<id>.thumb`), which the history loads instead of the photo; opened large, the photo
-  itself comes. The server stores them under
-  `chat-files/` next to the database (`chat_files`, `server/chat/files.ts`) and only hands them
-  to people who see the channel; the browser displays photos (JPEG, PNG, WebP, GIF), everything else
-  is downloaded (`Content-Security-Policy: sandbox`, never HTML or SVG from the same
-  origin). Uploads that were never sent are deleted by the server after one day.
+- **Photos and files:** up to 10 per message, 25 MB per file; via paper clip, camera (phone), dragging onto
+  the conversation or pasting.
+    - The app shrinks photos beforehand (longer side 2048 px, JPEG) so they arrive quickly on the go too, and
+      sends a preview image along (640 px, `<id>.thumb`), which the history loads instead of the photo; opened
+      large, the photo itself comes.
+    - The server stores them under `chat-files/` next to the database (`chat_files`, `server/chat/files.ts`)
+      and only hands them to people who see the channel; the browser displays photos (JPEG, PNG, WebP, GIF),
+      everything else is downloaded (`Content-Security-Policy: sandbox`, never HTML or SVG from the same
+      origin).
+    - Uploads that were never sent are deleted by the server after one day.
 - **Downloading:** “Download” on a photo opens the share menu on iPhone and iPad (“Save Image”,
   `use-shared-file.ts`): Safari's download page would have no way back in the installed app.
   Other files open there next to the app; Android and desktop download as usual.
@@ -170,13 +172,15 @@ principal ID); the app fetches the names via the principals, as with tasks.
 ### Cards and tasks { #chat-karten-aufgaben }
 
 - **Cards:** mails, tasks and contacts are attached to a message as a card (`chat_cards`).
-  The card records what it is about (subject, sender, time; title; name, company, email) – only
-  someone who may see the mail, task or contact anyway can open it. Everyone else sees that
-  snapshot marked “No access · belongs to …”; nothing is copied. “No access” only shows when the
-  account is not one of the person's mailboxes (own, shared, handed over), whose boards they see
-  too; the JMAP session would not do, it also lists colleagues who shared just an address book or
-  calendar. While the lists load, and for an own task or contact the list no longer has (done
-  over 30 days ago, deleted), the card stays plain. A task card shows its current status.
+    - The card records what it is about (subject, sender, time; title; name, company, email) – only someone
+      who may see the mail, task or contact anyway can open it. Everyone else sees that snapshot marked “No
+      access · belongs to …”; nothing is copied.
+    - “No access” only shows when the account is not one of the person's mailboxes (own, shared, handed over),
+      whose boards they see too; the JMAP session would not do, it also lists colleagues who shared just an
+      address book or calendar.
+    - While the lists load, and for an own task or contact the list no longer has (done over 30 days ago,
+      deleted), the card stays plain.
+    - A task card shows its current status.
 - **Mail as a copy:** when discussing an open mail, it can be shared with “Share as a copy”:
   the app uploads sender, recipients, date and text as a file (type
   `application/vnd.kontext.mail+json`, not shown among the files), and the attachments as

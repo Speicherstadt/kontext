@@ -438,7 +438,9 @@ nano /opt/kontext/deploy/kontext.env && systemctl restart kontext
 ```
 
 By hand in the web interface (through the tunnel from step 9):
-[Turning on Company admin](installation-company-admin.md#firmenverwaltung-einschalten).
+
+- OAuth client and directory queries: [Setting up Stalwart](installation.md#3-stalwart-einrichten), steps 12 and 13.
+- Role, account and key: [Turning on Company admin](installation-company-admin.md#firmenverwaltung-einschalten).
 
 ### Lock the key to the server { #schluessel-sperren }
 

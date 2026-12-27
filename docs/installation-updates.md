@@ -141,13 +141,14 @@ new Kontext version, not before: Stalwart 1.2.4 moves the company logo (Enterpri
    step 1 is missing, it says so (“Hinweis: Stalwarts Admin-Rolle fehlen die Rechte für das
    Firmenlogo”, i.e. the admin role lacks the rights for the company logo) and sets up everything else.
 
-On its first start, Stalwart 1.2.4 moves an existing logo by itself, except one larger than 256 KB:
-that one it drops, and its mails carry Stalwart's own logo until you upload a smaller one under
-*Company logo*. It also deletes your own HTML templates for its calendar mails, which it no longer
-supports; the mails then use Stalwart's built-in templates with the logo, and Company admin no
-longer offers templates. A logo is now PNG, JPEG, WebP or SVG up to 256 KB (before 1 MB, also GIF
-and ICO). A smaller GIF or ICO logo already stored stays, but Stalwart no longer shows an ICO logo
-in its mails: upload it again as PNG.
+On its first start, Stalwart 1.2.4 moves an existing logo by itself and changes this:
+
+- A logo larger than 256 KB is dropped: its mails carry Stalwart's own logo until you upload a smaller one
+  under *Company logo*.
+- Your own HTML templates for its calendar mails are deleted; Stalwart no longer supports them. The mails
+  then use Stalwart's built-in templates with the logo, and Company admin no longer offers templates.
+- A logo is now PNG, JPEG, WebP or SVG up to 256 KB (before 1 MB, also GIF and ICO). A smaller GIF or ICO
+  logo already stored stays, but Stalwart no longer shows an ICO logo in its mails: upload it again as PNG.
 
 Stalwart's changelog also asks for its own web interface (*WebUI*) 2.2.0, which shows the new
 branding settings. Kontext does not need it. Stalwart fetches new versions of it by itself
@@ -267,17 +268,16 @@ with the helper from [Set up a VPS, step 10](vps.md#10-stalwart-ohne-oberflache-
 /root/stalwart-api.sh '[["x:OAuthClient/set",{"update":{"<id von kontext>":{"scopes/full":true}}},"0"]]'
 ```
 
-Kontext and Stalwart go together in this update; with Compose, raise `KONTEXT_VERSION` and
-`STALWART_VERSION=1.0.3` in `deploy/.env` together: Stalwart 1.0.3
-with a Kontext up to 0.1.22 no longer lets anyone sign in anew, because the old Kontext does not request the scope.
-Everyone signs in once again: Stalwart discards grants from the time as a
-*First-party* client as soon as Kontext renews the token (`invalid_grant`,
-`crates/http/src/auth/oauth/token.rs`); Kontext then ends the session and shows the
-sign-in. Started once with the
-environment variable `STALWART_UPDATE_ROLE_PERMISSIONS=true`, Stalwart adds to the
-default roles the permissions that have been added since 1.0.0 (for example encryption in the
-administration); afterwards remove the variable again. Kontext only needs this for the
-[storage key](installation.md#speicher-verschlusseln), if the setup command points it out.
+- **Update together:** with Compose, raise `KONTEXT_VERSION` and `STALWART_VERSION=1.0.3` in `deploy/.env`
+  at the same time. With a Kontext up to 0.1.22, Stalwart 1.0.3 no longer lets anyone sign in anew, because
+  the old Kontext does not request the scope.
+- **Everyone signs in once again:** Stalwart discards grants from the time as a *First-party* client as soon
+  as Kontext renews the token (`invalid_grant`, `crates/http/src/auth/oauth/token.rs`); Kontext then ends
+  the session and shows the sign-in.
+- **Default roles:** started once with the environment variable `STALWART_UPDATE_ROLE_PERMISSIONS=true`,
+  Stalwart adds the permissions that have been added since 1.0.0 (for example encryption in the
+  administration); afterwards remove the variable again. Kontext only needs this for the
+  [storage key](installation.md#speicher-verschlusseln), if the setup command points it out.
 
 ## Upgrading Stalwart 0.16 to 1.0 { #stalwart-016-auf-10-heben }
 

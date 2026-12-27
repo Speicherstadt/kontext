@@ -56,7 +56,7 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   (`vector-effect: non-scaling-stroke`), nie `strokeWidth=` an einzelnen Icons. Icons tragen die Farbe ihres Textes;
   KI bekommt kein Funkeln (Sparkle).
 - **Satzschreibung:** kein `tracking-tight`, kein `italic` für Labels, `uppercase` nur für Mono-Codes (z. B.
-  Wiederherstellungscodes) und Dateiendungen. Keine Versalien, keine weite Laufweite, nichts kursiv.
+  Wiederherstellungscodes) und Dateiendungen. Labels stehen auch sonst ohne Versalien, weite Laufweite und Kursive.
 
 ## Aufbau und Bildschirmgrößen
 
