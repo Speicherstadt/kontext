@@ -37,18 +37,21 @@ const barButton =
  * the others'), so it covers neither the text nor the name above it. Shown on hover, on focus by
  * keyboard (not where a mouse left it, or the bar stayed over the next message after deleting one)
  * and while its menu is open. Reacting sits next to the bubble, on both sides, and opens under the
- * mouse. A narrow column (the thread, a small window) has no room for answering, which "…" holds
- * too; for the other two the bubble leaves it (message-run.tsx). The padding bridges the gap to the
- * bubble for the pointer.
+ * mouse. A narrow column (a small window) has no room for answering, which "…" holds too; for the
+ * other two the bubble leaves it (message-run.tsx). The padding bridges the gap to the bubble for
+ * the pointer.
  */
 export const HoverBar = ({
   actions,
   side,
   emojis,
   onEmojis,
+  opener,
 }: {
   actions: MessageActions;
   side: "start" | "end";
+  /** The id of the `SheetButton`, which stands for "…" where the bar is hidden. */
+  opener: string;
   /** Which emojis show beside the message, if any (reactions.tsx). */
   emojis: ShownEmojis;
   onEmojis: (shown: ShownEmojis) => void;
@@ -61,55 +64,61 @@ export const HoverBar = ({
       shown={emojis}
       onShown={onEmojis}
       onPick={(emoji) => onReact?.(emoji)}
-      back={more}
+      back={() => (more.current?.offsetParent ? more.current : document.getElementById(opener))}
       hover={hover}
       align={side}
     >
-      <PopoverAnchor asChild>
-        <div
-          className={cn(
-            "absolute top-0.5 z-10 hidden items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[data-state=open]]:opacity-100 md:flex",
-            side === "end" ? "right-full flex-row-reverse pr-2" : "left-full pl-2",
-          )}
-        >
-          {onReact ? <ReactionTrigger className={barButton} hover={hover} /> : null}
-          {onReply ? (
-            <Tooltip label={m.chat_reply()} side="top">
+      <div
+        className={cn(
+          "absolute top-0.5 z-10 hidden items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[data-state=open]]:opacity-100 md:flex",
+          side === "end" ? "right-full flex-row-reverse pr-2" : "left-full pl-2",
+        )}
+      >
+        {onReact ? <ReactionTrigger className={barButton} hover={hover} /> : null}
+        {onReply ? (
+          <Tooltip label={m.chat_reply()} side="top">
+            <button
+              type="button"
+              aria-label={m.chat_reply()}
+              onClick={onReply}
+              className={cn(barButton, "hidden @xl:flex")}
+            >
+              <MessageSquareReply size={16} />
+            </button>
+          </Tooltip>
+        ) : null}
+        <MenuRoot>
+          <MenuTrigger asChild>
+            <Tooltip label={m.chat_message_actions()} side="top">
               <button
+                ref={more}
                 type="button"
-                aria-label={m.chat_reply()}
-                onClick={onReply}
-                className={cn(barButton, "hidden @xl:flex")}
+                aria-label={m.chat_message_actions()}
+                className={barButton}
               >
-                <MessageSquareReply size={16} />
+                <Ellipsis size={16} />
               </button>
             </Tooltip>
-          ) : null}
-          <MenuRoot>
-            <MenuTrigger asChild>
-              <Tooltip label={m.chat_message_actions()} side="top">
-                <button
-                  ref={more}
-                  type="button"
-                  aria-label={m.chat_message_actions()}
-                  className={barButton}
-                >
-                  <Ellipsis size={16} />
-                </button>
-              </Tooltip>
-            </MenuTrigger>
-            <MenuContent
-              align={side}
-              collisionPadding={8}
-              // What an item opened (every emoji, the field to edit) keeps the focus it took.
-              onCloseAutoFocus={(event) => {
-                if (document.activeElement !== document.body) event.preventDefault();
-              }}
-            >
-              <MessageItems actions={actions} />
-            </MenuContent>
-          </MenuRoot>
-        </div>
+          </MenuTrigger>
+          <MenuContent
+            align={side}
+            collisionPadding={8}
+            // What an item opened (every emoji, the field to edit) keeps the focus it took.
+            onCloseAutoFocus={(event) => {
+              if (document.activeElement !== document.body) event.preventDefault();
+            }}
+          >
+            <MessageItems actions={actions} />
+          </MenuContent>
+        </MenuRoot>
+      </div>
+      {/* Laid out in a small window too, where the menu opens every emoji without the bar. After
+        the bar: its button would be the anchor otherwise. */}
+      <PopoverAnchor asChild>
+        <span
+          aria-hidden="true"
+          className={cn("absolute top-0.5 h-8 w-0", side === "end" ? "right-full" : "left-full")}
+        />
       </PopoverAnchor>
     </ReactionPopover>
   );

@@ -1,6 +1,7 @@
 /**
  * Popover der App (Glocke, Reaktionen, Farbwahl) auf Radix, nicht modal. Ein Klick oder Tipp
- * daneben schließt es nur, wie bei den Menüs (`OnlyClose`).
+ * daneben schließt es nur, wie bei den Menüs (`OnlyClose`), außer es ist nur vom Überfahren offen
+ * (`passing`).
  */
 import * as Popover from "@radix-ui/react-popover";
 import { type ComponentProps, createContext, useContext, useRef, useState } from "react";
@@ -52,8 +53,8 @@ export const PopoverContent = ({
     <Popover.Portal>
       <Popover.Content
         onCloseAutoFocus={(event) => {
-          onCloseAutoFocus?.(event);
           if (beside.current) event.preventDefault();
+          else onCloseAutoFocus?.(event);
           beside.current = false;
         }}
         {...props}

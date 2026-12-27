@@ -4,7 +4,7 @@
  * (emoji-picker.tsx).
  */
 import { Plus, SmilePlus } from "lucide-react";
-import { type ReactNode, type RefObject, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useEmojiRanking } from "@/chat-core/use-emoji-ranking";
 import { PopoverContent, PopoverRoot, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -65,11 +65,18 @@ export const ReactionPopover = ({
   shown: ShownEmojis;
   onShown: (shown: ShownEmojis) => void;
   onPick: (emoji: string) => void;
-  back?: RefObject<HTMLElement | null>;
+  back?: () => HTMLElement | null;
   hover?: HoverOpen;
   align?: "start" | "end";
   children: ReactNode;
 }) => {
+  const fromMenu = useRef(false);
+  const content = useRef<HTMLDivElement>(null);
+  // "+" goes to the search like the menu's "+" (there Radix does it on opening): what one types
+  // next would otherwise land in the draft, or nowhere.
+  useEffect(() => {
+    if (shown === "all") content.current?.querySelector("input")?.focus();
+  }, [shown]);
   const pick = (emoji: string) => {
     onPick(emoji);
     onShown(null);
@@ -78,22 +85,30 @@ export const ReactionPopover = ({
     <PopoverRoot open={shown !== null} onOpenChange={(next) => onShown(next ? "quick" : null)}>
       {children}
       <PopoverContent
+        ref={content}
         side="top"
         align={align}
         sideOffset={6}
         passing={hover?.passing}
         {...hover?.content}
         onOpenAutoFocus={(event) => {
+          fromMenu.current = shown === "all";
+          if (hover?.passing) event.preventDefault();
+        }}
+        // While they only pass, a click on them leaves the focus in the field one writes in.
+        onMouseDown={(event) => {
           if (hover?.passing) event.preventDefault();
         }}
         aria-label={m.chat_react()}
         collisionPadding={8}
         onCloseAutoFocus={(event) => {
-          // Whoever has the focus meanwhile keeps it: the field one writes in, beside a hover.
-          if (document.activeElement !== document.body) return event.preventDefault();
-          if (!back?.current) return;
-          event.preventDefault();
-          back.current.focus({ preventScroll: true });
+          // They took no focus, or something else has it by now: it stays there.
+          if (hover?.byHover || document.activeElement !== document.body) event.preventDefault();
+          else if (fromMenu.current && back) {
+            event.preventDefault();
+            back()?.focus({ preventScroll: true });
+          }
+          hover?.keep();
         }}
         className={cn(
           "z-50 border border-border bg-bg shadow-lg",
@@ -103,7 +118,13 @@ export const ReactionPopover = ({
         {shown === "all" ? (
           <EmojiPicker onPick={pick} className="h-full" />
         ) : (
-          <QuickRow onPick={pick} onMore={() => onShown("all")} />
+          <QuickRow
+            onPick={pick}
+            onMore={() => {
+              hover?.keep();
+              onShown("all");
+            }}
+          />
         )}
       </PopoverContent>
     </PopoverRoot>
@@ -119,7 +140,7 @@ export const ReactionTrigger = ({
 }) => (
   <PopoverTrigger asChild {...hover?.trigger}>
     {/* The emojis say it themselves, where the hint would lie over them. */}
-    <Tooltip label={hover?.passing ? undefined : m.chat_react()} side="top">
+    <Tooltip label={hover?.open ? undefined : m.chat_react()} side="top">
       <button type="button" aria-label={m.chat_react()} className={className}>
         <SmilePlus size={16} />
       </button>

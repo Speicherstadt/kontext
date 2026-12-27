@@ -131,15 +131,16 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   nicht, was dort liegt (am Handy öffnet keine Mail), der Fokus bleibt, wo der Druck ihn hingesetzt hat. Was schon auf
   das Drücken reagiert, wirkt weiter, etwa ein anderer Menüknopf; ein Rechtsklick auf die nächste Zeile öffnet deren
   Menü. Ausnahme sind die Popover von `DateInput` und `TimeInput` (`FieldPopoverContent`): Sie hängen an einem Feld,
-  meist in einem Dialog; ein Klick daneben, etwa auf „Speichern“ oder das nächste Feld, wirkt gleich. Die Farbwahl im
+  meist in einem Dialog; ein Klick daneben, etwa auf „Speichern“ oder das nächste Feld, wirkt gleich. Ebenso die Reaktionen im
+  Chat, solange sie nur vom Überfahren offen sind: Sie nehmen keinen Fokus und lassen den Klick durch. Die Farbwahl im
   Kategorien-Dialog hängt an einem eigenen Knopf und folgt der Regel: Bei offener Farbwahl schließt der erste Klick auf
   „Speichern“ nur sie.
 - **Aktionen an einer Chat-Nachricht (`src/features/chat/message-actions.tsx`, `message-menu.tsx`):** Die Leiste
   steht beim Überfahren neben der Blase auf deren freier Seite, ohne Rahmen und Schatten, nie über Text oder Namen.
   „Reagieren“ sitzt direkt an der Blase und klappt schon beim Überfahren auf, ohne den Fokus zu nehmen; ein Klick
-  hält es offen. Im Thread und im schmalen Fenster fehlt „Antworten“ in der Leiste. „…“ und Rechtsklick
+  hält es offen. Reicht der Platz nicht (schmales Fenster), fehlt „Antworten“ in der Leiste. „…“ und Rechtsklick
   öffnen dasselbe Menü: Reaktionen als Reihe oben, dann die Aktionen, Bearbeiten und Löschen abgesetzt am Ende. Ein
-  Bild hat dort Öffnen, Kopieren und Speichern.
+  Bild hat dort Öffnen, Kopieren und Speichern. Die eigene Reaktion trägt in der Reihe einen Rahmen in `--accent`.
 - **Dialoge (`src/components/ui/dialog.tsx`):** zentriert auf dem Desktop, Bottom-Sheet über der Tastatur auf dem Handy.
   `DialogActions` setzt die Hauptaktion ganz rechts, Abbrechen links daneben (`ghost`; ist Abbrechen der sichere Ausweg
   einer Warnung wie bei Link-Warnung und riskantem Anhang, ist es selbst die Hauptaktion), zerstörerische Aktionen über

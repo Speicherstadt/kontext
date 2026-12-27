@@ -22,27 +22,36 @@ export const useHoverOpen = (shown: ShownEmojis, onShown: (shown: ShownEmojis) =
   };
   useEffect(() => () => clearTimeout(timer.current), []);
   const passing = byHover && shown === "quick";
+  /** From here on what is open, or opens next, was asked for. */
+  const keep = () => {
+    stop();
+    setByHover(false);
+  };
   const onPointerLeave = () => {
     stop();
     if (passing) later(CLOSE_AFTER, () => onShown(null));
   };
   return {
     passing,
+    byHover,
+    keep,
+    open: shown !== null,
     trigger: {
       onPointerEnter: (event: PointerEvent) => {
         stop();
         if (shown || event.pointerType !== "mouse" || event.buttons) return;
         later(OPEN_AFTER, () => {
+          // They would lie over the message's own menu.
+          if (document.querySelector('[role="menu"]')) return;
           setByHover(true);
           onShown("quick");
         });
       },
       onPointerLeave,
       onClick: (event: { preventDefault: () => void }) => {
-        stop();
         // Prevented, the popover's own button doesn't close what is open.
         if (passing) event.preventDefault();
-        setByHover(false);
+        keep();
       },
     },
     content: { onPointerEnter: stop, onPointerLeave },
