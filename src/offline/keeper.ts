@@ -5,7 +5,7 @@
  */
 import type { Query, QueryClient } from "@tanstack/react-query";
 import type { DeviceCopy, Kept } from "@/auth/device-copy";
-import { changeOf } from "@/lib/offline-copy";
+import { changeOf, fromCopy } from "@/lib/offline-copy";
 import { readingOffline } from "@/lib/reading-offline";
 
 /** So lange sammelt es; beim Start antworten viele Abfragen kurz nacheinander. */
@@ -65,6 +65,6 @@ export const showKept = (queryClient: QueryClient, entries: Kept[]): void => {
     queryClient
       .getQueryCache()
       .build(queryClient, { queryKey: key, gcTime: Number.POSITIVE_INFINITY })
-      .setData(data, { updatedAt: at, manual: true });
+      .setData(fromCopy(key, data), { updatedAt: at, manual: true });
   }
 };
