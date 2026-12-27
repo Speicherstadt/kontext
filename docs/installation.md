@@ -295,7 +295,7 @@ every restart before setup, there is a new one.
 10. In the calendar settings (`x:CalendarScheduling`), **turn off HTTP RSVP**
     (`httpRsvpEnable: false`), but leave scheduling itself (`enable`) on. Kontext sends
     invitations with its own buttons; Stalwart's buttons would point to an address where
-    Caddy answers (see [Invitations](architecture.md#einladungen)). The buttons in Kontext's
+    Caddy answers (see [Invitations](architecture-calendar.md#einladungen)). The buttons in Kontext's
     invitations need Company admin (the key below).
 11. In the SMTP authentication settings (`x:MtaStageAuth`, `saslMechanisms`), delete the second rule,
     which offers `oauthbearer` and `xoauth2` on 587 **without TLS**, so that only
@@ -308,7 +308,7 @@ every restart before setup, there is a new one.
     `https://kontext.invalid/oauth` (never called) and the scope **Full** (`full`),
     without a secret. Stalwart 1.0 accepts only clients it knows, and gives a token only the scopes the
     client allows; `full` gives Kontext's token all rights of the account that the settings and
-    Company admin need (see [Sign-in](architecture.md#anmeldung)). Only a superuser may set the scope
+    Company admin need (see [Sign-in](architecture-sign-in.md#anmeldung)). Only a superuser may set the scope
     `full`. If the entry is missing, Kontext writes `Stalwart
     lehnt die Anmeldung für Kontext ab (Unknown client id)` to the log on sign-in; if the scope is missing, `… ab
     (invalid_scope)`.
@@ -557,7 +557,7 @@ a pause in typing and from three letters on.
 
 ### Sender logos { #absender-logos }
 
-The Kontext server can fetch the [logos of known companies](architecture.md#logos) from their websites (https, port
+The Kontext server can fetch the [logos of known companies](architecture-calendar.md#logos) from their websites (https, port
 443). This is off, also after an update: without your setting it asks none of them. You turn it on in Company admin
 under *Settings → External recipients*. The server then asks on its own schedule, not when someone reads a mail; the
 websites see its address and that it is Kontext, with the version.
@@ -578,7 +578,7 @@ the Kontext server needs an API key from Stalwart that may only manage accounts
       server puts the fetched mails into the mailbox with the key;
     - the **reply buttons** in invitations: Kontext sends them without Yes / No / Maybe,
       because the reply is entered with the key
-      ([Invitations](architecture.md#einladungen));
+      ([Invitations](architecture-calendar.md#einladungen));
     - in [Documents](#dokumente), the **folders per shared mailbox**: Kontext reads the
       members with the key;
     - the [**logos of senders**](mail.md), because the switch for them is in Company admin.
@@ -669,7 +669,7 @@ A large first run stops there with a note: a migration via IMAP or from Microsof
 itself in a later run, an Outlook file import has to be started again (mails already there are
 skipped). To bring a large mailbox over in one go, raise `maxUploadCount` and `uploadQuota` in
 Stalwart's JMAP settings and reload the settings (or restart Stalwart).
-[More](architecture.md#umzug)
+[More](architecture-company.md#umzug)
 
 ### If someone loses their phone with the authenticator app { #wenn-jemand-sein-handy-mit-der-authenticator-app-verliert }
 
@@ -836,7 +836,7 @@ Ollama server of your own.
 
 Stalwart checks the provider's access tokens itself (an OIDC directory that Kontext creates);
 Kontext fetches them as the provider's app and keeps them on the server like Stalwart's own tokens
-([Architecture](architecture.md#anmeldung-uber-firmenkonto)). Google Workspace and Keycloak work
+([Architecture](architecture-sign-in.md#anmeldung-uber-firmenkonto)). Google Workspace and Keycloak work
 the same way, with their own names for the same values.
 
 1. Run the [setup command](#einrichtungsbefehl) once more: it gives the role
@@ -989,7 +989,7 @@ Every night, systemd units start the backup (templates in `deploy/systemd/`). Wi
 Company admin shows the last run and the storage used under *Backup*, sets the
 time and backs up at the push of a button. Kontext gets no access to the server for this: it
 only places requests in its volume, which the units pick up
-([Architecture](architecture.md#firmenverwaltung)).
+([Architecture](architecture-company.md#firmenverwaltung)).
 
 ```bash
 cd /opt/kontext/deploy
@@ -1377,7 +1377,7 @@ reload and restart once more.
 
 From 1.1.0 on, Stalwart also sends replies to invitations for appointments that Kontext added to the
 calendar from a mail, when you accept in the calendar ([Architecture,
-invitations](architecture.md#einladungen)).
+invitations](architecture-calendar.md#einladungen)).
 
 ### Stalwart 1.0.3 { #stalwart-103 }
 
