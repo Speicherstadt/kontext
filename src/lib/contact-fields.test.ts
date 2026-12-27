@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { mergeCards } from "./contact-duplicates";
 import { contactFields } from "./contact-fields";
 import { formToCard, toForm } from "./contact-form";
 
@@ -116,6 +117,28 @@ describe("contactFields", () => {
         3: { date: { year: 1974 } },
         4: { date: {} },
       },
+    });
+  });
+
+  it("übernimmt beim Zusammenführen nur Angaben, die ihre Form haben", () => {
+    const text = Object.fromEntries(
+      [
+        ...["uid", "addressBookIds", "updated", "keywords", "relatedTo", "calendars", "cryptoKeys"],
+        ...["directories", "nicknames", "onlineServices", "personalInfo", "preferredLanguages"],
+        "schedulingAddresses",
+      ].map((key) => [key, key === "uid" || key === "updated" ? 5 : "Pit"]),
+    );
+    const other = contactFields({ ...text, id: "2", emails: { a: { address: "p@x.example" } } });
+    expect(other).toEqual({ id: "2", emails: { a: { address: "p@x.example" } } });
+    const keep = contactFields({ ...rich, keywords: { a: true, b: "ja" } });
+    const { patch } = mergeCards([keep, other] as never);
+    expect(patch).toMatchObject({
+      addressBookIds: { b: true },
+      keywords: { a: true },
+      nicknames: rich.nicknames,
+      relatedTo: rich.relatedTo,
+      preferredLanguages: rich.preferredLanguages,
+      emails: rich.emails,
     });
   });
 
