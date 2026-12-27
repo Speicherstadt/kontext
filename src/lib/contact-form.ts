@@ -114,7 +114,9 @@ const addressFields = (card: ContactCard) => {
 
 const birthdayField = (card: ContactCard): string => {
   const date = birthDate(card);
-  return date?.year ? `${date.year}-${pad(date.month)}-${pad(date.day)}` : "";
+  if (!date?.year) return "";
+  // Das Datumsfeld liest nur Jahre mit vier Stellen (date-field.ts).
+  return `${String(date.year).padStart(4, "0")}-${pad(date.month)}-${pad(date.day)}`;
 };
 
 export const toForm = (card: ContactCard): ContactForm => ({
