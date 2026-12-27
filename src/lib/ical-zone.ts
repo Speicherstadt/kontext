@@ -8,20 +8,22 @@
 import { intlZone } from "./local-time";
 
 const YEARS_AROUND = 2;
-/** Davor kennt die tz-Datenbank keinen Wechsel: Der erste, von der Ortszeit weg, ist von 1844. */
+/** Davor kennt die tz-Datenbank keinen Wechsel: Die ersten, an der Datumsgrenze, sind von 1844. */
 const FIRST_CHANGE_YEAR = 1800;
 /**
  * So weit reicht die Liste einer Zone ohne Jahresregel, auch wenn die Serie später endet. Die
- * tz-Datenbank führt Wechsel, die am Ramadan hängen, bis 2087 einzeln auf (Marokko, Gaza); danach
- * schreibt sie nur die heutigen Regeln fort. Der Kompromiss: Hinter der Liste behält ein Programm
- * den letzten Versatz, dort kann eine Zeit in so einer Zone um eine Stunde abweichen.
+ * tz-Datenbank führt Wechsel, die am Ramadan hängen, bis 2086 einzeln auf (Gaza; bis 2026b auch
+ * Marokko, bis 2087); danach schreibt sie nur die heutigen Regeln fort. Der Kompromiss: Hinter der
+ * Liste behält ein Programm den letzten Versatz, dort kann eine Zeit in so einer Zone um eine
+ * Stunde abweichen.
  */
 const LAST_LISTED_YEAR = 2100;
 const MINUTE = 60_000;
 const DAY = 86_400_000;
 /**
  * Schritt der Suche. Er muss kürzer sein als der Abstand zweier Wechsel, sonst heben sie sich
- * darin auf: Der kleinste ist eine Woche weniger eine Stunde (Recife 2000, Gaza 2040).
+ * darin auf: Der kleinste in den Daten von Intl (ICU, 2026e) ist eine Woche weniger eine Stunde
+ * (Recife 2000, Gaza 2040).
  */
 const SEARCH_STEP = 5 * DAY;
 const WEEKDAYS = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
