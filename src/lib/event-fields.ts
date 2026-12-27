@@ -2,7 +2,7 @@
  * Termine aus Stalwart in der Form, die `CalendarEvent` (jscalendar.ts, RFC 8984) verspricht.
  * Stalwart prüft nicht jedes Feld, das ein anderes Programm geschrieben hat, und gibt es so
  * zurück; ein Feld in anderer Form gilt hier als nicht angegeben. Felder, die Kontext nicht kennt,
- * und alles Gültige bleiben, wie sie sind: Was Kontext davon zurückschreibt, verliert nichts. Rein.
+ * und alles Gültige bleiben, wie sie sind, damit ein Import sie behält. Rein.
  */
 import { pathOf } from "./json-pointer";
 import { hasStart } from "./local-time";
