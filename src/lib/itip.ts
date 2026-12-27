@@ -23,6 +23,7 @@ import {
   participantEmail,
   shiftLocal,
 } from "./jscalendar";
+import { pathOf } from "./json-pointer";
 import { lookup } from "./lookup";
 import type { RecurrenceRule } from "./recurrence";
 
@@ -173,10 +174,6 @@ const eventProps = (event: CalendarEvent, only?: Set<string>): string[] => {
     ...people.map((participant) => attendeeLine(event, participant)),
   ];
 };
-
-/** A JSON pointer as JSCalendar patches use them (RFC 8984 §1.4.9), "~1" for "/". */
-const pathOf = (pointer: string) =>
-  pointer.split("/").map((part) => part.replace(/~1/g, "/").replace(/~0/g, "~"));
 
 /** Ein eigener Schlüssel des Objekts, wie er auch heißt: Eine Zuweisung an „__proto__“ wäre keiner. */
 const put = (object: Record<string, unknown>, key: string, value: unknown) =>

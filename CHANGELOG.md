@@ -8,6 +8,9 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Calendar: appointments from other programs are read the same way everywhere. A detail in a form the calendar
+  standard does not provide for counts as not given; everything else stays as it is.
+
 ## 0.2.2 – 2026-12-26
 
 - Mail on the phone: pulling down at the top of the mail list loads it again and, where “Fetch now” is shown, also
