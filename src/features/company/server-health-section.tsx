@@ -19,7 +19,7 @@ import type { ServerHealthView } from "../../../server/company/server-health-rou
 import { metricsState, type PartState, problemsState } from "./server-health";
 import { ServerHealthChart } from "./server-health-chart";
 
-const GUIDE = "https://kontext.email/installation.html#serverzustand";
+const GUIDE = "https://kontext.email/installation-enterprise.html#serverzustand";
 
 const count = (value: number) => value.toLocaleString(LOCALE);
 

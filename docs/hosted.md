@@ -6,7 +6,7 @@ description: >-
 
 # Hosted or with a partner
 
-This documentation describes how you run Kontext yourself. If you don't want to, there are two ways.
+If you don't want to run Kontext yourself, there are two ways.
 
 ## Hosted { #gehostet }
 

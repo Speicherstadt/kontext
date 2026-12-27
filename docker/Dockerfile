@@ -70,7 +70,7 @@ COPY server ./server
 COPY --from=build /app/src ./src
 COPY tsconfig.json ./
 # Not as root: readpst parses uploaded files, a bug there should not own the container. The image's
-# user "bun" owns /data; a new volume takes that over (an older one: docs/installation.md, Updates).
+# user "bun" owns /data; a new volume takes that over (an older one: docs/installation-updates.md).
 RUN mkdir -p /data && chown bun:bun /data
 USER bun
 VOLUME /data

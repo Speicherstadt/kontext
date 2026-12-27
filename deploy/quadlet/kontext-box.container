@@ -8,7 +8,7 @@ After=network-online.target
 
 [Container]
 # Best a fixed version once the box has versioned images; it does not update itself. Built
-# locally (docs/installation.md, Telefonie), the image is localhost/kontext-box:<version>.
+# locally (docs/installation-modules.md, Telephony), the image is localhost/kontext-box:<version>.
 Image=docker.io/tristanteu/kontext-box:latest
 ContainerName=kontext-box
 Network=host

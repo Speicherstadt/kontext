@@ -125,9 +125,16 @@ nav:
       - App, phone and account: app.md
       - Accessibility: accessibility.md
   - Operations:
-      - Setting up a VPS: vps.md
-      - Installation: installation.md
       - Hosted or with a partner: hosted.md
+      - Installation:
+          - Main path: installation.md
+          - Optional features: installation-modules.md
+          - Company admin on the server: installation-company-admin.md
+          - Stalwart Enterprise: installation-enterprise.md
+          - Backups: installation-backups.md
+          - Updates: installation-updates.md
+          - Reference: installation-reference.md
+      - Setting up a VPS: vps.md
   - Technical:
       - Architecture:
           - Overview: architecture.md
@@ -140,5 +147,7 @@ nav:
           - Company admin and migration: architecture-company.md
           - App and notifications: architecture-app.md
           - Sign-in: architecture-sign-in.md
+          - Encryption: architecture-encryption.md
       - Development: development.md
+      - Demo: demo-build.md
       - Contributing: mitwirken.md

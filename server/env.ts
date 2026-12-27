@@ -61,7 +61,7 @@ const schema = z.object({
     ),
   /**
    * Stalwart key for the Firmenverwaltung: an API key ("API_…") of an admin account, best limited
-   * to the account permissions (see docs/installation.md), or "name:password". Without it the
+   * to the account permissions (see docs/installation-company-admin.md), or "name:password". Without it the
    * Firmenverwaltung is off.
    */
   STALWART_ADMIN_KEY: z.preprocess((v) => v || undefined, z.string().optional()),

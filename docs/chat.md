@@ -24,40 +24,35 @@ info@ – whoever may open the mailbox opens the mail, nothing is copied.
   chat and on the app icon.
 - **@mentions** with suggestions; a mention or direct message arrives on the phone, even
   when the app is closed.
-- **Formatting text:** select text in the input field and choose bold, italic, list or link
-  above it. Ctrl/Cmd+B and Ctrl/Cmd+I set bold and italic. New messages understand
-  `**fett**`, `_kursiv_`, lines with `- ` and `[Beschriftung](https://beispiel.de)`; links may
-  only use `http`, `https` or `mailto`. Older messages stay unchanged. The channel list,
-  notifications and search show the text without the characters. When editing a message
-  there is no bar; you can type the characters there by hand.
+- **Formatting text:** select text in the input field and choose bold, italic, list or link above it, or
+  press Ctrl/Cmd+B and Ctrl/Cmd+I for bold and italic. When editing a message there is no bar; you can type
+  the characters there by hand.
+- **Formatting characters:** new messages understand `**fett**`, `_kursiv_`, lines with `- ` and
+  `[Beschriftung](https://beispiel.de)`; links may only use `http`, `https` or `mailto`. Older messages stay
+  unchanged. The channel list, notifications and search show the text without the characters.
 - **Threads and reactions:** reply in the thread without filling the channel; 👍 ✅ 🎉 instead of
   “ok”. On the PC via the small bar that appears above the message when you hover over it; on the
   phone you press and hold the message, then the reactions and replies come up from the bottom,
   along with copy text, task, edit and delete.
-- **Right-click on the PC:** on a message it offers reply in the thread, copy text, task, edit and
-  delete (what applies to it); on a channel in the list on the left, what “…” above the
-  conversation offers: mute, continue confidentially, leave, delete. Leaving or deleting a channel
-  that is not open leaves the open one where it is. On a web link it opens the link's menu, as in a
-  mail, also within marked text. On a photo, a file (not a voice message), other marked text and on a
-  message being edited, the browser's own menu stays, as with Shift+right-click.
+- **Right-click on the PC:** on a message or a channel in the list for its actions. A web link shows the
+  link menu; photos, files (not voice messages), other marked text and a message being edited keep the
+  browser's own menu, as with Shift+right-click.
 - **Links as in a mail:** pointing at a web link in a message, or reaching it with the keyboard, shows
   where it leads; a suspicious one is underlined red and dashed and asks before it opens. The same
   goes for the copy of a mail someone shared in the chat ([Where a link leads](mail.md#sicherheit)).
 - **Every emoji:** “+” next to the seven quick reactions shows all of them, by category, with
   search in German or English (“daumen”, “werkzeug”, “thumbs”).
 
-  ![The emoji picker on a message in the channel #baustelle-hoffmann: search, categories, smileys](screenshots/chat-emoji.png)
+    ![The emoji picker on a message in the channel #baustelle-hoffmann: search, categories, smileys](screenshots/chat-emoji.png)
+
 - **Also send to channel:** A checkbox below the reply field in the thread also posts the reply
   in the channel, with “Replied to a thread: …” above it; a click on it opens the
   thread. Good for the result of a longer discussion.
 - **Photos and files** from the camera, by dragging or pasting; photos are scaled down first.
-- **Voice messages** like on WhatsApp: the microphone (on the phone in place of “Send”, as long as
-  nothing has been typed) records until you press “Send” or discard; after a
-  quarter of an hour the recording is sent by itself. While recording, a waveform grows with
-  what you say; after “Send” the bar stays until the message, waveform included, is in the
-  conversation. There it plays directly, with a waveform for jumping that fills evenly
-  while playing, the duration and speed 1×, 1.5× or 2×; only one plays at a time. In the
-  list and in notifications it says “Voice message”.
+- **Voice messages** like on WhatsApp: the microphone (on the phone in place of “Send”, as long as nothing
+  has been typed) records until you press “Send” or discard; after a quarter of an hour the recording is sent
+  by itself. It plays directly in the conversation, with a waveform for jumping and speed 1×, 1.5× or 2×. In
+  the list and in notifications it says “Voice message”.
 - **Search** across all channels; edit and delete your own messages; mute,
   leave, delete.
 - **Retention** is set by the company admin (30 days to 5 years or unlimited).
@@ -97,5 +92,5 @@ encrypted with the personal keys, photos and files included – the server only 
 encrypted data. How, and with which limits:
 [Encryption → Building block 5](encryption.md#baustein-5-vertrauliche-unterhaltungen-im-chat).
 
-Setting up calls: [Installation → Calls](installation.md#anrufe). Technical details:
+Setting up calls: [Installation → Calls](installation-modules.md#anrufe). Technical details:
 [Architecture → Team chat](architecture-chat.md#team-chat) and [Calls](architecture-chat.md#anrufe).

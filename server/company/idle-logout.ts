@@ -5,7 +5,7 @@
  *
  * The server does not enforce it itself: it cannot tell a person's input from the app's own
  * requests (push, live connection, refreshes), so it would need the browser to report the input
- * anyway – the same trust as the browser signing out on its own (docs/architecture.md).
+ * anyway – the same trust as the browser signing out on its own (docs/architecture-company.md).
  */
 import { Hono } from "hono";
 import { z } from "zod";

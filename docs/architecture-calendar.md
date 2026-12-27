@@ -84,100 +84,134 @@ the replies (REPLY) that come back.
 | attendee removed                        | them: “… removed you from this event”         | `CANCEL` only with them, `SEQUENCE` + 1 |
 | event deleted                           | everyone: “… canceled the event”              | `CANCEL`, `STATUS:CANCELLED`    |
 
-Replies, or who else is coming, do not count as a change; past events get no mail
-(like Stalwart's `EventInPast`). Kontext only sends if you may send as the organizer (an
-identity with their address in the calendar's account); if you change an event in the shared calendar of a
-colleague who organizes it, Stalwart keeps sending. Accepting in your own calendar goes through Stalwart as
-before (REPLY to the organizer), since Stalwart 1.1.0 also for events that Kontext entered from a mail
-without scheduling (`itip_unscheduled_update` in
-`crates/groupware/src/scheduling/event_create.rs`); before that, no reply went out there.
+**When no mail goes out, or Stalwart sends it:**
+
+- Replies, or who else is coming, do not count as a change.
+- Past events get no mail (like Stalwart's `EventInPast`).
+- Kontext only sends if you may send as the organizer (an identity with their address in the calendar's
+  account). If you change an event in the shared calendar of a colleague who organizes it, Stalwart keeps
+  sending.
+- Accepting in your own calendar goes through Stalwart (REPLY to the organizer). Since Stalwart 1.1.0 this
+  also works for events that Kontext entered from a mail without scheduling (`itip_unscheduled_update` in
+  `crates/groupware/src/scheduling/event_create.rs`); before that, no reply went out there.
 
 **Who invites** (`organizerFor` in `src/lib/event-form.ts`): an event keeps its organizer. A new one in the
 calendar of a shared mailbox gets that mailbox's address, otherwise the user's. Stalwart schedules an event
 with the addresses of the account it is in (`account_info.addresses()` in
-`crates/jmap/src/calendar_event/set.rs`), and the members have the info@ identity; so the invitation goes out
-from info@ and the replies come back there. JMAP's `ParticipantIdentity` does not help with this: Stalwart
-only returns and changes the user's own addresses there (`crates/jmap/src/participant_identity/get.rs` reads
-`access_token.account_id()`, `set.rs` rejects another account).
+`crates/jmap/src/calendar_event/set.rs`), and the members have the info@ identity; so the invitation goes
+out from info@ and the replies come back there.
 
-**The mail** (`src/lib/invitation-mail.ts`): HTML in the Kontext look (zinc colors, tables and
-inline styles for mail programs), the same details as plain text, and the iCalendar twice – as
-`text/calendar; method=…` in `multipart/alternative`, so that Gmail, Outlook and Apple show their own
-buttons (RFC 6047), and as `invite.ics`. `src/lib/itip.ts` builds the iCalendar from the
-JSCalendar event Stalwart returns: JMAP has no export (in
-`crates/jmap-proto/src/request/method.rs` there is only `CalendarEvent/parse`, the other direction,
-and an event has no `blobId`). It contains `UID`, `SEQUENCE`, `ORGANIZER`, each attendee as
-`ATTENDEE;PARTSTAT=…;RSVP=TRUE`, series with `RRULE`, `EXDATE` and one `VEVENT` per changed
-occurrence (`RECURRENCE-ID`), all-day events as `VALUE=DATE` and a `VTIMEZONE` for the time zone
-(`src/lib/ical-zone.ts`, from the browser's time zone data, with a yearly rule where it fits; otherwise –
-Israel, Egypt, Chile, Morocco – every transition until the end of the series, at the latest around 2100,
-for a series without an end ten years), and the rule of a series with everything other programs write (`BYSETPOS`,
-`BYMONTH` …). Kontext is the one that increments `SEQUENCE`: on a change and when attendees join
-or leave, the app writes `sequence` + 1 into the event – otherwise someone who was removed and invited
-again would get an invitation under the number of their cancellation, and Stalwart as well as
-other programs discard it (`OutOfSequence`). The same `VEVENT`s make up the export of a
-whole calendar (`toCalendarFile`, without `METHOD`, each time zone once): `CalendarEvent/query`
-with `inCalendar` and without `expandRecurrences` returns each series once. A download via CalDAV
-would not be possible – Stalwart answers `GET` on a calendar collection with 405
+JMAP's `ParticipantIdentity` does not help with this: Stalwart only returns and changes the user's own
+addresses there (`crates/jmap/src/participant_identity/get.rs` reads `access_token.account_id()`, `set.rs`
+rejects another account).
+
+### The mail and the iCalendar { #einladungsmail }
+
+**The mail** (`src/lib/invitation-mail.ts`):
+
+- HTML in the Kontext look (zinc colors, tables and inline styles for mail programs), the same details as
+  plain text.
+- The iCalendar twice: as `text/calendar; method=…` in `multipart/alternative`, so that Gmail, Outlook and
+  Apple show their own buttons (RFC 6047), and as `invite.ics`.
+
+**The iCalendar** is built by `src/lib/itip.ts` from the JSCalendar event Stalwart returns, because JMAP has
+no export (in `crates/jmap-proto/src/request/method.rs` there is only `CalendarEvent/parse`, the other
+direction, and an event has no `blobId`). It contains:
+
+- `UID`, `SEQUENCE`, `ORGANIZER`, each attendee as `ATTENDEE;PARTSTAT=…;RSVP=TRUE`
+- series with `RRULE`, `EXDATE` and one `VEVENT` per changed occurrence (`RECURRENCE-ID`), and the rule of a
+  series with everything other programs write (`BYSETPOS`, `BYMONTH` …)
+- all-day events as `VALUE=DATE`
+- a `VTIMEZONE` for the time zone (`src/lib/ical-zone.ts`, from the browser's time zone data), with a yearly
+  rule where it fits; otherwise (Israel, Egypt, Chile, Morocco) every transition until the end of the
+  series, at the latest around 2100, for a series without an end ten years
+
+**`SEQUENCE`:** Kontext increments it, on a change and when attendees join or leave: the app writes
+`sequence` + 1 into the event. Otherwise someone who was removed and invited again would get an invitation
+under the number of their cancellation, and Stalwart as well as other programs discard it
+(`OutOfSequence`).
+
+**Export of a whole calendar:** the same `VEVENT`s (`toCalendarFile`, without `METHOD`, each time zone
+once). `CalendarEvent/query` with `inCalendar` and without `expandRecurrences` returns each series once. A
+download via CalDAV would not be possible: Stalwart answers `GET` on a calendar collection with 405
 (`crates/dav/src/calendar/get.rs`).
+
+### Colleagues and the answer page { #antworten }
 
 **Colleagues on the same server** get the same mail. Stalwart reads the `text/calendar` part
 of every mail it delivers if the sender was signed in (`crates/email/src/message/ingest.rs`,
 `itip_ingest`), and enters the event into their calendar – exactly how Stalwart's own invitations used
 to arrive. They then accept in the calendar as before.
 
-**Yes / No / Maybe** in the mail lead to `/rsvp?t=<token>&r=<antwort>` – a Kontext page without
-sign-in (`src/features/calendar/rsvp-page.tsx`). The server signs the token
-(`/api/invitations/links`, only for the organizer, who can read the event with their own token):
-HMAC-SHA-256 with a key derived from `BETTER_AUTH_SECRET`, for one account, one event, its UID and one
-attendee, valid until 60 days after the event (for series after the last occurrence, without an end a good
-year; `server/invitations/`). The page shows the event and enters the answer with the server's key
-(`STALWART_ADMIN_KEY`, `impersonate` like the company admin) as `participationStatus` at the organizer's,
-and for colleagues also in their own copy; afterward it says “You accepted.”, and the answer can be changed.
-The page sends the answer, not merely opening the link – so a virus scanner that opens links in mails does
-not accept anything. Attempts are counted per address like sign-ins (`SIGN_IN_PER_MINUTE`).
-Without `STALWART_ADMIN_KEY` the invitations go out without these buttons.
+**Yes / No / Maybe** in the mail lead to `/rsvp?t=<token>&r=<antwort>`, a Kontext page without sign-in
+(`src/features/calendar/rsvp-page.tsx`).
+
+- **Token:** the server signs it (`/api/invitations/links`, only for the organizer, who can read the event
+  with their own token): HMAC-SHA-256 with a key derived from `BETTER_AUTH_SECRET`, for one account, one
+  event, its UID and one attendee. It is valid until 60 days after the event (for series after the last
+  occurrence, without an end a good year; `server/invitations/`).
+- **Answer:** the page shows the event and enters the answer with the server's key (`STALWART_ADMIN_KEY`,
+  `impersonate` like the company admin) as `participationStatus` at the organizer's, and for colleagues also
+  in their own copy. Afterward it says “You accepted.”, and the answer can be changed.
+- **Protection:** the page sends the answer, not merely opening the link, so a virus scanner that opens links
+  in mails does not accept anything. Attempts are counted per address like sign-ins (`SIGN_IN_PER_MINUTE`).
+- Without `STALWART_ADMIN_KEY` the invitations go out without these buttons.
 
 **Mail programs and phones** (CalDAV) stay with Stalwart's scheduling: whoever invites from an iPhone
 sends Stalwart's mail.
 
 ### Invitations in mail { #einladungen-in-der-mail }
 
-A mail with an invitation carries the iCalendar object as `text/calendar; method=…` (RFC 6047) or
-as an `.ics` file. The bar above the text (`src/features/mail/invitation-bar.tsx`) has Stalwart read it
+A mail with an invitation carries the iCalendar object as `text/calendar; method=…` (RFC 6047) or as an
+`.ics` file. The bar above the text (`src/features/mail/invitation-bar.tsx`) has Stalwart read it
 (`CalendarEvent/parse`, which returns JSCalendar with the iTIP method in `method`) and looks in the mail's
-account for the event with the same `uid` (`CalendarEvent/query`). What it shows is decided by
-`src/lib/mail-invitation.ts`: for `request`, Accept / Maybe / Decline (with the previous answer, from the
-calendar if the event is there) and “Add to calendar”; for `cancel`, “Remove from calendar” (if the
-organizer cancels only one day of a series, the cancellation carries `RECURRENCE-ID` and Kontext removes only
-that day, as an exception in `recurrenceOverrides`; if the calendar has a higher `SEQUENCE` than the
-cancellation, the organizer has invited again since, and the button is missing); for `publish` or an `.ics`
-without a method, only “Add to calendar”. Your own invitations and replies (`reply`) show nothing; Stalwart
-enters those itself. A missing participation status counts as `needs-action` (RFC 8984 §4.4.6), and so does
-an unknown one (RFC 5545 §3.2.12), here as in the calendar, the bell and on the `/rsvp` page
-(`src/lib/participation.ts`); an organizer without one is listed as “Organizer”. The unnamed
-`text/calendar` part is no longer shown as an attachment. Only an event with a start counts as an
-invitation, not a task (`VTODO`) or an entry without `DTSTART` (`isAppointment`, `src/lib/local-time.ts`;
-the same for “Import from a file”). If the bar cannot be drawn, a line says so in its place and the mail stays
-readable (`CatchBoundary` of TanStack Router).
+account for the event with the same `uid` (`CalendarEvent/query`).
 
-Stalwart only enters an invitation from outside by itself if DMARC passes **and** the sender is in the
-contacts or `autoAddInvitations` is on (`itip_ingest` in
-`crates/groupware/src/calendar/itip.rs`, `crates/email/src/message/ingest.rs`). Otherwise Kontext creates
-the event. **Kontext sends the reply itself** (`src/jmap/mail-invitations.ts`):
-up to Stalwart 1.0.3, a change to an event that the attendee had created via JMAP (without `schedule_tag`)
-counted as a new event, for which only the organizer may send (`itip_create`
-and `NotOrganizer` in `crates/jmap/src/calendar_event/set.rs`). Since 1.1.0 Stalwart has sent the reply
-for this itself (`itip_unscheduled_update`), but in English (“Accepted: … at 10:00 AM”), without a
-copy in “Sent” and not from the chosen identity – so, as with invitations, Kontext sticks with its own
-mail. Kontext writes the answer into the event with
-`sendSchedulingMessages: false` (if the mail carries a newer version, that is a higher `SEQUENCE`, it takes
-it over completely in the process) and then sends a mail to the organizer –
-from the identity with your own address among the invitees, with one line of text and the
-iTIP `REPLY` as `text/calendar; method=REPLY` (`src/lib/invitation-reply.ts`; only UID, SEQUENCE,
-ORGANIZER and your own ATTENDEE with PARTSTAT, RFC 5546 §3.2.3), subject as with Outlook
-(“Accepted: …”). The copy is in “Sent”. If the organizer has set `RSVP=FALSE`, no reply goes out. This also
-applies to events Stalwart entered itself: it then does not send a second reply.
+What the bar shows (`src/lib/mail-invitation.ts`):
+
+- **`request`:** Accept / Maybe / Decline (with the previous answer, from the calendar if the event is there)
+  and “Add to calendar”.
+- **`cancel`:** “Remove from calendar”.
+    - If the organizer cancels only one day of a series, the cancellation carries `RECURRENCE-ID` and Kontext
+      removes only that day, as an exception in `recurrenceOverrides`.
+    - If the calendar has a higher `SEQUENCE` than the cancellation, the organizer has invited again since,
+      and the button is missing.
+- **`publish`, or an `.ics` without a method:** only “Add to calendar”.
+- **`reply` and your own invitations:** nothing; Stalwart enters those itself.
+
+Also:
+
+- A missing participation status counts as `needs-action` (RFC 8984 §4.4.6), and so does an unknown one
+  (RFC 5545 §3.2.12), here as in the calendar, the bell and on the `/rsvp` page
+  (`src/lib/participation.ts`). An organizer without one is listed as “Organizer”.
+- The unnamed `text/calendar` part is not shown as an attachment.
+- Only an event with a start counts as an invitation, not a task (`VTODO`) or an entry without `DTSTART`
+  (`isAppointment`, `src/lib/local-time.ts`; the same for “Import from a file”).
+- If the bar cannot be drawn, a line says so in its place and the mail stays readable (`CatchBoundary` of
+  TanStack Router).
+
+**Entering the event:** Stalwart only enters an invitation from outside by itself if DMARC passes **and**
+the sender is in the contacts or `autoAddInvitations` is on (`itip_ingest` in
+`crates/groupware/src/calendar/itip.rs`, `crates/email/src/message/ingest.rs`). Otherwise Kontext creates the
+event.
+
+**Kontext sends the reply itself** (`src/jmap/mail-invitations.ts`):
+
+1. It writes the answer into the event with `sendSchedulingMessages: false`. If the mail carries a newer
+   version, that is a higher `SEQUENCE`, it takes it over completely in the process.
+2. It sends a mail to the organizer from the identity with your own address among the invitees, with one line
+   of text and the iTIP `REPLY` as `text/calendar; method=REPLY` (`src/lib/invitation-reply.ts`; only UID,
+   SEQUENCE, ORGANIZER and your own ATTENDEE with PARTSTAT, RFC 5546 §3.2.3), subject as with Outlook
+   (“Accepted: …”). The copy is in “Sent”.
+
+If the organizer has set `RSVP=FALSE`, no reply goes out. This also applies to events Stalwart entered
+itself: it then does not send a second reply.
+
+Why not Stalwart: up to Stalwart 1.0.3, a change to an event that the attendee had created via JMAP (without
+`schedule_tag`) counted as a new event, for which only the organizer may send (`itip_create` and
+`NotOrganizer` in `crates/jmap/src/calendar_event/set.rs`). Since 1.1.0 Stalwart sends the reply for this
+itself (`itip_unscheduled_update`), but in English (“Accepted: … at 10:00 AM”), without a copy in “Sent” and
+not from the chosen identity; so, as with invitations, Kontext sticks with its own mail.
 
 ## Recurring events { #wiederkehrende-termine }
 
@@ -206,7 +240,9 @@ a series with `recurrenceOverrides`: Stalwart 1.0 rejects both together (`src/jm
 
 Dragging in the week grid always changes only that one occurrence.
 
-**Times and zones from other programs** (`src/lib/local-time.ts`, for the app, the server and CalDAV):
+### Times and zones from other programs { #zeitzonen }
+
+`src/lib/local-time.ts`, for the app, the server and CalDAV:
 
 - A calendar can hold entries without a start, such as tasks from other programs; the views, the search,
   the export and the reminders leave them out.
@@ -220,10 +256,14 @@ Dragging in the week grid always changes only that one occurrence.
   zone has no such name writes it in Berlin time.
 - An event ends on 31 December 9999 at the latest, because a `LocalDateTime` has four-digit years.
 
-**Fields from other programs** (`src/lib/event-fields.ts`, for the app and the server): wherever Kontext reads
+### Fields from other programs { #felder-anderer-programme }
+
+`src/lib/event-fields.ts`, for the app and the server: wherever Kontext reads
 an event from Stalwart, a field whose value does not have the type RFC 8984 gives it counts as left out, such
 as a title that is not text or a time that is not a date. Fields Kontext does not know stay as they are, so
 that an import keeps them.
+
+### Delayed deleting { #termine-loschen }
 
 Deleting waits for the “Undo” notice to go (`src/features/calendar/pending-delete.ts`), however long the mouse
 or the focus keeps it: until then the app only hides the appointment, and nothing reaches the server or the attendees. Waiting deletions run one after
@@ -364,7 +404,7 @@ before).
 - **Privacy:** the browser only talks to Kontext (`connect-src 'self'` stays), so people's IP addresses do
   not go to komoot. The typed place, however, goes from the Kontext server to Photon – with the server's IP.
   If you do not want that, set `PLACES_URL=` (empty: no suggestions) or run your own Photon and enter its
-  `/api/` ([Installation](installation.md#ortsvorschlage)).
+  `/api/` ([Installation](installation-modules.md#ortsvorschlage)).
 - **Open in Maps** (`src/lib/maps.ts`): a plain link, no map and no map library in the app. On iPhone, iPad
   and Mac `https://maps.apple.com/?q=…`, otherwise
   `https://www.google.com/maps/search/?api=1&query=…`; on the phone both open the maps app.
@@ -374,36 +414,64 @@ before).
 ## Notes of an event { #notizen-eines-termins }
 
 An event's notes are JSCalendar `description` (RFC 8984). With `descriptionContentType: "text/html"` they
-are HTML: Stalwart reads iCalendar's `STYLED-DESCRIPTION` that way (calcard,
-`jscalendar/import/convert.rs`), and from Stalwart 1.3 events that Outlook writes over EWS, MAPI or
-ActiveSync keep their HTML, such as a Teams invitation with its “Join” link and dial-in numbers
-(`src/lib/event-description.ts`). Google Calendar writes HTML into a `DESCRIPTION` that counts as
-plain text, without `ALTREP` or `X-ALT-DESC`; such notes come as text and are taken for HTML when
-every `<` in them opens one of Google's tags (`<b>`, `<br>`, `<a href>`, `<ul>`, `<html-blob>` …),
-there are at least two, and one of them is `<html-blob>` or a link with an address. Their lines of text
-(the details of a Meet call) become `<br>`, and the addresses in them links. Text that quotes tags
-(`with <b>bold</b>`, `with <br>`) or has angle brackets of its own (`<Name>`, `a < b`) stays text;
-so does Google HTML with neither a wrapper nor a link, which then shows its tags as before.
+are HTML. Such notes come from:
 
-- **Shown** in the event and on the answer page of an invitation (`src/features/calendar/event-notes.tsx`):
-  HTML like a mail, cleaned by the same sanitizer (`sanitizeMailHtml` in `src/lib/html.ts`) in a sandboxed
-  frame without scripts and with the mail's CSP, links in a new tab (`rel="noopener noreferrer"`).
+- iCalendar's `STYLED-DESCRIPTION`, which Stalwart reads that way (calcard, `jscalendar/import/convert.rs`).
+- Outlook: from Stalwart 1.3, events it writes over EWS, MAPI or ActiveSync keep their HTML, such as a Teams
+  invitation with its “Join” link and dial-in numbers (`src/lib/event-description.ts`).
+
+Google Calendar writes HTML into a `DESCRIPTION` that counts as plain text, without `ALTREP` or
+`X-ALT-DESC`. Such notes are taken for HTML when all of this holds:
+
+- every `<` in them opens one of Google's tags (`<b>`, `<br>`, `<a href>`, `<ul>`, `<html-blob>` …)
+- there are at least two
+- one of them is `<html-blob>` or a link with an address
+
+Their lines of text (the details of a Meet call) become `<br>`, and the addresses in them links. Text that
+quotes tags (`with <b>bold</b>`, `with <br>`) or has angle brackets of its own (`<Name>`, `a < b`) stays
+text; so does Google HTML with neither a wrapper nor a link, which then shows its tags.
+
+**Shown** in the event and on the answer page of an invitation (`src/features/calendar/event-notes.tsx`):
+
+- **HTML** like a mail: cleaned by the same sanitizer (`sanitizeMailHtml` in `src/lib/html.ts`), in a
+  sandboxed frame without scripts and with the mail's CSP, links in a new tab (`rel="noopener noreferrer"`).
   The frame with its link guard (`MailFrame` in `src/components/mail-frame.tsx`) is the one normal,
-  decrypted (PGP, S/MIME) and confidential mails use; the guard watches every document the frame
-  loads.
-  Pictures from the internet are not loaded and not shown. In notes as text, web addresses are links;
-  a link written as `Text<https://…>` or `Text <https://…>` (a Teams invitation that came by mail, or
-  notes Kontext saved as text) shows as a link with that text and without the long address. Such notes
-  are shown in the frame as well, so the link guard asks before a link whose text names another domain
-  than it leads to (`labelledLinksHtml`). Other notes as text are drawn in the page itself, their links
-  watched by the same guard (`useLinkGuard`).
-  Long notes (a Teams invitation with its dial-in numbers) are folded after about seven lines, with
+  decrypted (PGP, S/MIME) and confidential mails use; the guard watches every document the frame loads.
+  Pictures from the internet are not loaded and not shown.
+- **Text:** web addresses are links, drawn in the page itself and watched by the same guard
+  (`useLinkGuard`).
+- **Text with labelled links** (`Text<https://…>` or `Text <https://…>`, from a Teams invitation that came by
+  mail, or notes Kontext saved as text): a link with that text and without the long address. Such notes are
+  shown in the frame, so the link guard asks before a link whose text names another domain than it leads to
+  (`labelledLinksHtml`).
+- **Long notes** (a Teams invitation with its dial-in numbers) are folded after about seven lines, with
   “Show more” / “Show less” (`aria-expanded`), so the buttons below them stay in reach on a phone
   (`src/features/calendar/collapsed-notes.tsx`); focus moving into them unfolds them.
 - **Edited** as text: the form shows the HTML's text with each link's address behind its text
   (`Join <https://…>`). Saved with the notes unchanged, the HTML stays as it was; changed, the notes are
   saved as that text with `descriptionContentType: "text/plain"`. A duplicate keeps them the same way.
 - **Sent:** the invitation mail and iCalendar's `DESCRIPTION` (plain text, RFC 5545) carry the text.
+
+## Printing the calendar { #kalender-drucken }
+
+The printer in the calendar's header, `p` or Ctrl+P prints the calendar, the same way a
+[mail is printed](architecture-mail.md#drucken) (`src/features/calendar/print-calendar.ts`).
+
+- **What goes on the sheet** (`src/lib/calendar-print.ts`): per day the events of the calendars shown,
+  all-day ones first, then by start. An event that starts before the day or ends after it appears as “22:00–”
+  or “–10:00”, and a day it fills from midnight to midnight as all-day.
+- **Page** (`src/lib/calendar-print-document.ts`): landscape A4, week as seven columns with location, month as
+  a grid with only start and title.
+- **Month:** weeks without a day of the month are left out, and each day gets as many lines as fit with four
+  to six weeks on landscape A4 (`monthLines`); the rest appears as “+2 more”.
+- **Week and list:** you print the week from the week and day views (both have loaded the week). The list
+  prints its first seven days, because it has not loaded more; a week from Monday would need events before its
+  first day.
+- **Security:** titles and locations come from others (invitations, shared calendars) and are escaped; the
+  calendars' colors go into the CSS only as hex code or color name (`safeColor`), and the page has the same
+  Content Security Policy as the mail.
+- Mail and calendar share the invisible frame (`src/components/print-frame.ts`), and Ctrl+P as well
+  (`src/components/use-print-key.ts`).
 
 ## Sharing address books and calendars { #adressbucher-und-kalender-teilen }
 
@@ -458,29 +526,44 @@ account”), so the deputy replies from their own account. The colleague then se
 calendars sees no mailbox; Stalwart then rejects `AddressBook/get` for the account entirely (checked against
 0.16.27).
 
-What comes and goes shows in the colleague's open app without a reload. Stalwart pushes a
-`ShareNotification` in her own account, so the app fetches the own data and, as the rights stand on the
-others' folders and calendars, that of the other accounts (`src/features/live/use-push.ts`). Every JMAP
-answer carries `sessionState` (RFC 8620 §3.4), which Stalwart changes when an account comes or goes or
-shares another kind or level; if it differs from the known one, the client fetches the session again
-(`src/jmap/client.ts`). For an account that is gone, `applySession` (`src/auth/session.ts`) removes
-every query that names it, and asks again for the senders and for what Kontext keeps per mailbox.
-Encrypted mails opened from it stay in the tab's memory until reload (`src/mail-core/opened-mails.ts`).
-If an account only stops sharing one kind, Stalwart's refusal counts as an empty list
-(`src/jmap/shared-kind.ts`). A folder open in a mailbox that is gone gives way to the own inbox
-(`src/features/mail/use-leave-gone-account.ts`). A mail being written there, or in the own mailbox as
-that one's address, stays open, takes the own address (`use-sender-after-move.ts`) and is saved in the
-own mailbox; a file that only lay in the mailbox that is gone cannot be saved along, and the mail then
-stays open.
+- “Share” sets exactly the chosen level; someone who already had more gets the chosen one.
+- “Who has access” lists every colleague with read or write rights on one of the objects, including from the
+  share dialogs, with the highest level per kind and “2 of 3” if not everything is shared.
+- “Revoke all” takes away **all** these rights, not only those from the deputy setup: a list that still left
+  something open after being emptied would be misleading, and Kontext does not record anywhere where a share
+  came from. The exception is availability: if all other colleagues see a calendar's free and busy times (the
+  company default), she keeps that; otherwise the entry goes away entirely.
+- The list does not show shares with groups (shared mailboxes) and leaves them in place.
 
-Stalwart pushes nothing when someone joins or leaves a shared mailbox (a group). The app learns it from
-the answer to its next JMAP request, else when Stalwart's stream notices it at its next ping and ends
+### Changes without reload { #freigaben-live }
+
+**Shares that come and go** show in the colleague's open app:
+
+- Stalwart pushes a `ShareNotification` in her own account, so the app fetches the own data and, as the
+  rights stand on the others' folders and calendars, that of the other accounts
+  (`src/features/live/use-push.ts`).
+- Every JMAP answer carries `sessionState` (RFC 8620 §3.4), which Stalwart changes when an account comes or
+  goes or shares another kind or level; if it differs from the known one, the client fetches the session
+  again (`src/jmap/client.ts`).
+- For an account that is gone, `applySession` (`src/auth/session.ts`) removes every query that names it, and
+  asks again for the senders and for what Kontext keeps per mailbox. Encrypted mails opened from it stay in
+  the tab's memory until reload (`src/mail-core/opened-mails.ts`).
+- If an account only stops sharing one kind, Stalwart's refusal counts as an empty list
+  (`src/jmap/shared-kind.ts`).
+- A folder open in a mailbox that is gone gives way to the own inbox
+  (`src/features/mail/use-leave-gone-account.ts`). A mail being written there, or in the own mailbox as that
+  one's address, stays open, takes the own address (`use-sender-after-move.ts`) and is saved in the own
+  mailbox; a file that only lay in the mailbox that is gone cannot be saved along, and the mail then stays
+  open.
+
+**Shared mailboxes (groups):** Stalwart pushes nothing when someone joins or leaves one. The app learns it
+from the answer to its next JMAP request, else when Stalwart's stream notices it at its next ping and ends
 (`PING_SECONDS` in `src/jmap/push.ts`) and the app connects anew, so within a minute.
 
-Nor does Stalwart push what happens inside an account that is only shared: it subscribes a person to the own
-account and those of their groups (`member_ids` in `crates/common/src/auth/access_token.rs`, checked against
-1.3.2). For the others the app asks (`src/features/live/use-shared-accounts.ts`), so new mails, events and
-contacts there show after up to 30 seconds:
+**Accounts that are only shared:** Stalwart pushes nothing that happens inside them: it subscribes a person
+to the own account and those of their groups (`member_ids` in `crates/common/src/auth/access_token.rs`,
+checked against 1.3.2). For the others the app asks (`src/features/live/use-shared-accounts.ts`), so new
+mails, events and contacts there show after up to 30 seconds:
 
 - It asks only for the states of mails, folders, events, calendars, contacts and address books
   (`…/get` with `ids: []`, `src/jmap/shared-states.ts`) and loads an account again only when one changed.
@@ -494,43 +577,41 @@ contacts there show after up to 30 seconds:
   the session.
 - After a failure the app waits 30 seconds, then twice as long each time, up to 5 minutes.
 
-“Share” sets exactly the chosen level; someone who already had more gets the chosen one.
-“Who has access” lists every colleague with read or write rights on one of the objects, including from the
-share dialogs, with the highest level per kind and “2 of 3” if not everything is shared.
-“Revoke all” takes away **all** these rights, not only those from the deputy setup: a list that still left
-something open after being emptied would be misleading, and Kontext does not record anywhere where a share
-came from. The exception is availability: if all other colleagues see a calendar's free and busy times (the
-company default), she keeps that; otherwise the entry goes away entirely. The list does not show shares with
-groups (shared mailboxes) and leaves them in place.
-Which calendars are shown is stored in their `isVisible` (draft-ietf-jmap-calendars), which Stalwart saves
-per person: a hidden calendar is thus hidden on every device, including a colleague's calendar you may only
-read (since Stalwart 1.0; 0.16 only allowed this with write rights, so until then the app kept the choice
-per device in the browser). Whatever a device had hidden that way before, the app sets once on the server
-on first load and forgets in the browser (`src/lib/calendar-visibility.ts`); whatever fails stays in the
-browser and is retried on the next load. Birthdays and Tasks due are not calendars and
-stay per device. For the calendars of shared mailboxes, Stalwart 1.0.1 takes over one member's settings on
-another member's next `Calendar/set`
-(`inherit_owner_preferences`): if Anna changes the color, sharing or reminder of info@'s calendar, which
-Jonas has hidden, it would be hidden for her too. That is why every change sends along your own
-`isVisible` (`withOwnVisibility`).
+### Showing and hiding calendars { #kalender-einblenden }
+
+- Which calendars are shown is stored in their `isVisible` (draft-ietf-jmap-calendars), which Stalwart saves
+  per person: a hidden calendar is hidden on every device, including a colleague's calendar you may only read
+  (since Stalwart 1.0; 0.16 only allowed this with write rights, so until then the app kept the choice per
+  device in the browser).
+- Whatever a device had hidden that way before, the app sets once on the server on first load and forgets in
+  the browser (`src/lib/calendar-visibility.ts`); whatever fails stays in the browser and is retried on the
+  next load.
+- Birthdays and Tasks due are not calendars and stay per device.
+- For the calendars of shared mailboxes, Stalwart 1.0.1 takes over one member's settings on another member's
+  next `Calendar/set` (`inherit_owner_preferences`): if Anna changes the color, sharing or reminder of
+  info@'s calendar, which Jonas has hidden, it would be hidden for her too. That is why every change sends
+  along your own `isVisible` (`withOwnVisibility`).
 
 ### Private events { #private-termine }
 
 “Private” in the editor sets `privacy: "private"` (RFC 8984 §4.4.3), offered only in your own calendars and
 those of shared mailboxes: Stalwart only lets the owner set anything other than `public`
-(`assert_privacy_allowed` in `crates/jmap/src/calendar_event/privacy.rs`). The hiding is done by the server,
-not the app: whoever sees the event through a share (deputy, colleagues with read rights) only gets times,
-recurrence and `privacy` from `CalendarEvent/get` – no title, location, notes, attendees or reminders
-(`into_private_view` in `crates/groupware/src/calendar/privacy.rs`, `crates/jmap/src/calendar_event/get.rs`).
-Text search does not find private events for them (`crates/jmap/src/calendar_event/query.rs`), and they may
-not change or delete them (`assert_privacy_access`); the same applies via CalDAV. So even someone who queries
-the JMAP API directly reads nothing more. For members of a shared mailbox, its calendar counts as their own
-(`AccessToken::is_member`): they see everything, may change private events in it and mark events as private
-(`isOwner` in `src/features/calendar/queries.ts`). `secret` (Outlook's “confidential”) is hidden from others
-entirely by Stalwart; the app keeps it on save.
-“Private” applies to the whole series: in the patch of a single occurrence Stalwart discards
-`privacy` (`is_forbidden_override_patch` in `crates/calcard/src/jscalendar/types.rs`), so the app writes a
-“Private” changed with “This event only” into the series.
+(`assert_privacy_allowed` in `crates/jmap/src/calendar_event/privacy.rs`).
+
+- The hiding is done by the server, not the app: whoever sees the event through a share (deputy, colleagues
+  with read rights) only gets times, recurrence and `privacy` from `CalendarEvent/get` – no title, location,
+  notes, attendees or reminders (`into_private_view` in `crates/groupware/src/calendar/privacy.rs`,
+  `crates/jmap/src/calendar_event/get.rs`). Text search does not find private events for them
+  (`crates/jmap/src/calendar_event/query.rs`), and they may not change or delete them
+  (`assert_privacy_access`); the same applies via CalDAV. So even someone who queries the JMAP API directly
+  reads nothing more.
+- For members of a shared mailbox, its calendar counts as their own (`AccessToken::is_member`): they see
+  everything, may change private events in it and mark events as private (`isOwner` in
+  `src/features/calendar/queries.ts`).
+- `secret` (Outlook's “confidential”) is hidden from others entirely by Stalwart; the app keeps it on save.
+- “Private” applies to the whole series: in the patch of a single occurrence Stalwart discards `privacy`
+  (`is_forbidden_override_patch` in `crates/calcard/src/jscalendar/types.rs`), so the app writes a “Private”
+  changed with “This event only” into the series.
 
 The app shows an event without a title but with `privacy` as “Private” (`eventTitle` in
 `src/lib/jscalendar.ts`), private events with a small lock, and leaves out “Edit”, “Duplicate”, “Task for the
@@ -552,17 +633,19 @@ initials. Two sources:
   their own. It shows up in chat, in calls, on tasks, in the employee list, when sharing and next to mail from
   colleagues (found via the account ID or the email address, `src/lib/photo.ts`). A new photo reaches
   the open apps [without a reload](architecture-chat.md#geteilte-daten).
-- **Photos in contacts.** JSContact keeps them in `media` with `kind: "photo"` (RFC 9553 §2.6.4). Stalwart
-  only accepts `uri` there, no `blobId` (`crates/jmap/src/contact/set.rs`), so the app writes the photo into
-  the card as a `data:` URI; via CardDAV it reaches the phone as `PHOTO`. The app only shows photos embedded
-  in the card: a link to a picture elsewhere would tell that server when you look at the contact. From an
-  iPhone or Mac (vCard 3.0, `PHOTO;ENCODING=b;TYPE=JPEG`), Stalwart returns the photo without an image type
-  as `data:;base64,…` (calcard 0.3.14, `src/vcard/utils.rs`); the app then recognizes JPEG, PNG, GIF and WebP
-  by the first bytes, never SVG. Logos and sounds in `media` are kept on save. Stalwart 1.0 only returns a
-  stored photo as a `blobId`; `listContacts` fetches the bytes with `Blob/get` (RFC 9404, `data:asBase64`)
-  and puts them back as a `data:` URI (`src/jmap/contacts.ts`). In an address book shared by a colleague,
-  Stalwart 1.0.1 rejects `Blob/get` (`accountNotSupportedByMethod`); the contacts then appear without those
-  photos.
+- **Photos in contacts.** JSContact keeps them in `media` with `kind: "photo"` (RFC 9553 §2.6.4).
+    - Stalwart only accepts `uri` there, no `blobId` (`crates/jmap/src/contact/set.rs`), so the app writes the
+      photo into the card as a `data:` URI; via CardDAV it reaches the phone as `PHOTO`.
+    - The app only shows photos embedded in the card: a link to a picture elsewhere would tell that server
+      when you look at the contact.
+    - From an iPhone or Mac (vCard 3.0, `PHOTO;ENCODING=b;TYPE=JPEG`), Stalwart returns the photo without an
+      image type as `data:;base64,…` (calcard 0.3.14, `src/vcard/utils.rs`); the app then recognizes JPEG,
+      PNG, GIF and WebP by the first bytes, never SVG.
+    - Logos and sounds in `media` are kept on save.
+    - Stalwart 1.0 only returns a stored photo as a `blobId`; `listContacts` fetches the bytes with `Blob/get`
+      (RFC 9404, `data:asBase64`) and puts them back as a `data:` URI (`src/jmap/contacts.ts`). In an address
+      book shared by a colleague, Stalwart 1.0.1 rejects `Blob/get` (`accountNotSupportedByMethod`); the
+      contacts then appear without those photos.
 
 A mail itself carries no photo: Gmail shows profile pictures from Google's own accounts, not from the mail.
 Next to a mail, Kontext shows the photo of the colleague or contact with the sender's address, but only if
@@ -576,25 +659,34 @@ None of this asks an outside server.
 
 ### Company logos { #logos }
 
-Without a photo, a sender gets the logo of their company (`src/lib/sender-logo.ts`, `server/logos/`), once Company admin
-has turned it on. **Off is the default**, also for installations that update: the switch is `senderLogos` in
-`company_setting`, and only `on` counts; never set, unknown or unreadable means off. While it is off, the server
-contacts no website, notes no domain and serves no logo, not even a stored one. Turning it on works at once: the open
-apps hear it over the [live connection](architecture-chat.md#geteilte-daten) and ask. Turning it off aborts the running round with its open
-connections (`stop` in `runner.ts`) and empties the table. Without Company admin (`STALWART_ADMIN_KEY`) nobody could
-turn it off again, so there are no logos.
+Without a photo, a sender gets the logo of their company (`src/lib/sender-logo.ts`, `server/logos/`), once
+Company admin has turned it on.
+
+- **Off is the default**, also for installations that update: the switch is `senderLogos` in
+  `company_setting`, and only `on` counts; never set, unknown or unreadable means off.
+- While it is off, the server contacts no website, notes no domain and serves no logo, not even a stored one.
+- Turning it on works at once: the open apps hear it over the
+  [live connection](architecture-chat.md#geteilte-daten) and ask.
+- Turning it off aborts the running round with its open connections (`stop` in `runner.ts`) and empties the
+  table.
+- Without Company admin (`STALWART_ADMIN_KEY`) nobody could turn it off again, so there are no logos.
 
 **Fetching is independent of reading.** Only the server contacts the company's website, on its own schedule and for all
 known domains. Opening, listing or searching mail never triggers a request to the outside; the browser loads logos only
 from Kontext. So a logo cannot reveal who looks at which mail when.
 
-- **For whom:** SPF, DKIM and DMARC only prove that a mail comes from a domain, not whose domain it is; a lookalike
-  domain passes them too and can serve a copy of the real icon. So a logo needs all of this: the check confirms the
-  sender (`confirmedCheck`; a mail nobody checked, such as a migrated one, is not enough), the registered domain belongs
-  to a contact in a shared address book or the sender lies under a partner or trusted domain, and neither “Lookalike
-  domain” nor “Name mismatch” applies. The opened mail also knows the reply address and drops the logo next to any
-  warning (`useSenderPicture`); the list does not load it. The common mail providers, where anyone gets a mailbox, have
-  none. “Sent” and “Drafts” show no logos.
+- **For whom:** SPF, DKIM and DMARC only prove that a mail comes from a domain, not whose domain it is; a
+  lookalike domain passes them too and can serve a copy of the real icon. So a logo needs all of this:
+    - the check confirms the sender (`confirmedCheck`; a mail nobody checked, such as a migrated one, is not
+      enough)
+    - the registered domain belongs to a contact in a shared address book, or the sender lies under a partner
+      or trusted domain
+    - neither “Lookalike domain” nor “Name mismatch” applies
+
+  The opened mail also knows the reply address and drops the logo next to any warning (`useSenderPicture`);
+  the list does not load it. The common mail providers, where anyone gets a mailbox, have none. “Sent” and
+  “Drafts” show no logos.
+
 - **Asking:** when it loads, the app sends `POST /api/logos` with all domains it knows from the shared address books and
   the company's lists, never the domain of the mail being read. The answer names the logos the server has, with a
   version; the app loads them from `/api/logos/<domain>?v=<version>`. What is missing, the server fetches afterwards,
@@ -628,16 +720,19 @@ postal code, city and country (`addresses`, components `name`, `postcode`, `loca
 In JSContact the kind of a number is stored in two fields: mobile and fax as `features` (`mobile`, `fax`),
 work and home as `voice` with the context `work` or `private`.
 
-A card from an iPhone, from a vCard or from merging holds more than the form shows. So that nothing is lost
-on save, `formToCard` only writes the properties whose fields have changed (JMAP always replaces a property
-as a whole), and keeps within them what the form does not know: keys of the entries, a second address,
-region, roles, further departments, titles and middle names in the name, documents among the links, other
-anniversaries. Only what would be wrong after a change is dropped: `full` of name and address, `countryCode`
-for a different country. The form shows older contacts with “77815 Bühl” in one field as postal code and
-city separately. A birthday without a year (vCard `BDAY:--0504`) fits no date field; the form leaves it
-empty and unchanged, and the contact view shows it. The same mapping is used by “Save as contact” and by the
-tools `create_contact` and `update_contact` of the [AI agents](agents.md), whose `email` and `phone` stand
-for the first address and number.
+A card from an iPhone, from a vCard or from merging holds more than the form shows.
+
+- So that nothing is lost on save, `formToCard` only writes the properties whose fields have changed (JMAP
+  always replaces a property as a whole), and keeps within them what the form does not know: keys of the
+  entries, a second address, region, roles, further departments, titles and middle names in the name,
+  documents among the links, other anniversaries.
+- Only what would be wrong after a change is dropped: `full` of name and address, `countryCode` for a
+  different country.
+- The form shows older contacts with “77815 Bühl” in one field as postal code and city separately. A birthday
+  without a year (vCard `BDAY:--0504`) fits no date field; the form leaves it empty and unchanged, and the
+  contact view shows it.
+- The same mapping is used by “Save as contact” and by the tools `create_contact` and `update_contact` of the
+  [AI agents](agents.md), whose `email` and `phone` stand for the first address and number.
 
 **Fields from other programs** (`src/lib/contact-fields.ts`, for the app and the server): as with
 [appointments](#wiederkehrende-termine), wherever Kontext reads a card from Stalwart or from the copy on the
