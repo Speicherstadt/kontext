@@ -221,10 +221,12 @@ test.describe("Verfügbarkeit beim Ändern", () => {
   }) => {
     test.setTimeout(60_000);
     const day = wednesday();
-    const remove = await busyAt("anna", day, "09:00", "PT1H");
+    // Nachmittags, weil Stalwart angrenzende unbeantwortete Einladungen verbindet: Die
+    // „Teambesprechung“ aus dev/seed-pim.ts endet sonntags an diesem Mittwoch um 8:00.
+    const remove = await busyAt("anna", day, "17:00", "PT1H");
     try {
       const title = unique("Abstimmung Angebot");
-      await loginAt(page, `/calendar?date=${day}&event=new&start=${day}T08:00`);
+      await loginAt(page, `/calendar?date=${day}&event=new&start=${day}T16:00`);
       const dialog = page.getByRole("dialog");
       await dialog.getByLabel("Titel").fill(title);
       await addAttendees(dialog, "anna@weber-haustechnik.test");
@@ -232,7 +234,7 @@ test.describe("Verfügbarkeit beim Ändern", () => {
       await expect(dialog).toBeHidden();
       await expect.poll(() => titlesOf("anna", day), { timeout: 20_000 }).toContain(title);
 
-      // Anna's copy of it (8–9) touches her own appointment (9–10); other tests plan at 10.
+      // Anna's copy of it (16–17) touches her own appointment (17–18); other tests plan until 16.
       // Neu geladen: Ihre Zeiten von vor dem Speichern blieben sonst eine Minute im Speicher.
       await page.goto(`/calendar?date=${day}`);
       await page.locator(`[data-day="${day}"]`).getByText(title).click();
@@ -240,8 +242,8 @@ test.describe("Verfügbarkeit beim Ändern", () => {
       const planning = page.getByRole("dialog").getByRole("region", { name: "Verfügbarkeit" });
       await expect(planning.getByText("Alle sind zu dieser Zeit frei.")).toBeVisible();
       // An hour later she is busy with her own appointment.
-      await page.getByRole("dialog").getByLabel("Beginn Uhrzeit").fill("09:00");
-      await page.getByRole("dialog").getByLabel("Ende Uhrzeit").fill("10:00");
+      await page.getByRole("dialog").getByLabel("Beginn Uhrzeit").fill("17:00");
+      await page.getByRole("dialog").getByLabel("Ende Uhrzeit").fill("18:00");
       await expect(planning.getByText("Anna ist zu dieser Zeit belegt.")).toBeVisible();
     } finally {
       await remove();
