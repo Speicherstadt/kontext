@@ -124,7 +124,7 @@ direction, and an event has no `blobId`). It contains:
 - all-day events as `VALUE=DATE`
 - a `VTIMEZONE` for the time zone (`src/lib/ical-zone.ts`, from the browser's time zone data), with a yearly
   rule where it fits; otherwise (Israel, Egypt, Chile, Morocco) every transition until the end of the
-  series, for a series without an end ten years
+  series, at the latest around 2100, for a series without an end ten years
 
 **`SEQUENCE`:** Kontext increments it, on a change and when attendees join or leave: the app writes
 `sequence` + 1 into the event. Otherwise someone who was removed and invited again would get an invitation
