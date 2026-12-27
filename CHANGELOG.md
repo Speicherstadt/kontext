@@ -8,8 +8,10 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Calendar: exporting a calendar and sending invitations writes the time zones faster.
 - Calendar: appointments from other programs are read the same way everywhere. A detail in a form the calendar
   standard does not provide for counts as not given; everything else stays as it is.
+- Contacts: the same goes for contact cards from other programs, in the app, on import and for AI agents.
 
 ## 0.2.2 – 2026-12-26
 

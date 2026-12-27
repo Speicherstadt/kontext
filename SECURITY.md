@@ -5,7 +5,7 @@
 Only the latest release of Kontext gets security fixes. Kontext and its images
 (`tristanteu/kontext`, `tristanteu/kontext-box`) are released together; update to the newest
 version before reporting, as described under
-[Updates](https://kontext.email/installation.html#6-updates).
+[Updates](https://kontext.email/installation-updates.html#6-updates).
 
 | Version | Supported |
 | --- | --- |
@@ -50,4 +50,4 @@ tests and the e2e suite against a real Stalwart.
 - **Not through Renovate:** Kontext's own images move with its releases, Schreibzeug with its own.
 
 A fix reaches an installation with the next release of Kontext; how to update is described under
-[Updates](https://kontext.email/installation.html#6-updates).
+[Updates](https://kontext.email/installation-updates.html#6-updates).

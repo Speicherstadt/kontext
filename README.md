@@ -33,7 +33,7 @@ No per-user fees. Made in Europe.
 
 > [!WARNING]
 > **Beta:** Kontext is still under heavy development. Make a backup before every update
-> ([Backups](https://kontext.email/installation.html#5-backups)).
+> ([Backups](https://kontext.email/installation-backups.html#5-backups)).
 
 ## Why Kontext?
 
@@ -41,8 +41,8 @@ No per-user fees. Made in Europe.
 data sits with a US corporation. Kontext feels just the same in the browser and on the phone, but
 runs on **your** server.
 
-**Who is it for?** Small businesses that want the comfort of Google Workspace on their own server:
-freelancers, the trades, law firms and medical practices, small and medium-sized businesses. And
+**Who is it for?** Freelancers, the trades, law firms and medical practices, small and medium-sized
+businesses. And
 self-hosters looking for a web interface for the [Stalwart](https://stalw.art) mail server: Kontext
 is a JMAP client for mail, calendar and contacts on Stalwart, see
 [Architecture](https://kontext.email/architecture.html).
@@ -64,7 +64,7 @@ In brief per area; the details are on the linked page of the [documentation](htt
 | Area | What Kontext does |
 |---|---|
 | 🏠 [Start](https://kontext.email/app.html#startseite) | One page with what is waiting for you: appointments, new mails, tasks, assigned mails, missed calls and chats, in the order you choose |
-| ✉️ [Mail](https://kontext.email/mail.html) | Shared mailboxes like info@, assigning mails, internal notes, who is replying right now, reminders of mails open for too long, lists over all mailboxes (“All inboxes”, “All assigned to me”, “All flagged”, “All snoozed”, “All scheduled”, “All sent”), deputies, rules and categories, a reminder when a sent mail gets no reply, search inside attachments, warnings about risky attachments, masked addresses |
+| ✉️ [Mail](https://kontext.email/mail.html) | Shared mailboxes like info@ with assigning and internal notes, all mailboxes in one list, rules and categories, search inside attachments, warnings about risky attachments, masked addresses |
 | 📅 [Calendar](https://kontext.email/calendar-contacts.html) | Team calendars, answering invitations with one click, “Who's free?”, booking rooms and equipment, a video meeting per appointment |
 | 👥 [Contacts](https://kontext.email/calendar-contacts.html#kontakte) | The customer at a glance: latest mails, next appointments, open tasks and calls |
 | ✅ [Tasks](https://kontext.email/tasks.html) | List or Kanban board per mailbox, with priorities, from a mail, chat, appointment or missed call |
@@ -153,7 +153,7 @@ Hetzner) or a machine of your own, and someone who sets it up and keeps it up to
 
 Kontext runs fully on the free Community edition of Stalwart. An Enterprise license adds a few
 things, such as restoring deleted mails and signing in with the company account (SSO), see
-[Stalwart Enterprise](https://kontext.email/installation.html#stalwart-enterprise).
+[Stalwart Enterprise](https://kontext.email/installation-enterprise.html#stalwart-enterprise).
 </details>
 
 <details>
@@ -218,11 +218,12 @@ We check automatically, and so can you: the code is open. There is no independen
 
 - **Checked automatically:** with Cloudflare's [Security Audit Skill](https://github.com/cloudflare/security-audit-skill) and
   `/security-review` from Claude Code. Feel free to run your own agent over this repository.
-- **Hardened:** the browser holds only an httpOnly cookie, the Stalwart tokens are stored encrypted
-  on the server; Stalwart's storage is encrypted, backups go encrypted and immutable
-  (Object Lock) to S3 storage; a mail loads images from the internet only on request, and a link
-  that hides its target asks before it opens; AI agents never send anything outside and delete
-  nothing.
+- **Hardened:**
+    - The browser holds only an httpOnly cookie; the Stalwart tokens are stored encrypted on the server.
+    - Stalwart's storage is encrypted; backups go encrypted and immutable (Object Lock) to S3 storage.
+    - A mail loads images from the internet only on request, and a link that hides its target asks
+      before it opens.
+    - AI agents never send anything outside and delete nothing.
 - **Kept up to date:** Renovate brings dependency updates as pull requests through CI; known vulnerabilities
   (Dependabot alerts and the OSV database) it fixes outside the schedule, see
   [SECURITY.md](SECURITY.md#keeping-dependencies-up-to-date).

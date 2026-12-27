@@ -325,6 +325,40 @@ describe("changing a contact", () => {
       titles: { t1: { "@type": "Title", kind: "title", name: "Meisterin" } },
     });
   });
+
+  /** Eine Karte mit Feldern in anderer Form als in RFC 9553. */
+  const stored = { id: "k", name: { full: 5, components: 5 }, emails: { a: null }, phones: 5 };
+  const withStored = () => {
+    const call = vi.fn(async (method: string) =>
+      method === "ContactCard/get" ? { list: [stored] } : { updated: { k: null } },
+    );
+    const taskApi = vi.fn<TaskApi>(async () => ({
+      status: 201,
+      body: { task: { id: "t", title: "x" } },
+    }));
+    const w = createWriter({
+      client: { call } as unknown as JmapClient,
+      reader: { accounts: async () => [account()] } as unknown as Reader,
+      taskApi,
+    });
+    return { w, call, taskApi };
+  };
+
+  it("liest ein Feld in anderer Form, als fehlte es", async () => {
+    const { w, call } = withStored();
+    await w.updateCard({ accountId: "d", contactId: "k", given: "Petra", phone: "3" });
+    const [, args] = call.mock.calls[1] as unknown as [string, { update: { k: object } }];
+    expect(args.update.k).toEqual({
+      name: { components: [{ kind: "given", value: "Petra" }], isOrdered: true },
+      phones: { p1: { number: "3", features: { voice: true }, contexts: { work: true } } },
+    });
+  });
+
+  it("verknüpft auch einen solchen Kontakt mit einer Aufgabe", async () => {
+    const { w, taskApi } = withStored();
+    await w.createTask({ title: "x", contact: { accountId: "d", contactId: "k" } });
+    expect(taskApi.mock.calls[0]?.[2]).toMatchObject({ links: [{ ref: "k", label: "—" }] });
+  });
 });
 
 describe("a draft's attachments", () => {

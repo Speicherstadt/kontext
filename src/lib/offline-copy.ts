@@ -4,6 +4,7 @@
  * Abfrage also auch nicht. Rein: Den Speicher hat offline-store.ts, wem er gehört entscheidet
  * auth/device-copy.ts.
  */
+import { contactFields } from "./contact-fields";
 import { encryptedPreview, pgpKind } from "./pgp-mail";
 
 export const COPY_VERSION = 1;
@@ -210,6 +211,13 @@ export const changeOf = (key: readonly unknown[], data: unknown, at: number): Ch
     },
   };
 };
+
+/**
+ * Was vom Gerät zurückkommt. Die Kopie kann von einer früheren Version der App stammen; Kontakte
+ * werden darum gelesen wie eine Antwort des Servers.
+ */
+export const fromCopy = (key: readonly unknown[], data: unknown): unknown =>
+  allowed(key)?.kind === "contacts" ? (data as object[]).map(contactFields) : data;
 
 /** In welcher Liste steht, was es davon noch gibt. */
 const LISTED_IN: Partial<Record<Kind, Kind>> = {

@@ -79,41 +79,52 @@ or order.
   (`server/tasks/notices.ts`, `REMINDER_TICK_MS`) to the assignee, or without an assignee to
   the person who created it – even with the app closed, once (`reminded_at`). If the date
   is moved, the reminder moves along.
-- **In other apps (CalDAV):** Kontext offers the boards under `/dav/` as task lists
-  (RFC 4791, VTODO only; `server/dav/`), at the address from settings: one list
-  per board you have, “Meine Aufgaben (Kontext)” and “Aufgaben info@”, a project as
-  “Baustelle Hoffmann (Kontext)” or “… (info@)”. Sign-in is with
-  mail address and password; Kontext queries Stalwart's JMAP session with them and caches the
-  answer for one minute (so a locked account takes effect at most a minute later). Clients
-  read via PROPFIND (with `getctag` and `sync-token`) and REPORT
-  `calendar-multiget`/`calendar-query`/`sync-collection`, write with PUT (`If-Match` on the
-  ETag) and delete with DELETE. Title, note, due date (times go out in UTC; come in in the
-  zone of the `TZID`, without a zone or with an unknown one as Berlin time), done, repeat
-  (`RRULE`, only what Kontext knows) and reminder (`VALARM`) go back and forth; “in progress” is
-  `IN-PROCESS` in the client and in Kontext the first column after “Open”. Checklist and
-  links stay in Kontext. Whatever a client creates keeps its file name and its UID
+### In other apps (CalDAV) { #caldav }
+
+Kontext offers the boards under `/dav/` as task lists (RFC 4791, VTODO only; `server/dav/`), at the address
+from settings.
+
+- **Lists:** one per board you have, “Meine Aufgaben (Kontext)” and “Aufgaben info@”, a project as
+  “Baustelle Hoffmann (Kontext)” or “… (info@)”.
+- **Sign-in** with mail address and password; Kontext queries Stalwart's JMAP session with them and caches the
+  answer for one minute (so a locked account takes effect at most a minute later).
+- **Methods:** clients read via PROPFIND (with `getctag` and `sync-token`) and REPORT
+  `calendar-multiget`/`calendar-query`/`sync-collection`, write with PUT (`If-Match` on the ETag) and delete
+  with DELETE.
+- **Fields that go back and forth:** title, note, due date, done, repeat (`RRULE`, only what Kontext knows)
+  and reminder (`VALARM`). Due times go out in UTC; incoming ones are read in the zone of the `TZID`, without a
+  zone or with an unknown one as Berlin time.
+- “In progress” is `IN-PROCESS` in the client and in Kontext the first column after “Open”.
+- Checklist and links stay in Kontext. Whatever a client creates keeps its file name and its UID
   (`dav_name`, `dav_uid`).
-- **`sync-collection`** (RFC 6578, `server/dav/sync.ts`): the sync token is the board's ctag
-  as a URI (`urn:kontext:sync:<ctag>`; the ctag is a hash over the ID and modification time of every
-  listed task). Kontext keeps no change log; instead the
-  server remembers in memory which tasks with which ETag a board had for the last 50 issued
-  tokens. With one of them it compares that state with today's: new and changed
-  tasks come with ETag (and with content on request), vanished ones – deleted or done for more than
-  30 days – as 404. A token it does not know (any more), for example after a restart,
-  it rejects with `DAV:valid-sync-token`; the client then does one full resync (RFC 6578
-  §3.2), as it always would without `sync-collection`.
-- **App passwords** (`server/dav/app-passwords.ts`, table `app_password`): with two-step
-  verification, Thunderbird and the phone do not ask for a code. So under *Settings → Tasks in
-  other apps* you create a password per app (`/api/app-passwords`): for this Kontext asks
-  for password and code again, signs in to Stalwart with them and keeps the tokens in a
-  session of its own (like an [access key for agents](#agenten-mcp)); the password is shown only
-  once and stored only as SHA-256 (random, about 100 bits – a slow hash
-  would gain nothing). `/dav` recognizes it by its form (five groups of four) and its hash, checks
-  the mail address with it and fetches the session with that session's token; “last used”
-  is updated at most once a minute. It does not work for signing in to Kontext – that goes to
-  Stalwart, which does not know it. Revoking deletes the session along with the tokens; the check runs on
-  every request, so a revoked password fails immediately. A wrong or revoked one goes
-  to Stalwart like any other password and counts toward the failed attempts.
+
+**`sync-collection`** (RFC 6578, `server/dav/sync.ts`):
+
+- The sync token is the board's ctag as a URI (`urn:kontext:sync:<ctag>`; the ctag is a hash over the ID and
+  modification time of every listed task).
+- Kontext keeps no change log; instead the server remembers in memory which tasks with which ETag a board had
+  for the last 50 issued tokens. With one of them it compares that state with today's: new and changed tasks
+  come with ETag (and with content on request), vanished ones (deleted or done for more than 30 days) as 404.
+- A token it does not know (any more), for example after a restart, it rejects with `DAV:valid-sync-token`;
+  the client then does one full resync (RFC 6578 §3.2), as it always would without `sync-collection`.
+
+**App passwords** (`server/dav/app-passwords.ts`, table `app_password`): with two-step verification,
+Thunderbird and the phone do not ask for a code, so you create a password per app.
+
+- **Creating** (*Settings → Tasks in other apps*, `/api/app-passwords`): Kontext asks for password and code
+  again, signs in to Stalwart with them and keeps the tokens in a session of its own (like an
+  [access key for agents](#agenten-mcp)).
+- The password is shown only once and stored only as SHA-256 (random, about 100 bits, so a slow hash would
+  gain nothing).
+- **Signing in:** `/dav` recognizes it by its form (five groups of four) and its hash, checks the mail
+  address with it and fetches the session with that session's token; “last used” is updated at most once a
+  minute. It does not work for signing in to Kontext: that goes to Stalwart, which does not know it.
+- **Revoking** deletes the session along with the tokens; the check runs on every request, so a revoked
+  password fails immediately. A wrong or revoked one goes to Stalwart like any other password and counts
+  toward the failed attempts.
+
+### Quick entry and live updates { #schnelleingabe }
+
 - **Quick entry** (`src/lib/tasks.ts`): a shortcut `!hoch`, `!mittel` or `!niedrig` (or `!high`, `!medium`,
   `!low`) anywhere sets the priority and is removed from the title. A last word “heute”/“today”, “morgen”/“tomorrow”,
   “übermorgen” (the day after tomorrow), a weekday in German or English or a date like “30.10.” becomes the due date.
@@ -142,37 +153,47 @@ flowchart TB
   KServer -->|"JMAP with the session's token"| Stalwart
 ```
 
-**Sign-in.** Better Auth's plugin `@better-auth/mcp` – `@better-auth/oauth-provider` with the
-MCP resource for the [agents](#agenten-mcp), plus the `jwt` plugin for the keys – makes
-Kontext the provider (`server/oidc/provider.ts`): discovery at
-`/api/auth/.well-known/openid-configuration` (Caddy gives the root's `/.well-known` to
-Stalwart, except for the agents' OAuth discovery), authorization with PKCE, token, UserInfo and
-keys (JWKS) under `/api/auth`. Schreibzeug is a fixed client from the environment
-(`SCHREIBZEUG_URL`, `SCHREIBZEUG_CLIENT_ID`, `SCHREIBZEUG_CLIENT_SECRET`); the server enters it
-into the database at startup, without a consent page, because both services belong to the same
-operator. Agents register themselves and need the person's consent; when signed in, no client
-can be created or changed via the API. Anyone arriving without a session lands on Kontext's sign-in page; it sends
-the signed request back with the sign-in (`src/auth/oauth-query.ts`), and the server redirects
-on to Schreibzeug. Inside the frame Schreibzeug asks with `prompt=none`: with a session the code comes back
-immediately, without a session `login_required`.
+### Sign-in { #dokumente-anmeldung }
 
-**The module.** With `SCHREIBZEUG_URL`, Kontext shows “Documents” as the sixth module (shortcut 6, on the
-phone under “More” unless it has been put in the tab bar). `/documents/…` shows Schreibzeug in a frame in the content area
-(`src/features/documents/documents-host.tsx`), which is created on the first visit and stays in place when switching to
-mail and back, so that an open document stays open; a click on “Documents” while there leads to the start page, unless something is unsaved. The address follows the page
-in the frame (`/documents/edit/…`, without its own history entry: the frame has that), and Kontext's
-navigation to such an address opens the page in the frame. On the phone the tab bar sits under the
-lists of Documents, not under an open file, as soon as the frame reports the editor: there
-the screen belongs to the editor, and its back button leads to the lists. If the frame stays empty
-(Schreibzeug unreachable), the tab bar stays. Kontext sends light/dark and
-`logout` on sign-out (and waits up to two seconds for `signed-out`); Schreibzeug reports the
-page, the document's name, unsaved changes (a dot on “Documents” in the bar)
-and Kontext keyboard shortcuts pressed outside of fields and the document. Messages
-only count from the frame with Schreibzeug's origin (`src/features/documents/messages.ts`); the
-table of all messages is in
-[Schreibzeug's docs](https://schreibzeug.app/de/kontext.html#messages).
+Better Auth's plugin `@better-auth/mcp` (`@better-auth/oauth-provider` with the MCP resource for the
+[agents](#agenten-mcp), plus the `jwt` plugin for the keys) makes Kontext the provider
+(`server/oidc/provider.ts`):
 
-**Files between Mail and Documents.** On every attachment, “Save to Documents” puts the file into
+- **Endpoints:** discovery at `/api/auth/.well-known/openid-configuration` (Caddy gives the root's
+  `/.well-known` to Stalwart, except for the agents' OAuth discovery); authorization with PKCE, token,
+  UserInfo and keys (JWKS) under `/api/auth`.
+- **Client:** Schreibzeug is a fixed client from the environment (`SCHREIBZEUG_URL`, `SCHREIBZEUG_CLIENT_ID`,
+  `SCHREIBZEUG_CLIENT_SECRET`); the server enters it into the database at startup, without a consent page,
+  because both services belong to the same operator. Agents register themselves and need the person's consent;
+  when signed in, no client can be created or changed via the API.
+- **Without a session** you land on Kontext's sign-in page; it sends the signed request back with the sign-in
+  (`src/auth/oauth-query.ts`), and the server redirects on to Schreibzeug.
+- **In the frame** Schreibzeug asks with `prompt=none`: with a session the code comes back immediately,
+  without a session `login_required`.
+
+### The module in the app { #dokumente-modul }
+
+With `SCHREIBZEUG_URL`, Kontext shows “Documents” as the sixth module (shortcut 6, on the phone under “More”
+unless it has been put in the tab bar).
+
+- **Frame:** `/documents/…` shows Schreibzeug in a frame in the content area
+  (`src/features/documents/documents-host.tsx`), which is created on the first visit and stays in place when
+  switching to mail and back, so that an open document stays open. A click on “Documents” while there leads to
+  the start page, unless something is unsaved.
+- **Address:** it follows the page in the frame (`/documents/edit/…`, without its own history entry: the frame
+  has that), and Kontext's navigation to such an address opens the page in the frame.
+- **Phone:** the tab bar sits under the lists of Documents, not under an open file, as soon as the frame
+  reports the editor: there the screen belongs to the editor, and its back button leads to the lists. If the
+  frame stays empty (Schreibzeug unreachable), the tab bar stays.
+- **Messages:** Kontext sends light/dark and `logout` on sign-out (and waits up to two seconds for
+  `signed-out`). Schreibzeug reports the page, the document's name, unsaved changes (a dot on “Documents” in
+  the bar) and Kontext keyboard shortcuts pressed outside of fields and the document. Messages only count from
+  the frame with Schreibzeug's origin (`src/features/documents/messages.ts`); the table of all messages is in
+  [Schreibzeug's docs](https://schreibzeug.app/de/kontext.html#messages).
+
+### Files between Mail and Documents { #dokumente-dateien }
+
+On every attachment, “Save to Documents” puts the file into
 a chosen folder (“Save and open” then opens it in the module); when writing,
 “Attach from Documents” attaches a file. This goes from server to server, never via the browser
 (`server/documents/`): the mail side with the session's Stalwart token (JMAP download and
@@ -184,43 +205,50 @@ the browser fetches the file itself (`POST /api/documents/download`) and keeps i
 email – it should not reach Stalwart unencrypted
 ([Encryption](encryption.md#grenzen-und-offene-punkte)).
 
-**Documents wherever they belong.** A file from Documents can be shared in chat as a card
-(“Link an email, task, contact or document”, tab “Document”; without Documents
-the button is called “Link an email, task or contact”), linked to a task
-(“Link document” in the task), attached to an event (in the event editor) and linked to a
-contact (section “Documents” on the contact, if you may change the address book). A click
-opens it in the module. On an event it is a link of the event (JSCalendar `links`, RFC 8984 §4.2.7,
-key `kontext-document-<id>`) with the address `https://<Kontext>/documents/edit/<id>`, which
-Thunderbird and phones also show; on a contact likewise a link of the card (JSContact `links`, RFC 9553
-§2.6.3, `uri` and `label`). Links from outside invitations and vCards stay in place. The logic
-is in `src/lib/document-links.ts`.
+### Sharing from Documents { #dokumente-teilen }
 
-So that the others may also open the file, Kontext shares it with them in Schreibzeug for
-viewing (`POST /api/documents/share`, `src/features/documents/use-share-with.ts`; anyone who
-already has it, for example for editing, keeps their share): in chat
-with all readers of the channel (in the team channel everyone, in named and direct ones the members, in the channel
-of a shared mailbox its people), on a task with the assignee (also after a
-change) and on the board of a shared mailbox with its people, on an event with the
-invitees from the company (people from outside cannot sign in to Schreibzeug), on a
-contact in the address book of a shared mailbox with its people. Who the people of a mailbox are,
-only Kontext's server knows (below); the browser only names the account. Anyone who has never been in Documents has
-no account there yet: Schreibzeug notes the share for the address and grants it on the first
-sign-in via Kontext. Only the owner of the file can share it; otherwise the link stays
-and a message says why the others cannot open it. Whether someone may open a card,
-Schreibzeug decides on opening.
+A file from Documents can be shared or linked here; a click opens it in the module.
 
-**Documents of shared mailboxes.** Every shared mailbox (info@, rechnung@) has its own folder in
-Documents, named after its address (`server/documents/mailboxes.ts`); Kontext remembers its ID
-(table `mailbox_folders`), because members may rename it. It belongs to the mailbox itself, not to
-whoever puts something there first: Kontext acts there as the mailbox, with a token for
-`mailbox:<Konto-ID>` and the mailbox's address, which Schreibzeug treats like a person. Kontext
-shares the folder with the mailbox's people as Stalwart has them (read with the admin key as in the
-company admin, `server/documents/company-mailboxes.ts`): members may edit, those who only read may
-open; those who are no longer part of it lose it. In Kontext the folders are at the top of the
-picker dialog, an attachment of an email from info@ goes to its folder first; in Schreibzeug they are
-under “Für mich freigegeben” (shared with me). A file in it belongs to the mailbox; so if the person
-may not share it themselves, Kontext shares it as the mailbox they are working in. Without
-`STALWART_ADMIN_KEY` there are no mailbox folders.
+| Place   | How                                                                                 | Who gets view access                                                        |
+| ------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Chat    | card (“Link an email, task, contact or document”, tab “Document”; without Documents the button is “Link an email, task or contact”) | all readers of the channel (see below) |
+| Task    | “Link document” in the task                                                         | the assignee (also after a change); on a shared mailbox's board its people  |
+| Event   | in the event editor                                                                 | invitees from the company (people from outside cannot sign in to Schreibzeug) |
+| Contact | section “Documents” on the contact, if you may change the address book              | in the address book of a shared mailbox, its people                         |
+
+- **Readers of a channel:** in the team channel everyone, in named and direct ones the members, in the channel
+  of a shared mailbox its people.
+- **Links:** on an event it is a link of the event (JSCalendar `links`, RFC 8984 §4.2.7, key
+  `kontext-document-<id>`) with the address `https://<Kontext>/documents/edit/<id>`, which Thunderbird and
+  phones also show; on a contact likewise a link of the card (JSContact `links`, RFC 9553 §2.6.3, `uri` and
+  `label`). Links from outside invitations and vCards stay in place. The logic is in
+  `src/lib/document-links.ts`.
+- **Sharing:** so that the others may also open the file, Kontext shares it with them in Schreibzeug
+  (`POST /api/documents/share`, `src/features/documents/use-share-with.ts`); anyone who already has it, for
+  example for editing, keeps their share. Who the people of a mailbox are, only Kontext's server knows (below);
+  the browser only names the account.
+- **Not yet in Documents:** they have no account there yet; Schreibzeug notes the share for the address and
+  grants it on the first sign-in via Kontext.
+- **Only the owner** of the file can share it; otherwise the link stays and a message says why the others
+  cannot open it. Whether someone may open a card, Schreibzeug decides on opening.
+
+### Folders of shared mailboxes { #dokumente-postfaecher }
+
+Every shared mailbox (info@, rechnung@) has its own folder in Documents, named after its address
+(`server/documents/mailboxes.ts`); Kontext remembers its ID (table `mailbox_folders`), because members may
+rename it.
+
+- It belongs to the mailbox itself, not to whoever puts something there first: Kontext acts there as the
+  mailbox, with a token for `mailbox:<Konto-ID>` and the mailbox's address, which Schreibzeug treats like a
+  person.
+- Kontext shares the folder with the mailbox's people as Stalwart has them (read with the admin key as in the
+  company admin, `server/documents/company-mailboxes.ts`): members may edit, those who only read may open;
+  those who are no longer part of it lose it.
+- In Kontext the folders are at the top of the picker dialog, an attachment of an email from info@ goes to its
+  folder first; in Schreibzeug they are under “Für mich freigegeben” (shared with me).
+- A file in it belongs to the mailbox; so if the person may not share it themselves, Kontext shares it as the
+  mailbox they are working in.
+- Without `STALWART_ADMIN_KEY` there are no mailbox folders.
 
 The folder is synced when the app starts (`GET /api/documents/mailboxes`, re-read at most every 30
 seconds) and immediately when the company admin changes members or readers of a mailbox – on the
@@ -241,17 +269,23 @@ count) – or restores a deleted mailbox or person:
   over; a restart of the server forgets the rest, and the mailbox syncs again once someone who works
   in it starts the app.
 
-**Sign-out, blocking and departure.** Schreibzeug does not ask Kontext again after sign-in; its
-session would otherwise keep going. So anyone who signs out of Kontext is also signed out of
-Documents from the server (`POST /api/auth/sign-out` in `server/wiring/sign-in.ts`), even if the frame has not been open since the
-reload and its `logout` message would have reached nobody. Where the company admin ends Kontext's sessions (blocking, departure, deleting, new
-password), Kontext's server therefore also ends those in Documents (`DELETE /api/sessions` with the
-person's token, `endSessionsOf` in `server/wiring/sign-in.ts`); anyone without an account there does not get one.
-The same follows when someone signs out another browser, or all others, under [Access](architecture-sign-in.md#zugange). That answer
-does not wait for Documents: Kontext's sessions have ended by then, and nobody is shown what Documents
-answered. Signing out all others always asks Documents, also when no other browser is signed in to Kontext;
-signing out one browser asks it only if that session ended. App passwords and agents never sign in to Documents, so
-revoking one leaves it alone.
+### Sign-out, blocking and departure { #dokumente-abmelden }
+
+Schreibzeug does not ask Kontext again after sign-in; its session would otherwise keep going. So Kontext's
+server ends it:
+
+- **Sign-out:** anyone who signs out of Kontext is also signed out of Documents from the server
+  (`POST /api/auth/sign-out` in `server/wiring/sign-in.ts`), even if the frame has not been open since the
+  reload and its `logout` message would have reached nobody.
+- **Company admin:** where it ends Kontext's sessions (blocking, departure, deleting, new password), the
+  server also ends those in Documents (`DELETE /api/sessions` with the person's token, `endSessionsOf` in
+  `server/wiring/sign-in.ts`); anyone without an account there does not get one.
+- **Another browser:** the same when someone signs out another browser, or all others, under
+  [Access](architecture-sign-in.md#zugange). That answer does not wait for Documents: Kontext's sessions have
+  ended by then, and nobody is shown what Documents answered. Signing out all others always asks Documents,
+  also when no other browser is signed in to Kontext; signing out one browser asks it only if that session
+  ended.
+- App passwords and agents never sign in to Documents, so revoking one leaves it alone.
 
 These sessions end after every such change, also when Stalwart refuses it or does not answer; at worst
 someone signs in again (`server/company/ending-sessions.ts`). If the answer takes longer than 30
@@ -304,6 +338,7 @@ of the person who connected it (`server/mcp/`).
   Europe/Berlin, long texts shortened with a note, plus the ids for follow-up questions. The
   customer overview searches emails by the addresses of the matching contacts (or the entered
   address, also `@firma.de`), events and tasks by participants, names and company.
+
 - **Tools for creating and changing** (`server/mcp/write-tools.ts`, `server/mcp/writer.ts`), only
   with the permission “Can create and change”:
 
@@ -325,6 +360,7 @@ of the person who connected it (`server/mcp/`).
   not signed for this. Emails are outside text and can slip an agent
   instructions (prompt injection); the description of `get_mail` and the
   server's instructions tell it to take email text only as information.
+
 - **Attachments of a draft** (`server/mcp/attachments.ts`): A new file comes as Base64
   (`contentBase64`, with `name` and `type`), an existing one from an email the agent may read
   (`fromEmailId` and `partId`, with `fromAccountId` from another mailbox). A draft takes
@@ -337,42 +373,53 @@ of the person who connected it (`server/mcp/`).
   size. The log names the files, never their content.
 - **Log and limit:** Every change is recorded with its message in `mcp_log` and in the
   settings with the connection (“Recent changes”). The server rejects more than 100 changes per hour.
-- **Connecting, two ways:** Both give the agent **its own session with its own
-  Stalwart token** (`server/mcp/connections.ts`, table `mcp_key`): You enter your password
-  (and the code) once more, and the server uses it to sign in to Stalwart again. The connection
-  therefore survives signing out in the browser and can be disconnected individually; disconnecting deletes the
-  session, and with it the token and log. Blocking an employee ends all their sessions
-  and thus also their agents. Stalwart extends the refresh token as long as the agent is working.
-  - **Sign-in (OAuth 2.1):** For Claude (app, desktop, claude.ai) and other clients that only
-    know an address. Kontext is the authorization server for this: Better Auth's MCP plugin
-    (`@better-auth/mcp` on `@better-auth/oauth-provider`, `jwt` for the keys;
-    `server/mcp/oauth.ts`). Flow according to the MCP specification: `/mcp` without a token answers 401 with
-    `WWW-Authenticate: Bearer resource_metadata=…` (RFC 9728), the client reads
-    `/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-authorization-server/api/auth`
-    (RFC 8414), registers – via Client ID Metadata Document (`@better-auth/cimd`, fetching only
-    public addresses without redirects) or dynamically (RFC 7591) – and sends the person
-    with PKCE to `/api/auth/oauth2/authorize`. Without a session this leads to sign-in (`/login` passes along
-    the signed `oauth_query`, `src/auth/oauth-query.ts`), then to consent
-    (`/agent-consent`): which agent, what it may do, “Can create and change” only if it
-    requests `write`, and the password. `POST /api/mcp-oauth/consent` (`server/mcp/oauth-routes.ts`)
-    checks the password, lets the provider complete the consent (it checks the signature) and
-    only then creates the connection. Tokens are JWTs with `aud` = `<Adresse>/mcp` (RFC 8707), valid for one
-    hour, with a refresh token; `/mcp` checks them against its own keys (JWKS, read internally
-    via `127.0.0.1`) and looks up the connection by person (`sub`) and client (`azp`). If it is missing
-    (disconnected, or ended with all of the person's sessions: new password, blocked, departure)
-    or its Stalwart token has expired, the client gets the 401 with
-    `resource_metadata` again; consent and refresh tokens are deleted in the process, so that the person
-    is asked again. Only `authorization_code` and `refresh_token`: behind every token there is a person.
-    A client with a redirect to `localhost` (Claude Code) counts as a native app (RFC 8252).
-  - **Access key:** For Claude Code, scripts and clients without sign-in in the browser: created under
-    “AI agents”; SQLite only holds the SHA-256, the key itself is shown
-    once. The agent sends it as `Authorization: Bearer kontext_…`.
+- **Connecting:** both ways give the agent **its own session with its own Stalwart token**
+  (`server/mcp/connections.ts`, table `mcp_key`): you enter your password (and the code) once more, and the
+  server uses it to sign in to Stalwart again. The connection therefore survives signing out in the browser and
+  can be disconnected individually; disconnecting deletes the session, and with it the token and log. Blocking
+  an employee ends all their sessions and thus also their agents. Stalwart extends the refresh token as long as
+  the agent is working.
+
+### Sign-in (OAuth 2.1) { #agenten-oauth }
+
+For Claude (app, desktop, claude.ai) and other clients that only know an address. Kontext is the authorization
+server: Better Auth's MCP plugin (`@better-auth/mcp` on `@better-auth/oauth-provider`, `jwt` for the keys;
+`server/mcp/oauth.ts`). The flow follows the MCP specification:
+
+1. `/mcp` without a token answers 401 with `WWW-Authenticate: Bearer resource_metadata=…` (RFC 9728).
+2. The client reads `/.well-known/oauth-protected-resource/mcp` and
+   `/.well-known/oauth-authorization-server/api/auth` (RFC 8414).
+3. It registers, via Client ID Metadata Document (`@better-auth/cimd`, fetching only public addresses without
+   redirects) or dynamically (RFC 7591).
+4. It sends the person with PKCE to `/api/auth/oauth2/authorize`. Without a session this leads to sign-in
+   (`/login` passes along the signed `oauth_query`, `src/auth/oauth-query.ts`).
+5. Consent (`/agent-consent`): which agent, what it may do (“Can create and change” only if it requests
+   `write`), and the password. `POST /api/mcp-oauth/consent` (`server/mcp/oauth-routes.ts`) checks the
+   password, lets the provider complete the consent (it checks the signature) and only then creates the
+   connection.
+
+Tokens and access:
+
+- Tokens are JWTs with `aud` = `<Adresse>/mcp` (RFC 8707), valid for one hour, with a refresh token.
+- `/mcp` checks them against its own keys (JWKS, read internally via `127.0.0.1`) and looks up the connection
+  by person (`sub`) and client (`azp`).
+- If the connection is missing (disconnected, or ended with all of the person's sessions: new password,
+  blocked, departure) or its Stalwart token has expired, the client gets the 401 with `resource_metadata`
+  again; consent and refresh tokens are deleted in the process, so that the person is asked again.
+- Only `authorization_code` and `refresh_token`: behind every token there is a person.
+- A client with a redirect to `localhost` (Claude Code) counts as a native app (RFC 8252).
+- **Discovery and Caddy:** The two `/.well-known/oauth-*` paths sit on the root and go
+  to Better Auth (`server/wiring/agents.ts`); Caddy gives them to Kontext instead of Stalwart (`deploy/Caddyfile`).
+
+### Access key and limits { #agenten-schluessel }
+
+- **Access key:** for Claude Code, scripts and clients without sign-in in the browser. It is created under
+  “AI agents”; SQLite only holds the SHA-256, the key itself is shown once. The agent sends it as
+  `Authorization: Bearer kontext_…`.
 - **Password attempts:** Creating a key and giving consent check the password at Stalwart; both
   count per person against the same limit as sign-in (`SIGN_IN_PER_MINUTE`,
   `server/mcp/attempts.ts`), so that a signed-in browser left open is no way
   to guess the password or code.
-- **Discovery and Caddy:** The two `/.well-known/oauth-*` paths sit on the root and go
-  to Better Auth (`server/wiring/agents.ts`); Caddy gives them to Kontext instead of Stalwart (`deploy/Caddyfile`).
 
 ### Assistant in the chat { #assistent-im-chat }
 
