@@ -642,8 +642,8 @@ for the first address and number.
 **Fields from other programs** (`src/lib/contact-fields.ts`, for the app and the server): as with
 [appointments](#wiederkehrende-termine), wherever Kontext reads a card from Stalwart or from the copy on the
 device, a field whose value does not have the type RFC 9553 gives it counts as left out. So does an entry
-without the value it stands for, such as a phone number without `number`. Fields Kontext does not know stay as
-they are. Both share their building blocks (`src/lib/shape.ts`).
+without the value it stands for, such as a phone number without `number`, and a year with more than four digits.
+Fields Kontext does not know stay as they are. Both share their building blocks (`src/lib/shape.ts`).
 
 ## Contact groups { #kontaktgruppen }
 
