@@ -24,6 +24,25 @@ describe("offsets", () => {
       { at: Date.parse("2000-10-15T02:00:00Z"), from: -120, to: -180 },
     ]);
   });
+
+  // Mit jedem ersten Jahr liegen die Schritte der Suche anders zu der einen Woche.
+  it.each([1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000])(
+    "finds the changes a week apart when it starts in %i",
+    (year) => {
+      expect(changesIn("America/Recife", year, 2000).slice(-2)).toEqual([
+        { at: Date.parse("2000-10-08T03:00:00Z"), from: -180, to: -120 },
+        { at: Date.parse("2000-10-15T02:00:00Z"), from: -120, to: -180 },
+      ]);
+    },
+  );
+
+  // Tonga stellte zum 1.1.1961 um, São Tomé am 1.1.2018 (tzdata, australasia und africa).
+  it("searches the last year to its end and no further", () => {
+    expect(changesIn("Pacific/Tongatapu", 1960, 1960)).toEqual([
+      { at: Date.parse("1960-12-31T11:40:00Z"), from: 740, to: 780 },
+    ]);
+    expect(changesIn("Africa/Sao_Tome", 2016, 2017)).toEqual([]);
+  });
 });
 
 describe("vtimezone", () => {
@@ -102,6 +121,11 @@ describe("vtimezone", () => {
     const lines = vtimezone("Asia/Jerusalem", 2150);
     const years = lines.flatMap((line) => line.match(/^DTSTART:(\d+)\d{4}T/)?.[1] ?? []);
     expect([...new Set(years)].sort()).toEqual(["2148", "2149", "2150", "2151", "2152"]);
+  });
+
+  // Guam übersprang den 31.12.1844, einer der frühesten Wechsel (tzdata, australasia).
+  it("lists the changes from the first one on for an event long before", () => {
+    expect(vtimezone("Pacific/Guam", 1, 1850)).toContain("DTSTART:18441231T000000");
   });
 
   it("asks Intl only for the years that can have changes, and not for every day", () => {
