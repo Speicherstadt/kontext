@@ -3002,6 +3002,11 @@ Dragging in the week grid always changes only that one occurrence.
   zone has no such name writes it in Berlin time.
 - An event ends on 31 December 9999 at the latest, because a `LocalDateTime` has four-digit years.
 
+**Fields from other programs** (`src/lib/event-fields.ts`, for the app and the server): wherever Kontext reads
+an event from Stalwart, a field whose value does not have the type RFC 8984 gives it counts as left out, such
+as a title that is not text or a time that is not a date. Fields Kontext does not know stay as they are, so
+that saving writes them back.
+
 Deleting waits for the “Undo” notice to go (`src/features/calendar/pending-delete.ts`), however long the mouse
 or the focus keeps it: until then the app only hides the appointment, and nothing reaches the server or the attendees. Waiting deletions run one after
 another, and “this and all following” reads the series only then, so that none overwrites another's change.

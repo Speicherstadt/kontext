@@ -5,6 +5,7 @@
  */
 import { Hono } from "hono";
 import { z } from "zod";
+import { eventFields } from "../../src/lib/event-fields";
 import { clientIpOf } from "../client-ip";
 import type { UserJmap } from "../external/user-jmap";
 import type { Sender, SessionInfo } from "../session-info";
@@ -106,7 +107,7 @@ export const createInvitationRoutes = ({
       ],
       CALENDARS,
     );
-    const event = result?.list?.[0];
+    const [event] = (result?.list ?? []).map(eventFields);
     if (!event?.uid) return c.json({ error: "Termin nicht gefunden" }, 404);
     const organizer = bare(event.organizerCalendarAddress);
     const senders = (await sendersOf(c.req.raw)) ?? [];

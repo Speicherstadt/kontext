@@ -1,6 +1,7 @@
 /** Calendars over JMAP (draft-ietf-jmap-calendars). Repeating events come expanded per instance. */
 
 import { chunk } from "@/lib/chunk";
+import { eventFields } from "@/lib/event-fields";
 import { type CalendarEvent, withAllDayOf, ZONE } from "@/lib/jscalendar";
 import { hasStart } from "@/lib/local-time";
 import type { DefaultAlerts } from "@/lib/reminders";
@@ -161,7 +162,8 @@ const WITHOUT_OVERRIDES = {
 /**
  * At most `maxObjectsInGet` (500) per call, one call after the other. Like the query, get takes
  * the app's zone: Stalwart resolves floating times (all-day events) and the instances in it, and
- * in UTC without it (crates/jmap/src/calendar_event/get.rs, `default_tz`).
+ * in UTC without it (crates/jmap/src/calendar_event/get.rs, `default_tz`). Alle Ansichten lesen
+ * hierüber: Ein Feld in anderer Form fehlt (event-fields.ts).
  */
 const getEvents = async (
   client: JmapClient,
@@ -177,7 +179,7 @@ const getEvents = async (
       { accountId, ids: page, properties, timeZone: ZONE, ...extra },
       USING,
     );
-    events.push(...list);
+    events.push(...list.map(eventFields));
   }
   return events;
 };

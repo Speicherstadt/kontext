@@ -6,6 +6,7 @@
  * (features/notifications) keeps one mail or reminder from showing twice.
  */
 import { withoutBidiControls } from "../../src/lib/bidi";
+import { eventFields } from "../../src/lib/event-fields";
 import { hasStart } from "../../src/lib/local-time";
 import type { Grants } from "../auth";
 import type { Env } from "../env";
@@ -198,7 +199,7 @@ export const createMailWatch = ({
               "g",
             ],
           ]);
-          const event = got?.list?.find(hasStart);
+          const event = got?.list?.map(eventFields).find(hasStart);
           if (event) await pusher.notify([memberId], reminderNotice(alert, event));
         };
 

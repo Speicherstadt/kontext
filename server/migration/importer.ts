@@ -4,6 +4,7 @@
  * ContactCard/parse and appointments with CalendarEvent/parse, then /set. Blobs go inline with
  * Blob/upload (RFC 9404) where they fit into one request (Stalwart: 10 MB per request).
  */
+import { eventFields } from "../../src/lib/event-fields";
 import type { CategoryStore } from "../categories/store";
 import { pagesInTurn } from "../in-turn";
 import {
@@ -43,6 +44,10 @@ const CALENDARS = [
 /** Mails up to this size go inline (base64 grows by a third); larger ones are uploaded alone. */
 export const INLINE_LIMIT = 6_000_000;
 const PAGE = 500;
+
+/** Die Termine je Datei, gelesen wie überall in Kontext. */
+const asEvents = (files: unknown[][]) =>
+  files.map((entries) => (entries as object[]).map(eventFields));
 
 /**
  * Schlüssel für den Dublettenabgleich, wenn Entwürfe getrennt zählen: Ein Entwurf (`$draft`, das
@@ -268,7 +273,7 @@ export const createImporter = (
           ),
         ),
       parse: (accountId: string, texts: string[]) =>
-        parse(accountId, "CalendarEvent/parse", "text/calendar", texts, CALENDARS),
+        parse(accountId, "CalendarEvent/parse", "text/calendar", texts, CALENDARS).then(asEvents),
       defaultCalendar: (accountId: string) => defaultId(accountId, "Calendar/get", CALENDARS),
       create: (accountId: string, events: Record<string, unknown>[]) =>
         create(accountId, "CalendarEvent/set", events, CALENDARS),
