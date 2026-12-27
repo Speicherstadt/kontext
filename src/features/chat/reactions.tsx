@@ -4,7 +4,7 @@
  * (emoji-picker.tsx).
  */
 import { Plus, SmilePlus } from "lucide-react";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { PopoverContent, PopoverRoot, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { Message } from "@/lib/chat";
@@ -40,6 +40,12 @@ export const ReactionPopover = ({
   children: ReactNode;
 }) => {
   const fromMenu = useRef(false);
+  const content = useRef<HTMLDivElement>(null);
+  // "+" goes to the search like the menu's "+" (there Radix does it on opening): what one types
+  // next would otherwise land in the draft, or nowhere.
+  useEffect(() => {
+    if (shown === "all") content.current?.querySelector("input")?.focus();
+  }, [shown]);
   const pick = (emoji: string) => {
     onPick(emoji);
     onShown(null);
@@ -48,6 +54,7 @@ export const ReactionPopover = ({
     <PopoverRoot open={shown !== null} onOpenChange={(next) => onShown(next ? "quick" : null)}>
       {children}
       <PopoverContent
+        ref={content}
         side="top"
         align={align}
         sideOffset={6}

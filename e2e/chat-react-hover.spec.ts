@@ -202,3 +202,47 @@ test("ein vertrauliches Foto lässt sich unter der CSP des Servers speichern und
   await page.getByRole("menuitem", { name: "Bild speichern" }).click();
   expect((await download).suggestedFilename()).toBe("lohn.png");
 });
+
+test("vom Hinweis an „…“ hinüber zu „Reagieren“: danach bleibt kein Hinweis stehen", async ({
+  page,
+}) => {
+  const text = await oneMessage(page);
+  const message = messageIn(page, text);
+  await message.hover();
+  // Steht der Hinweis an „…“, zeigt der nächste seinen sofort, noch vor der Reihe.
+  await message.getByRole("button", { name: "Aktionen zur Nachricht" }).first().hover();
+  await expect(page.getByRole("tooltip")).toHaveCount(1);
+  await react(page, text).hover();
+  await expect(quick(page)).toBeVisible();
+  await title(page).hover();
+  await expect(quick(page)).toHaveCount(0);
+  await page.waitForTimeout(500);
+  await expect(page.getByRole("tooltip")).toHaveCount(0, { timeout: 500 });
+});
+
+test("„+“ in der überfahrenen Reihe: was man dann tippt, landet in der Suche, nicht im Entwurf", async ({
+  page,
+}) => {
+  const text = await oneMessage(page);
+  const message = messageIn(page, text);
+  const field = page.getByRole("textbox", { name: "Nachricht" });
+  await field.fill("Ich fange morgen");
+  await message.hover();
+  await react(page, text).hover();
+  await quick(page).getByRole("button", { name: "Weitere Emojis" }).click();
+  await expect(quick(page).getByRole("searchbox")).toBeVisible();
+  await page.keyboard.type("rohr");
+  await expect.soft(field).toHaveText("Ich fange morgen", { timeout: 1000 });
+  await expect(quick(page).getByRole("searchbox")).toBeFocused({ timeout: 1000 });
+});
+
+test("„+“ mit der Tastatur geht in die Suche", async ({ page }) => {
+  const text = await oneMessage(page);
+  await react(page, text).focus();
+  await page.keyboard.press("Enter");
+  await quick(page).getByRole("button", { name: "Weitere Emojis" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(quick(page).getByRole("searchbox")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(react(page, text)).toBeFocused();
+});

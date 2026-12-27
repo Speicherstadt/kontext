@@ -160,6 +160,9 @@ export const Tooltip = ({
   // Without a label Radix never hears that it opened, so it would not say when to close: the hint
   // would stand there as soon as the label came back.
   const change = (next: boolean) => setOpen(next && Boolean(label));
+  useEffect(() => {
+    if (!label) setOpen(false);
+  }, [label]);
   const tooltip = (
     <TooltipPrimitive.Root open={open && !off && Boolean(label)} onOpenChange={change}>
       <TooltipPrimitive.Trigger
