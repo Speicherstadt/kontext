@@ -413,28 +413,31 @@ integration tests can connect.
 
 ### Documentation { #doku-bauen }
 
-`.github/workflows/docs.yml` builds the pages with [Zensical](https://zensical.org/), the successor of
-MkDocs Material (`--strict`). A pull request is built when it changes `docs/`, `mkdocs.yml`, `overrides/`,
-`requirements-docs.txt`, `dev/docs-revision-date/` or the workflow itself. Every push to `main` publishes the
-pages with the demo on GitHub Pages at [kontext.email](https://kontext.email/).
+`website/` builds the pages of `docs/` with [Astro Starlight](https://starlight.astro.build/).
+`.github/workflows/docs.yml` builds a pull request when it changes `docs/`, `website/` or the workflow
+itself; every push to `main` publishes the pages with the demo on GitHub Pages at
+[kontext.email](https://kontext.email/).
 
-Locally: `pip install -r requirements-docs.txt && zensical serve`.
+Locally, in `website/`: `bun install --frozen-lockfile`, then `bun run dev`. After a change to a plugin,
+restart with `bun run dev --force` (Astro caches the rendered pages).
 
 - **One-time setup:** Settings → Pages → Source “GitHub Actions” and Custom domain `kontext.email`;
   DNS is at Cloudflare, A/AAAA to GitHub Pages, without the Cloudflare proxy.
 - **Language:** README and documentation are in English (the app's interface stays bilingual); the
-  earlier addresses under `/en/` redirect to the page of the same name (`redirects` in `mkdocs.yml`).
+  earlier addresses under `/en/` redirect to the page of the same name (`website/src/pages/en/`).
 - **Pages:** the home page is the tour in pictures, `ueberblick.md` the overview. Every page needs a
-  `description:` in the front matter, for search engines and the preview when a link is shared.
-- **Checked by the workflow:** the `description:`, Open Graph on every page, the structured data on
-  the home page and `robots.txt`.
-- **Date under each page:** from the last commit of its file; the Markdown extension in
-  `dev/docs-revision-date` writes it until Zensical can do it itself.
-- **No third parties:** the pages load nothing from Google Fonts or a CDN. The `privacy` plugin
-  downloads fonts and Mermaid at build time (cache in `.cache/`), and the workflow checks that no page
-  fetches them from there.
-- **Footer:** every page shows the Impressum (legal notice) and privacy policy (`copyright` in
-  `mkdocs.yml`).
+  `description:` in the front matter, for search engines and the preview when a link is shared, and an
+  entry in the sidebar (`website/src/nav.ts`), which is also its title.
+- **Markdown:** the sources stay readable on GitHub. The build translates what CommonMark lacks
+  (`website/src/plugins/`): `{ #anchor }` and other attributes, `!!! note "…"`, `??? question "…"`,
+  `<div markdown>`, links to `page.md`, Mermaid.
+- **Checked by the workflow:** the tests of the plugins, the build and then `bun run check:dist`:
+  internal links and anchors, one `<title>` per page, search engine tags, the date and the footer on
+  every page, nothing from Google Fonts or a CDN.
+- **Date under each page:** from the last commit of its file (`website/src/loader.ts`).
+- **No third parties:** fonts and Mermaid come from npm and are served from the site.
+- **Footer:** every page shows the Impressum (legal notice) and privacy policy
+  (`website/src/components/Footer.astro`).
 
 ### Dependency updates { #abhaengigkeiten }
 

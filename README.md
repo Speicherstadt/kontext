@@ -14,7 +14,7 @@ No per-user fees. Made in Europe.
 [![CI](https://github.com/Speicherstadt/kontext/actions/workflows/ci.yml/badge.svg)](https://github.com/Speicherstadt/kontext/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Speicherstadt/kontext?logo=github&label=release)](https://github.com/Speicherstadt/kontext/releases/latest)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue)](LICENSE)
-[![Docs](https://img.shields.io/badge/Docs-kontext.email-4f46e5?logo=zensical&logoColor=white)](https://kontext.email/)
+[![Docs](https://img.shields.io/badge/Docs-kontext.email-4f46e5?logo=astro&logoColor=white)](https://kontext.email/)
 [![Docker Pulls](https://img.shields.io/docker/pulls/tristanteu/kontext?logo=docker&logoColor=white)](https://hub.docker.com/r/tristanteu/kontext)
 
 [Why?](#why-kontext) •

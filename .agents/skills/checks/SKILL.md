@@ -11,7 +11,8 @@ Vor jedem Push grün, danach die CI prüfen. Den lokalen Stalwart, die Testdaten
 ```sh
 bun install --frozen-lockfile
 bun run typecheck && bun run lint && bun run test && bun run build
-zensical build --strict  # wenn docs/ oder mkdocs.yml geändert sind (pip install -r requirements-docs.txt)
+# wenn docs/ oder website/ geändert sind:
+(cd website && bun install --frozen-lockfile && bun run test && bun run build && bun run check:dist)
 ```
 
 - Die E2E-Tests (`bun run e2e`, Desktop, `@phone`, PWA) laufen in der CI; lokal vor einem Push nicht nötig.
