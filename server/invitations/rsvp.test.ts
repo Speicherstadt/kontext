@@ -119,3 +119,30 @@ describe("rsvp", () => {
     expect(writes).toEqual([]);
   });
 });
+
+describe("rsvp: Felder in anderer Form", () => {
+  const { a, o } = organizers.participants;
+
+  it("liest sie, als fehlten sie", async () => {
+    const event = {
+      ...organizers,
+      description: 5,
+      locations: { l: null },
+      participants: { a, o, x: { name: "Max", calendarAddress: 5 } },
+    };
+    const result = await createRsvp(fakeStalwart(event).request).load(claim);
+    const whole = await createRsvp(fakeStalwart().request).load(claim);
+    expect(result).toEqual({
+      ...whole,
+      view: {
+        ...(whole.ok && whole.view),
+        event: { ...(whole.ok && whole.view.event), locations: {} },
+      },
+    });
+  });
+
+  it("zeigt keinen Termin ohne lesbaren Beginn", async () => {
+    const { request } = fakeStalwart({ ...organizers, start: 5 });
+    expect(await createRsvp(request).load(claim)).toEqual({ ok: false, error: "gone" });
+  });
+});

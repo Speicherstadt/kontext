@@ -115,3 +115,20 @@ describe("createSubscribedCalendars in pages of 250", () => {
     expect(events[500]).toEqual({ id: "i500", uid: "u-i500" });
   });
 });
+
+describe("createSubscribedCalendars.parse", () => {
+  it("liest ein Feld in anderer Form, als stünde es nicht in der Datei", async () => {
+    const entry = { uid: "u1", title: "Fest", start: "2026-11-05T10:00:00" };
+    const request = (async () => [
+      ["Blob/upload", { created: { b: { id: "blob" } } }, "u"],
+      [
+        "CalendarEvent/parse",
+        { parsed: { blob: [{ ...entry, locations: { a: null }, status: 5, iCalendar: 5 }] } },
+        "p",
+      ],
+    ]) as unknown as StalwartRequest;
+    expect(await createSubscribedCalendars(request).parse("d", "")).toEqual([
+      { ...entry, locations: {} },
+    ]);
+  });
+});

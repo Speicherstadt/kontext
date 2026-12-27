@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { CalendarEvent } from "@/lib/jscalendar";
 import type { ParsedEvent } from "@/lib/mail-invitation";
 import type { JmapClient } from "./client";
-import { answerInvitation, removeCancelled } from "./mail-invitations";
+import { answerInvitation, parseInvitation, removeCancelled } from "./mail-invitations";
 
 /** A Stalwart that records CalendarEvent/set calls and the raw mails uploaded. */
 const fakeStalwart = () => {
@@ -133,5 +133,28 @@ describe("answerInvitation", () => {
         .replace(/\r\n/g, ""),
     );
     expect(ics).toContain("SEQUENCE:2");
+  });
+});
+
+describe("parseInvitation", () => {
+  it("liest ein Feld in anderer Form, als stünde es nicht in der Einladung", async () => {
+    const parsed = { ...series, method: "request" };
+    const client = {
+      call: async () => ({
+        parsed: {
+          b: [
+            {
+              ...parsed,
+              description: 5,
+              participants: { ...participants, x: { calendarAddress: 5, name: "Max" } },
+            },
+          ],
+        },
+      }),
+    } as unknown as JmapClient;
+    expect(await parseInvitation(client, "a", "b")).toEqual({
+      ...parsed,
+      participants: { ...participants, x: { name: "Max" } },
+    });
   });
 });
