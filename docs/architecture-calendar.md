@@ -110,8 +110,8 @@ and an event has no `blobId`). It contains `UID`, `SEQUENCE`, `ORGANIZER`, each 
 `ATTENDEE;PARTSTAT=…;RSVP=TRUE`, series with `RRULE`, `EXDATE` and one `VEVENT` per changed
 occurrence (`RECURRENCE-ID`), all-day events as `VALUE=DATE` and a `VTIMEZONE` for the time zone
 (`src/lib/ical-zone.ts`, from the browser's time zone data, with a yearly rule where it fits; otherwise –
-Israel, Egypt, Chile, Morocco – every transition until the end of the series, for a series without an end
-ten years), and the rule of a series with everything other programs write (`BYSETPOS`,
+Israel, Egypt, Chile, Morocco – every transition until the end of the series, at the latest around 2100,
+for a series without an end ten years), and the rule of a series with everything other programs write (`BYSETPOS`,
 `BYMONTH` …). Kontext is the one that increments `SEQUENCE`: on a change and when attendees join
 or leave, the app writes `sequence` + 1 into the event – otherwise someone who was removed and invited
 again would get an invitation under the number of their cancellation, and Stalwart as well as

@@ -8,6 +8,7 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Calendar: exporting a calendar and sending invitations writes the time zones faster.
 - Calendar: appointments from other programs are read the same way everywhere. A detail in a form the calendar
   standard does not provide for counts as not given; everything else stays as it is.
 
