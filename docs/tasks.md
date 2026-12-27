@@ -38,7 +38,7 @@ Hoffmann”, the Hoffmann job site), so that their tasks don't sit among all the
 - **Search tasks:** The field above the list searches all tasks you can see – on
   all boards, completed ones too – by title, note, checklist and who they are assigned to; every
   word has to appear, also as a part (“zaun” finds “Zaunpfosten”). A hit opens the
-  task. [More](architecture.md#termine-und-aufgaben-suchen)
+  task. [More](architecture-mailboxes.md#termine-und-aufgaben-suchen)
 
 ## Deleting tasks { #aufgaben-loschen }
 
@@ -124,9 +124,9 @@ revoked individually; the list shows when each one was last used.
 
 ![App passwords in the settings](screenshots/app-passwords.png)
 
-Priority travels as the standard iCalendar value ([details](architecture.md#aufgaben)). An app
+Priority travels as the standard iCalendar value ([details](architecture-modules.md#aufgaben)). An app
 saving a task without priority removes it in Kontext too, like the other fields.
 
 Thunderbird, DAVx⁵ and the iPhone only ask for what has changed since the last sync
 (`sync-collection`), instead of loading all tasks every time.
-[More](architecture.md#aufgaben)
+[More](architecture-modules.md#aufgaben)

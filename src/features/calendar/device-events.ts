@@ -5,6 +5,7 @@
 import { type QueryClient, useQueries, useQueryClient } from "@tanstack/react-query";
 import { useClient } from "@/auth/auth";
 import { queryEvents } from "@/jmap/calendar";
+import { eventFields } from "@/lib/event-fields";
 import { addDays, type CalendarEvent, dateKey, eventTimes, fromLocal } from "@/lib/jscalendar";
 import { readingOffline } from "@/lib/reading-offline";
 import type { CalendarRef } from "./queries";
@@ -50,7 +51,9 @@ export const deviceWindow = (
   const query = newestWindow(queryClient, accountId, calendar.id);
   if (!query) return undefined;
   const [from, to] = query.queryKey.slice(-2) as [string, string];
-  return { from, to, events: query.state.data as CalendarEvent[], at: query.state.dataUpdatedAt };
+  // Die Kopie kann von einer früheren Version der App stammen; sie wird gelesen wie eine Antwort.
+  const events = (query.state.data as CalendarEvent[]).map(eventFields);
+  return { from, to, events, at: query.state.dataUpdatedAt };
 };
 
 /** Ohne Netz: die Termine eines Kalenders in diesen Tagen, soweit sie auf dem Gerät liegen. */

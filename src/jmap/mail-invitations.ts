@@ -5,6 +5,7 @@
  * to the organizer as a mail of its own (invitation-reply.ts says why).
  */
 
+import { eventFields } from "@/lib/event-fields";
 import { type ReplyStatus, replyMessage } from "@/lib/invitation-reply";
 import { type CalendarEvent, participantEmail } from "@/lib/jscalendar";
 import {
@@ -35,7 +36,7 @@ export const parseInvitation = async (
     { accountId, blobIds: [blobId] },
     USING,
   );
-  return mainEntry(parsed?.[blobId] ?? []) ?? null;
+  return mainEntry((parsed?.[blobId] ?? []).map(eventFields)) ?? null;
 };
 
 /** The stored event (the series, not a date of it) with that UID in the account, if any. */

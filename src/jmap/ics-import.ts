@@ -4,6 +4,7 @@
  * written without scheduling messages: an import invites nobody.
  */
 import { chunk } from "@/lib/chunk";
+import { eventFields } from "@/lib/event-fields";
 import { type FileEvent, type ParsedEntry, prepareEvent } from "@/lib/ics-import";
 import { CAPABILITIES, type JmapClient, jmapError } from "./client";
 import { queryPages } from "./query-pages";
@@ -29,7 +30,7 @@ export const parseCalendarFile = async (
   );
   const entries = parsed?.[blobId];
   if (!entries) throw jmapError("Keine iCalendar-Datei", "notParsable");
-  return entries;
+  return entries.map(eventFields);
 };
 
 /**

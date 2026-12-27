@@ -105,6 +105,11 @@ describe("eventChange of what Kontext's server wrote", () => {
 });
 
 describe("eventNow", () => {
+  it("nennt keinen Termin ohne lesbaren Beginn", () => {
+    const { start: _start, ...undated } = event;
+    expect(eventNow({ ...notice("updated"), event: undated as CalendarEvent })).toBeNull();
+  });
+
   it("applies the patch's whole properties to the snapshot before the change", () => {
     const now = eventNow(
       notice("updated", { start: "2026-11-11T14:00:00", "locations/l1/name": "Lager" }),

@@ -3,6 +3,7 @@
  * CalendarEventNotification the calendars one (crates/jmap-proto/src/request/method.rs). Neither
  * can be created or changed; destroy dismisses (crates/jmap/src/*_notification/set.rs).
  */
+import { eventFields, eventPatchFields } from "@/lib/event-fields";
 import type { EventNotice, ShareNotice } from "@/lib/stalwart-notices";
 import { assertSetOk, CAPABILITIES, type JmapClient } from "./client";
 
@@ -61,7 +62,11 @@ export const getEventNotices = async (
     ],
     USING.CalendarEventNotification,
   );
-  return (get![1].list ?? []) as EventNotice[];
+  return ((get![1].list ?? []) as EventNotice[]).map((notice) => ({
+    ...notice,
+    event: notice.event && eventFields(notice.event),
+    eventPatch: notice.eventPatch && eventPatchFields(notice.eventPatch),
+  }));
 };
 
 export const dismissNotice = async (

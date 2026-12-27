@@ -130,7 +130,7 @@ The E2E tests deliver such mails with `deliverMail` from `e2e/protocols.ts`.
 
 As on a customer server, the script turns off Stalwart's RSVP page (`x:CalendarScheduling`,
 `httpRsvpEnable: false`); Kontext sends the invitations (see
-[Invitations](architecture.md#einladungen)). Mails to outside addresses (such as
+[Invitations](architecture-calendar.md#einladungen)). Mails to outside addresses (such as
 `@hoffmann-bau.test`) arrive nowhere, the domains do not exist; what went out is in the
 organizer's Sent folder – that is where `e2e/invitations.spec.ts` reads the invitations and their
 reply links.
