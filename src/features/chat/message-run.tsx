@@ -182,6 +182,80 @@ const MadeTasks = ({ messageId }: { messageId: string }) => {
   ));
 };
 
+/**
+ * What the message holds, and the bar beside it. A box of its own: what stands below it (reactions,
+ * answers, tasks) may be wider and would push the bar away from the bubble.
+ */
+const Content = ({
+  message,
+  own,
+  me,
+  people,
+  actions,
+  editing,
+  onEdited,
+  emojis,
+  onEmojis,
+  opener,
+  onSheet,
+}: {
+  message: Shown;
+  own: boolean;
+  me: string;
+  people: Person[];
+  /** None while it is being sent or after it was deleted. */
+  actions?: MessageActions;
+  editing: boolean;
+  /** Without a text: left as it was. */
+  onEdited: (text?: string, mentions?: string[]) => void;
+  emojis: ShownEmojis;
+  onEmojis: (shown: ShownEmojis) => void;
+  opener: string;
+  onSheet: () => void;
+}) => {
+  const sealedUrls = useSealedUrls(message.files, Boolean(message.sealed));
+  return (
+    <div
+      className={cn(
+        "relative flex max-w-full flex-col gap-1.5",
+        own ? "items-end" : "items-start",
+        editing && "w-full",
+      )}
+    >
+      {editing ? (
+        <EditField
+          message={message}
+          people={people}
+          onCancel={() => onEdited()}
+          onSave={onEdited}
+        />
+      ) : (
+        <Body message={message} own={own} me={me} people={people} />
+      )}
+      <MessageFiles
+        files={message.files}
+        urls={message.sealed ? sealedUrls : undefined}
+        actions={actions}
+      />
+      {message.cards.map((card) => (
+        <MessageCard key={`${card.kind}-${card.ref}`} card={card} />
+      ))}
+      {actions && !editing ? (
+        <>
+          <HoverBar
+            actions={actions}
+            side={own ? "end" : "start"}
+            emojis={emojis}
+            onEmojis={onEmojis}
+            opener={opener}
+          />
+          <SheetButton id={opener} own={own} onOpen={onSheet} />
+        </>
+      ) : null}
+    </div>
+  );
+};
+
 const Item = ({
   message: stored,
   own,
@@ -197,7 +271,6 @@ const Item = ({
   // In a confidential channel: the text as opened here; what leaves the chat (a task) is told
   // only that there was a message.
   const message = useOpened(stored);
-  const sealedUrls = useSealedUrls(message.files, Boolean(message.sealed));
   const [editing, setEditing] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [emojis, setEmojis] = useState<ShownEmojis>(null);
@@ -252,31 +325,26 @@ const Item = ({
           {message.parentId && onReply ? (
             <ThreadNote parent={parentOf?.(message.parentId)} onOpen={() => onReply(message)} />
           ) : null}
-          {editing ? (
-            <EditField
-              message={message}
-              people={people}
-              onCancel={() => setEditing(false)}
-              onSave={(text, mentions) => {
-                handlers.onEdit(message, text, mentions);
-                setEditing(false);
-              }}
-            />
-          ) : (
-            <Body message={message} own={own} me={me} people={people} />
-          )}
+          <Content
+            message={message}
+            own={own}
+            me={me}
+            people={people}
+            actions={hasActions ? actions : undefined}
+            editing={editing}
+            onEdited={(text, mentions) => {
+              if (text !== undefined) handlers.onEdit(message, text, mentions ?? []);
+              setEditing(false);
+            }}
+            emojis={emojis}
+            onEmojis={setEmojis}
+            opener={opener}
+            onSheet={() => setSheet(true)}
+          />
           {message.alsoInChannel && !onReply ? (
             <span className="text-[12px] text-muted">{m.chat_also_in_channel_note()}</span>
           ) : null}
           {message.sealed === "invalid" ? <ForgedNote /> : null}
-          <MessageFiles
-            files={message.files}
-            urls={message.sealed ? sealedUrls : undefined}
-            actions={hasActions ? actions : undefined}
-          />
-          {message.cards.map((card) => (
-            <MessageCard key={`${card.kind}-${card.ref}`} card={card} />
-          ))}
           <ReactionBar
             message={message}
             me={me}
@@ -292,17 +360,6 @@ const Item = ({
             />
           ) : null}
           <MadeTasks messageId={message.id} />
-          {editing || !hasActions ? null : (
-            <>
-              <HoverBar
-                actions={actions}
-                side={own ? "end" : "start"}
-                emojis={emojis}
-                onEmojis={setEmojis}
-              />
-              <SheetButton id={opener} own={own} onOpen={() => setSheet(true)} />
-            </>
-          )}
         </div>
       </ContextMenu>
       {/* Beside the message, not in it: React passes the sheet's events up to its parents, and a

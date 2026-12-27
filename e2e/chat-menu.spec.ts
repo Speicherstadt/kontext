@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { colleague, messageIn, newChannel, openChannel, write } from "./chat-helpers";
 import { login, loginAt, longPress, longPressMenu, unique } from "./helpers";
 
+/** Am Textanfang, wo früher die Leiste lag und den Klick abfing. */
 const rightAtStart = { button: "right", position: { x: 4, y: 8 } } as const;
 
 test.describe("Rechtsklick im Chat", () => {

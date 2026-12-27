@@ -157,8 +157,11 @@ export const Tooltip = ({
   // A disabled button may still get pointer events in some browsers; its hint stays away.
   const off = disabled ?? own.disabled;
   const name = own["aria-label"] ?? forwarded["aria-label"];
+  // Without a label Radix never hears that it opened, so it would not say when to close: the hint
+  // would stand there as soon as the label came back.
+  const change = (next: boolean) => setOpen(next && Boolean(label));
   const tooltip = (
-    <TooltipPrimitive.Root open={open && !off && Boolean(label)} onOpenChange={setOpen}>
+    <TooltipPrimitive.Root open={open && !off && Boolean(label)} onOpenChange={change}>
       <TooltipPrimitive.Trigger
         asChild
         disabled={disabled}

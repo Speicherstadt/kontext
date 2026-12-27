@@ -83,6 +83,8 @@ describe("MessageFiles photo menu", () => {
     first.focus();
     fireEvent.keyDown(first, { key: "ArrowRight" });
     expect(document.activeElement?.getAttribute("aria-label")).toBe("Mit ❤️ reagieren");
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
+    expect(document.activeElement?.textContent).toContain("Bild öffnen");
   });
 
   it("copies and saves only once a confidential photo is open", async () => {

@@ -42,8 +42,22 @@ export type PhotoActions = {
   onSave?: () => void;
 };
 
-/** The arrow keys go along the row too; up and down work as in every menu (Radix). */
+/**
+ * Left and right go along the row, down leaves it at once: the actions are not eight keys away.
+ * In the capture phase, before Radix takes "down" for the next emoji.
+ */
 const alongRow = (event: KeyboardEvent<HTMLElement>) => {
+  if (event.key === "ArrowDown") {
+    const row = event.currentTarget;
+    const after = Array.from(
+      row.closest('[role="menu"]')?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [],
+    ).find((item) => !row.contains(item));
+    if (!after) return;
+    event.preventDefault();
+    event.stopPropagation();
+    after.focus();
+    return;
+  }
   const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
   if (!step) return;
   const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role^="menuitem"]'));
@@ -60,19 +74,21 @@ const ReactionRow = ({ onReact, reacted = [], onMoreEmojis }: MessageActions) =>
     <>
       <Menu.Group
         aria-label={m.chat_react()}
-        onKeyDown={alongRow}
+        onKeyDownCapture={alongRow}
         className="flex justify-between gap-0.5 px-0.5 py-0.5"
       >
         {QUICK_REACTIONS.map((emoji) => (
           <Menu.CheckboxItem
             key={emoji}
             checked={reacted.includes(emoji)}
+            data-on={reacted.includes(emoji) || undefined}
             onCheckedChange={() => onReact(emoji)}
             aria-label={m.chat_react_with({ emoji })}
             className={cn(
               emojiItem,
               "text-[18px] leading-none",
-              reacted.includes(emoji) && "bg-accent/10 data-[highlighted]:bg-accent/15",
+              reacted.includes(emoji) &&
+                "border border-accent bg-accent/10 data-[highlighted]:bg-accent/15",
             )}
           >
             {emoji}
