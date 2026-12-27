@@ -1,10 +1,15 @@
 ---
 import Default from "@astrojs/starlight/components/Footer.astro";
+
+const german = Astro.locals.starlightRoute.lang === "de";
+const text = german
+  ? { license: "Lizenz", authors: "und Mitwirkende", notice: "Impressum", privacy: "Datenschutz" }
+  : { license: "License", authors: "and contributors", notice: "Legal notice", privacy: "Privacy" };
 ---
 
 <Default><slot /></Default>
 <p class="legal">
-  License AGPL-3.0 · © Tristan Teufel and contributors ·{" "}
-  <a href="https://teufel-it.de/de/impressum/">Legal notice</a> ·{" "}
-  <a href="https://speicherstadt.org/datenschutz/">Privacy</a>
+  {text.license} AGPL-3.0 · © Tristan Teufel {text.authors} ·{" "}
+  <a href="https://teufel-it.de/de/impressum/">{text.notice}</a> ·{" "}
+  <a href="https://speicherstadt.org/datenschutz/">{text.privacy}</a>
 </p>

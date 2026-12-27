@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { createMarkdownProcessor } from "@astrojs/markdown-remark";
 import { rehypeHeadingSlugs, slugify } from "./rehype.ts";
-import { pageUrl, remarkPythonMarkdown } from "./remark.ts";
+import { imageUrl, pageUrl, remarkPythonMarkdown } from "./remark.ts";
 import { translateSource } from "./source.ts";
 
 const processor = await createMarkdownProcessor({
@@ -37,6 +37,14 @@ test("Links auf andere Seiten zeigen auf .html, fremde bleiben", () => {
   expect(pageUrl("mail.md")).toBe("mail.html");
   expect(pageUrl("mail.md#a")).toBe("mail.html#a");
   expect(pageUrl("https://github.com/x/README.md")).toBe("https://github.com/x/README.md");
+});
+
+test("Bilder liegen unter /screenshots/, auch von docs/de/ aus", () => {
+  expect(imageUrl("screenshots/a.png")).toBe("/screenshots/a.png");
+  expect(imageUrl("../screenshots/a.png#only-dark")).toBe("/screenshots/a.png#only-dark");
+  expect(imageUrl("https://schreibzeug.app/screenshots/a.png")).toBe(
+    "https://schreibzeug.app/screenshots/a.png",
+  );
 });
 
 describe("Hinweiskästen und Klappfragen", () => {

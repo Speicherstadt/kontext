@@ -423,17 +423,27 @@ restart with `bun run dev --force` (Astro caches the rendered pages).
 
 - **One-time setup:** Settings → Pages → Source “GitHub Actions” and Custom domain `kontext.email`;
   DNS is at Cloudflare, A/AAAA to GitHub Pages, without the Cloudflare proxy.
-- **Language:** README and documentation are in English (the app's interface stays bilingual); the
-  earlier addresses under `/en/` redirect to the page of the same name (`website/src/pages/en/`).
+- **Language:** README and documentation are in English (the app's interface stays bilingual). The
+  website has three pages in German too, under `/de/`, from `docs/de/` (formal “Sie”, terms from
+  `messages/de.json`): `index.md`, `ueberblick.md` and `hosted.md`. Under `/de/`, every other page
+  shows the English text with a notice, a canonical link to the English page and no search entry.
+  The earlier addresses under `/en/` redirect to the page of the same name (`website/src/pages/en/`).
+- **Changing one of those three English pages:** update the German page in the same pull request. A
+  heading carries the English page's anchor (`## Text { #english-anchor }`), so a new, removed or
+  renamed section fails `check:dist`; changed text does not, so that is on you.
 - **Pages:** the home page is the tour in pictures, `ueberblick.md` the overview. Every page needs a
   `description:` in the front matter, for search engines and the preview when a link is shared, and an
-  entry in the sidebar (`website/src/nav.ts`), which is also its title.
+  entry in the sidebar (`website/src/nav.ts`, with its German name), which is also its title unless
+  the front matter sets a longer `title:` for search engines.
 - **Markdown:** the sources stay readable on GitHub. The build translates what CommonMark lacks
   (`website/src/plugins/`): `{ #anchor }` and other attributes, `!!! note "…"`, `??? question "…"`,
   `<div markdown>`, links to `page.md`, Mermaid.
+- **Pictures:** the build turns the screenshots into WebP in several widths (`website/src/images.ts`);
+  the PNG files stay the source and stay reachable under `/screenshots/`.
 - **Checked by the workflow:** the tests of the plugins, the build and then `bun run check:dist`:
-  internal links and anchors, one `<title>` per page, search engine tags, the date and the footer on
-  every page, nothing from Google Fonts or a CDN.
+  internal links and anchors, one `<title>` per page, search engine tags, `lang`, `hreflang` and the
+  sitemap, the anchors of the German pages, the date and the footer on every page, nothing from Google
+  Fonts or a CDN.
 - **Date under each page:** from the last commit of its file (`website/src/loader.ts`).
 - **No third parties:** fonts and Mermaid come from npm and are served from the site.
 - **Footer:** every page shows the Impressum (legal notice) and privacy policy

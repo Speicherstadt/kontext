@@ -1,4 +1,5 @@
 // https://kontext.email/ aus docs/ (Astro Starlight); .github/workflows/docs.yml veröffentlicht.
+import { rename } from "node:fs/promises";
 import { unified } from "@astrojs/markdown-remark";
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
@@ -20,12 +21,21 @@ export default defineConfig({
     }),
   },
   integrations: [
+    // Die Startseite unter /de/ braucht eine index.html, „file“ schreibt de.html. Vor starlight(),
+    // damit dessen Suche die neue Adresse kennt
+    {
+      name: "kontext-de-index",
+      hooks: {
+        "astro:build:done": ({ dir }) =>
+          rename(new URL("de.html", dir), new URL("de/index.html", dir)),
+      },
+    },
     starlight({
       title: "Kontext",
       description: DESCRIPTION,
-      // Englisch ohne Präfix; Deutsch kommt später als `de` unter /de/ dazu
+      // Englisch ohne Präfix, Deutsch unter /de/ (src/i18n.ts)
       defaultLocale: "root",
-      locales: { root: { label: "English", lang: "en" } },
+      locales: { root: { label: "English", lang: "en" }, de: { label: "Deutsch", lang: "de" } },
       markdown: { processedDirs: ["../docs"] },
       logo: { src: "../docs/assets/icon.svg" },
       favicon: "/assets/icon.svg",
@@ -39,6 +49,7 @@ export default defineConfig({
         PageTitle: "./src/components/PageTitle.astro",
         Footer: "./src/components/Footer.astro",
         MarkdownContent: "./src/components/MarkdownContent.astro",
+        LanguageSelect: "./src/components/LanguageSelect.astro",
       },
       customCss: [
         "@fontsource-variable/geist",

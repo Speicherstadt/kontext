@@ -1,8 +1,8 @@
 ---
+title: "Mail, calendar, chat and phone in one app: all features"
 description: >-
-  Kontext: mail, calendar, contacts, tasks, team chat and telephony (CTI) on your own
-  server – a self-hosted alternative to Google Workspace and Microsoft 365 for small
-  businesses, with Stalwart as the mail server. GDPR (DSGVO), open source (AGPL).
+  All features of Kontext: shared mailboxes, team calendar, contacts, tasks, chat, telephony
+  and documents – self-hosted and open source.
 ---
 
 # Kontext – mail, calendar, chat and telephony on your own server

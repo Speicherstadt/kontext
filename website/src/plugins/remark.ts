@@ -51,7 +51,7 @@ const trailing = (node: Parent & Nodes) => {
 export const pageUrl = (url: string) =>
   /^([a-z][a-z+.-]*:|\/|#)/i.test(url) ? url : url.replace(/\.md(?=#|$)/, ".html");
 
-export const imageUrl = (url: string) => url.replace(/^(?=screenshots\/|assets\/)/, "/");
+export const imageUrl = (url: string) => url.replace(/^(\.\.\/)?(?=screenshots\/|assets\/)/, "/");
 
 const escapeHtml = (text: string) =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
