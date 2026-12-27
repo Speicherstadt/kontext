@@ -225,7 +225,7 @@ export const createManagement = (request: StalwartRequest) => {
 
   /**
    * What waits for the search index (search-index.ts); null when the key may not read it
-   * (`sysIndexQueueStatusGet`, docs/installation-enterprise.md) or Stalwart is older than 1.0.
+   * (`sysIndexQueueStatusGet`, docs/installation-company-admin.md) or Stalwart is older than 1.0.
    */
   const indexQueue = async (): Promise<IndexQueueEntry[] | null> =>
     call<{ list: IndexQueueEntry[] }>("x:IndexQueueStatus/get", { ids: null })
