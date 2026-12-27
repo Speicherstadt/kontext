@@ -26,9 +26,9 @@ export const listAddressBooks = (client: JmapClient, accountId: string): Promise
   );
 
 /**
- * The cards of one address book. Always asked per book, also in shared accounts, so the list
- * holds exactly what is in the books the user can see. Alle Ansichten lesen hierüber: Ein Feld in
- * anderer Form fehlt (contact-fields.ts).
+ * Die Karten eines Adressbuchs. Gefragt wird immer je Buch, auch in geteilten Konten, damit die
+ * Liste genau enthält, was in den sichtbaren Büchern steht. Alle Ansichten lesen hierüber: Ein Feld
+ * in anderer Form fehlt (contact-fields.ts).
  */
 export const listContacts = async (
   client: JmapClient,
