@@ -4,6 +4,7 @@
  * zurück; ein Feld in anderer Form gilt hier als nicht angegeben. Felder, die Kontext nicht kennt,
  * und alles Gültige bleiben, wie sie sind: Wer den Termin ändert, schreibt sie mit zurück. Rein.
  */
+import { pathOf } from "./json-pointer";
 import { hasStart } from "./local-time";
 import { lookup } from "./lookup";
 
@@ -131,14 +132,17 @@ const alert = object({
 
 /** Die Form an einem Zeiger wie "locations/x/name"; undefined, wenn es die Stelle nicht gibt. */
 const shapeAt = (pointer: string): Shape | undefined =>
-  pointer.split("/").reduce<Shape | undefined>((shape, key) => shape?.under(key), event);
+  pathOf(pointer).reduce<Shape | undefined>((shape, key) => shape?.under(key), event);
 
 /**
  * Eine Änderung (PatchObject, RFC 8984 §1.4.9): Schlüssel sind Zeiger, null nimmt etwas weg. Nur
- * der Beginn lässt sich nicht wegnehmen, jeder Termin hat einen.
+ * der Beginn lässt sich nicht wegnehmen, jeder Termin hat einen. Unter einem ihrer Schlüssel liegt,
+ * worauf er zeigt: Stalwart nennt eine Änderung an einem schon geänderten Termin einer Serie
+ * "recurrenceOverrides/<Datum>/locations~1x~1name"
+ * (crates/jmap/src/calendar_event_notification/patch.rs).
  */
 const patch: Shape = {
-  under: () => undefined,
+  under: (pointer) => shapeAt(pointer),
   read: (value) =>
     isEntries(value)
       ? readEntries(value, (pointer, inner) => {
