@@ -26,11 +26,11 @@ IMAP and SMTP.
   mails from all its folders except Spam and Trash, with their number), a thin line and
   the mailbox's own folders, the inbox's subfolders first. In
   the other mailboxes, Flagged, Drafts, Snoozed, Spam and Trash only show while they hold
-  mails or are open; [Scheduled](architecture.md#geplant) does so in your own mailbox, too.
+  mails or are open; [Scheduled](architecture-mail.md#geplant) does so in your own mailbox, too.
   Replies go out as info@, with the name of the person who replied; the list
   shows who has already replied (“Jonas · 14:02”). Permissions per person: no access, read only,
   read and send. The categories in the sidebar name the mailbox they belong to, and so does the
-  storage bar of a shared mailbox. [More](architecture.md#gemeinsame-postfacher)
+  storage bar of a shared mailbox. [More](architecture-mailboxes.md#gemeinsame-postfacher)
 - **Folding the sidebar:** every mailbox and “Mailboxes” fold in and out at their heading, as in
   Outlook or Thunderbird; the heading only folds, it does not open the inbox. A mail dragged
   onto a folded heading and held there for half a second unfolds it, so you can drop it into a
@@ -45,7 +45,7 @@ IMAP and SMTP.
   still waiting for you or for the team; under “Assigned to me” no row is marked, as all are yours.
   Archiving a mail assigned to you ticks it off as “Done”; “Undo” takes back both. If you make a task
   from it and archive it along the way, it stays open, since the work is not done yet.
-  [More](architecture.md#mails-zuweisen)
+  [More](architecture-mailboxes.md#mails-zuweisen)
 - **Mails open for too long:** the company can set per shared mailbox after how many working days an open mail is
   overdue ([Remind of open mails](company.md#mitarbeiter-und-postfacher)). Such a mail then carries a small hourglass in the
   list and “Open for more than 2 working days” above the mail. “Done” or a reply takes it away, also for the earlier mails
@@ -54,7 +54,7 @@ IMAP and SMTP.
   after midnight or on a weekend counts from the next working morning at eight; public holidays are not known. Newsletters and
   automatic mails are left out, and only mails in the inbox count. To see what has waited longest, choose “Open” and
   sort by “Oldest first”. Whoever switched off notifications for the mailbox, or is signed out everywhere, is not
-  reminded. [More](architecture.md#offene-mails)
+  reminded. [More](architecture-mailboxes.md#offene-mails)
 - **Internal notes:** in a shared mailbox, “Internal note” above a mail keeps something for the team at the mail
   itself (“goodwill until Friday, agreed on the phone”). Every member sees it with name and time; you change and
   delete only your own. If you changed the same note in another window meanwhile, Kontext shows that text and asks
@@ -62,14 +62,14 @@ IMAP and SMTP.
   there is one. A note is plain text of up to 2,000 characters and stays inside: it is not part of a reply, a
   forwarded or printed mail, a mail saved as a file or an exported mailbox, and AI agents do not get it. The
   search does not find mails by their notes. If you move a mail to another mailbox, its notes go with it, and
-  the members there can read them. [More](architecture.md#interne-notizen)
+  the members there can read them. [More](architecture-mailboxes.md#interne-notizen)
 - **Who is at this mail right now:** while a colleague has a mail of a shared mailbox open, it says above the
   mail “Anna Weber is reading this too”, and “Anna Weber is replying” while they write a reply; in the list
   the mail carries a small eye or pen, with the name on hover. If you reply all the same, Kontext asks once.
   It goes away when the mail is closed, the reply sent or discarded, or the app is in the background
   (a reply that has been started still counts); after a lost connection or a laptop put to sleep it takes up to
   two minutes. Only people who can open the mailbox see it, and nothing about it is stored. In your own mailbox and in one released
-  to a deputy it does not exist. [More](architecture.md#wer-ist-an-der-mail)
+  to a deputy it does not exist. [More](architecture-chat.md#wer-ist-an-der-mail)
 - **All inboxes** in one list: your own mailbox and the shared ones together. Next to it, the
   same over all mailboxes: **All assigned to me** (your open mails from info@, rechnung@ and the
   like, with their number), **All flagged** (with their number), **All snoozed** (what comes
@@ -80,7 +80,7 @@ IMAP and SMTP.
   its own mailbox. In a full row the badge keeps the name up to the @ (“info@…”); its tooltip
   and a screen reader give the whole address. Categories after it shorten to “● Wa…” instead;
   only in the narrowest list, next to a task or “First contact”, is even that cut off.
-  [More](architecture.md#alle-posteingange)
+  [More](architecture-mailboxes.md#alle-posteingange)
 - **Several addresses** (aliases in Stalwart, for example in a second domain of the company):
   - Your own mailbox is named after the person instead of the main address; the tooltip in the
     sidebar shows all addresses.
@@ -94,7 +94,7 @@ IMAP and SMTP.
     [other mailboxes](#weitere-postfacher-gmail-gmx-webde-co), with its address, also while its
     sign-in fails. The name in the sidebar stays as it is.
   - Replies and forwards go out from this address.
-  - This also applies to shared mailboxes with an alias. [More](architecture.md#eigene-adressen)
+  - This also applies to shared mailboxes with an alias. [More](architecture-mailboxes.md#eigene-adressen)
 - **Categories** like “In progress”, “Waiting for reply”, “Done” – several per mail, your own
   in addition (up to 30 per mailbox), set by rule. In info@ the whole team sees them: a small task
   list. Several people can edit the list at the same time without undoing each other's changes.
@@ -170,7 +170,7 @@ IMAP and SMTP.
   the time of the last receiving server. Afterwards Kontext says how many arrived and which
   files did not, with the reason. Not supported is Outlook's `.msg` (a separate binary format that
   Stalwart does not read as mail); whole Outlook mailboxes come via the
-  [migration](architecture.md#umzug) (as .pst) or “Connect mailbox”. Nothing is imported into Drafts, Flagged,
+  [migration](architecture-company.md#umzug) (as .pst) or “Connect mailbox”. Nothing is imported into Drafts, Flagged,
   Snoozed and Scheduled, and into shared mailboxes only with the permission to add
   mails.
 - **Importing .mbox files:** a whole folder as one file – from Thunderbird (the folder
@@ -208,7 +208,7 @@ IMAP and SMTP.
   it when the reply address is suspicious, which the list does not know. The logo is the icon of the company's website;
   some websites have none that Kontext can read, then the initials stay. The server fetches it on its own schedule,
   never because you open a mail, so the company does not learn when you read what
-  ([how it works](architecture.md#logos)).
+  ([how it works](architecture-calendar.md#logos)).
 - **The bar above a mail:** the actions for almost every mail, all the same: “Archive”
   (`e`), “Delete” (`#`), “Mark as spam” (`!`, in spam “Not spam”), “Snooze” (`w`),
   “Flag” (`s`) and in shared mailboxes “Assign”. Everything else
@@ -303,7 +303,7 @@ IMAP and SMTP.
   a read copy goes into your own Sent folder – also when writing in the shared
   mailbox itself; “Undo” and “Unsend” take it out again. With *Only with the
   sender* the mail from your own mailbox goes through your own account (your own drafts and
-  Sent, sender name without the mailbox). [More](architecture.md#gemeinsame-postfacher)
+  Sent, sender name without the mailbox). [More](architecture-mailboxes.md#gemeinsame-postfacher)
 - **The bar below the mail:** on the left, discard, attach, “Send confidentially”, sign and “More
   actions” (the three dots) with read receipt, delivery receipt and “Remind me if there’s no reply”;
   the dots are colored and marked as soon as one of them is on. Attach and “Send confidentially” show their
@@ -410,14 +410,14 @@ IMAP and SMTP.
   with its time, and afterwards it is in Sent. “Unsend” opens it as a draft again; deleting it there
   stops the sending, and “Undo” then leaves it as a draft. Once it is on its way, it can no longer be
   deleted there. Archive, move, snooze and spam are not offered for it.
-  [More](architecture.md#geplant)
+  [More](architecture-mail.md#geplant)
 - **Remind me if there’s no reply** (under “More actions” in “New mail”): pick a time with the same
   choices as for snoozing (tomorrow, Monday, in a week or a set time). If nobody has answered by
   then, the sent mail is back at the top of the inbox, unread, and you get a notification; it
   stays in Sent as well. An answer in the same conversation cancels the reminder; an out-of-office reply
   does not. Not for mails sent through another mailbox (Gmail, GMX, …), nor with a shared
   mailbox's address that goes out through your own account: the answer then arrives in the shared
-  mailbox. [More](architecture.md#wiedervorlage)
+  mailbox. [More](architecture-mail.md#wiedervorlage)
 - Request a **read receipt**; you answer a requested one with one click, never automatically.
   The sent mail shows “Read by …”, even if the recipient's program titles the
   receipt differently or only refers to the mail in the report. Kontext files the receipts themselves
@@ -435,7 +435,7 @@ IMAP and SMTP.
   ![A delivery report: delivered to Petra Keller, not to p.keller, with the server's reason](screenshots/dsn.png)
 
   What Stalwart does and does not do here is described under
-  [Architecture → Delivery receipt](architecture.md#zustellbestatigung).
+  [Architecture → Delivery receipt](architecture-mail.md#zustellbestatigung).
 - **Send confidentially** and **PGP/S/MIME**: see [Encryption](encryption.md).
 - **Attach from Documents**, **save** attachments **to Documents**: see [Documents](documents.md).
 - **On the phone, and in a narrow window**, “New mail” only shows send, schedule send, attach and
@@ -465,7 +465,7 @@ IMAP and SMTP.
   What arrives or changes in what you shared shows in her open app within 30 seconds, without reloading.
   “Who has access” shows every colleague who may read or change any of it, including what was shared individually
   via “Share”. “Revoke all” takes all of that away from her at once; only that she,
-  like everyone, sees when you are busy remains. [More](architecture.md#vertretung)
+  like everyone, sees when you are busy remains. [More](architecture-calendar.md#vertretung)
 
   ![Settings, Deputy: Max Becker may edit mailbox, calendar and contacts](screenshots/deputy.png)
 
@@ -514,7 +514,7 @@ IMAP and SMTP.
 - **Warning about forged senders:** if the sender is not verified, someone from
   outside pretends to be your own company, or replies go to a different domain than the sender's (a
   pattern in invoice fraud); “Show details” shows SPF, DKIM, DMARC and the spam score.
-  [More](architecture.md#prufung-des-absenders)
+  [More](architecture-mail.md#prufung-des-absenders)
 - **Lookalike domains:** if the sender or the reply address uses a domain that only looks like your own or a partner's
   (`weber-haustechnlk.de`, `weberhaustechnik.de`, `weber-haustechnik-de.com`, or with a Cyrillic “е”), the mail
   warns above the text; for the sender, the list and the mail also show “Lookalike domain” in red instead of
@@ -526,7 +526,7 @@ IMAP and SMTP.
   rather than `schmitt.de`; another subdomain is entered on its own if needed), everyone else **Report false alarm**, which sends the mail to the address for **Report as
   phishing** (below; without one, the button is missing). Nobody can hide the warning just for themselves. A trusted
   domain then gets no red mark, only “External” while that hint is on, and only while its sender is verified;
-  “Show details” says it is marked as trusted. [More](architecture.md#prufung-des-absenders)
+  “Show details” says it is marked as trusted. [More](architecture-mail.md#prufung-des-absenders)
 
   ![Warning above a mail from weber-haustechnlk.test, “Lookalike domain” in red in the list](screenshots/lookalike-domain.png)
 - **Colleague's name from a foreign address:** if the sender's name is that of a colleague (“Jonas Weber”, also
@@ -536,7 +536,7 @@ IMAP and SMTP.
   the list and the mail show “Name mismatch” in red instead of “External”. Names of only one word (“Max”) don't count.
   Notification services that send with a colleague's name from their own address (“Jonas Weber” via
   `notifications@github.com`) get the warning too; there is no setting to exempt them.
-  [More](architecture.md#prufung-des-absenders)
+  [More](architecture-mail.md#prufung-des-absenders)
 
   ![Warning above a mail from “Jonas Weber” at a private address, “Name mismatch” in red in the list](screenshots/colleague-name.png)
 - **Reply button under a warning:** under any of these warnings, the “Reply to …” button below the mail names
@@ -556,7 +556,7 @@ IMAP and SMTP.
   new address. Only mail from outside gets it, never one from colleagues, your own addresses or
   anyone in an address book, and later mails from the same address don't. Mail in Spam does not
   count as having had mail with someone.
-  [More](architecture.md#prufung-des-absenders)
+  [More](architecture-mail.md#prufung-des-absenders)
 - **Mark as spam** (`!`) and “Not spam” – the filter learns from both.
 - **Verdict of the AI spam filter** (only with Stalwart Enterprise, turned on by the company
   administration): If the language model considers a mail phishing or malware, the
@@ -564,7 +564,7 @@ IMAP and SMTP.
   yellow, and “AI: unsure” if the model was not sure; the reasoning shows when
   hovering. Ordinary mail, confirmations and newsletters get no hint. “Show
   details” always names the verdict, with probability and reasoning. For this Kontext reads the
-  header `X-Spam-AI` that Stalwart writes into the mail – only Stalwart's own, none sent along by the sender ([more](architecture.md#prufung-des-absenders)); in “Only
+  header `X-Spam-AI` that Stalwart writes into the mail – only Stalwart's own, none sent along by the sender ([more](architecture-mail.md#prufung-des-absenders)); in “Only
   observe” mode it only appears in the details
   ([Installation → AI spam filter](installation.md#ki-spamfilter)).
 - **Report as phishing** in the “More actions” menu, as soon as the company administration has entered an address
@@ -647,7 +647,7 @@ IMAP and SMTP.
   once opened; there a ZIP file of any size is looked into, as it is already in the browser, and each winmail.dat
   counts by itself.
   Kontext scans for no viruses; that is set up on the mail server. What Stalwart checks:
-  [Architecture → Attachments](architecture.md#riskante-anhange).
+  [Architecture → Attachments](architecture-mail.md#riskante-anhange).
 
   ![Red line “Risky: Program with disguised extension” on the card of Rechnung.pdf.exe](screenshots/risky-attachment.png)
   ![“Download risky attachment?” prompt for the same file, with “Cancel” as the default](screenshots/risky-attachment-ask.png)
@@ -672,7 +672,7 @@ the address off (mails to it are then rejected) or delete it.
 - Each person may have 5 addresses; Stalwart allows more in the email settings
   (`maxMaskedAddresses`).
 - This works with every edition of Stalwart from 1.1.1; an older Stalwart without an Enterprise license
-  rejects them, and the page says so. [More](architecture.md#firmenverwaltung)
+  rejects them, and the page says so. [More](architecture-company.md#firmenverwaltung)
 
 ## Other mailboxes: Gmail, GMX, WEB.DE & co. { #weitere-postfacher-gmail-gmx-webde-co }
 
@@ -685,7 +685,7 @@ sign-in failed. It shows in your inbox, in “All inboxes” and in the folder a
 into; its tooltip names the last fetch and any problem with it.
 Sending happens as this address through the provider's server (so that SPF and DMARC are
 right), replies go out from the address the mail was sent to.
-[More](architecture.md#weitere-postfacher)
+[More](architecture-mailboxes.md#weitere-postfacher)
 
 ## Attachments, printing, keyboard { #anhange-drucken-tastatur }
 
