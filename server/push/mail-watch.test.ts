@@ -201,4 +201,47 @@ describe("createMailWatch", () => {
     expect(notify).toHaveBeenCalledOnce();
     watch.stop();
   });
+
+  it("erinnert an einen Termin mit einem Feld in anderer Form, als fehlte das Feld", async () => {
+    const session = {
+      apiUrl: "http://stalwart:8080/jmap/",
+      eventSourceUrl: "http://stalwart:8080/jmap/eventsource/?types={types}",
+      accounts: {},
+    };
+    const start = "2026-10-29T14:00:00";
+    const event = {
+      title: "Aufmaß",
+      start,
+      timeZone: "Europe/Berlin",
+      locations: { a: null, b: { name: "Halle 2" } },
+      recurrenceOverrides: { [start]: { start: null, title: 5 } },
+    };
+    const alert = { accountId: "a", calendarEventId: "e", recurrenceId: start, alertId: "1" };
+    const stream = new ReadableStream({
+      start: (controller) =>
+        controller.enqueue(
+          new TextEncoder().encode(`event: calendarAlert\ndata: ${JSON.stringify(alert)}\n\n`),
+        ),
+    });
+    const fetch = vi.fn(async (url: string) => {
+      if (url.endsWith("/jmap/session")) return Response.json(session);
+      if (url.includes("/eventsource/")) return new Response(stream);
+      return Response.json({ methodResponses: [["CalendarEvent/get", { list: [event] }, "g"]] });
+    });
+    vi.stubGlobal("fetch", fetch);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const notify = vi.fn<Pusher["notify"]>(async () => undefined);
+    const { watch } = watchFor("valid", notify);
+    await watch.refresh();
+    await vi.waitFor(() => expect([notify.mock.calls, warn.mock.calls].flat()).toHaveLength(1));
+    watch.stop();
+    expect(warn.mock.calls).toEqual([]);
+    expect(notify).toHaveBeenCalledWith(
+      ["jonas"],
+      expect.objectContaining({
+        title: "Erinnerung: Aufmaß",
+        body: expect.stringContaining("Halle 2"),
+      }),
+    );
+  });
 });

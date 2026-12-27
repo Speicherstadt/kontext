@@ -198,3 +198,17 @@ describe("/api/rsvp", () => {
     expect(await response.json()).toEqual({ error: "too-many" });
   });
 });
+
+describe("/api/invitations/links: Felder in anderer Form", () => {
+  it("liest sie, als fehlten sie", async () => {
+    const event = {
+      ...stored,
+      recurrenceRule: { frequency: "weekly", until: 5 },
+      participants: { ...stored.participants, x: { calendarAddress: 5 } },
+    };
+    const response = await (await setup({ event })).post({ accountId: "d", eventId: "i" });
+    expect(response.status).toBe(200);
+    const { links } = (await response.json()) as { links: object };
+    expect(Object.keys(links)).toEqual(["anna@weber-haustechnik.test", "markus@hoffmann.test"]);
+  });
+});
