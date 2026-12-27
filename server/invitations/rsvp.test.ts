@@ -29,23 +29,21 @@ const organizers = {
   },
 };
 
+const copy = {
+  id: "c",
+  participants: { x: { calendarAddress: "mailto:anna@weber-haustechnik.test" } },
+};
+
 /** Stalwart with the organizer's event, and Anna's own copy (another participant id). */
-const fakeStalwart = (event: Record<string, unknown> | null = organizers) => {
+const fakeStalwart = (
+  event: Record<string, unknown> | null = organizers,
+  own: Record<string, unknown> = copy,
+) => {
   const writes: Invocation[] = [];
   const request: StalwartRequest = async (calls) =>
     calls.map(([method, args, id]): Invocation => {
       if (method === "CalendarEvent/get") {
-        const list =
-          args.accountId === "jonas"
-            ? event
-              ? [event]
-              : []
-            : [
-                {
-                  id: "c",
-                  participants: { x: { calendarAddress: "mailto:anna@weber-haustechnik.test" } },
-                },
-              ];
+        const list = args.accountId === "jonas" ? (event ? [event] : []) : [own];
         return [method, { list }, id];
       }
       if (method === "Principal/query") return [method, { ids: ["anna"] }, id];
@@ -117,5 +115,42 @@ describe("rsvp", () => {
       error: "not-invited",
     });
     expect(writes).toEqual([]);
+  });
+});
+
+describe("rsvp: Felder in anderer Form", () => {
+  const { a, o } = organizers.participants;
+
+  it("liest sie, als fehlten sie", async () => {
+    const event = {
+      ...organizers,
+      description: 5,
+      locations: { l: null },
+      participants: { a, o, x: { name: "Max", calendarAddress: 5 } },
+    };
+    const result = await createRsvp(fakeStalwart(event).request).load(claim);
+    const whole = await createRsvp(fakeStalwart().request).load(claim);
+    expect(result).toEqual({
+      ...whole,
+      view: {
+        ...(whole.ok && whole.view),
+        event: { ...(whole.ok && whole.view.event), locations: {} },
+      },
+    });
+  });
+
+  it("trägt die Antwort auch in den eigenen Termin ein, wenn dort ein Feld eine andere Form hat", async () => {
+    const own = { ...copy, participants: { y: { calendarAddress: 5 }, ...copy.participants } };
+    const { request, writes } = fakeStalwart(organizers, own);
+    await createRsvp(request).answer(claim, "accepted");
+    expect(writes.map(([, args]) => args.update)).toEqual([
+      { i: { "participants/a/participationStatus": "accepted" } },
+      { c: { "participants/x/participationStatus": "accepted" } },
+    ]);
+  });
+
+  it("zeigt keinen Termin ohne lesbaren Beginn", async () => {
+    const { request } = fakeStalwart({ ...organizers, start: 5 });
+    expect(await createRsvp(request).load(claim)).toEqual({ ok: false, error: "gone" });
   });
 });

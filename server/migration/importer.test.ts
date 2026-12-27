@@ -167,3 +167,15 @@ describe("knownMessageIds", () => {
     expect(known.size).toBe(998);
   });
 });
+
+describe("events.parse", () => {
+  it("liest ein Feld in anderer Form, als stünde es nicht in der Datei", async () => {
+    const entry = { uid: "u1", title: "Fest", start: "2026-11-05T10:00:00" };
+    const request = async (): Promise<Call[]> => [
+      ["Blob/upload", { created: { b0: { id: "blob" } } }, "u"],
+      ["CalendarEvent/parse", { parsed: { blob: [{ ...entry, description: 5 }] } }, "p"],
+    ];
+    const importer = createImporter(request, async () => "unused");
+    expect(await importer.events.parse("a", [""])).toEqual([[entry]]);
+  });
+});

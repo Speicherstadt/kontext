@@ -5,6 +5,7 @@
  * nobody is invited to a subscribed event.
  */
 import { chunk } from "../../src/lib/chunk";
+import { eventFields } from "../../src/lib/event-fields";
 import type { StalwartRequest } from "../company/management";
 import { KEPT, type ParsedEntry, type StoredEvent, type SyncPlan } from "./sync-plan";
 
@@ -99,7 +100,7 @@ export const createSubscribedCalendars = (request: StalwartRequest) => {
     );
     const blobId = ((uploaded![1].created ?? {}) as Record<string, { id: string }>).b?.id ?? "";
     const value = ((parsed![1].parsed ?? {}) as Record<string, ParsedEntry[]>)[blobId];
-    return Array.isArray(value) ? value : [];
+    return Array.isArray(value) ? value.map(eventFields) : [];
   };
 
   /** Schreibt den Plan in Seiten. Was Stalwart ablehnt, hält nichts auf; danach wirft der erste Grund. */
