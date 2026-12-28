@@ -16,7 +16,8 @@ const languages = [
 <Menu label={Astro.locals.t("languageSelect.accessibleLabel")} class="dt-language">
   <span slot="value" class="dt-menu-value">
     <Fragment set:html={Languages} />
-    <span>{german ? "Deutsch" : "English"}</span>
+    <span class="dt-long">{german ? "Deutsch" : "English"}</span>
+    <span class="dt-short" aria-hidden="true">{german ? "DE" : "EN"}</span>
   </span>
   {
     languages.map(({ lang, label, current }) => (

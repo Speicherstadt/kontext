@@ -76,11 +76,19 @@ export const docsTheme = (options: Options): StarlightPlugin => ({
             tag: "style",
             content: `:root{--dt-accent:${accent.dark}}:root[data-theme="light"]{--dt-accent:${accent.light}}`,
           },
+          // Hier statt in der CSS-Datei: Kommt die später an, bricht der Browser das Überblenden mit
+          // einem Fehler in der Konsole ab
+          {
+            tag: "style",
+            content:
+              "@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}",
+          },
         ],
         components: {
           SocialIcons: file("./components/RepoLink.astro"),
           PageFrame: file("./components/PageFrame.astro"),
           ThemeSelect: file("./components/ThemeSelect.astro"),
+          MobileMenuFooter: file("./components/MobileMenuFooter.astro"),
           Footer: file("./components/Footer.astro"),
           ...config.components,
         },
