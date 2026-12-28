@@ -73,7 +73,7 @@
     "jose": "^6.2.13",
     "livekit-client": "^2.23.0",
     "lucide-react": "^1.61.0",
-    "node-forge": "1.4.4",
+    "node-forge": "1.5.0",
     "nodemailer": "^10.2.1",
     "openpgp": "6.3.3",
     "pdfjs-dist": "^6.4.299",
