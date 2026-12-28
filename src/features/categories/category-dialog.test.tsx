@@ -114,6 +114,16 @@ describe.each(["mouse", "touch"] as const)("CategoryDialog colour picker (%s)", 
   });
 });
 
+describe("CategoryDialog, die Farbwahl mit der Tastatur", () => {
+  it("beginnt auf der gewählten Farbe, nicht auf der ersten (#752)", async () => {
+    render(<CategoryDialog accountId="a1" mailbox="info@weber.test" onClose={vi.fn()} />);
+    await tick();
+    fireEvent.click(screen.getByRole("button", { name: "Farbe von „Erledigt“" }));
+    await tick();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Grün" }));
+  });
+});
+
 describe("CategoryDialog, was gespeichert wird", () => {
   const dialog = () => (
     <CategoryDialog accountId="a1" mailbox="info@weber.test" onClose={vi.fn()} />
