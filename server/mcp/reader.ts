@@ -73,6 +73,15 @@ const perAccount = async <T>(accounts: AccountInfo[], read: (a: AccountInfo) => 
     result.status === "fulfilled" ? result.value : [],
   );
 
+const attachmentReader =
+  (client: JmapClient, accounts: () => Promise<AccountInfo[]>) =>
+  async (accountId: string, emailId: string, partId: string, maxChars: number) => {
+    pick(await accounts(), "mail", accountId);
+    const email = await getEmail(client, accountId, emailId);
+    if (!email) throw toolError(`Mail nicht gefunden: ${emailId}`);
+    return attachmentText({ client, accountId, email }, partId, maxChars);
+  };
+
 export const createReader = ({ client, taskApi, now = () => new Date() }: ReaderDeps) => {
   const accounts = async () => accountsOf(await client.getSession());
   const namesOf = (list: AccountInfo[]): AccountNames =>
@@ -178,18 +187,6 @@ export const createReader = ({ client, taskApi, now = () => new Date() }: Reader
     return mailDetail(email, accountId, namesOf(list), folders, maxChars);
   };
 
-  const readAttachment = async (
-    accountId: string,
-    emailId: string,
-    partId: string,
-    maxChars: number,
-  ) => {
-    pick(await accounts(), "mail", accountId);
-    const email = await getEmail(client, accountId, emailId);
-    if (!email) throw toolError(`Mail nicht gefunden: ${emailId}`);
-    return attachmentText({ client, accountId, email }, partId, maxChars);
-  };
-
   const readThread = async (accountId: string, threadId: string) => {
     const list = await accounts();
     pick(list, "mail", accountId);
@@ -248,7 +245,7 @@ export const createReader = ({ client, taskApi, now = () => new Date() }: Reader
     searchMail,
     mailsWith,
     readMail,
-    readAttachment,
+    readAttachment: attachmentReader(client, accounts),
     readThread,
     events,
     taskList,
