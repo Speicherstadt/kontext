@@ -20,6 +20,7 @@ Versions without an entry are left out.
 - Switching between apps: each one opens again where you left it, such as the open mail, the day in the calendar or
   the conversation in the chat. Clicking the app you are already in takes you to its start view; so “Mail” leads to
   your inbox from another app only on the second click.
+- Categories: opened with the keyboard, the color picker now starts on the chosen color, not on the first one.
 
 ## 0.2.2 – 2026-12-26
 
