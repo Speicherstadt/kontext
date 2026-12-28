@@ -99,8 +99,7 @@ export const MessageContent = ({
       <MessageFiles
         files={message.files}
         urls={message.sealed ? sealedUrls : undefined}
-        // While editing, the browser's menu is for the text field only: a photo keeps its own, just
-        // without what is for the message.
+        // Beim Bearbeiten behält ein Bild sein Menü, nur ohne die Aktionen der Nachricht.
         actions={actions && editing ? {} : actions}
       />
       {message.cards.map((card) => (

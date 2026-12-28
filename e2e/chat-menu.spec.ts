@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { colleague, messageIn, newChannel, openChannel, write } from "./chat-helpers";
 import { login, loginAt, longPress, longPressMenu, unique } from "./helpers";
@@ -199,15 +200,20 @@ test.describe("Rechtsklick im Chat", () => {
     await photo.click({ button: "right" });
     await menu.getByRole("menuitem", { name: "Bild kopieren" }).click();
     await expect(page.getByText("Bild kopiert")).toBeVisible();
-    const copied = await page.evaluate(async () =>
-      (await navigator.clipboard.read()).flatMap((item) => item.types),
-    );
-    expect(copied).toContain("image/png");
+    // Das ganze Bild, nicht die Vorschau, die in der Nachricht steht.
+    const copiedWidth = await page.evaluate(async () => {
+      const [item] = await navigator.clipboard.read();
+      return (await createImageBitmap(await item!.getType("image/png"))).width;
+    });
+    expect(copiedWidth).toBe(1600);
 
     await photo.click({ button: "right" });
     const download = page.waitForEvent("download");
     await menu.getByRole("menuitem", { name: "Bild speichern" }).click();
-    expect((await download).suggestedFilename()).toBe("bildschirm.png");
+    const file = await download;
+    expect(file.suggestedFilename()).toBe("bildschirm.png");
+    // Die Breite steht im Kopf der PNG-Datei (IHDR).
+    expect((await readFile(await file.path())).readUInt32BE(16)).toBe(1600);
 
     await photo.click({ button: "right" });
     await menu.getByRole("menuitem", { name: "Bild öffnen" }).click();

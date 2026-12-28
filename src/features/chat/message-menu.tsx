@@ -127,8 +127,8 @@ const PhotoItems = ({ onOpen, onCopy, onSave }: PhotoActions) => (
 );
 
 /**
- * With `photo`, the menu of a photo: its text is not what was clicked. The browser's own menu would
- * save and copy only the small preview, and knows neither reactions nor answers.
+ * Mit `photo` das Menü eines Bilds, ohne die Aktionen für den Text. Das des Browsers würde meist nur
+ * die kleine Vorschau speichern und kopieren und kennt weder Reaktionen noch Antworten.
  */
 export const MessageItems = ({
   actions,

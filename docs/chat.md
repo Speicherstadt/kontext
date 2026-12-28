@@ -38,10 +38,10 @@ info@ – whoever may open the mailbox opens the mail, nothing is copied.
   along with copy text, task, edit and delete.
 - **Right-click on the PC:** on a message it opens the same menu as “…”, with the quick reactions on top; on a
   photo it offers open, copy and save instead of the text's actions; a channel in the list shows its actions. A web
-  link shows the link menu; files (not voice messages), other marked text and the text field while editing keep the
+  link shows the link menu; files (not voice messages), other marked text and a message being edited (except its photos) keep the
   browser's own menu, as with Shift+right-click.
-    - A photo has a menu of its own because the browser's would save and copy only the small preview, and offers
-      neither reactions nor replies. While you edit the message, it is just open, copy and save.
+    - A photo has a menu of its own because the browser's would usually save and copy only the small preview, and
+      offers neither reactions nor replies. While you edit the message, it is just open, copy and save.
 - **Links as in a mail:** pointing at a web link in a message, or reaching it with the keyboard, shows
   where it leads; a suspicious one is underlined red and dashed and asks before it opens. The same
   goes for the copy of a mail someone shared in the chat ([Where a link leads](mail.md#sicherheit)).
