@@ -1,5 +1,5 @@
 ---
-title: "Company email without your own IT: hosted or partner"
+title: "Company email without own IT: hosted or partner"
 description: >-
   Kontext without your own server or your own IT: hosted on request, or set up and
   supported by an IT service provider from the partner program.
