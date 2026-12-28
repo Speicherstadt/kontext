@@ -413,13 +413,16 @@ integration tests can connect.
 
 ### Documentation { #doku-bauen }
 
-`website/` builds the pages of `docs/` with [Astro Starlight](https://starlight.astro.build/).
+`website/` builds the pages of `docs/` with [Astro Starlight](https://starlight.astro.build/). The look,
+the Markdown extensions, languages, pictures, search engine tags and the check of the built pages come from
+[`@speicherstadt/docs`](https://github.com/Speicherstadt/bausteine/tree/main/packages/docs), which our projects
+share: change them there. `website/` holds what is Kontext's own: name, colour, sidebar, footer and texts.
 `.github/workflows/docs.yml` builds a pull request when it changes `docs/`, `website/` or the workflow
 itself; every push to `main` publishes the pages with the demo on GitHub Pages at
 [kontext.email](https://kontext.email/).
 
-Locally, in `website/`: `bun install --frozen-lockfile`, then `bun run dev`. After a change to a plugin,
-restart with `bun run dev --force` (Astro caches the rendered pages).
+Locally, in `website/`: `bun install --frozen-lockfile`, then `bun run dev`. After an update of
+the package, restart with `bun run dev --force` (Astro caches the rendered pages).
 
 - **One-time setup:** Settings → Pages → Source “GitHub Actions” and Custom domain `kontext.email`;
   DNS is at Cloudflare, A/AAAA to GitHub Pages, without the Cloudflare proxy.
@@ -436,22 +439,20 @@ restart with `bun run dev --force` (Astro caches the rendered pages).
   entry in the sidebar (`website/src/nav.ts`, with its German name), which is also its title unless
   the front matter sets a longer `title:` for search engines.
 - **Markdown:** the sources stay readable on GitHub. The build translates what CommonMark lacks
-  (`website/src/plugins/`): `{ #anchor }` and other attributes, `!!! note "…"`, `??? question "…"`,
+  (`@speicherstadt/docs`): `{ #anchor }` and other attributes, `!!! note "…"`, `??? question "…"`,
   `<div markdown>`, links to `page.md`, Mermaid.
-- **Pictures:** the build turns the screenshots into WebP in several widths (`website/src/images.ts`);
-  the PNG files stay the source and stay reachable under `/screenshots/`.
-- **Checked by the workflow:** the tests of the plugins, the build and then `bun run check:dist`:
+- **Pictures:** the build turns the screenshots into WebP in several widths; the PNG files stay the source and stay reachable under `/screenshots/`.
+- **Checked by the workflow:** the build and then `bun run check:dist`:
   internal links and anchors, one `<title>` per page, search engine tags, `lang`, `hreflang` and the
   sitemap, the anchors of the German pages, the date and the footer on every page, nothing from Google
   Fonts or a CDN.
-- **Look:** `website/theme/` is a Starlight plugin of its own, made to be shared with other projects, so it
-  uses nothing from `website/src/`. The accent colour and version are set in `website/astro.config.ts`.
-  The build asks GitHub for the stars and forks in the header; without an answer they are left out.
-- **Cards:** a table without a header row whose rows each start with a link becomes cards
-  (`website/theme/cards.ts`); their icons are in `website/src/nav.ts`.
-- **Gallery:** a click on a picture opens it large, and from there all pictures of the page
-  (`website/theme/gallery.ts`). Pictures inside a link or with the class `no-gallery` are left out.
-- **Date under each page:** from the last commit of its file (`website/src/loader.ts`).
+- **Look:** the accent colour and version are set in `website/astro.config.ts`. The build asks GitHub for the
+  stars and forks in the header; without an answer they are left out.
+- **Cards:** a table without a header row whose rows each start with a link becomes cards;
+  their icons are in `website/src/nav.ts`.
+- **Gallery:** a click on a picture opens it large, and from there all pictures of the page.
+  Pictures inside a link or with the class `no-gallery` are left out.
+- **Date under each page:** from the last commit of its file.
 - **No third parties:** fonts and Mermaid come from npm and are served from the site.
 - **Footer:** every page shows the Impressum (legal notice) and privacy policy
   (`website/src/footer.ts`).

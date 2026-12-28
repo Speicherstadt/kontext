@@ -1,3 +1,4 @@
+import { type CardIcons, type Nav, titles as titlesOf } from "@speicherstadt/docs";
 import {
   Accessibility,
   Bot,
@@ -11,27 +12,13 @@ import {
   Phone,
   Smartphone,
 } from "lucide-static";
-import type { CardIcons } from "../theme/cards.ts";
 
-/**
- * Die Seitenleiste; der Name hier ist auch der Titel der Seite (Browser-Tab, Vorschau eines Links,
- * „vorige/nächste Seite“). Die Überschrift auf der Seite steht im Markdown selbst. Der dritte Name
- * steht in der deutschen Seitenleiste. Wo eine Seite im Front Matter `title:` hat, ist der der Titel.
- */
-type Page = readonly [slug: string, label: string, german: string];
-type Group = {
-  label: string;
-  german: string;
-  collapsed?: boolean;
-  items: readonly (Page | Group)[];
-};
-
-export const nav: readonly (Page | Group)[] = [
+/** Datei, englischer Name (auch der Titel der Seite) und deutscher Name in der Seitenleiste */
+export const nav: Nav = [
   ["index", "Start", "Start"],
   ["ueberblick", "Overview", "Überblick"],
   {
-    label: "Features",
-    german: "Funktionen",
+    label: ["Features", "Funktionen"],
     items: [
       ["mail", "Mail", "Mail"],
       ["calendar-contacts", "Calendar and contacts", "Kalender und Kontakte"],
@@ -47,13 +34,11 @@ export const nav: readonly (Page | Group)[] = [
     ],
   },
   {
-    label: "Operations",
-    german: "Betrieb",
+    label: ["Operations", "Betrieb"],
     items: [
       ["hosted", "Hosted or with a partner", "Gehostet oder mit Partner"],
       {
-        label: "Installation",
-        german: "Installation",
+        label: ["Installation", "Installation"],
         collapsed: true,
         items: [
           ["installation", "Main path", "Hauptweg"],
@@ -73,12 +58,10 @@ export const nav: readonly (Page | Group)[] = [
     ],
   },
   {
-    label: "Technical",
-    german: "Technik",
+    label: ["Technical", "Technik"],
     items: [
       {
-        label: "Architecture",
-        german: "Architektur",
+        label: ["Architecture", "Architektur"],
         collapsed: true,
         items: [
           ["architecture", "Overview", "Überblick"],
@@ -109,31 +92,9 @@ export const nav: readonly (Page | Group)[] = [
   },
 ];
 
-const isPage = (entry: Page | Group): entry is Page => Array.isArray(entry);
+export const titles = titlesOf(nav);
 
-const pages = (entries: readonly (Page | Group)[]): Page[] =>
-  entries.flatMap((entry) => (isPage(entry) ? [entry] : pages(entry.items)));
-
-export const labels: ReadonlyMap<string, string> = new Map(
-  pages(nav).map(([slug, label]) => [slug, label]),
-);
-
-type Named = { label: string; translations: { de: string } };
-type SidebarItem = Named & ({ slug: string } | { collapsed: boolean; items: SidebarItem[] });
-
-export const sidebar = (entries: readonly (Page | Group)[] = nav): SidebarItem[] =>
-  entries.map((entry) =>
-    isPage(entry)
-      ? { slug: entry[0], label: entry[1], translations: { de: entry[2] } }
-      : {
-          label: entry.label,
-          translations: { de: entry.german },
-          collapsed: entry.collapsed ?? false,
-          items: sidebar(entry.items),
-        },
-  );
-
-/** Die Symbole der Karten im Überblick (theme/cards.ts) */
+/** Die Symbole der Karten im Überblick */
 export const icons: CardIcons = {
   mail: Mail,
   "calendar-contacts": CalendarDays,

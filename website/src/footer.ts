@@ -1,8 +1,7 @@
-import type { Footer } from "../theme/index.ts";
-import { pagePath } from "./i18n.ts";
-import { REPO } from "./site.ts";
+import type { Footer } from "@speicherstadt/docs";
+import { REPO, routes } from "./site.ts";
 
-const page = (slug: string) => ({ en: pagePath(slug, false), de: pagePath(slug, true) });
+const page = routes.inEveryLanguage;
 
 export const footer: Footer = {
   claim: {
