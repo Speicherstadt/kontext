@@ -18,7 +18,7 @@ const MAX_PAGES = 200;
 const TIMEOUT_MS = 20_000;
 /** Far more than the text of 200 pages; a PDF that says more is given up. */
 const MAX_ANSWER_BYTES = 64 * 1024 * 1024;
-const PROCESS = fileURLToPath(new URL("./pdf-text-process.mjs", import.meta.url));
+const PDF_PROCESS = fileURLToPath(new URL("./pdf-text-process.mjs", import.meta.url));
 
 const TEXT_TYPE = /^(text\/|application\/(json|xml|[\w.-]+\+(xml|json))$)/i;
 const TEXT_NAME = /\.(txt|md|csv|tsv|json|xml|html?|ics|vcf|log|eml)$/i;
@@ -41,7 +41,7 @@ const readPdf = (data: Uint8Array, maxChars: number, timeoutMs: number) =>
   new Promise<PdfText>((resolve, reject) => {
     const child = execFile(
       process.execPath,
-      [PROCESS, String(maxChars), String(MAX_PAGES)],
+      [PDF_PROCESS, String(maxChars), String(MAX_PAGES)],
       {
         signal: AbortSignal.timeout(timeoutMs),
         killSignal: "SIGKILL",
