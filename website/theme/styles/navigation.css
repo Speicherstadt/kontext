@@ -223,7 +223,11 @@ mobile-starlight-toc .toggle {
   background: var(--dt-hover);
 }
 
-/* Suche */
+/* Suche: Die Scrollbar der Seite bleibt stehen, sonst bliebe an ihrer Stelle ein heller Streifen */
+:root body[data-search-modal-open] {
+  overflow: visible;
+}
+
 site-search dialog {
   border-color: var(--dt-line);
   background: var(--sl-color-black);

@@ -5,6 +5,9 @@
   /* % der Breite, in der es benutzt wird: Kopf, Menü und Seite sind alle so breit wie das Fenster */
   --dt-gutter: max(1.5rem, (100% - var(--dt-frame)) / 2);
   --sl-content-width: 46rem;
+  /* Der Platz für die Scrollbar bleibt immer frei: Sonst rutscht alles zur Seite, wenn eine Seite kurz
+     ist oder die Suche aufgeht */
+  scrollbar-gutter: stable;
 }
 
 @media (min-width: 50rem) {
