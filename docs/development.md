@@ -441,11 +441,11 @@ the package, restart with `bun run dev --force` (Astro caches the rendered pages
 - **Markdown:** the sources stay readable on GitHub. The build translates what CommonMark lacks
   (`@speicherstadt/docs`): `{ #anchor }` and other attributes, `!!! note "…"`, `??? question "…"`,
   `<div markdown>`, links to `page.md`, Mermaid.
-- **Pictures:** the build turns the screenshots into WebP in several widths; the PNG files stay the source and stay reachable under `/screenshots/`.
-- **Checked by the workflow:** the build and then `bun run check:dist`:
-  internal links and anchors, one `<title>` per page, search engine tags, `lang`, `hreflang` and the
-  sitemap, the anchors of the German pages, the date and the footer on every page, nothing from Google
-  Fonts or a CDN.
+- **Pictures:** the build turns the screenshots into WebP in several widths; the PNG files
+  stay the source and stay reachable under `/screenshots/`.
+- **Checked by the workflow:** the build and then `bun run check:dist`: internal links and anchors, one
+  `<title>` per page, search engine tags, `lang`, `hreflang` and the sitemap, the anchors of the German
+  pages, the date and the footer on every page, nothing from Google Fonts or a CDN.
 - **Look:** the accent colour and version are set in `website/astro.config.ts`. The build asks GitHub for the
   stars and forks in the header; without an answer they are left out.
 - **Cards:** a table without a header row whose rows each start with a link becomes cards;

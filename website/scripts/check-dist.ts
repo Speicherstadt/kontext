@@ -6,6 +6,7 @@ import { LANGUAGES, SITE } from "../src/site.ts";
 await runCheck(join(import.meta.dirname, "../dist"), {
   site: SITE,
   languages: Object.keys(LANGUAGES),
+  picturesPerLanguage: true,
   // Kommt erst im Workflow dazu (bun run build:demo)
   later: ["/demo/"],
   everywhere: ["teufel-it.de/de/impressum/", "speicherstadt.org/datenschutz/"],

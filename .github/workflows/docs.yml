@@ -49,7 +49,6 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.5.x
-      # The plugins that translate the Markdown of docs/ and the check below
       - run: bun install --frozen-lockfile
         working-directory: website
       # The token only reads the stars and forks of the repository for the header

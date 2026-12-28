@@ -13,6 +13,8 @@ import {
   Smartphone,
 } from "lucide-static";
 
+import { LANGUAGES } from "./site.ts";
+
 /** Datei, englischer Name (auch der Titel der Seite) und deutscher Name in der Seitenleiste */
 export const nav: Nav = [
   ["index", "Start", "Start"],
@@ -92,7 +94,7 @@ export const nav: Nav = [
   },
 ];
 
-export const titles = titlesOf(nav);
+export const titles = titlesOf(nav, Object.keys(LANGUAGES));
 
 /** Die Symbole der Karten im Überblick */
 export const icons: CardIcons = {
