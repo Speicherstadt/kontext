@@ -1,6 +1,6 @@
 import { cleanup, renderHook } from "@testing-library/react";
 import { Editor } from "@tiptap/core";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Identity } from "@/jmap/types";
 import type { ComposeMode } from "@/lib/compose";
 import { sendableHtml } from "@/lib/inline-images";
@@ -38,17 +38,25 @@ const quoted = (html: string) => ({
 });
 
 /** Was schon da ist, bevor alles geladen ist: `text` getippt, dazu Dateien, Bilder, „Antwort an“. */
-type Before = { text?: string; attachments?: unknown[]; images?: unknown[]; replyTo?: unknown[] };
+type Before = {
+  text?: string;
+  selectAll?: boolean;
+  attachments?: unknown[];
+  images?: unknown[];
+  replyTo?: unknown[];
+};
 
 /** Füllt das Formular und sagt, was im Editor steht und welche Bilder und Dateien mitgehen. */
 const filled = (
   mode: ComposeMode,
   htmlSignature: string,
   original?: string,
-  { text, attachments = [], images: pasted = [], replyTo = [] }: Before = {},
+  { text, selectAll, attachments = [], images: pasted = [], replyTo = [] }: Before = {},
+  source?: object,
 ) => {
   editor = new Editor({ extensions: [...richText(), SignatureBlock], content: "" });
   if (text) editor.view.dispatch(editor.state.tr.insertText(text));
+  if (selectAll) editor.commands.selectAll();
   const form = { attachments, images: pasted, replyTo };
   const setter = (key: keyof typeof form) => (next: unknown) => {
     form[key] = typeof next === "function" ? next(form[key]) : (next as unknown[]);
@@ -64,9 +72,10 @@ const filled = (
     textSignature: "",
     htmlSignature,
   } as Identity;
-  const { result: held } = renderHook(() => useHeldFiles({} as never, "acc"));
+  const client = { download: async () => new Blob(["x"]) };
+  const { result: held } = renderHook(() => useHeldFiles(client as never, "acc"));
   const state = new Proxy(
-    { initialized: { current: false }, ...setters },
+    { initialized: { current: false }, ...setters, attachments },
     { get: (target, key) => Reflect.get(target, key) ?? set },
   );
   renderHook(() =>
@@ -76,7 +85,7 @@ const filled = (
       mode,
       accountId: "acc",
       sourceEmailId: original ? "m1" : undefined,
-      source: original ? quoted(original) : null,
+      source: source ?? (original ? quoted(original) : null),
       eml: {},
       asEml: false,
       identities: [identity],
@@ -92,12 +101,18 @@ const filled = (
       originalRemote: false,
       serverEncrypted: { done: true, value: false },
       held: held.current,
-      pics: { setImages: setter("images") },
+      pics: { images: pasted, setImages: setter("images") },
       onClosedForward: set,
     } as unknown as FillInput),
   );
   const images = form.images as { blobId: string; cid: string; type: string }[];
-  return { ...form, html: editor.getHTML(), images, blobOf: held.current.blobOf };
+  return {
+    ...form,
+    current: () => form,
+    html: editor.getHTML(),
+    images,
+    blobOf: held.current.blobOf,
+  };
 };
 
 describe("die Signatur beim Schreiben", () => {
@@ -260,6 +275,29 @@ describe("vor dem Laden geschrieben", () => {
     editor.commands.undo();
     expect(editor.getHTML()).toContain("Hallo Anna");
     expect(editor.getHTML()).toContain("signature-html");
+  });
+
+  it("ist alles ausgewählt, ersetzt Weitertippen nur das Eigene", () => {
+    filled("reply", HTML, "<p>Hallo Anna</p>", { text: "Gern", selectAll: true });
+    editor.view.dispatch(editor.state.tr.insertText("Nein"));
+    expect(texts()[0]).toBe("Nein");
+    expect(editor.getHTML()).toContain("Hallo Anna");
+    expect(editor.getHTML()).toContain("signature-html");
+  });
+
+  it("holt vor einer vertraulichen Antwort schon Hochgeladenes in den Browser", async () => {
+    const source = {
+      ...quoted("<p>x</p>"),
+      contentType: 'multipart/encrypted; protocol="application/pgp-encrypted"',
+    };
+    const file = { blobId: "B1", name: "Plan.pdf", type: "application/pdf", size: 1 };
+    const form = filled("reply", "", undefined, { attachments: [file] }, source);
+    await vi.waitFor(() =>
+      expect(form.current().attachments).toMatchObject([{ name: "Plan.pdf" }]),
+    );
+    await vi.waitFor(() =>
+      expect((form.current().attachments[0] as typeof file).blobId).toMatch(/^held:/),
+    );
   });
 
   it("auch in einer neuen Mail", () => {

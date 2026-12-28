@@ -1,4 +1,5 @@
 /** Filling the form once: from the original (reply, forward, draft), the prefill and the sender. */
+import { AllSelection } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
 import { useEffect } from "react";
 import { replyingExternal } from "@/external-accounts/api";
@@ -14,6 +15,7 @@ import {
   startEmlForward,
   startReplyTo,
 } from "@/lib/compose";
+import { withSavedBlob } from "@/lib/draft-blobs";
 import { sanitizeMailHtml, textToHtml } from "@/lib/html";
 import { markCids } from "@/lib/inline-images";
 import { withoutLegalFooter } from "@/lib/legal-footer";
@@ -189,9 +191,13 @@ const fillText = (input: FillInput, html: string, signature: string) => {
   const text = prefill?.body ? textToHtml(prefill.body) : "";
   const content = `${text}${signature ? `<p></p>${signature}` : ""}${html}`;
   if (!editor.isEmpty) {
-    editor
-      .chain()
-      .insertContentAt(editor.state.doc.content.size, content, {
+    const end = editor.state.doc.content.size;
+    const chain = editor.chain();
+    // „Alles auswählen“ meinte das Getippte; sonst ersetzte der nächste Buchstabe auch das Neue.
+    if (editor.state.selection instanceof AllSelection)
+      chain.setTextSelection({ from: 0, to: end });
+    chain
+      .insertContentAt(end, content, {
         updateSelection: false,
         parseOptions: { preserveWhitespace: false },
       })
@@ -207,6 +213,16 @@ const fillText = (input: FillInput, html: string, signature: string) => {
   const active = document.activeElement;
   const typing = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement;
   if (!typing) editor.commands.focus();
+};
+
+/**
+ * What was added while loading is in Stalwart already; for a mail now to be encrypted it comes into
+ * the browser, as when the lock is switched on by hand (docs/encryption.md).
+ */
+const keepInBrowser = async ({ state, pics, held }: FillInput) => {
+  const map = await held.pull([...state.attachments, ...pics.images]);
+  state.setAttachments((current) => current.map(withSavedBlob(map)));
+  pics.setImages((current) => current.map(withSavedBlob(map)));
 };
 
 /** Whether everything the form starts from is loaded. */
@@ -242,6 +258,8 @@ const fill = (input: FillInput) => {
   // into the mailbox, it was a normal mail and the answer starts as one.
   if (quoted?.encrypted && !onlyStalwartEncrypted(input.serverEncrypted.value, quoted.opened)) {
     state.setEncrypt(true);
+    // Failing that, they are fetched when the mail is sent (use-encrypted-send.tsx).
+    void keepInBrowser(input).catch(() => undefined);
   }
   if (quoted?.closedForward) input.onClosedForward();
   // An encrypted original: "Re:" to its real subject, where it was opened (not to the stand-in).
