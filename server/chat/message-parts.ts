@@ -6,6 +6,7 @@ import {
   and,
   asc,
   count,
+  desc,
   eq,
   gte,
   inArray,
@@ -134,6 +135,22 @@ export const threadPeople = async (db: Db, parentId: string): Promise<string[]> 
     .from(schema.chatMessages)
     .where(or(eq(schema.chatMessages.id, parentId), eq(schema.chatMessages.parentId, parentId)));
   return rows.map((row) => row.authorId);
+};
+
+/** Channels where mails of this sender were shared, the latest first. */
+export const channelsOfParty = async (db: Db, party: string): Promise<string[]> => {
+  if (!party) return [];
+  const rows = await db
+    .select({
+      channelId: schema.chatCards.channelId,
+      latest: sql<number>`max(${schema.chatMessages.createdAt})`,
+    })
+    .from(schema.chatCards)
+    .innerJoin(schema.chatMessages, eq(schema.chatMessages.id, schema.chatCards.messageId))
+    .where(eq(sql`lower(${schema.chatCards.party})`, party.toLowerCase()))
+    .groupBy(schema.chatCards.channelId)
+    .orderBy(desc(sql`max(${schema.chatMessages.createdAt})`));
+  return rows.map((row) => row.channelId);
 };
 
 /** Fills in the search text of messages from before it was kept (once, at start). */

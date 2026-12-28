@@ -46,3 +46,17 @@ it("keeps the row still while it is open, and shows the new one the next time", 
   rerender(page(true));
   expect(shown()).toBe("👍 🚀");
 });
+
+it("shows the default when an older server answers with the app's page instead", async () => {
+  vi.stubGlobal("fetch", async () => new Response("<!doctype html>"));
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
+  const page = (open: boolean) => (
+    <QueryClientProvider client={client}>
+      <Page open={open} />
+    </QueryClientProvider>
+  );
+  const { rerender } = render(page(false));
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+  rerender(page(true));
+  expect(screen.getByRole("paragraph").textContent).toBe(QUICK_REACTIONS.join(" "));
+});

@@ -10,6 +10,7 @@ import * as schema from "../db/schema";
 import { type CallRecord, type Card, fold, MAIL_COPY_TYPE, type Message } from "./chat";
 import type { ChatFiles } from "./files";
 import {
+  channelsOfParty,
   emojiUses,
   foldedOf,
   pruneBefore,
@@ -361,19 +362,6 @@ export const createMessageStore = (db: Db, files: ChatFiles): MessageStore => {
         .limit(limit);
       return complete(rows);
     },
-    channelsOfParty: async (party) => {
-      if (!party) return [];
-      const rows = await db
-        .select({
-          channelId: schema.chatCards.channelId,
-          latest: sql<number>`max(${schema.chatMessages.createdAt})`,
-        })
-        .from(schema.chatCards)
-        .innerJoin(schema.chatMessages, eq(schema.chatMessages.id, schema.chatCards.messageId))
-        .where(eq(sql`lower(${schema.chatCards.party})`, party.toLowerCase()))
-        .groupBy(schema.chatCards.channelId)
-        .orderBy(desc(sql`max(${schema.chatMessages.createdAt})`));
-      return rows.map((row) => row.channelId);
-    },
+    channelsOfParty: (party) => channelsOfParty(db, party),
   };
 };

@@ -3,7 +3,7 @@
  * to offer first. Mounted by routes.ts behind its sign-in check; who sees the channel may read, answer and react.
  */
 import { Hono } from "hono";
-import { emojiRanking, RANKING_WINDOW_MS } from "../../src/lib/emoji-ranking";
+import { emojiRanking, rankingSince } from "../../src/lib/emoji-ranking";
 import type { SessionAccount } from "../categories/routes";
 import {
   type Channel,
@@ -59,8 +59,8 @@ export const createThreadRoutes = ({
   /** Die eigene Rangfolge, nur für einen selbst; die einzelnen Benutzungen bleiben hier. */
   app.get("/emojis", async (c) => {
     const now = new Date();
-    const since = new Date(now.getTime() - RANKING_WINDOW_MS);
-    return c.json(emojiRanking(await messages.emojiUses(c.get("viewer").me, since), now));
+    const uses = await messages.emojiUses(c.get("viewer").me, rankingSince(now));
+    return c.json(emojiRanking(uses, now));
   });
 
   return app;

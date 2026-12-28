@@ -29,6 +29,11 @@ describe("rankEmojis", () => {
     expect(rankEmojis(habits(8), now)[0]).toBe("🚀");
   });
 
+  it("lets two uses from seven days ago weigh as much as one from now", () => {
+    expect(rankEmojis([...used("🔧", 6.9, 6.9), ...used("🚀", 0)], now)[0]).toBe("🔧");
+    expect(rankEmojis([...used("🔧", 7.1, 7.1), ...used("🚀", 0)], now)[0]).toBe("🚀");
+  });
+
   it("counts a use from a clock that is ahead as one from now", () => {
     expect(rankEmojis([...used("🔧", -30), ...used("🚀", 0, 0)], now)).toEqual(["🚀", "🔧"]);
   });

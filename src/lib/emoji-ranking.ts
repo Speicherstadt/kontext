@@ -24,8 +24,15 @@ const DAY_MS = 86_400_000;
  * einer Halbwertszeit vorbei: hier nach einer Woche. Firefox nimmt 30 Tage.
  */
 const HALF_LIFE_MS = 7 * DAY_MS;
-/** Älteres zählt weniger als 1/200 und wird gar nicht erst gelesen. */
-export const RANKING_WINDOW_MS = 8 * HALF_LIFE_MS;
+
+const startOfDay = (now: Date) => new Date(Math.floor(now.getTime() / DAY_MS) * DAY_MS);
+
+/**
+ * Ab wann Benutzungen zählen: acht Wochen vor dem Tagesbeginn (UTC), Älteres wiegt weniger als
+ * 1/200. Vom Tagesbeginn an, damit mitten am Tag keine herausfällt und die Reihe umsortiert.
+ */
+export const rankingSince = (now: Date): Date =>
+  new Date(startOfDay(now).getTime() - 8 * HALF_LIFE_MS);
 
 /**
  * Die Emojis nach Punkten, das höchste zuerst. Eins aus `defaults` hat mindestens einen Punkt, so
@@ -62,7 +69,7 @@ export const quickEmojis = (
   now: Date,
   defaults: readonly string[] = QUICK_REACTIONS,
 ): string[] => {
-  const today = new Date(Math.floor(now.getTime() / DAY_MS) * DAY_MS);
+  const today = startOfDay(now);
   const ranked = rankEmojis(
     uses.filter(({ at }) => at < today),
     today,

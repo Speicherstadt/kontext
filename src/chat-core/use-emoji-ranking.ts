@@ -8,12 +8,16 @@ import { useState } from "react";
 import { type EmojiRanking, QUICK_REACTIONS } from "@/lib/emoji-ranking";
 import { send } from "./queries";
 
+const UNUSED: EmojiRanking = { quick: QUICK_REACTIONS, frequent: [] };
+
 const rankingQuery = queryOptions({
   queryKey: ["chat", "emojis"],
-  queryFn: () => send<EmojiRanking>("GET", "/emojis"),
+  // Ein älterer Server kennt die Route nicht und antwortet mit der Seite der App: Dann fehlt alles.
+  queryFn: async () => ({
+    ...UNUSED,
+    ...(await send<Partial<EmojiRanking>>("GET", "/emojis")),
+  }),
 });
-
-const UNUSED: EmojiRanking = { quick: QUICK_REACTIONS, frequent: [] };
 
 /** Lädt die Reihe schon mit der Seite, damit sie beim ersten Öffnen dasteht. */
 export const usePreloadEmojiRanking = () => {
