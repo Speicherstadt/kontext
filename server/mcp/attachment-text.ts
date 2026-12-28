@@ -24,6 +24,11 @@ const WATCH_MS = 20;
 const TEXT_TYPE = /^(text\/|application\/(json|xml|[\w.-]+\+(xml|json))$)/i;
 const TEXT_NAME = /\.(txt|md|csv|tsv|json|xml|html?|ics|vcf|log|eml)$/i;
 
+/** By its type, or by its name when the mail program sent it as plain bytes. */
+const isHtml = (type: string, name: string) =>
+  /^text\/html$/i.test(type) ||
+  (/^application\/octet-stream$/i.test(type) && /\.html?$/i.test(name));
+
 /** By the first bytes (ISO 32000 §7.5.2): mail programs often send a PDF as octet-stream. */
 const isPdf = (bytes: Uint8Array) => new TextDecoder().decode(bytes.subarray(0, 5)) === "%PDF-";
 
@@ -117,6 +122,6 @@ export const attachmentText = async (
     throw toolError(`„${name}“ (${part.type}) kann nicht gelesen werden: nur PDF und Textdateien.`);
   }
   const content = decode(bytes, charsetOf(part).charset);
-  const text = /^text\/html$/i.test(part.type) ? htmlToText(content) : content;
+  const text = isHtml(part.type, name) ? htmlToText(content) : content;
   return { ...about, text: clip(text, maxChars) };
 };
