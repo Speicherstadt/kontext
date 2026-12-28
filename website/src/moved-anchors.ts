@@ -147,9 +147,11 @@ export const movedAnchors = {
     umzug: "architecture-migration",
     "kategorien-beim-umzug": "architecture-migration",
     "upload-grenze": "architecture-migration",
-    "postfach-verbinden-per-imap-gmail-gmx-webde-telekom-ionos-strato-eigener-server": "architecture-migration",
+    "postfach-verbinden-per-imap-gmail-gmx-webde-telekom-ionos-strato-eigener-server":
+      "architecture-migration",
     "microsoft-365": "architecture-migration",
-    "datei-hochladen-outlook-pst-kontakte-als-vcard-kalender-als-icalendar": "architecture-migration",
+    "datei-hochladen-outlook-pst-kontakte-als-vcard-kalender-als-icalendar":
+      "architecture-migration",
     firmenlogo: "architecture-company-texts",
     speicherplatz: "architecture-company-operation",
   },

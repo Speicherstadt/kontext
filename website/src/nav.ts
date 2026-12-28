@@ -205,7 +205,11 @@ export const nav: Nav = [
             items: [
               ["architecture-company", "Company admin", "Firmenverwaltung"],
               ["architecture-company-texts", "Signatures and texts", "Signaturen und Texte"],
-              ["architecture-company-operation", "Server, backup, log", "Server, Backup, Protokoll"],
+              [
+                "architecture-company-operation",
+                "Server, backup, log",
+                "Server, Backup, Protokoll",
+              ],
               ["architecture-migration", "Migration", "Umzug"],
             ],
           },
@@ -214,7 +218,11 @@ export const nav: Nav = [
             collapsed: true,
             items: [
               ["architecture-app", "App and devices", "App und Geräte"],
-              ["architecture-notifications", "Notifications and start page", "Benachrichtigungen und Start"],
+              [
+                "architecture-notifications",
+                "Notifications and start page",
+                "Benachrichtigungen und Start",
+              ],
               ["architecture-sign-in", "Sign-in", "Anmeldung"],
               ["architecture-sessions", "Sessions and access", "Sitzungen und Zugänge"],
             ],
