@@ -5,13 +5,14 @@
  */
 import { getImage } from "astro:assets";
 
-const files = import.meta.glob<{ default: ImageMetadata }>("../../docs/screenshots/*.png", {
+const files = import.meta.glob<{ default: ImageMetadata }>("../../docs/screenshots/**/*.png", {
   eager: true,
 });
 
 const screenshots = new Map(
   Object.entries(files).map(([file, image]) => [
-    `/screenshots/${file.slice(file.lastIndexOf("/") + 1)}`,
+    // /screenshots/mail.png und /screenshots/de/mail.png
+    file.slice(file.indexOf("/screenshots/")),
     image.default,
   ]),
 );
@@ -27,6 +28,8 @@ const optimize = async (img: HTMLRewriterTypes.Element) => {
   const [url = "", anchor] = (img.getAttribute("src") ?? "").split("#");
   const source = screenshots.get(url);
   if (!source) return;
+  // Welches Bild hinter dem WebP steckt: daran erkennt check-dist.ts die Sprache
+  img.setAttribute("data-original", url);
   // Ein kleineres width="260" im Markdown: so breit steht das Bild da. Die eigene Breite dort hält
   // nur den Platz frei.
   const declared = Number(img.getAttribute("width")) || source.width;

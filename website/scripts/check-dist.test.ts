@@ -130,3 +130,22 @@ test("die Sitemap nennt die eigenständigen Seiten mit ihrem hreflang", () => {
     "sitemap.xml: de/a.html fehlt",
   ]);
 });
+
+test("eine deutsche Seite zeigt keine englischen Bilder", () => {
+  const shows = (body: string) => {
+    const html = german.html.replace("</body>", `${body}</body>`);
+    return languageProblems(byPath(english, parsePage("de/a.html", html)));
+  };
+  expect(
+    shows(
+      `<img data-original="/screenshots/de/mail.png">
+       <img src="https://schreibzeug.app/screenshots/comments-light.png">`,
+    ),
+  ).toEqual([]);
+  expect(shows('<img data-original="/screenshots/mail.png">')).toEqual([
+    "de/a.html: englisches Bild /screenshots/mail.png",
+  ]);
+  expect(shows(`<meta property="og:image" content="${SITE}/screenshots/mail.png">`)).toEqual([
+    "de/a.html: englisches Bild /screenshots/mail.png",
+  ]);
+});

@@ -4,7 +4,7 @@ og_title: "Kontext: die selbst betriebene Open-Source-Alternative zu Microsoft 3
 description: >-
   Mail, Kalender, Kontakte, Aufgaben, Chat, Telefon und Dokumente in einer App, auf eigenem
   Server in Europa und ohne Gebühren pro Person. Mit Rundgang.
-image: screenshots/mail.png
+image: screenshots/de/mail.png
 hide:
   - navigation
   - toc
@@ -26,9 +26,9 @@ Mitarbeiter kosten so viel wie einer.</p>
 
 <!-- Bilder wie in ../index.md; am Handy die Handy-Ansicht. -->
 <div class="showcase-shot showcase-cover" markdown>
-[![Kontext im Browser: der Posteingang mit Kategorien, Ordnern je Kunde und einer Mail mit PDF-Vorschau](../screenshots/mail.png#only-light){ .showcase-cover-wide width="1440" height="900" }](https://kontext.email/demo/)
-[![Kontext im Browser, dunkel: der Posteingang mit einer Mail mit PDF-Vorschau](../screenshots/mail-dark.png#only-dark){ .showcase-cover-wide width="1440" height="900" }](https://kontext.email/demo/)
-[![Kontext auf dem Handy: der Posteingang mit der Tab-Leiste](../screenshots/phone-mail.png){ .showcase-cover-phone width="780" height="1688" }](https://kontext.email/demo/)
+[![Kontext im Browser: der Posteingang mit Kategorien, Ordnern je Kunde und einer Mail mit PDF-Vorschau](../screenshots/de/mail.png#only-light){ .showcase-cover-wide width="1440" height="900" }](https://kontext.email/demo/)
+[![Kontext im Browser, dunkel: der Posteingang mit einer Mail mit PDF-Vorschau](../screenshots/de/mail-dark.png#only-dark){ .showcase-cover-wide width="1440" height="900" }](https://kontext.email/demo/)
+[![Kontext auf dem Handy: der Posteingang mit der Tab-Leiste](../screenshots/de/phone-mail.png){ .showcase-cover-phone width="780" height="1688" }](https://kontext.email/demo/)
 </div>
 
 <div class="showcase-feature" id="rundgang" markdown>
@@ -42,9 +42,9 @@ wie in Gmail. Mails später senden oder auf Wiedervorlage legen – und eine War
 Absender nur als Ihre Bank ausgibt. Hell oder dunkel, wie Sie mögen.
 </div>
 <div class="showcase-shot" markdown>
-![Dunkler Posteingang mit Kategorien, Ordnern je Kunde und einer Mail mit PDF-Vorschau](../screenshots/mail-dark.png#only-light){ .showcase-wide width="1440" height="900" loading="lazy" }
-![Heller Posteingang mit Kategorien, Ordnern je Kunde und einer Mail mit PDF-Vorschau](../screenshots/mail.png#only-dark){ .showcase-wide width="1440" height="900" loading="lazy" }
-![Eine Mail auf dem Handy lesen, mit dem PDF-Anhang unter dem Text](../screenshots/phone-read.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
+![Dunkler Posteingang mit Kategorien, Ordnern je Kunde und einer Mail mit PDF-Vorschau](../screenshots/de/mail-dark.png#only-light){ .showcase-wide width="1440" height="900" loading="lazy" }
+![Heller Posteingang mit Kategorien, Ordnern je Kunde und einer Mail mit PDF-Vorschau](../screenshots/de/mail.png#only-dark){ .showcase-wide width="1440" height="900" loading="lazy" }
+![Eine Mail auf dem Handy lesen, mit dem PDF-Anhang unter dem Text](../screenshots/de/phone-read.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
 </div>
 </div>
 
@@ -58,8 +58,8 @@ info@ und rechnung@ erscheinen bei allen, die sie brauchen, direkt unter dem eig
 Jeder sieht, was erledigt ist und wer dran ist – und antwortet gleich als info@.
 </div>
 <div class="showcase-shot" markdown>
-![Gemeinsames Postfach info@: eine Kundenanfrage zu einer Wärmepumpe mit der Kategorie In Bearbeitung](../screenshots/shared-mailbox.png){ .showcase-wide width="1440" height="900" loading="lazy" }
-![Das gemeinsame Postfach info@ auf dem Handy mit einer Kundenanfrage zu einer Wärmepumpe](../screenshots/phone-shared-mailbox.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
+![Gemeinsames Postfach info@: eine Kundenanfrage zu einer Wärmepumpe mit der Kategorie In Bearbeitung](../screenshots/de/shared-mailbox.png){ .showcase-wide width="1440" height="900" loading="lazy" }
+![Das gemeinsame Postfach info@ auf dem Handy mit einer Kundenanfrage zu einer Wärmepumpe](../screenshots/de/phone-shared-mailbox.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
 </div>
 </div>
 
@@ -73,8 +73,8 @@ Formatieren, zitieren, den richtigen Absender wählen. Textbausteine für die Fr
 kommen, und eine Firmensignatur, die bei allen gleich aussieht.
 </div>
 <div class="showcase-shot" markdown>
-![Eine Antwort schreiben, mit Formatierungsleiste, Zitat und Absenderwahl](../screenshots/compose.png){ .showcase-wide width="1440" height="900" loading="lazy" }
-![Auf dem Handy eine Antwort an Petra Keller schreiben](../screenshots/phone-compose.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
+![Eine Antwort schreiben, mit Formatierungsleiste, Zitat und Absenderwahl](../screenshots/de/compose.png){ .showcase-wide width="1440" height="900" loading="lazy" }
+![Auf dem Handy eine Antwort an Petra Keller schreiben](../screenshots/de/phone-compose.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
 </div>
 </div>
 
@@ -88,9 +88,9 @@ Tag, Woche, Monat. Baustellen, Kundentermine und Teambesprechungen an einem Ort,
 einem Klick beantworten, zu jedem Termin eine Videobesprechung hinzufügen.
 </div>
 <div class="showcase-shot" markdown>
-![Teamkalender in der Wochenansicht mit Baustellenbesprechung, Wartungstermin und Monatsübersicht](../screenshots/calendar.png#only-light){ .showcase-wide width="1440" height="900" loading="lazy" }
-![Teamkalender, dunkel](../screenshots/calendar-dark.png#only-dark){ .showcase-wide width="1440" height="900" loading="lazy" }
-![Tagesansicht des Kalenders auf dem Handy](../screenshots/phone-calendar.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
+![Teamkalender in der Wochenansicht mit Baustellenbesprechung, Wartungstermin und Monatsübersicht](../screenshots/de/calendar.png#only-light){ .showcase-wide width="1440" height="900" loading="lazy" }
+![Teamkalender, dunkel](../screenshots/de/calendar-dark.png#only-dark){ .showcase-wide width="1440" height="900" loading="lazy" }
+![Tagesansicht des Kalenders auf dem Handy](../screenshots/de/phone-calendar.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
 </div>
 </div>
 
@@ -104,8 +104,8 @@ Fügen Sie Kollegen zum Termin hinzu – Kontext zeigt sofort, wer belegt ist, u
 Zeit vor, zu der alle können. Wie in Outlook, nur ohne Outlook.
 </div>
 <div class="showcase-shot" markdown>
-![Neuer Termin mit Anna und Sandra: Anna ist belegt, Kontext schlägt freie Zeiten vor](../screenshots/availability.png){ .showcase-wide width="1440" height="900" loading="lazy" }
-![Neuer Termin mit Anna und Sandra auf dem Handy, mit deren Verfügbarkeit](../screenshots/phone-availability.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
+![Neuer Termin mit Anna und Sandra: Anna ist belegt, Kontext schlägt freie Zeiten vor](../screenshots/de/availability.png){ .showcase-wide width="1440" height="900" loading="lazy" }
+![Neuer Termin mit Anna und Sandra auf dem Handy, mit deren Verfügbarkeit](../screenshots/de/phone-availability.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
 </div>
 </div>
 
@@ -119,8 +119,8 @@ Ein Klick auf den Kunden zeigt die neuesten Mails, die nächsten Termine, offene
 Anrufe. Ein kleines CRM, ohne noch ein weiteres Programm.
 </div>
 <div class="showcase-shot" markdown>
-![Kontakt Markus Hoffmann mit den nächsten Terminen und neuesten Mails](../screenshots/contacts.png){ .showcase-wide width="1440" height="900" loading="lazy" }
-![Kontakt Markus Hoffmann auf dem Handy mit den neuesten Mails](../screenshots/phone-contacts.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
+![Kontakt Markus Hoffmann mit den nächsten Terminen und neuesten Mails](../screenshots/de/contacts.png){ .showcase-wide width="1440" height="900" loading="lazy" }
+![Kontakt Markus Hoffmann auf dem Handy mit den neuesten Mails](../screenshots/de/phone-contacts.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
 </div>
 </div>
 
@@ -135,8 +135,8 @@ Anruf klingelt in Kontext mit Name, Firma und neuester Mail. Mit einem Klick anr
 Anrufbeantworter kommt als Mail, aus einem verpassten Anruf wird eine Aufgabe.
 </div>
 <div class="showcase-shot" markdown>
-![Ein Anruf von Petra Keller klingelt in Kontext, mit Firma, Nummer und neuester Mail](../screenshots/phone-call.png){ .showcase-wide width="1440" height="900" loading="lazy" }
-![Ein Anruf von Petra Keller klingelt auf dem Handy, mit Firma und neuester Mail](../screenshots/phone-incoming-call.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
+![Ein Anruf von Petra Keller klingelt in Kontext, mit Firma, Nummer und neuester Mail](../screenshots/de/phone-call.png){ .showcase-wide width="1440" height="900" loading="lazy" }
+![Ein Anruf von Petra Keller klingelt auf dem Handy, mit Firma und neuester Mail](../screenshots/de/phone-incoming-call.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
 </div>
 </div>
 
@@ -150,8 +150,8 @@ Als Liste oder Kanban-Board, für jedes Postfach und jedes Projekt. Mit einem Kl
 einer Chatnachricht oder einem verpassten Anruf, mit Erinnerung auf dem Handy.
 </div>
 <div class="showcase-shot" markdown>
-![Kanban-Board des Postfachs info@ mit Offen, In Arbeit, Wartet und Erledigt](../screenshots/tasks-board.png){ .showcase-wide width="1440" height="900" loading="lazy" }
-![Die Aufgaben des Postfachs info@ auf dem Handy](../screenshots/phone-tasks.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
+![Kanban-Board des Postfachs info@ mit Offen, In Arbeit, Wartet und Erledigt](../screenshots/de/tasks-board.png){ .showcase-wide width="1440" height="900" loading="lazy" }
+![Die Aufgaben des Postfachs info@ auf dem Handy](../screenshots/de/phone-tasks.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
 </div>
 </div>
 
@@ -165,8 +165,8 @@ Kanäle und Direktnachrichten, eine Kundenmail als Karte im Chat teilen, Sprachn
 Videoanrufe und Bildschirm teilen. Alles auf Ihrem Server, auf Wunsch Ende-zu-Ende-verschlüsselt.
 </div>
 <div class="showcase-shot" markdown>
-![Team-Chat mit Baustellenbericht, geteilter Kundenmail als Karte und einer Aufgabe](../screenshots/chat.png){ .showcase-wide width="1440" height="900" loading="lazy" }
-![Team-Chat auf dem Handy mit Baustellenbericht und Mail-Karte](../screenshots/phone-chat.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
+![Team-Chat mit Baustellenbericht, geteilter Kundenmail als Karte und einer Aufgabe](../screenshots/de/chat.png){ .showcase-wide width="1440" height="900" loading="lazy" }
+![Team-Chat auf dem Handy mit Baustellenbericht und Mail-Karte](../screenshots/de/phone-chat.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
 </div>
 </div>
 
@@ -197,8 +197,8 @@ jemanden, der noch nie von Verschlüsselung gehört hat: Die Mail wird über ein
 Ihrem Server geöffnet.
 </div>
 <div class="showcase-shot" markdown>
-![Eine Mail an einen Kunden geht vertraulich raus, als Link mit Code](../screenshots/confidential.png){ .showcase-wide width="1440" height="900" loading="lazy" }
-![Eine vertrauliche Mail an einen Kunden auf dem Handy, gesendet als Link mit Code](../screenshots/phone-confidential.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
+![Eine Mail an einen Kunden geht vertraulich raus, als Link mit Code](../screenshots/de/confidential.png){ .showcase-wide width="1440" height="900" loading="lazy" }
+![Eine vertrauliche Mail an einen Kunden auf dem Handy, gesendet als Link mit Code](../screenshots/de/phone-confidential.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
 </div>
 </div>
 
@@ -212,8 +212,8 @@ Mitarbeiter anlegen, Passwörter zurücksetzen, gemeinsame Postfächer und Berec
 ohne IT-Kenntnisse. Wer geht, wird gesperrt, nicht gelöscht: Die Mails bleiben in der Firma.
 </div>
 <div class="showcase-shot" markdown>
-![Firmenverwaltung: die Mitarbeiter der Firma mit einem Knopf zum Hinzufügen](../screenshots/settings-employees.png){ .showcase-wide width="1440" height="900" loading="lazy" }
-![Firmenverwaltung auf dem Handy: die Liste der Mitarbeiter](../screenshots/phone-employees.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
+![Firmenverwaltung: die Mitarbeiter der Firma mit einem Knopf zum Hinzufügen](../screenshots/de/settings-employees.png){ .showcase-wide width="1440" height="900" loading="lazy" }
+![Firmenverwaltung auf dem Handy: die Liste der Mitarbeiter](../screenshots/de/phone-employees.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
 </div>
 </div>
 
@@ -226,10 +226,10 @@ Jede Ansicht ist fürs Handy gebaut, mit Tab-Leiste und Benachrichtigungen – a
 und am PC mit einem Tipp installiert.
 
 <div class="showcase-phones" markdown>
-![Posteingang auf dem Handy mit Tab-Leiste](../screenshots/phone-mail.png){ width="780" height="1688" loading="lazy" }
-![Eine Mail auf dem Handy lesen](../screenshots/phone-read.png){ width="780" height="1688" loading="lazy" }
-![Tagesansicht des Kalenders auf dem Handy](../screenshots/phone-calendar.png){ width="780" height="1688" loading="lazy" }
-![Team-Chat auf dem Handy](../screenshots/phone-chat.png){ width="780" height="1688" loading="lazy" }
+![Posteingang auf dem Handy mit Tab-Leiste](../screenshots/de/phone-mail.png){ width="780" height="1688" loading="lazy" }
+![Eine Mail auf dem Handy lesen](../screenshots/de/phone-read.png){ width="780" height="1688" loading="lazy" }
+![Tagesansicht des Kalenders auf dem Handy](../screenshots/de/phone-calendar.png){ width="780" height="1688" loading="lazy" }
+![Team-Chat auf dem Handy](../screenshots/de/phone-chat.png){ width="780" height="1688" loading="lazy" }
 </div>
 </div>
 

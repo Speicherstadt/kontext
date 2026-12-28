@@ -15,7 +15,7 @@ import { DEV_DOMAIN, DEV_PASSWORD, STALWART_ADMIN } from "./config";
 import { arrivalTrace, buildMessage } from "./mime";
 import { folders, groups, mails, type SeedMail, users } from "./seed-data";
 import { calendarEvent, contactCard, groupCard } from "./seed-objects";
-import { contactGroups, contacts, events } from "./seed-pim";
+import { contactGroups, contacts, events, type SeedEvent } from "./seed-pim";
 
 const ADMIN_USING = [CAPABILITIES.core, CAPABILITIES.stalwart];
 
@@ -321,6 +321,43 @@ const ensureContacts = (origin: string): Promise<number> =>
     return Object.keys(create).length;
   });
 
+/**
+ * In the screenshot runs (SCREENSHOT_LANG) no mail goes to customers: Stalwart writes to them
+ * despite `expectReply: false`, their .test domains bounce, and "Failed to deliver message" would
+ * be in the inbox of the pictures. So the event is created, and the colleagues invited, without
+ * them; they are added afterwards without scheduling messages.
+ */
+const createEvents = async (
+  client: JmapClient,
+  accountId: string,
+  calendarId: string,
+  list: SeedEvent[],
+) => {
+  const quiet = Boolean(process.env.SCREENSHOT_LANG);
+  const colleagues = (e: SeedEvent) => ({
+    ...e,
+    attendees: e.attendees?.filter((address) => address.endsWith(`@${DEV_DOMAIN}`)),
+  });
+  const create = Object.fromEntries(
+    list.map((e) => [e.uid, calendarEvent(quiet ? colleagues(e) : e, calendarId)]),
+  );
+  const made = await client.call<{ created?: Record<string, { id: string }> }>(
+    "CalendarEvent/set",
+    { accountId, create, sendSchedulingMessages: true },
+  );
+  assertSetOk(made, "Termine");
+  if (!quiet) return;
+  const update = Object.fromEntries(
+    list
+      .filter((e) => e.attendees?.some((address) => !address.endsWith(`@${DEV_DOMAIN}`)))
+      .map((e) => {
+        const { organizerCalendarAddress, participants } = calendarEvent(e, calendarId);
+        return [made.created![e.uid]!.id, { organizerCalendarAddress, participants }];
+      }),
+  );
+  assertSetOk(await client.call("CalendarEvent/set", { accountId, update }), "Kunden in Terminen");
+};
+
 const ensureEvents = (origin: string): Promise<number> =>
   sumInSequence(new Set(events.map((e) => e.owner)), async (owner) => {
     const client = clientFor(origin, owner);
@@ -331,17 +368,10 @@ const ensureEvents = (origin: string): Promise<number> =>
       properties: ["uid"],
     });
     const known = new Set(list.map((event) => event.uid));
-    const create = Object.fromEntries(
-      events
-        .filter((e) => e.owner === owner && !known.has(e.uid))
-        .map((e) => [e.uid, calendarEvent(e, calendarId)]),
-    );
-    if (Object.keys(create).length === 0) return 0;
-    assertSetOk(
-      await client.call("CalendarEvent/set", { accountId, create, sendSchedulingMessages: true }),
-      "Termine",
-    );
-    return Object.keys(create).length;
+    const missing = events.filter((e) => e.owner === owner && !known.has(e.uid));
+    if (missing.length === 0) return 0;
+    await createEvents(client, accountId, calendarId, missing);
+    return missing.length;
   });
 
 /** Seeds the server at `serverOrigin`; returns a one-line summary. */
