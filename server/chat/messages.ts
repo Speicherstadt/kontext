@@ -4,10 +4,10 @@
  * its sender was talked about before.
  */
 import { and, asc, count, desc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
-import type { EmojiUse } from "../../src/lib/emoji-ranking";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
 import { type CallRecord, type Card, fold, MAIL_COPY_TYPE, type Message } from "./chat";
+import type { EmojiUse } from "./emoji-ranking";
 import type { ChatFiles } from "./files";
 import {
   channelsOfParty,

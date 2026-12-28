@@ -1,4 +1,4 @@
-import type { EmojiUse } from "../../src/lib/emoji-ranking";
+import type { EmojiUse } from "./emoji-ranking";
 
 /** Wer wann womit reagiert hat: Die Nachricht selbst kennt nur wer und womit. */
 export const createUses = (now: () => Date) => {

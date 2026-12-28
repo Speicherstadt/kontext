@@ -3,7 +3,6 @@
  * to offer first. Mounted by routes.ts behind its sign-in check; who sees the channel may read, answer and react.
  */
 import { Hono } from "hono";
-import { emojiRanking, rankingSince } from "../../src/lib/emoji-ranking";
 import type { SessionAccount } from "../categories/routes";
 import {
   type Channel,
@@ -13,6 +12,7 @@ import {
   reactionSchema,
   type Viewer,
 } from "./chat";
+import { emojiRanking, rankingSince } from "./emoji-ranking";
 import type { MessageStore } from "./messages";
 import type { ChatStore } from "./store";
 

@@ -1,6 +1,6 @@
 /**
  * Die eigenen Emojis zuerst, für jede Stelle, an der man eins wählt: die Schnellreihe und die
- * häufigsten für die Auswahl aller (src/lib/emoji-ranking.ts). Der Server leitet sie aus den
+ * häufigsten für die Auswahl aller (server/chat/emoji-ranking.ts). Der Server leitet sie aus den
  * eigenen Reaktionen ab, darum gilt auf jedem Gerät dieselbe Reihe.
  */
 import { type QueryClient, queryOptions, useQuery } from "@tanstack/react-query";

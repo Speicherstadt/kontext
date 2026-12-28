@@ -126,7 +126,7 @@ principal ID); the app fetches the names via the principals, as with tasks.
       regional indicators or England's tag sequence) and keycaps (“1️⃣”); not words, digits or several emojis
       in a row, at most 32 characters.
 - **Order of the emojis:** `GET /api/chat/emojis` gives the quick row and the frequently used ones, for oneself
-  only (`src/lib/emoji-ranking.ts`).
+  only (`server/chat/emoji-ranking.ts`).
     - They come from one's own rows in `chat_reactions` since eight weeks before today; there is no counter,
       so a reaction taken back, deleted or past the retention no longer counts.
     - Each use is one point that halves every 7 days. The default emojis have at least one point, so a single

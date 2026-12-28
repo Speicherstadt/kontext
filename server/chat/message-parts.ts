@@ -17,10 +17,10 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import type { EmojiUse } from "../../src/lib/emoji-ranking";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
 import { type Card, fold, isSealed, type Message, type Reaction, type Replies } from "./chat";
+import type { EmojiUse } from "./emoji-ranking";
 import type { ChatFiles } from "./files";
 import { plainText } from "./summary";
 
