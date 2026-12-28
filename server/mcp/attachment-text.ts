@@ -3,24 +3,22 @@
  * Everything else is named as unreadable. Bytes and time are limited, since anyone who can send
  * a mail chooses the file.
  */
-import { Worker } from "node:worker_threads";
+import { execFile } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { toolError } from "@speicherstadt/mcp";
 import type { JmapClient } from "@/jmap/client";
 import { decodeText } from "@/lib/csv";
 import { charsetOf } from "@/lib/mail-structure";
 import type { EmailDetail } from "@/model/jmap";
+import { oneByOne } from "../in-turn";
 import { clip } from "./format";
 
 const MAX_BYTES = 10_000_000;
 const MAX_PAGES = 200;
 const TIMEOUT_MS = 20_000;
-/**
- * How much the server may grow while a PDF is read: a few hundred KB can unpack to gigabytes.
- * Watched from outside, since Bun ignores a thread's `resourceLimits` (and they would not count
- * the buffers pdf.js unpacks into).
- */
-const MAX_GROWTH_BYTES = 512 * 1024 * 1024;
-const WATCH_MS = 20;
+/** Far more than the text of 200 pages; a PDF that says more is given up. */
+const MAX_ANSWER_BYTES = 64 * 1024 * 1024;
+const PROCESS = fileURLToPath(new URL("./pdf-text-process.mjs", import.meta.url));
 
 const TEXT_TYPE = /^(text\/|application\/(json|xml|[\w.-]+\+(xml|json))$)/i;
 const TEXT_NAME = /\.(txt|md|csv|tsv|json|xml|html?|ics|vcf|log|eml)$/i;
@@ -31,48 +29,45 @@ const isPdf = (bytes: Uint8Array) => new TextDecoder().decode(bytes.subarray(0, 
 type PdfText = { text: string; pages: number; pagesRead: number };
 type Answer = { result?: PdfText; error?: string };
 
-const pdfProblem = (error: string): string =>
-  error === "PasswordException"
-    ? "Das PDF ist mit einem Passwort geschützt."
-    : "Das PDF lässt sich nicht lesen.";
-
-/** Calls `tooMuch` when the process has grown past the limit; returns how to stop watching. */
-const watchMemory = (tooMuch: () => void) => {
-  const before = process.memoryUsage().rss;
-  const timer = setInterval(() => {
-    if (process.memoryUsage().rss - before > MAX_GROWTH_BYTES) tooMuch();
-  }, WATCH_MS);
-  return () => clearInterval(timer);
+const PROBLEMS: Record<string, string> = {
+  PasswordException: "Das PDF ist mit einem Passwort geschützt.",
+  TooLarge: "Das PDF braucht zu viel Speicher zum Lesen.",
+  AbortError: "Das PDF zu lesen dauert zu lange.",
 };
+
+const pdfProblem = (error: string): string => PROBLEMS[error] ?? "Das PDF lässt sich nicht lesen.";
+
+const readPdf = (data: Uint8Array, maxChars: number, timeoutMs: number) =>
+  new Promise<PdfText>((resolve, reject) => {
+    const child = execFile(
+      process.execPath,
+      [PROCESS, String(maxChars), String(MAX_PAGES)],
+      {
+        signal: AbortSignal.timeout(timeoutMs),
+        killSignal: "SIGKILL",
+        maxBuffer: MAX_ANSWER_BYTES,
+      },
+      (error, stdout) => {
+        const { result, error: problem }: Answer = error
+          ? { error: error.name }
+          : JSON.parse(stdout || "{}");
+        if (result) resolve(result);
+        else reject(toolError(pdfProblem(problem ?? "")));
+      },
+    );
+    // A process that is gone early closes the pipe; its end is reported above.
+    child.stdin?.on("error", () => undefined);
+    child.stdin?.end(data);
+  });
+
+/** One PDF after another: reads side by side would each take their full memory. */
+const inTurn = oneByOne();
 
 export const pdfText = (
   data: Uint8Array,
   maxChars: number,
   timeoutMs = TIMEOUT_MS,
-): Promise<PdfText> => {
-  const worker = new Worker(new URL("./pdf-text-worker.mjs", import.meta.url), {
-    workerData: { data, maxChars, maxPages: MAX_PAGES },
-  });
-  const tooLarge = Promise.withResolvers<never>();
-  const stopWatching = watchMemory(() =>
-    tooLarge.reject(toolError("Das PDF braucht zu viel Speicher zum Lesen.")),
-  );
-  const answer = new Promise<PdfText>((resolve, reject) => {
-    const fail = (message: string) => reject(toolError(message));
-    AbortSignal.timeout(timeoutMs).addEventListener("abort", () =>
-      fail("Das PDF zu lesen dauert zu lange."),
-    );
-    worker.once("message", ({ result, error }: Answer) =>
-      result ? resolve(result) : fail(pdfProblem(error ?? "")),
-    );
-    worker.once("error", () => fail(pdfProblem("")));
-    worker.once("exit", () => fail(pdfProblem("")));
-  });
-  return Promise.race([answer, tooLarge.promise]).finally(() => {
-    stopWatching();
-    void worker.terminate();
-  });
-};
+): Promise<PdfText> => inTurn(() => readPdf(data, maxChars, timeoutMs));
 
 /** The charset the mail names; without one, or with a made-up one, told by the bytes. */
 const decode = (bytes: Uint8Array, charset: string | undefined): string => {

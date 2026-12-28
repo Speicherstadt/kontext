@@ -19,8 +19,8 @@ const skipDevConfig: Bun.BunPlugin = {
 };
 
 const result = await Bun.build({
-  // The PDF thread is loaded by its path, so nothing imports it.
-  entrypoints: [ENTRY, "/app/server/mcp/pdf-text-worker.mjs"],
+  // The PDF process is loaded by its path, so nothing imports it.
+  entrypoints: [ENTRY, "/app/server/mcp/pdf-text-process.mjs"],
   target: "bun",
   packages: "bundle",
   plugins: [skipDevConfig],

@@ -342,8 +342,8 @@ of the person who connected it (`server/mcp/`).
 
 - **Reading attachments** (`server/mcp/attachment-text.ts`): PDFs (recognised by their first bytes) and
   text files, at most 10 MB; scans have no text, other formats are refused. A PDF is read by pdf.js in a
-  thread of its own (`pdf-text-worker.mjs`), limited to 200 pages and 20 seconds, and given up when the
-  server grows by 512 MB meanwhile, since whoever sends a mail chooses the file.
+  process of its own (`pdf-text-process.mjs`), one PDF after another, limited to 200 pages and 20 seconds,
+  and given up when that process takes more than 512 MB, since whoever sends a mail chooses the file.
 
 - **Tools for creating and changing** (`server/mcp/write-tools.ts`, `server/mcp/writer.ts`), only
   with the permission “Can create and change”:
