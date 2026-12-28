@@ -1,18 +1,22 @@
 // @vitest-environment node
+import { deflateSync } from "node:zlib";
 import { describe, expect, it, vi } from "vitest";
 import type { JmapClient } from "@/jmap/client";
 import type { EmailDetail } from "@/model/jmap";
 import { attachmentText, pdfText } from "./attachment-text";
 
 /** A PDF of one page that shows `text`, with a correct cross-reference table. */
-const pdf = (text: string): string => {
-  const content = text ? `BT /F1 12 Tf 72 720 Td (${text}) Tj ET` : "";
+const pdf = (text: string): string =>
+  pdfAround(text ? `BT /F1 12 Tf 72 720 Td (${text}) Tj ET` : "");
+
+/** The same PDF with its page's content stream given as it stands in the file. */
+const pdfAround = (content: string, filter = ""): string => {
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
     "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
       "/Resources << /Font << /F1 5 0 R >> >> >>",
-    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+    `<< /Length ${content.length}${filter} >>\nstream\n${content}\nendstream`,
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
   ];
   let body = "%PDF-1.7\n";
@@ -26,7 +30,7 @@ const pdf = (text: string): string => {
 };
 
 const read = (
-  content: string,
+  content: string | Uint8Array<ArrayBuffer>,
   part: { type: string; name: string; size?: number; charset?: string },
   maxChars = 1000,
 ) => {
@@ -71,6 +75,18 @@ describe("the text of an attachment", () => {
     const long = read("x".repeat(600), { type: "text/plain", name: "a.txt" }, 500);
     expect((await long.result).text).toContain("[gekürzt, 600 Zeichen]");
   });
+
+  it("Angriff: gives up a small PDF that unpacks to hundreds of megabytes", async () => {
+    // 600 MB of spaces pack into some 600 KB; reading them took about 2 GB of memory.
+    const packed = deflateSync(Buffer.alloc(600 * 1024 * 1024, " "), { level: 9 });
+    // Latin-1 keeps one character per byte, so lengths and offsets stay right.
+    const bomb = Buffer.from(
+      pdfAround(packed.toString("latin1"), " /Filter /FlateDecode"),
+      "latin1",
+    );
+    expect(bomb.length).toBeLessThan(2_000_000);
+    await expect(pdfText(new Uint8Array(bomb), 1000)).rejects.toThrow("zu viel Speicher");
+  }, 60_000);
 
   it("refuses other formats and too large files, the latter without loading them", async () => {
     const zip = read("PK", { type: "application/zip", name: "a.zip" });
