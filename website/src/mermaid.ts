@@ -13,6 +13,8 @@ const draw = async (theme: "dark" | "neutral") => {
   mermaid.initialize({
     startOnLoad: false,
     theme,
+    // Die Schrift an den Pfeilen hätte im dunklen Thema nur 4,43:1 auf ihrem Grau
+    themeVariables: theme === "dark" ? { edgeLabelBackground: "#4a4a4a" } : {},
     fontFamily: getComputedStyle(document.body).fontFamily,
   });
   diagrams.forEach(({ element, source }) => {

@@ -1,9 +1,12 @@
 import { defineCollection } from "astro:content";
-import { docsSchema } from "@astrojs/starlight/schema";
+import { i18nLoader } from "@astrojs/starlight/loaders";
+import { docsSchema, i18nSchema } from "@astrojs/starlight/schema";
 import { z } from "astro/zod";
 import { docs } from "./loader.ts";
 
 export const collections = {
+  // Starlights deutsche Texte duzen, die App und die Website siezen (content/i18n/de.json)
+  i18n: defineCollection({ loader: i18nLoader(), schema: i18nSchema() }),
   docs: defineCollection({
     loader: docs(),
     schema: docsSchema({

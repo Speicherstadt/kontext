@@ -2,8 +2,8 @@
 title: Open-source alternative to Google Workspace and Microsoft 365
 og_title: "Kontext: the self-hosted, open-source alternative to Google Workspace and Microsoft 365"
 description: >-
-  Kontext: mail, calendar, contacts, tasks, team chat, phone and documents in one app – on
-  your own server in Europe, with no per-user fees. A tour in pictures.
+  Mail, calendar, contacts, tasks, team chat, phone and documents in one app, on your own
+  server in Europe with no per-user fees. A tour in pictures.
 image: screenshots/mail.png
 hide:
   - navigation

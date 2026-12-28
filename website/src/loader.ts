@@ -15,13 +15,13 @@ const lastCommit = (file: string): Date | false => {
 };
 
 /**
- * Die Markdown-Dateien aus docs/, wie sie auf GitHub liegen. Was Starlight im Front Matter braucht
+ * Die Markdown-Dateien aus docs/ (deutsch in docs/de/), wie sie auf GitHub liegen. Was Starlight im Front Matter braucht
  * und dort nicht steht, kommt beim Laden dazu: der Titel aus der Seitenleiste und das Datum der
  * letzten Änderung (Starlights eigene Suche kennt nur Dateien unter src/content/docs).
  */
 export const docs = (): Loader => {
   // entdecken.md ist nur die Weiterleitung der alten Adresse (pages/entdecken.html.ts)
-  const files = glob({ base: "../docs", pattern: ["*.md", "!entdecken.md"] });
+  const files = glob({ base: "../docs", pattern: ["*.md", "de/*.md", "!entdecken.md"] });
   return {
     name: "kontext-docs",
     load: (context) =>

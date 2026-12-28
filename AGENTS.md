@@ -82,7 +82,7 @@ Was im selben Pull Request mitgeht, und nur das, steht in [`docs/mitwirken.md`](
 
 ## Arbeitsweise
 
-- `README.md`, `ROADMAP.md`, `CONTRIBUTING.md` und `docs/` nur auf Englisch, damit Kontext auch außerhalb
+- `README.md`, `ROADMAP.md`, `CONTRIBUTING.md` und `docs/` auf Englisch (nur drei Seiten der Website auch auf Deutsch, `docs/de/`), damit Kontext auch außerhalb
   Deutschlands lesbar ist; Begriffe der Oberfläche wie in `messages/en.json`. Kommentare, Commits, Pull Requests und
   Issues auf Deutsch (ältere Kommentare und Commits sind englisch; was man anfasst, darf deutsch werden); Bezeichner
   englisch. Die App auf Deutsch und Englisch: Texte in `messages/de.json` und `messages/en.json` über Paraglide
