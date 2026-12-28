@@ -45,7 +45,7 @@ Use “Search events” at the top, on the phone behind the magnifying glass.
 - **Where:** in the calendars shown, with upcoming ones at the top.
 - **Series** appear once. A hit opens the event on its day.
 
-[How the search works](architecture-mailboxes.md#termine-und-aufgaben-suchen)
+[How the search works](architecture-rules-search.md#termine-und-aufgaben-suchen)
 
 ## Right-click an appointment { #menu }
 

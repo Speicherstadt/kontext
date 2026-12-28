@@ -40,7 +40,7 @@ When an invitation arrives by mail, from Outlook, Google, Apple or colleagues, y
 - **Accept**, **Maybe**, **Decline** and **Add to calendar**.
 
 The reply goes to the organizer and the event lands in the calendar. If the organizer cancels, “Remove from calendar”
-takes it out ([details](architecture-calendar.md#einladungen-in-der-mail)).
+takes it out ([details](architecture-calendar-invitations.md#einladungen-in-der-mail)).
 
 ![Invitation from Petra Keller in the mail with Accept, Maybe, Decline and Add to calendar](screenshots/mail-invitation.png)
 
@@ -52,7 +52,7 @@ Kontext sends invitations itself, on behalf of the organizer, in the Kontext loo
 - **One click** is enough, also for customers without an account. Gmail, Outlook and Apple show their own buttons too.
 - **Changes and cancellations** go out the same way.
 
-[How invitations work](architecture-calendar.md#einladungen)
+[How invitations work](architecture-calendar-invitations.md#einladungen)
 
 ## Invite as info@ { #as-info }
 

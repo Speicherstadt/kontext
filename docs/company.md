@@ -310,7 +310,7 @@ company admin chooses a time – off (as it is at first), 15 or 30 minutes, 1, 4
   when someone invites from the phone or a calendar program (CalDAV) or replies in the calendar. There the company
   logo then appears instead of Stalwart's (PNG, JPEG, WebP or SVG up to 256 KB; PNG is shown by all mail programs,
   Stalwart turns SVG and WebP into PNG for the mails). The mails themselves follow Stalwart's built-in templates
-  ([how it works](architecture-company.md#firmenlogo)).
+  ([how it works](architecture-company-texts.md#firmenlogo)).
 - **Deleted items** (only with Stalwart Enterprise; with Community neither of the following exists):
     - Under *Backup* the company admin sets how many days Stalwart keeps permanently deleted mails – 0 (as it is at
       first) keeps nothing; the duration applies to what is deleted from then on.
@@ -409,4 +409,4 @@ Whoever wants to keep their old address permanently connects it as a
 
 Setup: [Installation → Turn on company admin](installation-company-admin.md#firmenverwaltung-einschalten)
 and [Migration](installation-company-admin.md#umzug). Technical details: [Architecture → Company admin](architecture-company.md#firmenverwaltung)
-and [Migration](architecture-company.md#umzug).
+and [Migration](architecture-migration.md#umzug).

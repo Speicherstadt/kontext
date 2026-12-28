@@ -2,12 +2,13 @@
 
 For developers. This file is read here in the repository; it is not part of the website. It keeps the pixel and
 implementation details that the [Mail pages](https://kontext.email/mail.html) leave out, in their former wording.
-How the features are built is described under [Reading and sending mail](https://kontext.email/architecture-mail.html)
-and [Mailboxes, rules and search](https://kontext.email/architecture-mailboxes.html).
+How the features are built is described under [Reading mail](https://kontext.email/architecture-mail.html),
+[Sending mail](https://kontext.email/architecture-mail-send.html) and
+[Shared mailboxes](https://kontext.email/architecture-mailboxes.html) and their neighbouring pages.
 
 ## Badges in the list
 
-- In a full row the badge keeps the name up to the @ (“info@…”); its tooltip and a screen reader give the whole address. Categories after it shorten to “● Wa…” instead; only in the narrowest list, next to a task or “First contact”, is even that cut off. [More](../architecture-mailboxes.md#alle-posteingange)
+- In a full row the badge keeps the name up to the @ (“info@…”); its tooltip and a screen reader give the whole address. Categories after it shorten to “● Wa…” instead; only in the narrowest list, next to a task or “First contact”, is even that cut off. [More](../architecture-other-mailboxes.md#alle-posteingange)
 - In a full row the badge shortens, the part before the @ first, so that a few letters of the preview stay; in the narrowest list, next to “First contact”, the preview still gives way.
 
 ## Line colors

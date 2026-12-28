@@ -49,7 +49,7 @@ From three letters on, “Location” suggests addresses and businesses from Ope
 - **Open in maps:** the link on the event opens Apple Maps (iPhone, iPad, Mac) or Google Maps (otherwise).
 - **On the phone** the maps app opens, and navigation is one tap away. Kontext itself shows no map.
 
-[How locations work](architecture-calendar.md#orte-im-termin)
+[How locations work](architecture-calendar-invitations.md#orte-im-termin)
 
 ## Video meeting { #video }
 
@@ -67,7 +67,7 @@ Web addresses in the notes are links. HTML notes, such as a Teams invitation fro
 - **Answer page** of an invitation shows them the same way.
 - **Long notes** are folded; “Show more” opens them, and so does tabbing to a link in them.
 
-[How notes work](architecture-calendar.md#notizen-eines-termins)
+[How notes work](architecture-calendar-invitations.md#notizen-eines-termins)
 
 ## Documents and tasks { #documents }
 
@@ -105,4 +105,4 @@ Tick “Private” in the editor, in your own calendars and those of shared mail
 - **Hidden:** title, location, notes and attendees. They cannot change the event.
 - **Shared mailboxes:** their members see everything in the mailbox's calendar and can change it.
 - **Server side:** Stalwart itself already leaves out the details.
-- **Lock:** private events carry a small lock ([details](architecture-calendar.md#private-termine)).
+- **Lock:** private events carry a small lock ([details](architecture-calendar-sharing.md#private-termine)).

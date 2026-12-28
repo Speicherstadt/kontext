@@ -16,7 +16,7 @@ Jump to: [Forged senders](#forged) · [Lookalike domains](#lookalike) · [Links]
 A warning shows if the sender is not verified, someone outside pretends to be your company, or replies go to another
 domain than the sender's, a pattern in invoice fraud.
 
-“Show details” shows SPF, DKIM, DMARC and the spam score ([how the check works](architecture-mail.md#prufung-des-absenders)).
+“Show details” shows SPF, DKIM, DMARC and the spam score ([how the check works](architecture-mail-checks.md#prufung-des-absenders)).
 
 ## Lookalike domains { #lookalike }
 
@@ -87,7 +87,7 @@ Hovering says “No mails with this address so far”.
 - **Only outside mail** gets it, never colleagues, your own addresses or anyone in an address book.
 - **Later mails** from the same address don't get it. Mail in Spam does not count as contact.
 
-[How the check works](architecture-mail.md#prufung-des-absenders)
+[How the check works](architecture-mail-checks.md#prufung-des-absenders)
 
 ## Spam and phishing { #spam }
 
@@ -117,7 +117,7 @@ Hover for the reasoning. Ordinary mail, confirmations and newsletters get no hin
 ??? note "Where the verdict comes from"
 
     Kontext reads the verdict Stalwart writes into the mail, never one sent along by the sender
-    ([more](architecture-mail.md#prufung-des-absenders)). In “Only observe” mode it only appears in the details
+    ([more](architecture-mail-checks.md#prufung-des-absenders)). In “Only observe” mode it only appears in the details
     ([Installation → AI spam filter](installation-enterprise.md#ki-spamfilter)).
 
 ## Links { #links }
@@ -125,7 +125,7 @@ Hover for the reasoning. Ordinary mail, confirmations and newsletters get no hin
 Pointing at a web link, or reaching it with the keyboard, shows its target at the bottom with the domain highlighted.
 
 A suspicious link is underlined red and dashed and asks “Open link?” with the reason and real domain. “Cancel” is
-preselected. Other links open at once ([how the check works](architecture-mail.md#linkpruefung)).
+preselected. Other links open at once ([how the check works](architecture-mail-checks.md#linkpruefung)).
 
 ![“Open link?” over a mail whose link text shows https://www.rheinbank.example, with the reason and the real domain konto-pruefung.example](screenshots/link-warning.png)
 
@@ -185,7 +185,7 @@ Nothing is blocked: a supplier's installer still arrives. Mails from colleagues 
     - Several winmail.dat in one mail count together; in an opened encrypted mail each counts by itself.
     - Encrypted and S/MIME-wrapped mails from outside, also those Stalwart [stores encrypted](encryption.md#auf-dem-server-verschlusselt-ablegen), are checked once opened.
 
-[How the check works](architecture-mail.md#riskante-anhange)
+[How the check works](architecture-mail-attachments.md#riskante-anhange)
 
 ![Red line “Risky: Program with disguised extension” on the card of Rechnung.pdf.exe](screenshots/risky-attachment.png)
 

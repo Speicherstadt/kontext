@@ -38,7 +38,7 @@ connected it – with exactly their permissions, shared mailboxes and “read on
 Every connection has its own session and can be disconnected individually; if an employee is
 locked, their agents are disconnected too. Nothing needs to be set up on the server
 ([Installation → AI agents](installation-modules.md#ki-agenten)). The tools in detail:
-[Architecture → Agents](architecture-modules.md#agenten-mcp).
+[Architecture → Agents](architecture-agents.md#agenten-mcp).
 
 ## Assistant in the chat { #assistent-im-chat }
 

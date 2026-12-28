@@ -82,7 +82,7 @@ This imports mails saved as a file, from Thunderbird, Apple Mail or Kontext's �
 - **Date:** the date of the mail, otherwise the time of the last receiving server.
 - **Result:** Kontext says how many arrived and which files did not, with the reason.
 - **Not possible** into Drafts, Flagged, Snoozed and Scheduled; into shared mailboxes only with the permission to add mails.
-- **Outlook `.msg`** is not supported: it is a separate binary format that Stalwart does not read as mail. Whole Outlook mailboxes come via the [migration](architecture-company.md#umzug) (as .pst) or “Connect mailbox”.
+- **Outlook `.msg`** is not supported: it is a separate binary format that Stalwart does not read as mail. Whole Outlook mailboxes come via the [migration](architecture-migration.md#umzug) (as .pst) or “Connect mailbox”.
 
 ## Import a whole folder (.mbox) { #import-mbox }
 

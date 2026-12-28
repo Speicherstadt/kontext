@@ -34,7 +34,7 @@ Connect your other addresses under *Settings → Other mailboxes*, each person f
 - **Sending** as that address goes through the provider's server, so that SPF and DMARC are right.
 - **Replies** go out from the address the mail was sent to.
 
-[How fetching works](architecture-mailboxes.md#weitere-postfacher)
+[How fetching works](architecture-other-mailboxes.md#weitere-postfacher)
 
 ### Fetch right away { #fetch-now }
 

@@ -149,23 +149,76 @@ export const nav: Nav = [
         collapsed: true,
         items: [
           ["architecture", "Overview", "Überblick"],
-          ["architecture-mailboxes", "Mailboxes, rules and search", "Postfächer, Regeln und Suche"],
-          ["architecture-mail", "Reading and sending mail", "Mails lesen und senden"],
-          ["architecture-calendar", "Calendar and contacts", "Kalender und Kontakte"],
-          [
-            "architecture-chat",
-            "Team chat, calls and live connection",
-            "Team-Chat, Anrufe und Live-Verbindung",
-          ],
+          {
+            label: ["Mail", "Mail"],
+            collapsed: true,
+            items: [
+              ["architecture-mail", "Reading mail", "Mails lesen"],
+              ["architecture-mail-checks", "Sender and link checks", "Absender und Links prüfen"],
+              ["architecture-mail-attachments", "Attachments", "Anhänge"],
+              ["architecture-mail-send", "Sending", "Senden"],
+              ["architecture-mail-followup", "Snooze and receipts", "Wiedervorlage und Quittungen"],
+            ],
+          },
+          {
+            label: ["Mailboxes", "Postfächer"],
+            collapsed: true,
+            items: [
+              ["architecture-mailboxes", "Shared mailboxes", "Gemeinsame Postfächer"],
+              ["architecture-team-mail", "Working as a team", "Als Team arbeiten"],
+              ["architecture-other-mailboxes", "Other mailboxes", "Weitere Postfächer"],
+              ["architecture-rules-search", "Rules and search", "Regeln und Suche"],
+            ],
+          },
+          {
+            label: ["Calendar and contacts", "Kalender und Kontakte"],
+            collapsed: true,
+            items: [
+              ["architecture-calendar", "Calendar", "Kalender"],
+              ["architecture-calendar-invitations", "Invitations", "Einladungen"],
+              ["architecture-calendar-sharing", "Sharing", "Teilen"],
+              ["architecture-contacts", "Contacts", "Kontakte"],
+            ],
+          },
+          {
+            label: ["Chat and calls", "Chat und Anrufe"],
+            collapsed: true,
+            items: [
+              ["architecture-chat", "Team chat", "Team-Chat"],
+              ["architecture-chat-content", "Chat files and cards", "Dateien und Karten im Chat"],
+              ["architecture-calls", "Calls and live connection", "Anrufe und Live-Verbindung"],
+            ],
+          },
           ["architecture-telephony", "Telephony", "Telefonie"],
-          [
-            "architecture-modules",
-            "Tasks, documents and agents",
-            "Aufgaben, Dokumente und Agenten",
-          ],
-          ["architecture-company", "Company admin and migration", "Firmenverwaltung und Umzug"],
-          ["architecture-app", "App and notifications", "App und Benachrichtigungen"],
-          ["architecture-sign-in", "Sign-in", "Anmeldung"],
+          {
+            label: ["Tasks, documents, agents", "Aufgaben, Dokumente, Agenten"],
+            collapsed: true,
+            items: [
+              ["architecture-modules", "Tasks", "Aufgaben"],
+              ["architecture-documents", "Documents", "Dokumente"],
+              ["architecture-agents", "Agents (MCP)", "Agenten (MCP)"],
+            ],
+          },
+          {
+            label: ["Company admin", "Firmenverwaltung"],
+            collapsed: true,
+            items: [
+              ["architecture-company", "Company admin", "Firmenverwaltung"],
+              ["architecture-company-texts", "Signatures and texts", "Signaturen und Texte"],
+              ["architecture-company-operation", "Server, backup, log", "Server, Backup, Protokoll"],
+              ["architecture-migration", "Migration", "Umzug"],
+            ],
+          },
+          {
+            label: ["App and sign-in", "App und Anmeldung"],
+            collapsed: true,
+            items: [
+              ["architecture-app", "App and devices", "App und Geräte"],
+              ["architecture-notifications", "Notifications and start page", "Benachrichtigungen und Start"],
+              ["architecture-sign-in", "Sign-in", "Anmeldung"],
+              ["architecture-sessions", "Sessions and access", "Sitzungen und Zugänge"],
+            ],
+          },
           ["architecture-encryption", "Encryption", "Verschlüsselung"],
         ],
       },

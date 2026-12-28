@@ -30,12 +30,12 @@ Jump to: [Create](#create) · [Import](#import) · [Merge duplicates](#merge) ·
 - birthday, shown in the calendar under “Birthdays”
 - postal code and country as separate fields
 
-Whatever else a contact from the phone or a vCard has is kept when you edit ([details](architecture-calendar.md#kontaktformular)).
+Whatever else a contact from the phone or a vCard has is kept when you edit ([details](architecture-contacts.md#kontaktformular)).
 
 ## Photos, groups and others { #more }
 
 - **Photos** show in the list, next to their mails and when they call, and through CardDAV on the phone.
-- **Your own photo** for chat, calls and tasks is set under *Settings → Profile* ([details](architecture-calendar.md#fotos)).
+- **Your own photo** for chat, calls and tasks is set under *Settings → Profile* ([details](architecture-contacts.md#fotos)).
 - **Groups** like “Lieferanten” (suppliers) can receive a mail.
 
 ### “Other contacts” { #other }
@@ -80,7 +80,7 @@ Kontext suggests merging contacts with the same mail address, phone number or na
 - **“Move to …”** puts a contact, or several selected ones, into another address book of the same account, for example “My contacts” to “Lieferanten”.
 - **Offered** only are books you may write to, and only if you may take the contact out of its current one.
 
-[How sharing works](architecture-calendar.md#adressbucher-und-kalender-teilen)
+[How sharing works](architecture-calendar-sharing.md#adressbucher-und-kalender-teilen)
 
 ## Several contacts at once { #several }
 

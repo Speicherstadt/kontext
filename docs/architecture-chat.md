@@ -1,11 +1,13 @@
 ---
+title: "Team chat: channels and messages"
 description: >-
-  How the team chat, video calls over LiveKit and the live connection between the server and every open app work.
+  How the team chat works in Kontext: channels and rights, unread state, formatting, threads,
+  reactions and search.
 ---
 
-# Team chat, calls and live connection
+# Team chat { #team-chat }
 
-## Team chat { #team-chat }
+Channels, rights and everything about messages.
 
 The chat (`src/features/chat/`, server `server/chat/`) lives in Kontext's SQLite
 (`chat_channels`, `chat_members`, `chat_messages`, `chat_reads`, `chat_reactions`); Stalwart has
@@ -13,7 +15,7 @@ no chat.
 People are their personal account ID from the JMAP session (in Stalwart also the
 principal ID); the app fetches the names via the principals, as with tasks.
 
-### Channels and rights { #chat-kanale-rechte }
+## Channels and rights { #chat-kanale-rechte }
 
 - **Channels:** `#allgemein` for everyone in the company; one channel per shared mailbox (info@,
   rechnung@), seen by anyone who has the mailbox in their JMAP session – anyone who leaves info@
@@ -36,7 +38,7 @@ principal ID); the app fetches the names via the principals, as with tasks.
   cards, reactions, photos and files; a thread only goes once its last reply is that
   old too. At the start of the history it says how long messages are kept.
 
-### Messages { #chat-nachrichten }
+## Messages { #chat-nachrichten }
 
 - **Read and unread:** per person and channel, the point in time up to which things are read; what you
   write yourself is read. The server counts unread messages and mentions, and the app shows them on the
@@ -53,6 +55,8 @@ principal ID); the app fetches the names via the principals, as with tasks.
   (from `md`) photo; a bubble is at most 42rem or 80 % wide. Both tones keep 4.5:1 with text,
   links (`accent-ink`), the line under a suspicious link (`danger`) and “edited” (`muted`) in light and
   dark.
+### Links { #chat-links }
+
 - **Links in messages** are drawn as `ForeignLink` (`src/components/foreign-link.tsx`), which marks itself if
   suspicious ([Where a link leads](mail-security.md#links)).
     - One `ForeignLinkGuard` per list (channel, thread) listens for all of them, new, edited and older
@@ -65,6 +69,8 @@ principal ID); the app fetches the names via the principals, as with tasks.
       be shown in another order asks.
     - The copy of a mail (`mail-copy.tsx`) shows in the same frame as every mail (`MailFrame`), in a box that
       scrolls.
+### Formatting { #chat-formatierung }
+
 - **Formatting** (migration `0044_green_stardust`): new messages carry the value `markdown` in the nullable
   column `chat_messages.format`; older ones have none and show their text as typed (`segments` in
   `src/lib/chat.ts`).
@@ -81,6 +87,8 @@ principal ID); the app fetches the names via the principals, as with tasks.
       column stays empty, and the flag is inside the encrypted content (see [Encryption](encryption.md)).
     - The bar above the field (`message-format-toolbar.tsx`) appears when text is selected and sits inside the
       field's frame, so on the phone above the keyboard.
+### Threads { #chat-threads }
+
 - **Replying in a thread:** “Reply” on a message opens its thread – on wide screens next to the conversation,
   on the phone in its place (there without the keyboard, which only comes with a tap in the field).
     - Replies carry `parent_id`, are not shown in the channel and do not count as unread there; under the
@@ -96,6 +104,8 @@ principal ID); the app fetches the names via the principals, as with tasks.
       remains that of a reply.
     - In confidential channels it is encrypted like every message; the flag itself is in the clear, and the
       line decrypts the thread's first message in the browser to show its text.
+### Actions and reactions { #chat-aktionen }
+
 - **Actions on a message** (`src/features/chat/message-actions.tsx`):
     - PC: hovering shows a small bar beside the bubble (left of your own, right of others'): React next to the
       bubble, Reply (not in a narrow column, `@container` in `message-run.tsx`) and “…”; it takes up no space,
@@ -138,6 +148,8 @@ principal ID); the app fetches the names via the principals, as with tasks.
     - All places but the last are computed as of the start of the day (UTC); the last goes to the latest emoji
       used within a week that is not in the row.
     - A picker takes both lists from `useEmojiRanking` (`src/chat-core/`), which holds them still while it is open.
+### Editing and search { #chat-bearbeiten }
+
 - **Editing and deleting:** only your own messages; an edited one carries “(edited)”,
   a deleted one keeps its place (“Message deleted”), and text, cards, photos and files are
   then really gone. Both arrive for the others immediately.
@@ -146,182 +158,3 @@ principal ID); the app fetches the names via the principals, as with tasks.
   Case does not matter, umlauts included: every message carries its text and the
   titles of its cards in lowercase (`folded`, filled in for older messages at startup), since
   SQLite only compares case-insensitively for ASCII.
-
-### Files and voice { #chat-dateien-sprache }
-
-- **Photos and files:** up to 10 per message, 25 MB per file; via paper clip, camera (phone), dragging onto
-  the conversation or pasting.
-    - The app shrinks photos beforehand (longer side 2048 px, JPEG) so they arrive quickly on the go too, and
-      sends a preview image along (640 px, `<id>.thumb`), which the history loads instead of the photo; opened
-      large, the photo itself comes.
-    - The server stores them under `chat-files/` next to the database (`chat_files`, `server/chat/files.ts`)
-      and only hands them to people who see the channel; the browser displays photos (JPEG, PNG, WebP, GIF),
-      everything else is downloaded (`Content-Security-Policy: sandbox`, never HTML or SVG from the same
-      origin).
-    - Uploads that were never sent are deleted by the server after one day.
-- **Downloading:** “Download” on a photo opens the share menu on iPhone and iPad (“Save Image”,
-  `use-shared-file.ts`): Safari's download page would have no way back in the installed app.
-  Other files open there next to the app; Android and desktop download as usual.
-- **Voice messages, recording and upload:** the app records with `MediaRecorder` (Opus in WebM, in Safari AAC
-  in MP4; `src/lib/voice.ts`) and uploads the recording like a file, with `kind=voice`.
-    - Bun reads the type of a file in the form from its name (`.webm` would be `video/webm`), so the server
-      sets it by extension (`voiceType` in `server/chat/chat.ts`).
-    - An `AnalyserNode` on the microphone reads the level during recording (`use-voice-recorder.ts`,
-      `liveLevel` in `src/lib/voice.ts`).
-    - The app computes length and waveform from the decoded sound (`OfflineAudioContext`), because a browser's
-      WebM recording does not state its length; for your own recording already from the local file while it
-      uploads (`use-attachments.ts`, cached under the file ID), so the sent message appears with its waveform
-      right away. Until then the recording bar stays, and the file does not appear as an attachment above the
-      field.
-    - In a confidential channel the recording is encrypted like any file.
-- **Voice messages, playback:** the server serves audio (`AUDIO_TYPES`) like photos with its type, and with
-  byte ranges (`Range`, `server/chat/range.ts`), without which Safari plays nothing.
-    - The waveform fills evenly while playing, next to it the duration; only one message plays at a time.
-    - The app reads playback progress every frame (`requestAnimationFrame`), because `timeupdate` only comes
-      about four times per second.
-- **Audio session on the iPhone** (`src/lib/audio-session.ts`, Audio Session API):
-    - On playback the app sets it to “playback”. Otherwise decoding makes it “ambient” (muted by the silent
-      switch), a recording leaves it at “play-and-record” (quiet, at the earpiece), and the first playback
-      would stay silent.
-    - Under “playback”, however, Safari ends the microphone: as long as a recording or a call holds it
-      (`holdMicrophone`), the session stays with the browser, and a new recording pauses playback first.
-
-### Cards and tasks { #chat-karten-aufgaben }
-
-- **Cards:** mails, tasks and contacts are attached to a message as a card (`chat_cards`).
-    - The card records what it is about (subject, sender, time; title; name, company, email) – only someone
-      who may see the mail, task or contact anyway can open it. Everyone else sees that snapshot marked “No
-      access · belongs to …”; nothing is copied.
-    - “No access” only shows when the account is not one of the person's mailboxes (own, shared, handed over),
-      whose boards they see too; the JMAP session would not do, it also lists colleagues who shared just an
-      address book or calendar.
-    - While the lists load, and for an own task or contact the list no longer has (done over 30 days ago,
-      deleted), the card stays plain.
-    - A task card shows its current status.
-- **Mail as a copy:** when discussing an open mail, it can be shared with “Share as a copy”:
-  the app uploads sender, recipients, date and text as a file (type
-  `application/vnd.kontext.mail+json`, not shown among the files), and the attachments as
-  files of the message; the card points to the copy (`copy_id`). Anyone who cannot open the mailbox
-  reads it via the card – the text sanitized again, images from the internet blocked.
-  The copy stays even if the mail is deleted later.
-- **Talking about a mail:** “Discuss” in the mail's toolbar (key `b`) sends
-  it as a card with a message to a channel or a person, instead of forwarding it
-  internally. Suggested first are channels where the same conversation
-  (`threadId`) was already discussed, then those where the same sender came up, then the
-  mailbox's channel. Afterwards the mail shows “Discussed in #… · n replies” and leads to the
-  spot in the chat.
-- **Task from a message:** in every message's menu; the task is linked to the message
-  (`kind: "chat"`), the message shows the task with its status, and the task leads
-  back to the message. From the channel of a shared mailbox it lands on that mailbox's board.
-
-## Calls { #anrufe }
-
-From any conversation in chat: “Call” and “Video call” in direct messages, “Start meeting” in
-channels (`src/features/calls/`, server `server/calls/`). Audio and video run over
-[LiveKit](https://github.com/livekit/livekit), which runs next to Stalwart on the same server;
-Kontext only builds the interface and decides who may join.
-
-- **One room per channel:** every conversation has its LiveKit room (`kontext-<Kanal-ID>`). Anyone
-  who may see the channel (`canSee`) gets an admission ticket from the server
-  (`POST /api/calls/:kanal/join`): a JWT signed with LiveKit's API key, valid for ten minutes, with
-  the personal account ID as identity. There is no separate permission system.
-- **LiveKit says what is running:** The server keeps calls in memory only and learns through
-  LiveKit's webhooks (`/api/calls/webhook`, signed with the key and with a SHA-256 of the
-  content) who joins and leaves. From that it makes the live event `call` for everyone who can see
-  the channel; after a restart the server asks LiveKit who is in which room right now.
-- **Ringing:** A new call in a direct message rings for the others – in the open app as a card at
-  the top right (with sound), otherwise as a notification (Web Push, as for messages). The server
-  reports “Decline” to the caller (`call-declined`); if everyone has declined or nobody picks up
-  within 45 seconds, the caller's app hangs up. Nothing rings in channels: there the header shows
-  “Join” as long as someone is in the call.
-- **In the history:** When a call ends, the server writes a line into the conversation
-  (`chat_messages.call`, as the caller): “Call · 5 min”, “Video call · under 1 min”,
-  “Meeting · 3 on the call · 40 min”. A call nobody answered shows for the callee as “Missed call”
-  with “Call back” (and replaces the ringing notification), for the caller as “No answer” with
-  “Call again”. For calls the duration counts from answering, for meetings from the start.
-- **The call:** a window at the bottom right (can be enlarged), the full screen on a phone; it
-  stays open while you switch between mail, chat and calendar. Microphone, camera, screen sharing
-  (on a computer) and hang up; whoever is speaking has a green border. LiveKit's code
-  (`livekit-client`, `@livekit/components-react`) only loads with the first call.
-- **Video layout** (`src/lib/call-layout.ts`): With two people, the other person fills the area and
-  your own picture sits small in the corner (portrait on a phone). From three people on, a grid that
-  fills the area; the number of columns follows the measured size so that the pictures get as big
-  as possible – stacked on a phone held upright, side by side on a computer, scrollable with very
-  many. A shared screen gets the area, the cameras a strip below it.
-- **Connection:** Signaling goes through Caddy (`/rtc`, WebSocket on Kontext's address), audio and
-  video directly to the server: UDP 7882 for all calls, TCP 7881 if UDP is blocked. Both are
-  encrypted (WebRTC, DTLS-SRTP); LiveKit itself could record, Kontext does not.
-- **Video meeting on an event:** “Add video meeting” in the event creates a link
-  `https://kontext.firma.de/meet/<id>` (`/api/meet`, 128 random bits, nothing stored – the link is
-  the key). It goes into the event as `virtualLocations` (in iCalendar `CONFERENCE`) and also as a
-  line in the notes, because not every guest's mail program shows online locations. On the event,
-  “Join” leads there; as the event may come from outside, the link is a `ForeignLink`, as is the
-  video link on the [answer page](architecture-calendar.md#einladungen) of an invitation.
-- **Guests:** The page `/meet/<id>` works without signing in. Colleagues join as themselves, at any
-  time; guests enter their name and only get in once someone from the company is there (until
-  then the page asks every few seconds). So a forwarded link never opens an empty room for
-  strangers. Guests appear on the tiles as “Name · Guest”.
-- **Without LiveKit** (no `LIVEKIT_*` settings) calls are off: the app asks `/api/calls` and shows
-  no buttons; events offer no video meeting.
-
-## Live connection { #live-verbindung }
-
-Every open app keeps a connection `/api/live` (server-sent events, `server/live/`). The server
-only remembers who is connected (`hub.ts`) and sends each event to those who may see it: new
-messages, “is typing …”, read markers, changed channels, who is online, changed task boards, calls,
-phone calls, changed [shared data](#geteilte-daten) and [who is at a shared mail](#wer-ist-an-der-mail). Stalwart still reports mail itself (JMAP Push), except in accounts that are only
-shared ([Deputy](architecture-calendar.md#vertretung)).
-
-- A comment every 25 seconds so that proxies do not close the quiet connection; Caddy does not
-  compress the two streams (`deploy/Caddyfile`), otherwise events would arrive late.
-- The server asks Stalwart who may see what (JMAP session) and remembers it per session for half a
-  minute; a changed permission applies at the latest after that, and at once when the person's app
-  fetches its JMAP session again ([Deputy](architecture-calendar.md#vertretung)).
-- The proxy puts a comment ahead of Stalwart's event stream (`server/jmap-proxy.ts`), because Bun sends
-  the headers only with the first bytes and the app catches up once it is connected. The app
-  requests the stream past the HTTP cache (`src/jmap/push.ts`); otherwise Chrome lets a second tab
-  wait until the first has its answer.
-- After 15 minutes the server ends the connection, and the browser reopens it right away – with the
-  current permissions from the JMAP session. The app also reopens it when its accounts change.
-  After an interruption the app reloads chat, tasks and shared data so that nothing is missing.
-
-### Shared data { #geteilte-daten }
-
-Categories, snippets and snooze times of a mailbox, the profile photos and the company logos are in Kontext's own storage,
-so Stalwart reports nothing when they change. The server does (`server/live/shared-data.ts`):
-
-- It wraps the stores, not the routes, so changes the server makes itself are reported too, such as
-  categories brought along by a migration or a snoozed mail that is back.
-- The event names the kind and the mailbox (`{"type":"categories","accountId":"…"}`), for photos and logos only the
-  kind, never the content. The app then fetches exactly this data through the usual routes with their
-  permissions, also in the person's other tabs.
-- Only those who can open the mailbox hear it; photos and logos go to everyone signed in. Because a connection lives
-  for minutes, `publishChecked` (`hub.ts`) asks for the access again before each of these events, at most
-  half a minute old as for every request. Whoever has lost the mailbox gets nothing. If the access cannot be
-  determined (signed out, Stalwart unreachable), the server ends the connection instead; the app reconnects
-  and catches up.
-- The app fetches this data once more each time it connects, including the first time, because something may
-  have changed between loading the page and connecting.
-- Open forms keep what was typed. A snippet that a colleague deletes while you edit it keeps its form.
-
-### Who is at a mail { #wer-ist-an-der-mail }
-
-In shared mailboxes the app shows who else has a mail open or is replying to it. The server keeps this in
-memory only (`server/live/mail-readers.ts`); a restart forgets it, and there is no log.
-
-- **Reporting:** each window reports with `POST /api/mail-readers` which mail it shows and whether a reply
-  is being written, only after 0.7 seconds at the same mail, so leafing through reports nothing, and then
-  every 45 seconds that it still holds (`src/mail-core/mail-readers.ts`). Closing the window reports with
-  `keepalive`; a window in the background does not count as reading. Without a report for 100 seconds
-  (sleep, crash, no connection) the entry expires.
-- **Rights:** every report is checked: the account must be in the person's session and be a group
-  (`Principal/get`, type `group`), so not the own mailbox and not one released to a deputy. If the check
-  fails, what the window reported before is dropped.
-- **Passing on:** only when something changes for others, one `mail-readers` event with the
-  current list of that mailbox, through `publishChecked` as for [shared data](#geteilte-daten): the access
-  of each connection is asked for again, at most half a minute old. Several windows of a person count once, and
-  replying outranks reading. Events carry a number per mailbox, because two checks can overtake each other.
-  On connecting the app fetches the current state with `GET /api/mail-readers`, only for its own mailboxes.
-- **Asking:** the question comes when a reply is opened while someone else is replying in the same
-  conversation. Two people who start in the same second both only see the note above their reply. A
-  reply continued from Drafts reports nothing, as it no longer says which mail it answers.

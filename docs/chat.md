@@ -111,4 +111,4 @@ Direct messages and channels can be created or continued **confidentially**: end
 photos and files included. The server only sees encrypted data.
 
 How, and with which limits: [Encryption → Building block 5](encryption.md#baustein-5-vertrauliche-unterhaltungen-im-chat).
-Technical details: [Architecture → Team chat](architecture-chat.md#team-chat) and [Calls](architecture-chat.md#anrufe).
+Technical details: [Architecture → Team chat](architecture-chat.md#team-chat) and [Calls](architecture-calls.md#anrufe).

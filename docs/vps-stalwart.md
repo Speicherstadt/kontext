@@ -89,7 +89,7 @@ These are the [settings from the installation](installation-stalwart.md): X-Forw
 ```
 
 - **`httpRsvpEnable`:** otherwise Stalwart's invitation mails have *Yes/No/Maybe* buttons pointing to `https://mail.firma.de/calendar/rsvp`; Caddy answers there, and the click ends in a TLS error.
-- **Kontext's invitations** have buttons to its own page ([Invitations](architecture-calendar.md#einladungen)); Stalwart's mails only remain when a phone or mail program invites via CalDAV.
+- **Kontext's invitations** have buttons to its own page ([Invitations](architecture-calendar-invitations.md#einladungen)); Stalwart's mails only remain when a phone or mail program invites via CalDAV.
 - **`saslMechanisms`:** Stalwart's default has a second rule that offers `oauthbearer` and `xoauth2` on 587 already **before** STARTTLS (an external scan reports this). Without it, 587 offers no `AUTH` at all in plain text, and all four as before after STARTTLS.
 - **Check:** `printf 'EHLO test\r\nQUIT\r\n' | nc mail.firma.de 587 | grep -i auth` prints nothing. `ReloadSettings` loads this without a restart.
 

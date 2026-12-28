@@ -6,7 +6,7 @@ import { copySeedMail } from "./own-mails";
 /**
  * The module "Dokumente": Schreibzeug in Kontext's frame, signed in through Kontext's own provider
  * (here its stand-in, dev/fake-schreibzeug.ts, which goes through the real OIDC code flow), and the
- * files between mail and documents (docs/architecture-modules.md#dokumente).
+ * files between mail and documents (docs/architecture-documents.md#dokumente).
  */
 
 const documentsFrame = (page: Page) => page.frameLocator('iframe[src*="embedded=kontext"]');
