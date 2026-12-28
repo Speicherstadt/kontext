@@ -75,7 +75,7 @@ of a mailbox are therefore its identities without those of the shared mailboxes
 one, it is named after the person (name of the main address's identity, in Stalwart the
 account description).
 
-The composer and the reply button take [who “I” am](mail.md#sicherheit) for `replyRecipients`
+The composer and the reply button take [who “I” am](mail-security.md#own-addresses) for `replyRecipients`
 (`src/lib/addresses.ts`) from `useReplyAddresses` (`src/mail-core/reply-addresses.ts`). The composer
 fills an answer only once the mailboxes, their identities, the own folders and the other mailboxes are loaded
 or failed (`ready`).
@@ -223,7 +223,7 @@ handed-over mailboxes and those released via [deputy](architecture-calendar.md#v
 group icon, and in the sidebar the folders of a shared mailbox unfold under its heading, below
 “Mailboxes”, while your own mailbox's folders stay at the top. Every mailbox is one component,
 `MailboxTree` in `src/features/mail/mailboxes-nav.tsx`, your own like the others; which folders it
-shows and in which order ([Mail](mail.md#im-team)) is decided in `src/lib/mailbox-folders.ts`.
+shows and in which order ([Folders](mail-folders.md#sidebar)) is decided in `src/lib/mailbox-folders.ts`.
 As in Bulwark
 ([`lib/compact-shared-mailbox.ts`](https://github.com/bulwarkmail/webmail/blob/e7657496eed6cff3e1d0b6a428143932594b0e44/lib/compact-shared-mailbox.ts)),
 plus Snoozed; an empty Scheduled is hidden in your own mailbox too. Each mailbox and “Mailboxes” fold in and
@@ -344,7 +344,7 @@ is right. An opened mail carries its account in the URL (`account`); replies the
 the right mailbox.
 
 “Flagged” below the inbox of a mailbox (`/mail/<account>/flagged`, `FLAGGED` in the same file; when
-it shows: [Mail](mail.md#im-team), decided in `FlaggedLink`, `mail-sidebar-nav.tsx`)
+it shows: [Folders](mail-folders.md#sidebar), decided in `FlaggedLink`, `mail-sidebar-nav.tsx`)
 is All flagged with that one mailbox: the same page, list and count, only that a shared mailbox is
 named next to the title instead of in every row. It is no folder: `$flagged` is a keyword (RFC 8621,
 section 4.1.1).

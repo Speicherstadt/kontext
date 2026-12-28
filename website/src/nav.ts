@@ -20,9 +20,34 @@ export const nav: Nav = [
   ["index", "Start", "Start"],
   ["ueberblick", "Overview", "Überblick"],
   {
+    label: ["Mail", "Mail"],
+    items: [
+      ["mail", "Overview", "Überblick"],
+      {
+        label: ["Every day", "Alltag"],
+        items: [
+          ["mail-reading", "Read", "Lesen"],
+          ["mail-organize", "Sort, search, delete", "Ordnen, suchen, löschen"],
+          ["mail-folders", "Folders", "Ordner"],
+          ["mail-writing", "Write", "Schreiben"],
+          ["mail-sending", "Send", "Senden"],
+        ],
+      },
+      {
+        label: ["Team and settings", "Team und Einstellungen"],
+        items: [
+          ["mail-team", "Shared mailboxes", "Gemeinsame Postfächer"],
+          ["mail-rules", "Rules and out of office", "Regeln und Abwesenheit"],
+          ["mail-signatures", "Signatures and snippets", "Signaturen und Textbausteine"],
+          ["mail-addresses", "Other addresses", "Weitere Adressen"],
+          ["mail-security", "Security", "Sicherheit"],
+        ],
+      },
+    ],
+  },
+  {
     label: ["Features", "Funktionen"],
     items: [
-      ["mail", "Mail", "Mail"],
       ["calendar-contacts", "Calendar and contacts", "Kalender und Kontakte"],
       ["tasks", "Tasks", "Aufgaben"],
       ["chat", "Team chat and video calls", "Team-Chat und Videoanrufe"],

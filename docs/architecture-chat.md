@@ -54,7 +54,7 @@ principal ID); the app fetches the names via the principals, as with tasks.
   links (`accent-ink`), the line under a suspicious link (`danger`) and “edited” (`muted`) in light and
   dark.
 - **Links in messages** are drawn as `ForeignLink` (`src/components/foreign-link.tsx`), which marks itself if
-  suspicious ([Where a link leads](mail.md#sicherheit)).
+  suspicious ([Where a link leads](mail-security.md#links)).
     - One `ForeignLinkGuard` per list (channel, thread) listens for all of them, new, edited and older
       messages included, and holds the status line, the question and the menu, so that pointing at a link does
       not redraw the list. The app's own links beside them (files, cards, tasks) are left alone.

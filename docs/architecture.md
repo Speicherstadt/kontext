@@ -176,6 +176,9 @@ Each area has its own page.
 - [Encryption by Stalwart when sending](architecture-encryption.md#versand-durch-stalwart)
 - [Confidential chat](architecture-encryption.md#chat)
 
+For developers, on GitHub only:
+[interface details of Mail](https://github.com/Speicherstadt/kontext/blob/main/docs/internals/mail-ui.md).
+
 ## Code { #code }
 
 | Folder          | Contents                                                                                                                   |

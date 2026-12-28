@@ -316,7 +316,7 @@ otherwise navigate the frame itself, or open a window that keeps `window.opener`
 
 ## Link check { #linkpruefung }
 
-What the user sees is described in [Mail → Security](mail.md#sicherheit). The mail itself, its source and a
+What the user sees is described in [Mail → Security](mail-security.md). The mail itself, its source and a
 forward stay unchanged. Every link is checked on its own; one Kontext could not check is marked and asks as well.
 
 **Target line** at the bottom:

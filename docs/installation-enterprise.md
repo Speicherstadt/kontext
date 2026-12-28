@@ -30,7 +30,7 @@ the right `sysEnterpriseGet`). This is optional: `includeSecrets` also shows eve
 read access in Stalwart's admin interface the other secrets (relay passwords,
 keys). Without it, Company admin shows only the mailboxes in use.
 
-Masked addresses ([Mail](mail.md#maskierte-adressen)) no longer need a
+Masked addresses ([Mail](mail-addresses.md#maskierte-adressen)) no longer need a
 license since Stalwart 1.1.1. What Kontext additionally offers with Enterprise (on an existing installation only after
 the [setup command](installation.md#einrichtungsbefehl) has run once more, which gives the role
 `Kontext-Server` the rights for it):
@@ -97,7 +97,7 @@ settings.
   that one is stored.
 - “Remove” turns the filter off and deletes model and key from Stalwart.
 - Stalwart writes the verdict as the header `X-Spam-AI` into the mail; Kontext shows it when reading
-  ([Mail → Security](mail.md#sicherheit)).
+  ([Mail → Security](mail-security.md#ai)).
 - Which mails go to the model is determined by Stalwart's default: only those with a spam score in the
   borderline range, not the clearly good or clearly bad ones.
 - Without a license, Stalwart would not use the filter: setting it up gets “Needs Stalwart Enterprise”.

@@ -124,7 +124,7 @@ bar on the left does the same; on the phone it is above the mail list and in eve
   back to where you were.
 - It finds what the search of each area finds, with the same rights: contacts by name, company, address and phone
   number, events of the calendars you have shown, tasks also by their notes and checklist. For mails the
-  search operators ([Mail](mail.md#ordnen-und-finden)) work, too; trash and spam are left out. Mails, contacts, events and tasks need
+  search operators ([Mail](mail-organize.md#search)) work, too; trash and spam are left out. Mails, contacts, events and tasks need
   two letters.
 - Settings are found by the name of their page or of a card on it, for example “Passkeys”. You only see
   those you can open; company settings appear only for company admins.
@@ -176,7 +176,7 @@ bar on the left does the same; on the phone it is above the mail list and in eve
   day before month and 24-hour clock).
 - **Mail:** “Group emails into conversations” and how long “Undo send” holds a
   mail back, and whether Kontext asks before sending without a subject or text; per device
-  (see [Mail](mail.md#schreiben)).
+  (see [Send a mail](mail-sending.md#checks)).
 - **Conversation when reading:** “Cards” (every mail of the conversation, the default) or “Single
   email” (the others as lines above and below it), and for the cards whether the newest or the
   oldest is on top; per device.
