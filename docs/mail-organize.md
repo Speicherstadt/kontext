@@ -93,7 +93,7 @@ Right-click a mail in the list, or use the context-menu key or Shift+F10.
 - **Reply, reply all and forward,** except on drafts.
 - **Also:** archive, delete, read/unread, flag, spam, snooze, move, category, create a task and forward as attachment.
 - **On a selected mail** it acts on the whole selection, then without replying if there are several.
-- **Browser menu:** Shift+right-click shows the browser's own menu.
+- **Browser menu:** Shift+right-click shows the [browser's own menu](app.md#rechtsklick).
 - **On the phone** a long press selects instead. With one mail selected that is not a draft, “More actions” offers reply, reply all and forward.
 
 ## Swipe on the phone { #swipe }

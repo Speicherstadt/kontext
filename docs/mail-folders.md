@@ -45,7 +45,7 @@ it does not open the inbox. A folder with subfolders folds with the arrow in pla
 ## Rename, move or delete a folder { #manage }
 
 Choose “…” next to a folder: on the desktop when hovering, on touch screens always (on the phone in the
-folder screen, on a tablet in the sidebar). On the desktop, a right-click (or the context-menu key, Shift+F10) opens the same menu; Shift+right-click shows the browser's own.
+folder screen, on a tablet in the sidebar). On the desktop, a right-click (or the context-menu key, Shift+F10) opens the same menu; Shift+right-click shows the [browser's own](app.md#rechtsklick).
 
 !!! warning "Deleting a folder"
 

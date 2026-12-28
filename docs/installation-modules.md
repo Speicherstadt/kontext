@@ -53,7 +53,7 @@ Set up the SIP device:
 - **FRITZ!Box:** Telephony → Telephony Devices → Configure New Device → “Telephone (with and without
   answering machine)” → “LAN/WLAN (IP telephone)”, name “Kontext”.
 - **Cloud phone system:** a new SIP device that rings together with the existing phones, see
-  [Telephony → Existing cloud phone system](telephony.md#bestehende-cloud-telefonanlage).
+  [Telephony → Existing cloud phone system](telephony-setup.md#bestehende-cloud-telefonanlage).
 
 **In Kontext:** Settings → Telephony, under “Phone system sign-in”: the **SIP registrar**, the
 username and password of the SIP device; choose who should ring, then “Pair box”. The page shows by
@@ -63,7 +63,7 @@ itself as soon as the box is connected and registered with the phone system.
   `192.168.178.1`. A name like `fritz.box` works too: the box resolves it to IPv4 itself, because it
   also points to the FRITZ!Box's IPv6 address, and Asterisk speaks only IPv4.
 - **Cloud phone system:** the provider's registrar and turn on “Cloud phone system”, see
-  [Telephony → Existing cloud phone system](telephony.md#bestehende-cloud-telefonanlage).
+  [Telephony → Existing cloud phone system](telephony-setup.md#bestehende-cloud-telefonanlage).
 
 ### The box { #telefonbox }
 
