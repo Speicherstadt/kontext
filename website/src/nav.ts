@@ -181,15 +181,15 @@ export const nav: Nav = [
             ],
           },
           {
-            label: ["Chat and calls", "Chat und Anrufe"],
+            label: ["Chat and telephony", "Chat und Telefonie"],
             collapsed: true,
             items: [
               ["architecture-chat", "Team chat", "Team-Chat"],
               ["architecture-chat-content", "Chat files and cards", "Dateien und Karten im Chat"],
               ["architecture-calls", "Calls and live connection", "Anrufe und Live-Verbindung"],
+              ["architecture-telephony", "Telephony", "Telefonie"],
             ],
           },
-          ["architecture-telephony", "Telephony", "Telefonie"],
           {
             label: ["Tasks, documents, agents", "Aufgaben, Dokumente, Agenten"],
             collapsed: true,
