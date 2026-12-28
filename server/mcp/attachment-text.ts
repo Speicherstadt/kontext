@@ -73,12 +73,13 @@ export const pdfText = (
   });
 };
 
+/** A file that names no charset and is no UTF-8 is Windows-1252, as German bank exports are. */
 const decode = (bytes: Uint8Array, charset: string | undefined): string => {
   try {
-    return new TextDecoder(charset || "utf-8").decode(bytes);
+    return new TextDecoder(charset || "utf-8", { fatal: !charset }).decode(bytes);
   } catch {
-    // A charset the sender made up.
-    return new TextDecoder().decode(bytes);
+    // Not UTF-8, or a charset the sender made up.
+    return new TextDecoder(charset ? "utf-8" : "windows-1252").decode(bytes);
   }
 };
 
