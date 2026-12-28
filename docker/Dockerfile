@@ -14,7 +14,7 @@ RUN bun run build
 # (cc600ee), which Wolfi's gcc needs. Only readpst, linked with libpst statically; without the
 # Python binding and pst2dii. libgsf is needed because readpst links it for .msg output (-m,
 # src/msg.cpp), which Kontext does not use. CI compares its output with Debian's pst-utils.
-FROM cgr.dev/chainguard/wolfi-base:latest@sha256:08fde33c72c0d405d41a7176291e445d12572ce9adc8fe494aa0be6e92f826a5 AS readpst
+FROM cgr.dev/chainguard/wolfi-base:latest@sha256:0832f44406b8c9adac5783a829e2cae1daa7a7f32f56e61135f13151995385fc AS readpst
 ARG LIBPST_COMMIT=cc600ee98c4ed23b8ab0bc2cf6b6c6e9cb587e89
 # The free Wolfi repository; wolfi-base names Chainguard's, which asks for a login.
 # autoconf-archive: configure.ac uses AX_PYTHON, AX_PYTHON_DEVEL and AX_BOOST_PYTHON even with
@@ -42,7 +42,7 @@ RUN mkdir -p m4 && autopoint && libtoolize --force --copy && aclocal -I m4 && au
 # The runtime on Wolfi instead of Debian, as in Haben (firsttris/haben#588): current upstream
 # versions and few known vulnerabilities. Wolfi is rolling; the digest keeps the build reproducible
 # and Renovate raises it (group "Wolfi").
-FROM cgr.dev/chainguard/wolfi-base:latest@sha256:08fde33c72c0d405d41a7176291e445d12572ce9adc8fe494aa0be6e92f826a5
+FROM cgr.dev/chainguard/wolfi-base:latest@sha256:0832f44406b8c9adac5783a829e2cae1daa7a7f32f56e61135f13151995385fc
 # The same Bun as in the build stage (glibc build); Renovate raises oven/bun at both places.
 COPY --from=docker.io/oven/bun:1.5-slim /usr/local/bin/bun /usr/local/bin/bun
 COPY --from=readpst /usr/local/bin/readpst /usr/local/bin/readpst
@@ -70,7 +70,7 @@ COPY server ./server
 COPY --from=build /app/src ./src
 COPY tsconfig.json ./
 # Not as root: readpst parses uploaded files, a bug there should not own the container. The image's
-# user "bun" owns /data; a new volume takes that over (an older one: docs/installation.md, Updates).
+# user "bun" owns /data; a new volume takes that over (an older one: docs/installation-updates.md).
 RUN mkdir -p /data && chown bun:bun /data
 USER bun
 VOLUME /data

@@ -21,14 +21,6 @@ existing phones stay set up on the system.
 
 ![A call rings in Kontext: card with contact, company, number and latest mail from Petra Keller, next to it the inbox](screenshots/phone-call.png)
 
-## Existing cloud phone system { #bestehende-cloud-telefonanlage }
-
-The phone box can register as a SIP device of an existing phone system. You keep managing phone numbers, extensions and desk phones in the phone system.
-
-1. In the cloud phone system, create a separate SIP device for Kontext. Assign it the phone number you want and let it ring together with the existing phone for incoming calls.
-2. In Kontext, under **Company admin → Telephony**, turn on the option **Cloud phone system**. Enter the SIP registrar and the credentials of the device. For the [Easybell cloud phone system](https://www.easybell.de/hilfe/cloud-telefonanlage/dns-srv-umstellung/) the registrar is `pbx.easybell.de`. The phone box uses SIP over UDP. For a host name without a port it looks up the SIP DNS record (SRV).
-3. For each further extension, create a separate SIP device with its own user name. Enter the credentials under **Other numbers** and assign the people responsible. Their calls from Kontext use the assigned line.
-
 ## What you do with it { #was-man-damit-tut }
 
 - **Calls with context:** The people who should ring see a card with name,
@@ -41,9 +33,8 @@ The phone box can register as a SIP device of an existing phone system. You keep
   *Phone* page; a keypad sends tones for voice menus (DTMF).
 - **Call list** with answered, missed and rejected calls, a note on the call and
   “Call back”.
-- **Recent calls on the contact:** From the call list, up to five completed
-  calls to the stored phone numbers appear. Each entry shows direction, time, team member
-  or outcome and the note, if there is one.
+- **Recent calls on the contact:** A contact shows the last five completed calls with its numbers,
+  each with direction, time, team member or outcome and the note, if there is one.
 - **Document a call:** The call card shows the most recent note that exists in the call list
   for the contact. During the call you can save a new note and
   create a task or an event.
@@ -69,8 +60,9 @@ The phone box can register as a SIP device of an existing phone system. You keep
   any number or to a phone on the Fritzbox (`**610`).
 - **Hold, consult, three-way conference:** hold music for the caller, ask a colleague first,
   then bring the caller back and talk as three – or leave the two alone.
-- **Record calls**, if the company allows it: the box plays a notice to the caller beforehand
-  (consent under § 201 StGB, the German Criminal Code); the recording is stored with the call, it is not mailed.
+- **Record calls**, if the company allows it; the recording is stored with the call, it is not mailed.
+  Recording needs the caller's consent (§ 201 StGB, the German Criminal Code): if an announcement is
+  selected, the box plays it first. Without one, you must get the consent yourself.
 
 ## Who rings when { #wer-klingelt-wann }
 
@@ -100,59 +92,91 @@ Calls of the last 30 days: how many, how quickly answered, when calls were misse
 ## How it works { #so-funktioniert-es }
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph office["Office (no port open)"]
-    Snom["Snom desk phones<br>(optional)"] -->|"SIP in the LAN"| Box
+    Snom["Snom desk phones<br>(optional)"] -->|"SIP in the LAN"| Box["Phone box"]
   end
+  PBX["Phone system<br>(Fritzbox in the office<br>or cloud phone system)"] <-->|"SIP"| Box
   subgraph srv["Kontext server"]
     Kontext["Kontext"]
     LiveKit["LiveKit + LiveKit SIP"]
   end
-  PBX["Phone system<br>(Fritzbox in the office<br>or cloud phone system)"] -->|"SIP"| Box
-  Box -->|"Control (WebSocket)"| Kontext
-  Box -->|"Call (SIP, RTP)"| LiveKit
-  Browser["Browser or phone,<br>in the office or on the go"] -->|"WebRTC"| LiveKit
+  Box -->|"Control<br>(WebSocket)"| Kontext
+  Box -->|"Call<br>(SIP, RTP)"| LiveKit
+  App["Browser or phone,<br>in the office or on the go"] -->|"WebRTC"| LiveKit
 ```
 
-**Why does no port need to be open at the customer's site?** The box builds every connection from the inside
-out, just as a browser opens a website. The router lets replies to a connection that
-came from the inside back in; with a cloud phone system the box registers every minute so that
-this way stays open for incoming calls. The commands to the box (“answer”, “dial”) also come over the WebSocket
-connection to Kontext, which the box keeps open all the time; so Kontext never has to reach the box from
-outside. For a call the box dials LiveKit SIP on the server and sends the audio
-out first; the server replies to the same address. Open ports exist only on the server.
+When a customer calls:
 
-**How does this work from anywhere?** The call takes place in a room on the server: the box brings
-the caller in, the browser or the phone joins the same room. Both only connect
-to the server, not to each other – so it does not matter whether you are in the office, at home or on the go.
+1. The phone system rings the box, and the box tells Kontext.
+2. Kontext shows the call in the app, or as a notification when the app is closed.
+3. You press “Answer”; only now does the box bring the caller into a room on the server.
+4. Your browser or phone joins the same room, and you talk.
 
-**Does the box register with the phone system for each person?** No, once per phone number. To the
-phone system the box is a single SIP device; who rings, who answers, transfers to
-colleagues, hold and conference are handled by Kontext itself. Another SIP device in the phone system
-is only needed for another number (an extension), so the box sees which number
-was called.
+The box and the app both only connect to the server, never to each other. That is why it works in
+the office, at home and on the go, without a VPN.
 
-**Do you need desk phones?** No. Kontext itself is the phone, in the browser with a headset or on the
-phone. Desk phones (Snom for now) are added where someone prefers to pick up a handset.
+### Common questions { #haeufige-fragen }
 
-**And Snom phones that are already registered with the phone system?** They keep ringing, because the phone
-system rings them along with the box; but Kontext then only sees “Answered on the phone” and not who
-picked up, and cannot transfer to them. It is better to move them to the box (create them in
-Kontext, delete them in the phone system, see [Installation](installation.md#telefonie)): then
-they ring together with Kontext, reach each other by speed dial, can be chosen when transferring,
-and their calls are in the list. If the box is not running, they stay silent; phones
-that stay on the phone system (for example DECT on the Fritzbox) keep ringing.
+??? question "Why does no port need to be open at the customer's site?"
 
-**How many calls work at the same time?** As many as the line to the outside allows – with
-many lines two, with business lines often more (that is in the contract). Calls and
-transfers within Kontext and to the desk phones on the box do not use a line.
-Transferring to an outside number or to a phone on the Fritzbox, and the mobile phone that
-rings along, need two free lines: the one to the caller and a second one.
+    The box builds every connection from the inside out, just as a browser opens a website; the
+    router lets the replies back in.
 
-**Does it work without a Fritzbox?** Yes: the box registers as a SIP device of an existing
-cloud phone system ([above](#bestehende-cloud-telefonanlage)); easybell has been tested; other
-providers that allow SIP over UDP should work, but are untested. The door intercom requires a Fritzbox.
-A direct SIP trunk with the provider is on the roadmap.
+    - **Control:** The box keeps a WebSocket connection to Kontext open all the time. Commands such
+      as “answer” and “dial” come over it, so Kontext never has to reach the box from outside.
+    - **Call:** The box dials LiveKit SIP on the server and sends the audio out first; the server
+      replies to the same address.
+    - **Cloud phone system:** The box registers every minute, so the way stays open for incoming
+      calls.
+
+    Open ports exist only on the server.
+
+??? question "Is the call encrypted?"
+
+    - **Between the app and the server:** yes, with WebRTC (SRTP).
+    - **Between the box, the phone system and the server:** not yet, SIP and RTP run there without
+      TLS and SRTP. SIP over TLS is on the
+      [roadmap](https://github.com/Speicherstadt/kontext/blob/main/ROADMAP.md).
+
+??? question "Does the box register with the phone system for each person?"
+
+    No, once per phone number. To the phone system the box is a single SIP device; who rings, who
+    answers, transfers to colleagues, hold and conference are handled by Kontext itself. Another SIP
+    device is only needed for another number (an extension), so the box sees which number was called.
+
+??? question "Do you need desk phones?"
+
+    No. Kontext itself is the phone, in the browser with a headset or on the phone. Desk phones
+    (Snom for now) are added where someone prefers to pick up a handset.
+
+??? question "And Snom phones that are already registered with the phone system?"
+
+    They keep ringing, because the phone system rings them along with the box. But Kontext then only
+    sees “Answered on the phone” and not who picked up, and cannot transfer to them.
+
+    It is better to move them to the box (create them in Kontext, delete them in the phone system,
+    see [Installation](installation-modules.md#telefonie)): then they ring together with Kontext, reach each
+    other by speed dial, can be chosen when transferring, and their calls are in the list.
+
+    If the box is not running, they stay silent; phones that stay on the phone system (for example
+    DECT on the Fritzbox) keep ringing.
+
+??? question "How many calls work at the same time?"
+
+    As many as the line to the outside allows – with many lines two, with business lines often more
+    (that is in the contract).
+
+    - **No line needed:** calls and transfers within Kontext and to the desk phones on the box.
+    - **Two free lines needed:** transferring to an outside number or to a phone on the Fritzbox,
+      and the mobile phone that rings along – one to the caller and a second one.
+
+??? question "Does it work without a Fritzbox?"
+
+    Yes: the box registers as a SIP device of an existing cloud phone system
+    ([below](#bestehende-cloud-telefonanlage)). easybell has been tested; other providers that allow
+    SIP over UDP should work, but are untested. The door intercom requires a Fritzbox. A direct SIP
+    trunk with the provider is on the roadmap.
 
 ## What it needs { #was-es-braucht }
 
@@ -163,7 +187,22 @@ A direct SIP trunk with the provider is on the roadmap.
 - on the server **LiveKit** and **LiveKit SIP** (in `compose.yaml` with the profile `calls`);
 - **no desk phones:** a headset on the computer or the phone is enough.
 
-Setup step by step: [Installation → Telephony](installation.md#telefonie). How the box,
-Asterisk, LiveKit SIP and Kontext work together: [Architecture → Telephony](architecture.md#telefonie).
+Setup step by step: [Installation → Telephony](installation-modules.md#telefonie). How the box,
+Asterisk, LiveKit SIP and Kontext work together: [Architecture → Telephony](architecture-telephony.md#telefonie).
 What comes next (SIP trunk directly with the provider, SIP over TLS, call queue, more
 desk phones): [Roadmap](https://github.com/Speicherstadt/kontext/blob/main/ROADMAP.md).
+
+## Existing cloud phone system { #bestehende-cloud-telefonanlage }
+
+The phone box can register as a SIP device of an existing phone system. You keep managing phone numbers,
+extensions and desk phones in the phone system.
+
+1. In the cloud phone system, create a separate SIP device for Kontext. Assign it the phone number you want
+   and let it ring together with the existing phone for incoming calls.
+2. In Kontext, under **Company admin → Telephony**, turn on the option **Cloud phone system**. Enter the SIP
+   registrar and the credentials of the device. For the [Easybell cloud phone
+   system](https://www.easybell.de/hilfe/cloud-telefonanlage/dns-srv-umstellung/) the registrar is
+   `pbx.easybell.de`. The phone box uses SIP over UDP. For a host name without a port it looks up the SIP DNS
+   record (SRV).
+3. For each further extension, create a separate SIP device with its own user name. Enter the credentials
+   under **Other numbers** and assign the people responsible. Their calls from Kontext use the assigned line.

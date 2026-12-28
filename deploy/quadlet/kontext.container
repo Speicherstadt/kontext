@@ -9,13 +9,13 @@ After=stalwart.service
 Wants=stalwart.service
 
 [Container]
-# A fixed version, raised by hand (docs/installation.md, Updates); no automatic updates.
+# A fixed version, raised by hand (docs/installation-updates.md); no automatic updates.
 Image=docker.io/tristanteu/kontext:0.2.2
 ContainerName=kontext
 Network=kontext.network
 Volume=kontext-data:/data
 # Hardened: the file system read-only except the volume above (/tmp Podman mounts as tmpfs itself
-# with ReadOnly), no capabilities, no new privileges (docs/installation.md, Hardening)
+# with ReadOnly), no capabilities, no new privileges (docs/installation-reference.md, Hardening)
 ReadOnly=true
 DropCapability=ALL
 NoNewPrivileges=true

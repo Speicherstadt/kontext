@@ -61,3 +61,19 @@ it("sagt, für welche Tage Termine da sind, wenn mehr zu sehen wäre", () => {
   rerender(<DeviceEventsNote calendars={[calendar]} from="2027-01-01" to="2027-01-31" />);
   expect(screen.getByText(/nur die Termine vom Do\., 24\.12\. bis Fr\., 08\.01\. zu/)).toBeTruthy();
 });
+
+it("liest auch auf dem Gerät ein Feld in anderer Form, als fehlte es", () => {
+  readingOffline.set(true);
+  const queryClient = new QueryClient();
+  const stored = event("e", "2026-12-25");
+  queryClient.setQueryData(
+    ["me", "events", "c1", "device", "2026-12-24", "2027-01-08"],
+    [{ ...stored, title: { a: 1 } }],
+  );
+  const { result } = renderHook(() => useDeviceEvents({ from: "2026-12-21", to: "2026-12-27" }), {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    ),
+  });
+  expect(result.current(calendar)).toEqual([stored]);
+});

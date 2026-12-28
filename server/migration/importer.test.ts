@@ -167,3 +167,40 @@ describe("knownMessageIds", () => {
     expect(known.size).toBe(998);
   });
 });
+
+describe("events.parse", () => {
+  it("liest ein Feld in anderer Form, als stünde es nicht in der Datei", async () => {
+    const entry = { uid: "u1", title: "Fest", start: "2026-11-05T10:00:00" };
+    const request = async (): Promise<Call[]> => [
+      ["Blob/upload", { created: { b0: { id: "blob" } } }, "u"],
+      ["CalendarEvent/parse", { parsed: { blob: [{ ...entry, description: 5 }] } }, "p"],
+    ];
+    const importer = createImporter(request, async () => "unused");
+    expect(await importer.events.parse("a", [""])).toEqual([[entry]]);
+  });
+});
+
+describe("contacts", () => {
+  const card = { uid: "k1", name: { full: "Petra Keller" } };
+  const stored = { ...card, emails: { a: null }, notes: { a: { note: 5 } } };
+
+  it("liest ein Feld in anderer Form, als stünde es nicht in der Datei", async () => {
+    const request = async (): Promise<Call[]> => [
+      ["Blob/upload", { created: { b0: { id: "blob" } } }, "u"],
+      ["ContactCard/parse", { parsed: { blob: [stored] } }, "p"],
+    ];
+    const importer = createImporter(request, async () => "unused");
+    expect(await importer.contacts.parse("a", [""])).toEqual([
+      [{ ...card, emails: {}, notes: {} }],
+    ]);
+  });
+
+  it("liest die Karten, die schon da sind, genauso", async () => {
+    const request = async (): Promise<Call[]> => [
+      ["ContactCard/query", { ids: ["k"] }, "q"],
+      ["ContactCard/get", { list: [{ id: "k", name: { full: 5 }, emails: { a: null } }] }, "g"],
+    ];
+    const importer = createImporter(request, async () => "unused");
+    expect(await importer.contacts.known("a")).toEqual([{ id: "k", name: {}, emails: {} }]);
+  });
+});

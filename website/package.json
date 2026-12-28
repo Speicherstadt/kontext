@@ -1,0 +1,22 @@
+{
+  "name": "kontext-website",
+  "private": true,
+  "type": "module",
+  "description": "https://kontext.email/ – docs/ als Website (Astro Starlight)",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "dev": "ASTRO_TELEMETRY_DISABLED=1 bun --bun astro dev",
+    "build": "ASTRO_TELEMETRY_DISABLED=1 bun --bun astro build --force",
+    "preview": "ASTRO_TELEMETRY_DISABLED=1 bun --bun astro preview",
+    "test": "bun test src scripts",
+    "check:dist": "bun scripts/check-dist.ts"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "7.4.0",
+    "@astrojs/starlight": "0.43.4",
+    "@fontsource-variable/geist": "5.3.0",
+    "@fontsource-variable/geist-mono": "5.3.0",
+    "astro": "7.5.3",
+    "mermaid": "12.4.1"
+  }
+}

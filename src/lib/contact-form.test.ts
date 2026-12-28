@@ -100,6 +100,13 @@ describe("reading a card into the form", () => {
     };
     expect(toForm(card)).toMatchObject({ postcode: "77815", city: "Bühl" });
   });
+  it("gibt dem Datumsfeld das Jahr eines Geburtstags mit vier Stellen", () => {
+    const birthday = (date: NonNullable<ContactCard["anniversaries"]>[string]["date"]) =>
+      toForm({ id: "x", addressBookIds: {}, anniversaries: { b: { kind: "birth", date } } })
+        .birthday;
+    expect(birthday({ year: 5, month: 1, day: 2 })).toBe("0005-01-02");
+    expect(birthday({ "@type": "Timestamp", utc: "0980-01-02T00:00:00Z" })).toBe("0980-01-02");
+  });
 });
 
 describe("writing the form into the card", () => {

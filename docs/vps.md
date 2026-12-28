@@ -7,8 +7,9 @@ description: >-
 
 # Setting up a VPS – first steps
 
-Before Kontext goes onto a new server ([Installation](installation.md)), access is
-secured: sign-in only with an SSH key, no more password login. The examples
+This guide takes a fresh server to a running Kontext with Podman and Quadlet. It is complete on its own and
+links to [Installation](installation.md) only for single steps. If you use Docker Compose instead, follow
+steps 1–5 here, then [Installation](installation.md). The examples
 assume a fresh Debian/Ubuntu VPS (for example at netcup) with the IP `203.0.113.10`.
 
 What happens where:
@@ -406,7 +407,7 @@ are set up by the setup command below):
 - `httpRsvpEnable`: otherwise Stalwart's invitation mails have *Yes/No/Maybe* buttons pointing to
   `https://mail.firma.de/calendar/rsvp` – Caddy answers there, not Stalwart, and the click ends
   in a TLS error. Kontext sends invitations itself, with buttons pointing to its own page
-  (see [Invitations](architecture.md#einladungen)); Stalwart's mails only remain when a
+  (see [Invitations](architecture-calendar.md#einladungen)); Stalwart's mails only remain when a
   phone or mail program invites via CalDAV.
 - `saslMechanisms`: Stalwart's default has a second rule that offers `oauthbearer` and
   `xoauth2` on 587 already **before** STARTTLS (an external scan reports this). Without it, 587
@@ -426,53 +427,24 @@ systemctl restart stalwart
 ```
 
 **Kontext as OAuth client, directory queries, company admin.** The
-[setup command](installation.md#einrichtungsbefehl) in the Kontext container sets all of this up: the OAuth client
-`kontext` with the scope `full`, the directory queries, availability only through the calendars'
-sharing, the role `Kontext-Server`, the account
-`kontext-server@firma.de` and its API key. Here it takes the admin access from
+[setup command](installation.md#einrichtungsbefehl) sets all of this up. Here it takes the admin access from
 `/root/.stalwart-admin` (`-e STALWART_ADMIN` passes the variable through without writing it into the
-command line); the printed line `STALWART_ADMIN_KEY=…` goes into
-`deploy/kontext.env`. Run the setup command again after every update.
+command line); the printed line `STALWART_ADMIN_KEY=…` goes into `deploy/kontext.env`. Run the setup command
+again after every update.
 
 ```bash
 STALWART_ADMIN="$(cat /root/.stalwart-admin)" podman exec -e STALWART_ADMIN kontext bun server/setup-stalwart.ts
 nano /opt/kontext/deploy/kontext.env && systemctl restart kontext
 ```
 
-By hand it works like this: OAuth client and directory queries as in
-[Setting up Stalwart](installation.md#3-stalwart-einrichten), steps 12–13, as
-`x:OAuthClient/set` (`clientId`, `redirectUris`, `scopes: {"full": true}`) and `x:Sharing/set`
-(`allowDirectoryQueries`, then `ReloadSettings`). Then the role `Kontext-Server` (inherits *User*,
-id `b`), the account `kontext-server@firma.de` with it and a random password; put the id of the new
-role from the first response into the account:
+By hand in the web interface (through the tunnel from step 9):
 
-```bash
-PW=$(openssl rand -hex 24); echo "kontext-server@firma.de:$PW" > /root/.stalwart-kontext-server
-chmod 600 /root/.stalwart-kontext-server
-/root/stalwart-api.sh '[["x:Role/set",{"create":{"ks":{"description":"Kontext-Server","roleIds":{"b":true},
-  "enabledPermissions":{"sysAccountGet":true,"sysAccountQuery":true,"sysAccountCreate":true,
-  "sysAccountUpdate":true,"sysRoleGet":true,"sysRoleCreate":true,"sysDomainGet":true,
-  "sysAuthenticationGet":true,"sysIndexQueueStatusGet":true,"sysMetricGet":true,"sysMetricQuery":true,
-  "sysTraceGet":true,"sysTraceQuery":true,"sysMetricsStoreGet":true,"sysTracingStoreGet":true,
-  "sysAccountDestroy":true,"sysTaskGet":true,"sysTaskQuery":true,"sysTaskDestroy":true,
-  "taskDestroyAccount":true,"sysDataRetentionGet":true,"sysDataRetentionUpdate":true,
-  "impersonate":true}}}},"0"]]'
-/root/stalwart-api.sh '[["x:Account/set",{"create":{"a":{"@type":"User","name":"kontext-server",
-  "domainId":"<domain-id>","roles":{"@type":"Custom","roleIds":{"<rollen-id>":true}},
-  "credentials":{"0":{"@type":"Password","secret":"'"$PW"'"}}}}},"0"]]'
-```
+- OAuth client and directory queries: [Setting up Stalwart](installation.md#3-stalwart-einrichten), steps 12 and 13.
+- Role, account and key: [Turning on Company admin](installation-company-admin.md#firmenverwaltung-einschalten).
 
-The account creates the API key for itself; it appears once in the response (`secret`,
-starts with `API_`) and goes into `deploy/kontext.env` as `STALWART_ADMIN_KEY`:
+### Lock the key to the server { #schluessel-sperren }
 
-```bash
-curl -s -u "$(cat /root/.stalwart-kontext-server)" http://127.0.0.1:8080/jmap/ -H 'content-type: application/json' \
-  -d '{"using":["urn:ietf:params:jmap:core","urn:stalwart:jmap"],"methodCalls":[["x:ApiKey/set",
-  {"create":{"k":{"description":"Kontext","permissions":{"@type":"Inherit"}}}},"0"]]}'
-nano /opt/kontext/deploy/kontext.env && systemctl restart kontext
-```
-
-**Lock the key to the server.** The role can impersonate every account and change accounts, so the key
+The `Kontext-Server` role can impersonate every account and change accounts, so the key
 is worth as much as the admin password. Kontext only uses it from the container network: allow it from
 there only and remove the account's password, which nothing needs once the key exists (the setup
 command signs in with the admin). Look up the account id with `x:Account/get` and the index of each
@@ -482,7 +454,6 @@ credential in its `credentials` (the password is `"@type":"Password"`, the key `
 /root/stalwart-api.sh '[["x:Account/set",{"update":{"<kontext-server-id>":{
   "credentials/<password-index>":null,
   "credentials/<key-index>/allowedIps":{"10.89.250.0/24":true}}}},"0"]]'
-rm /root/.stalwart-kontext-server
 ```
 
 Check that the lock holds: with a foreign address the key is refused, from the container network it
@@ -507,7 +478,9 @@ an address from `10.89.250.0/24`. Keep port 8080 to the server.
 If the key is ever deleted and the setup command makes a new one, it sets a new password for this
 account (`server/stalwart-setup.ts`): repeat this step for the new key.
 
-**The boss's account.** Kontext creates the role `Firmenverwaltung (Kontext)` the first time the
+### The boss's account { #vps-chef-konto }
+
+Kontext creates the role `Firmenverwaltung (Kontext)` the first time the
 company admin is opened, only with this name (`server/company/management.ts`); you can just as well
 create it beforehand. The account gets *User* (`b`) and this role, plus an
 alias if wanted (`vorname.nachname@`, delivered to the same mailbox). After that, the boss creates all other
@@ -526,11 +499,9 @@ If you create accounts via the API, bypassing Kontext, catch up under *Settings 
 
 ## 11. Backup to Cloudflare R2 { #11-backup-auf-cloudflare-r2 }
 
-As in [Backups](installation.md#5-backups): an R2 bucket with location EU, an R2 API token
-(*Object Read & Write*, only this bucket, IP filter with the server's IPv4 **and** IPv6 network).
-The token can also delete, so whoever takes over the server could wipe the backups too: give the bucket
-**bucket lock rules** of 14 days for `data/`, `snapshots/`, `keys/` and `config` (not for `locks/` and
-`index/`, see [Backups](installation.md#5-backups)); the token cannot change them.
+Create an R2 bucket with location EU and an R2 API token (*Object Read & Write*, only this bucket, IP filter
+with the server's IPv4 **and** IPv6 network). The token can also delete, so whoever takes over the server
+could wipe the backups too: turn on [Object Lock](installation-backups.md#object-lock) (bucket lock rules).
 The settings for Quadlet go in `deploy/backup.env`, the restic password random:
 
 ```bash
@@ -607,52 +578,68 @@ echo QUIT | openssl s_client -starttls smtp -connect mail.firma.de:25 -verify_re
 ```
 
 !!! warning "Blocklists"
-    VPS providers reassign IP addresses; the new one may be on a blocklist because of a previous
-    tenant (with the first server: Spamhaus CSS). GMX, WEB.DE, T-Online and many
-    company servers reject mail from there, Gmail sorts it into spam. Check before the switchover
-    – through Stalwart, which asks through its own resolver ([Blocklists](installation.md#sperrlisten)).
-    Public resolvers such as 1.1.1.1 and netcup's only get
-    `127.255.255.254` (“blocked”) from Spamhaus; that is not a listing of your own IP:
+    VPS providers reassign IP addresses; the new one may be on a blocklist because of a previous tenant.
+    [Check the IP](#sperrlisten-pruefen) **before** the switchover.
 
-    ```bash
-    R=10.113.0.203   # the IP reversed, for 203.0.113.10
-    for bl in zen.spamhaus.org b.barracudacentral.org bl.spamcop.net bl.mailspike.net; do
-      echo "$bl: $(podman exec stalwart getent ahostsv4 $R.$bl | head -1)"; done
-    ```
+### Check the blocklists { #sperrlisten-pruefen }
 
-    Empty means not listed. At Spamhaus, check the IP on *check.spamhaus.org* and request
-    removal – only once reverse DNS and SPF/DKIM/DMARC are right:
+With the first server, the IP was on Spamhaus CSS. GMX, WEB.DE, T-Online and many company servers reject
+mail from a listed IP, Gmail sorts it into spam.
 
-    - Spamhaus accepts **no freemail address** (Gmail, GMX …), only one from your own domain.
-      So the confirmation only arrives once mail is already running on the server – which is why removal
-      comes **after** the switchover.
-    - *Most recently seen HELO values* shows how the IP last identified itself. Foreign
-      names from before your own start belong to the previous tenant. Do **not** follow the recommendation
-      to set the PTR to this name: PTR, HELO and A record stay `mail.firma.de`.
-    - In the form, *Immediate removal*; as the reason: new tenant since <date>, the HELOs seen
-      belong to the previous tenant, own mail server with PTR/HELO `mail.firma.de`, SPF, DKIM,
-      DMARC, no open relay. Type of mail “Personal and business correspondence”, volume per
-      week, *new IP: Yes*. Then the link in the confirmation mail; a staff member reviews the case
-      and replies by mail.
+Check through Stalwart, which asks through its own resolver
+([Blocklists](installation-reference.md#sperrlisten)). Public resolvers such as 1.1.1.1 and netcup's only
+get `127.255.255.254` (“blocked”) from Spamhaus; that is not a listing of your own IP.
 
-    If it can't be removed: ask the provider for a different IP or send outgoing mail through a
-    relay service (smarthost).
+```bash
+R=10.113.0.203   # the IP reversed, for 203.0.113.10
+for bl in zen.spamhaus.org b.barracudacentral.org bl.spamcop.net bl.mailspike.net; do
+  echo "$bl: $(podman exec stalwart getent ahostsv4 $R.$bl | head -1)"; done
+```
 
-    A new server's first mails often land in spam at Gmail, even without a blocklist:
-    mark “Not spam” at the recipient, register the domain in Google Postmaster Tools. Microsoft
-    (Outlook, Hotmail, Microsoft 365) runs its own block without a public list; if sending
-    there gets a rejection with `S3140`, have the IP unblocked at *sender.office.com*.
-    All public lists at once: *mxtoolbox.com/blacklists.aspx*.
+Empty means not listed.
 
-**Folder for reports.** From now on, `postmaster@` receives DMARC and TLS reports daily (Google,
-Microsoft …), and `noreply-dmarc@` receives the bounces to Stalwart's own DMARC reports to other
-domains. Both addresses land in the boss's inbox via the `catchAllAddress`. In Kontext,
-create a folder *Berichte* (reports) in the boss's mailbox and a rule: *Recipient contains*
-`postmaster@firma.de` **or** `noreply-dmarc@firma.de` → into *Berichte*, also for existing
-mail. Real bounces to your own mails go to your own address and stay in the inbox.
-Whether Gmail accepts your mails is in the attachment of the Google reports (ZIP with XML): per
-sender IP `dkim`, `spf` and `result` – all `pass` means a spam folder at the recipient isn't due to
-the setup but to the new IP's missing reputation.
+### Removal at Spamhaus { #spamhaus-entfernen }
+
+Check the IP on *check.spamhaus.org* and request removal – only once reverse DNS and SPF/DKIM/DMARC are
+right:
+
+- Spamhaus accepts **no freemail address** (Gmail, GMX …), only one from your own domain.
+  So the confirmation only arrives once mail is already running on the server – which is why removal
+  comes **after** the switchover.
+- *Most recently seen HELO values* shows how the IP last identified itself. Foreign
+  names from before your own start belong to the previous tenant. Do **not** follow the recommendation
+  to set the PTR to this name: PTR, HELO and A record stay `mail.firma.de`.
+- In the form, *Immediate removal*; as the reason: new tenant since &lt;date>, the HELOs seen
+  belong to the previous tenant, own mail server with PTR/HELO `mail.firma.de`, SPF, DKIM,
+  DMARC, no open relay. Type of mail “Personal and business correspondence”, volume per
+  week, *new IP: Yes*. Then the link in the confirmation mail; a staff member reviews the case
+  and replies by mail.
+
+If it can't be removed: ask the provider for a different IP or send outgoing mail through a
+relay service (smarthost).
+
+### Spam folder at Gmail and Microsoft { #neue-ip }
+
+A new server's first mails often land in spam at Gmail, even without a blocklist:
+mark “Not spam” at the recipient, register the domain in Google Postmaster Tools. Microsoft
+(Outlook, Hotmail, Microsoft 365) runs its own block without a public list; if sending
+there gets a rejection with `S3140`, have the IP unblocked at *sender.office.com*.
+All public lists at once: *mxtoolbox.com/blacklists.aspx*.
+
+### Folder for reports { #berichte }
+
+From now on, `postmaster@` receives DMARC and TLS reports daily (Google, Microsoft …), and `noreply-dmarc@`
+receives the bounces to Stalwart's own DMARC reports to other domains. Both addresses land in the boss's
+inbox via the `catchAllAddress`.
+
+1. In Kontext, create a folder *Berichte* (reports) in the boss's mailbox.
+2. Create a rule: *Recipient contains* `postmaster@firma.de` **or** `noreply-dmarc@firma.de` → into
+   *Berichte*, also for existing mail.
+
+Real bounces to your own mails go to your own address and stay in the inbox. Whether Gmail accepts your
+mails is in the attachment of the Google reports (ZIP with XML): per sender IP `dkim`, `spf` and `result` –
+all `pass` means a spam folder at the recipient isn't due to the setup but to the new IP's missing
+reputation.
 
 A test mail injected on the server itself into port 25 is no good for checking: without DKIM,
 Stalwart's spam filter rates it as spam, and spam goes into the spam folder before the rules
@@ -693,7 +680,7 @@ unattended-upgrade --dry-run -v | grep -i "allowed origins"
 ```
 
 This only covers Debian (kernel, SSH, Podman …), **not the containers**: their versions are pinned
-in the Quadlet files and only change by hand, see [Updates](installation.md#6-updates).
+in the Quadlet files and only change by hand, see [Updates](installation-updates.md#6-updates).
 
 ## 15. Logs and monitoring { #15-logs-und-uberwachung }
 

@@ -13,6 +13,10 @@ Versions without an entry are left out.
   open the same menu, with the quick reactions on top.
 - Chat on the PC: a right-click on a photo opens a menu of its own to open, copy or save it, react or reply.
 - Chat: the frame of a wide photo is no longer wider than the photo.
+- Calendar: exporting a calendar and sending invitations writes the time zones faster.
+- Calendar: appointments from other programs are read the same way everywhere. A detail in a form the calendar
+  standard does not provide for counts as not given; everything else stays as it is.
+- Contacts: the same goes for contact cards from other programs, in the app, on import and for AI agents.
 
 ## 0.2.2 – 2026-12-26
 

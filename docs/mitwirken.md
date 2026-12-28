@@ -11,14 +11,24 @@ description: >-
 
 Before every push, run the same checks as the CI; the commands are in the skill [`checks`](https://github.com/Speicherstadt/kontext/blob/main/.agents/skills/checks/SKILL.md). Whatever was skipped goes into the pull request description.
 
-- One pull request, one topic; it carries only its own commits.
-- **Cleaning up is part of it (boy-scout rule):** Whatever you notice in the files you touch while working, such as a flaky test, a function that is too long or dead code, is improved in the same pull request and named in the description under “Aufgeräumt” (cleaned up). Behavior does not change, and the tests show it; a flaky test is fixed at the cause, not weakened. Not beyond the files you touch.
-- **Tests for what changes.** A bug fix starts with a test that fails (if the cause is unclear, skill `fehler-eingrenzen`). The expected value comes from a source independent of the code, such as an example from the standard or a case calculated by hand; a test that computes it the same way as the code can never fail.
-- **The docs in `docs/`** that describe the behavior, in the same pull request, in English with the app's terms from `messages/en.json`, short and for humans; steps for agents belong in a skill, internals of a script in its comments. The README only when an area is added or removed.
+## Every pull request { #jeder-pull-request }
+
+- **One topic:** one pull request, one topic; it carries only its own commits.
+- **Cleaning up is part of it (boy-scout rule):** Whatever you notice in the files you touch while working, such as a flaky test, a function that is too long or dead code, is improved in the same pull request.
+    - Name it in the description under “Aufgeräumt” (cleaned up).
+    - Behavior does not change, and the tests show it; a flaky test is fixed at the cause, not weakened.
+    - Not beyond the files you touch.
+- **Tests for what changes:**
+    - A bug fix starts with a test that fails (if the cause is unclear, skill `fehler-eingrenzen`).
+    - The expected value comes from a source independent of the code, such as an example from the standard or a case calculated by hand; a test that computes it the same way as the code can never fail.
+- **Desktop and phone:** Playwright tests for what someone does, on the desktop and on the phone (`@phone`).
+- **Docs:** the pages in `docs/` that describe the behavior change in the same pull request.
+    - In English with the app's terms from `messages/en.json`, short and for humans.
+    - Steps for agents belong in a skill, internals of a script in its comments.
+    - The README only when an area is added or removed.
 - **Changes to the look** with before and after screenshots in the description; the “before” pictures are taken before the first change.
 - **App texts** in German and English in `messages/de.json` and `messages/en.json`, none in the code.
 - **License:** Every commit carries `Signed-off-by:` (`git commit -s`); what that means is in [CONTRIBUTING.md](https://github.com/Speicherstadt/kontext/blob/main/CONTRIBUTING.md).
-- **Desktop and phone:** Playwright tests for what someone does, on the desktop and on the phone (`@phone`).
 
 ## Taking something on { #etwas-uebernehmen }
 
@@ -31,7 +41,7 @@ If you want to help build, pick a task on the [board](https://github.com/orgs/Sp
 
 ## Branches, titles and commits { #branches }
 
-- **Language:** README, ROADMAP, CONTRIBUTING and the docs are in English; titles, descriptions, commits and code comments are in German (older comments and commits are English); identifiers are English. Issues: see [Writing issues](#issues-schreiben).
+- **Language:** README, ROADMAP, CONTRIBUTING and the docs are in English, with three website pages also in German (`docs/de/`); titles, descriptions, commits and code comments are in German (older comments and commits are English); identifiers are English. Issues: see [Writing issues](#issues-schreiben).
 - **Branch:** If you have write access, create the branch in the repository; everyone else in their fork. Nobody pushes directly to `main`, except to repair a red `main` ([Who merges what](#wer-mergt-was)). Before every push, check whether the branch's pull request is still open; if it has been merged, start again from `origin/main`. Otherwise, before the push, `git fetch origin main` and, if needed, rebase onto `origin/main`.
 - **Draft:** A pull request stays a draft while it is still being worked on. Collect commits and push them together; the whole organization shares the runners.
 - **Title:** `Bereich: was sich ändert (#Issue)` (area: what changes), for example “Export: PDF mit Lesezeichen (#104)”; the number only if there is an issue, and every one from `Umgesetzt #…` belongs in it. The area is one to three words, capitalized, without a period at the end. Pull requests are merged by **squash**; the title becomes the commit on `main`.
@@ -74,7 +84,17 @@ For title, issue references and dependencies, the message itself says what to do
 
 ## Writing issues { #issues-schreiben }
 
-An issue covers one topic and fits on one or two screens. Issues are written in German; if you don't speak German, English is fine too. Questions belong in the Discussions, confirmed bugs and concrete requests in issues; those go onto the board. Larger plans and issues from agents are structured into **Anlass** (occasion), **Stand** (current state; checked on the current `main`, with links), **Vorschlag** (proposal; with limits), **Akzeptanzkriterien** (acceptance criteria; three to six checkable points as `- [ ]`) and **Bezug** (references; related issues, sources). Agents create issues only when told to; the steps are in the skill `issue-schreiben`.
+An issue covers one topic and fits on one or two screens. Issues are written in German; if you don't speak German, English is fine too. Questions belong in the Discussions, confirmed bugs and concrete requests in issues; those go onto the board.
+
+Larger plans and issues from agents are structured into:
+
+- **Anlass** (occasion)
+- **Stand** (current state; checked on the current `main`, with links)
+- **Vorschlag** (proposal; with limits)
+- **Akzeptanzkriterien** (acceptance criteria; three to six checkable points as `- [ ]`)
+- **Bezug** (references; related issues, sources)
+
+Agents create issues only when told to; the steps are in the skill `issue-schreiben`.
 
 Labels: the type (`fehler` (bug), `wunsch` (feature request), `frage` (question), `technik` (technical), `doku` (docs)) and `einstieg` (good first issue) for small, well-defined things.
 
@@ -100,7 +120,7 @@ Every pull request with code gets an independent **TDD review** before the merge
 
 ### Rounds { #runden }
 
-One; a second only if the first brought fixes to the code. At most four, and more only after a serious finding.
+One round; a second only if the first brought fixes to the code. Further rounds only after a serious finding, four at most: if a serious finding is still open then, stop and report to the maintainer.
 
 ### Docs check { #doku-pruefung }
 

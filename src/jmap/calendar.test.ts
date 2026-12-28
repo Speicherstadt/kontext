@@ -133,8 +133,20 @@ describe("queryEvents against Stalwart 1.0", () => {
     const events = await queryEvents(client, "a", new Date("2026-01-01"), new Date("2028-01-01"));
     expect(events.map((event) => event.id)).toEqual(["a", "both", "b"]);
     expect(queries.length).toBeGreaterThan(1);
-    expect(queries[0]![0]).toBe("2026-01-01T00:00:00Z");
-    expect(queries.at(-1)![1]).toBe("2028-01-01T00:00:00Z");
+    expect(queries[0]![0]).toBe("2026-01-01T01:00:00");
+    expect(queries.at(-1)![1]).toBe("2028-01-01T01:00:00");
+  });
+
+  it("fragt in Ortszeit, sonst fehlen die letzten Stunden des Zeitraums", async () => {
+    const { client, queries } = strictStalwart();
+    const day = (from: string, to: string) =>
+      queryEvents(client, "a", new Date(from), new Date(to));
+    await day("2026-12-26T23:00:00Z", "2026-12-27T23:00:00Z");
+    await day("2026-06-09T22:00:00Z", "2026-06-10T22:00:00Z");
+    expect(queries).toEqual([
+      ["2026-12-27T00:00:00", "2026-12-28T00:00:00"],
+      ["2026-06-10T00:00:00", "2026-06-11T00:00:00"],
+    ]);
   });
 });
 
@@ -260,5 +272,69 @@ describe("entries without a start", () => {
   it("are no stored event of an invitation", async () => {
     expect(await getStoredEvent(holding, "a", "t")).toBeNull();
     expect(await getStoredEvent(holding, "a", "e")).toMatchObject({ id: "e" });
+  });
+});
+
+/** Ein Stalwart mit einem Termin, wie ihn ein anderes Programm geschrieben hat. */
+const holding = (stored: Record<string, unknown>) =>
+  ({
+    call: async (method: string, args: Record<string, unknown>) =>
+      method === "CalendarEvent/query"
+        ? { ids: ["e"] }
+        : {
+            list: [
+              Object.fromEntries(
+                Object.entries({ id: "e", start: "2026-11-02T09:00:00", ...stored }).filter(
+                  ([key]) => key === "id" || (args.properties as string[]).includes(key),
+                ),
+              ),
+            ],
+          },
+  }) as unknown as JmapClient;
+
+describe("Felder in anderer Form", () => {
+  const span = [new Date("2026-11-01"), new Date("2026-11-08")] as const;
+
+  it("gelten in den Ansichten als nicht angegeben", async () => {
+    const client = holding({
+      title: { a: 1 },
+      description: 5,
+      duration: 5,
+      timeZone: "Europe/Berlin",
+      locations: { a: null, b: { name: "Halle 2" } },
+      participants: { a: { calendarAddress: 5, name: "Petra" }, b: 7 },
+    });
+    expect(await queryEvents(client, "a", ...span)).toEqual([
+      {
+        id: "e",
+        start: "2026-11-02T09:00:00",
+        timeZone: "Europe/Berlin",
+        locations: { b: { name: "Halle 2" } },
+        participants: { a: { name: "Petra" } },
+      },
+    ]);
+  });
+
+  it("gelten in Suche, Serie und Export als nicht angegeben", async () => {
+    const client = holding({
+      status: 5,
+      recurrenceRule: { frequency: "weekly", until: "bald", byDay: [5, { day: "mo" }] },
+      recurrenceOverrides: {
+        "2026-11-09T09:00:00": { title: 5, "locations/b/name": "Hof", "locations/a": null },
+        bald: { title: "Aufmaß" },
+      },
+    });
+    const own = {
+      id: "e",
+      start: "2026-11-02T09:00:00",
+      recurrenceRule: { frequency: "weekly", byDay: [{ day: "mo" }] },
+    };
+    const recurrenceOverrides = {
+      "2026-11-09T09:00:00": { "locations/b/name": "Hof", "locations/a": null },
+    };
+    expect(await searchEvents(client, "a", "c", "Aufmaß")).toEqual([own]);
+    expect(await getEvent(client, "a", "e")).toEqual({ ...own, recurrenceOverrides });
+    expect(await getStoredEvent(client, "a", "e")).toEqual({ ...own, recurrenceOverrides });
+    expect(await getCalendarEvents(client, "a", "c")).toEqual([{ ...own, recurrenceOverrides }]);
   });
 });

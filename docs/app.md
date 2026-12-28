@@ -65,14 +65,18 @@ in the tab bar at the bottom. “Next” and “Back” page through, “Skip”
 - Once installed, Kontext has its own window and icon, the number of unread mails on the icon
   (all inboxes together) and shortcuts for New mail, Calendar and Contacts. You stay
   signed in until you sign out.
-- **Without a network** the installed app still lets you read: the inbox, the mails you opened in
-  the last seven days, appointments from yesterday to two weeks ahead, and contacts. A line at the
-  top says “No connection” and from when the data is. Changes, writing and attachments need the
-  network; as soon as it is back, everything refreshes by itself. Not kept: encrypted mails,
-  attachments, chat, tasks, most settings and other folders. Signing out, also after inactivity, deletes the copy
-  from the device, and so do a week without contact to the server and the date from which your company requires a
-  second step, if you signed in without one. In a browser tab nothing is
-  kept; there the app only says “No connection”.
+
+### Without a network { #ohne-netz }
+
+The installed app still lets you read. A line at the top says “No connection” and from when the data is. Changes,
+writing and attachments need the network; as soon as it is back, everything refreshes by itself. In a browser tab
+nothing is kept; there the app only says “No connection”.
+
+- **Readable:** the inbox, the mails you opened in the last seven days, appointments from yesterday to two weeks
+  ahead, and contacts.
+- **Not kept:** encrypted mails, attachments, chat, tasks, most settings and other folders.
+- **The copy is deleted from the device** when you sign out (also after inactivity), after a week without contact to
+  the server, and, if you signed in without a second step, from the date on which your company requires one.
 
 ## Notifications { #benachrichtigungen }
 
@@ -89,11 +93,11 @@ incoming calls, **even when Kontext is fully closed**.
 - If the browser blocks them, allow them for Kontext in the browser's site settings.
 - When an event reminds you and whether by notification or mail is set on the event
   ([Reminder per event](calendar-contacts.md#kalender)).
-- The bell itself shows unread mails of the last few days, open invitations and today's
-  events, plus under “Shares and changes” what Stalwart reports: “Anna Weber shared a
-  calendar with you” or “Sandra Klein moved ‘Wartung’” (also changed, cancelled) –
-  for events someone else changed in a calendar you can see. A click opens
-  it and removes the entry from the bell, on all devices. More on this in the [architecture](architecture.md#benachrichtigungen).
+- The bell itself shows unread mails of the last few days, open invitations and today's events. A click opens one.
+- Under “Shares and changes” it also shows what Stalwart reports: “Anna Weber shared a calendar with you”, or “Sandra
+  Klein moved ‘Wartung’” (also changed, cancelled) for events someone else changed in a calendar you can see. A click
+  opens it and removes the entry from the bell, on all devices. More in the
+  [architecture](architecture-app.md#benachrichtigungen).
 - A click or tap beside the open bell only closes it: what lies there reacts only to the next
   click.
 
@@ -146,7 +150,8 @@ bar on the left does the same; on the phone it is above the mail list and in eve
   unread mails. If a long press has selected the mail, the finger no longer swipes
   after that.
 
-  ![Swiping a mail to the left on the phone: “Archivieren” (Archive) underneath](screenshots/phone-swipe.png){ width="260" }
+    ![Swiping a mail to the left on the phone: “Archivieren” (Archive) underneath](screenshots/phone-swipe.png){ width="260" }
+
 - **Sharing to Kontext:** Kontext appears in the share menu of other apps. Kontext first shows shared photos, files,
   texts and links; “Use in new mail” opens a new mail with
   them as attachments.
@@ -192,15 +197,16 @@ Kontext should open email links. The button only appears in browsers that suppor
 
 ## Version and updates { #version-und-updates }
 
-*Settings → About Kontext* shows which version runs on the device, which on the
-Kontext server and whether Stalwart runs as Community or Enterprise; plus website, source code and
-license. If a newer one is already running on the server, a notice appears below. The version is also shown
-small at the bottom of the account menu (desktop: the picture at the bottom of the bar on the left, phone: “More”, “Kontext
-0.1.6”); a click on it leads to *About Kontext*. A new version
-announces itself with “A new version of Kontext is available.” and only takes over after “Reload” –
-that way a mail you have started is not lost. If all windows are closed, the new one starts the next time you open it
-anyway. Server updates are installed by the operator
-([Installation, updates](installation.md#6-updates)).
+*Settings → About Kontext* shows which version runs on the device, which on the Kontext server and whether Stalwart
+runs as Community or Enterprise; plus website, source code and license. If a newer one is already running on the
+server, a notice appears below.
+
+The version is also shown small, as “Kontext” and its number, at the bottom of the account menu (desktop: the picture
+at the bottom of the bar on the left, phone: “More”); a click on it leads to *About Kontext*.
+
+A new version announces itself with “A new version of Kontext is available.” and only takes over after “Reload” – that
+way a mail you have started is not lost. If all windows are closed, the new one starts the next time you open it
+anyway. Server updates are installed by the operator ([Installation, updates](installation-updates.md#6-updates)).
 
 ## Profile, password and sign-in with code { #profil-passwort-und-anmeldung-mit-code }
 
@@ -213,13 +219,14 @@ anyway. Server updates are installed by the operator
   1Password). “Set up”, scan the QR code with the app (or enter the key by
   hand), enter the code shown and the password, “Turn on”. To turn it off
   you need the password and a current code. The page shows at a glance whether it is on.
-- **Passkeys** on the same page: sign in with fingerprint, face or the device PIN,
-  without a password. “Add a passkey”, give it a name (for example “MacBook”), enter the password (and code),
-  “Create passkey” and confirm the passkey in the browser's or phone's dialog. After that
-  “Sign in with a passkey” on the sign-in page signs you in, without an email address and without a code. Each
-  passkey can be renamed and deleted; deleting signs out all sessions. The
-  mail server stores the passkeys next to the password. Mail programs and phones keep signing in
-  with a password or app password. [More](architecture.md#passkeys)
+- **Passkeys** on the same page: sign in with fingerprint, face or the device PIN, without a password.
+    - **Set up:** “Add a passkey”, give it a name (for example “MacBook”), enter the password (and code), “Create
+      passkey” and confirm the passkey in the browser's or phone's dialog.
+    - **Sign in:** “Sign in with a passkey” on the sign-in page, without an email address and without a code.
+    - **Manage:** each passkey can be renamed and deleted; deleting signs out all sessions. The mail server stores
+      the passkeys next to the password.
+    - Mail programs and phones keep signing in with a password or app password.
+      [More](architecture-sign-in.md#passkeys)
 - **Mail programs and phones** on the same page: an app password for each device that signs in directly at the mail
   server, such as Outlook, Apple Mail or Thunderbird. “Add app password”, give it a name, “Create app password”, and enter it there instead
   of your password; it is shown only once. You need one with sign-in with code, and if your company requires a second
@@ -229,22 +236,22 @@ anyway. Server updates are installed by the operator
   this page until you have signed in with one of them, and your password no longer works in mail programs until then:
   create an app password for them before that date. AI agents and app passwords marked “Created
   without a second step” have to be created again.
-- **Access** (*Settings → Access*): who and what accesses your account, in one
-  place. The signed-in browsers (“Firefox on Windows”, “Safari on iPhone”) with “signed in”,
-  “last active” and IP address; your own is marked as “This device”. Each other one can be
-  signed out individually, or all others at once – for example after a lost phone. If you
-  use [Documents](documents.md), either also signs you out there everywhere, including in this browser;
-  “Sign out all others” does so even if only this browser is listed. Plus
-  other programs that signed in directly with the mail server via OAuth (“Revoke
-  access”), the app passwords for mail programs and for tasks, the AI agents and the further mailboxes, each with a
-  way to where you manage them. [More](architecture.md#zugange)
+- **Access** (*Settings → Access*): who and what accesses your account, in one place.
+  [More](architecture-sign-in.md#zugange)
+    - **Signed-in browsers** (“Firefox on Windows”, “Safari on iPhone”) with “signed in”, “last active” and IP
+      address; your own is marked as “This device”.
+    - **Sign out:** each other one individually, or all others at once – for example after a lost phone. If you use
+      [Documents](documents.md), either also signs you out there everywhere, including in this browser; “Sign out all
+      others” does so even if only this browser is listed.
+    - Also listed, each with a way to where you manage them: other programs that signed in directly with the mail
+      server via OAuth (“Revoke access”), the app passwords for mail programs and for tasks, the AI agents and the
+      further mailboxes.
 - **Lost the phone with the authenticator app or a passkey:** The company admin resets the second step
   (*Settings → Company → Employees*). That removes the code and all passkeys and signs you out of Kontext
   everywhere, including on the lost phone; AI agents and app passwords from Kontext stop working. After that you
   sign in with the password only and set up the code or a passkey anew. Change the password too if it was saved
   on the phone ([what else keeps working](company.md#zweite-stufe-zurucksetzen)).
-- Mail programs and phones keep connecting directly to the mail server (IMAP, SMTP, CalDAV,
-  CardDAV); tasks are available there as CalDAV task lists ([Tasks](tasks.md)).
+- Over CalDAV, tasks are available to mail programs and phones as task lists ([Tasks](tasks.md)).
 - **Outlook and phone apps via Exchange (Beta):** If Exchange is turned on in the company admin
   (*Settings → Company → Email security*), *Settings →
   Sync* shows the instructions for Outlook (Windows and Mac), iPhone/iPad (ActiveSync) and

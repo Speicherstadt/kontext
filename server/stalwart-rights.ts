@@ -109,7 +109,7 @@ export const SSO_RIGHTS = [
  */
 export const EXCHANGE_RIGHTS = ["sysExchangeGet", "sysExchangeUpdate"] as const;
 
-/** The rights the Kontext server's key needs beside those of User (docs/installation.md). */
+/** The rights the Kontext server's key needs beside those of User (docs/installation-company-admin.md). */
 export const KONTEXT_SERVER_RIGHTS = [
   "sysAccountGet",
   "sysAccountQuery",
@@ -189,7 +189,7 @@ export const PASSKEY_RIGHTS_HINT =
   "Hinweis: Die Standardrolle der Benutzer hat keine Rechte für Passkeys (Stalwart wurde von einer " +
   "Version vor 1.1.0 aktualisiert); ohne sie fehlen die Passkeys in Kontexts Einstellungen. Stalwart " +
   "einmal mit STALWART_UPDATE_ROLE_PERMISSIONS=true starten, danach die Variable wieder entfernen " +
-  "(docs/installation.md, Stalwart 1.1.0).";
+  "(docs/installation-updates.md, Stalwart 1.1.0).";
 
 /** The roles reached from these, with those they inherit, each once. */
 const reachedRoles = (roles: Role[], ids: string[], seen = new Set<string>()): Role[] =>
@@ -228,7 +228,7 @@ export const CALENDAR_SETTINGS_RIGHTS_HINT =
   "Hinweis: Die Standardrolle der Benutzer hat keine Rechte für Arbeitszeiten (Stalwart wurde " +
   "von einer Version vor 1.2 aktualisiert); ohne sie fehlen die Arbeitszeiten in Kontexts " +
   "Einstellungen. Stalwart einmal mit STALWART_UPDATE_ROLE_PERMISSIONS=true starten, danach die " +
-  "Variable wieder entfernen (docs/installation.md, Stalwart 1.2.1).";
+  "Variable wieder entfernen (docs/installation-updates.md, Stalwart 1.2.1).";
 
 /** Whether the roles new users get let them keep passkeys; a hint for the admin when not. Pure. */
 export const passkeyRightsMessage = (roles: Role[], userRoleIds: string[]): string => {

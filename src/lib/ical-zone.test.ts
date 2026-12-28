@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { changesIn, offsetAt, vtimezone } from "./ical-zone";
 
 describe("offsets", () => {
@@ -14,6 +14,34 @@ describe("offsets", () => {
       { at: Date.parse("2026-03-29T01:00:00Z"), from: 60, to: 120 },
       { at: Date.parse("2026-10-25T01:00:00Z"), from: 120, to: 60 },
     ]);
+  });
+
+  // Der Nordosten Brasiliens hatte 2000 nur eine Woche Sommerzeit (tzdata, southamerica).
+  it("finds two changes a week apart", () => {
+    expect(changesIn("America/Recife", 2000, 2000)).toEqual([
+      { at: Date.parse("2000-02-27T02:00:00Z"), from: -120, to: -180 },
+      { at: Date.parse("2000-10-08T03:00:00Z"), from: -180, to: -120 },
+      { at: Date.parse("2000-10-15T02:00:00Z"), from: -120, to: -180 },
+    ]);
+  });
+
+  // Mit jedem ersten Jahr liegen die Schritte der Suche anders zu der einen Woche.
+  it.each([1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000])(
+    "finds the changes a week apart when it starts in %i",
+    (year) => {
+      expect(changesIn("America/Recife", year, 2000).slice(-2)).toEqual([
+        { at: Date.parse("2000-10-08T03:00:00Z"), from: -180, to: -120 },
+        { at: Date.parse("2000-10-15T02:00:00Z"), from: -120, to: -180 },
+      ]);
+    },
+  );
+
+  // Tonga stellte zum 1.1.1961 um, São Tomé am 1.1.2018 (tzdata, australasia und africa).
+  it("searches the last year to its end and no further", () => {
+    expect(changesIn("Pacific/Tongatapu", 1960, 1960)).toEqual([
+      { at: Date.parse("1960-12-31T11:40:00Z"), from: 740, to: 780 },
+    ]);
+    expect(changesIn("Africa/Sao_Tome", 2016, 2017)).toEqual([]);
   });
 });
 
@@ -73,5 +101,43 @@ describe("vtimezone", () => {
 
   it("claims no offsets for an unknown zone", () => {
     expect(vtimezone("posixrules", 2026)).toEqual([]);
+  });
+
+  it("lists the changes of a zone without a yearly rule until 2100 and the years around", () => {
+    const lines = vtimezone("Asia/Jerusalem", 2026, 2500);
+    const years = lines.flatMap((line) => line.match(/^DTSTART:(\d+)\d{4}T/)?.[1] ?? []);
+    // Israel stellt im Frühjahr am Freitag vor dem letzten Sonntag um, das ist keine Regel nach
+    // Woche und Tag: ein Eintrag je Jahr von 2024 bis 2102. Im Herbst gilt der letzte Sonntag.
+    expect(years).toHaveLength(79 + 1);
+    expect(Math.max(...years.map(Number))).toBe(2102);
+    expect(lines).toEqual(vtimezone("Asia/Jerusalem", 2026, 2100));
+  });
+
+  it("keeps the yearly rules for a series beyond 2100", () => {
+    expect(vtimezone("Europe/Berlin", 2026, 2500)).toEqual(vtimezone("Europe/Berlin", 2026));
+  });
+
+  it("lists the changes around an event after 2100", () => {
+    const lines = vtimezone("Asia/Jerusalem", 2150);
+    const years = lines.flatMap((line) => line.match(/^DTSTART:(\d+)\d{4}T/)?.[1] ?? []);
+    expect([...new Set(years)].sort()).toEqual(["2148", "2149", "2150", "2151", "2152"]);
+  });
+
+  // Guam übersprang den 31.12.1844, einer der frühesten Wechsel (tzdata, australasia).
+  it("lists the changes from the first one on for an event long before", () => {
+    expect(vtimezone("Pacific/Guam", 1, 1850)).toContain("DTSTART:18441231T000000");
+  });
+
+  it("asks Intl only for the years that can have changes, and not for every day", () => {
+    const asked = vi.spyOn(Intl.DateTimeFormat.prototype, "formatToParts");
+    try {
+      vtimezone("Asia/Jerusalem", 2026, 2500);
+      expect(asked.mock.calls.length).toBeLessThan(10_000);
+      asked.mockClear();
+      vtimezone("Asia/Jerusalem", 1, 2026);
+      expect(asked.mock.calls.length).toBeLessThan(30_000);
+    } finally {
+      asked.mockRestore();
+    }
   });
 });

@@ -1,0 +1,83 @@
+/* Zinc wie die App (DESIGN.md): ruhig, die Hauptfarbe ist Schwarz bzw. Weiß, kein Blau. */
+:root {
+  --sl-font: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --sl-font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --sl-content-width: 50rem;
+  --sl-color-accent-low: #27272a;
+  --sl-color-accent: #a1a1aa;
+  --sl-color-accent-high: #fafafa;
+  --sl-color-white: #fafafa;
+  --sl-color-gray-1: #e4e4e7;
+  --sl-color-gray-2: #c4c4cc;
+  --sl-color-gray-3: #9f9fa9;
+  --sl-color-gray-4: #52525c;
+  --sl-color-gray-5: #3f3f46;
+  --sl-color-gray-6: #18181b;
+  --sl-color-black: #09090b;
+  /* Hinweise (note) ebenso in Zinc */
+  --sl-color-blue-low: #18181b;
+  --sl-color-blue: #71717a;
+  --sl-color-blue-high: #e4e4e7;
+}
+
+:root[data-theme="light"] {
+  --sl-color-accent-low: #e4e4e7;
+  --sl-color-accent: #18181b;
+  --sl-color-accent-high: #18181b;
+  --sl-color-white: #09090b;
+  --sl-color-gray-1: #18181b;
+  --sl-color-gray-2: #3f3f46;
+  --sl-color-gray-3: #52525c;
+  --sl-color-gray-4: #9f9fa9;
+  --sl-color-gray-5: #d4d4d8;
+  --sl-color-gray-6: #f4f4f5;
+  --sl-color-gray-7: #fafafa;
+  --sl-color-black: #ffffff;
+  --sl-color-blue-low: #f4f4f5;
+  --sl-color-blue: #71717a;
+  --sl-color-blue-high: #27272a;
+}
+
+/* Die leere Fläche, in der sonst Starlights Überschrift stünde */
+.content-panel:has(> .sl-container > #_top) {
+  display: none;
+}
+
+/* Bilder #only-light/#only-dark: je nach Thema nur eines */
+:root[data-theme="light"] img[src$="#only-dark"],
+:root[data-theme="dark"] img[src$="#only-light"] {
+  display: none;
+}
+
+.sl-markdown-content pre.mermaid {
+  border: 0;
+  text-align: center;
+  background: none;
+  overflow-x: auto;
+}
+
+/* Bis Mermaid gezeichnet hat, nicht den Quelltext zeigen */
+pre.mermaid:not([data-processed]) {
+  color: transparent;
+}
+
+.legal {
+  margin-top: 1.5rem;
+  font-size: var(--sl-text-xs);
+  color: var(--sl-color-gray-3);
+}
+
+.legal a {
+  color: inherit;
+}
+
+/* Überschriften von Hinweisen mit `code` brechen am Handy um (Flex täte es nicht) */
+.starlight-aside__title {
+  display: block;
+}
+
+.starlight-aside__icon {
+  display: inline;
+  vertical-align: text-bottom;
+  margin-inline-end: 0.5rem;
+}
