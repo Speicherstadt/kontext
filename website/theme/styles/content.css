@@ -23,16 +23,6 @@ pre.mermaid:not([data-processed]) {
   color: transparent;
 }
 
-.legal {
-  margin-top: 1.5rem;
-  font-size: var(--sl-text-xs);
-  color: var(--sl-color-gray-3);
-}
-
-.legal a {
-  color: inherit;
-}
-
 /* Überschriften von Hinweisen mit `code` brechen am Handy um (Flex täte es nicht) */
 .starlight-aside__title {
   display: block;

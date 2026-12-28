@@ -4,6 +4,7 @@ import { unified } from "@astrojs/markdown-remark";
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
 import { version } from "../package.json";
+import { footer } from "./src/footer.ts";
 import { icons, sidebar } from "./src/nav.ts";
 import { rehypeHeadingSlugs } from "./src/plugins/rehype.ts";
 import { remarkPythonMarkdown } from "./src/plugins/remark.ts";
@@ -43,20 +44,26 @@ export default defineConfig({
       logo: { src: "../docs/assets/icon.svg" },
       favicon: "/assets/icon.svg",
       titleDelimiter: "-",
-      social: [{ icon: "github", label: "Source code on GitHub", href: REPO }],
+      social: [
+        { icon: "github", label: "Source code on GitHub", href: REPO },
+        {
+          icon: "seti:docker",
+          label: "Images on Docker Hub",
+          href: "https://hub.docker.com/r/tristanteu/kontext",
+        },
+      ],
       editLink: { baseUrl: `${REPO}/edit/main/website/` },
       lastUpdated: true,
       sidebar: sidebar(),
       routeMiddleware: "./src/route-data.ts",
       components: {
         PageTitle: "./src/components/PageTitle.astro",
-        Footer: "./src/components/Footer.astro",
         MarkdownContent: "./src/components/MarkdownContent.astro",
         LanguageSelect: "./src/components/LanguageSelect.astro",
       },
       plugins: [
         // Blau wie der Akzent der App (src/styles.css)
-        docsTheme({ accent: { light: "#1d58d4", dark: "#7aa8ff" }, version }),
+        docsTheme({ accent: { light: "#1d58d4", dark: "#7aa8ff" }, version, footer }),
       ],
     }),
     // Steht an der Stelle von @astrojs/sitemap, das Starlight sonst selbst einbindet: Die Adresse

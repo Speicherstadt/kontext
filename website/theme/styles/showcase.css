@@ -69,24 +69,6 @@
   }
 }
 
-/* The link around a hidden picture goes too, else it stays in the tab order without a name. */
-:root[data-theme="light"] .showcase-cover a:has(> img[src$="#only-dark"]),
-:root[data-theme="dark"] .showcase-cover a:has(> img[src$="#only-light"]) {
-  display: none;
-}
-
-@media screen and (max-width: 47.99em) {
-  .showcase-cover a:has(> .showcase-cover-wide) {
-    display: none;
-  }
-}
-
-@media screen and (min-width: 48em) {
-  .showcase-cover a:has(> .showcase-cover-phone) {
-    display: none;
-  }
-}
-
 /* The picture of each feature the same way: the desktop's (.showcase-wide) from md on, below it the
    phone's own screen (.showcase-narrow), since a desktop window shrunk to a phone's width can't be
    read. Only hidden, never set to block, so the light/dark rule of #only-light/#only-dark still holds. */
