@@ -14,9 +14,9 @@ connected it – with exactly their permissions, shared mailboxes and “read on
 ## What an agent can do { #was-ein-agent-kann }
 
 - **Look things up:** “What happened last with Hoffmann?” – contact, latest mails from all
-  mailboxes, appointments before and after, open tasks; search mails with the language of the
-  search field (`von:`, `in:info@`, `ist:ungelesen` …), read conversations, list appointments and
-  tasks.
+  mailboxes, appointments before and after, open tasks; search mails with the language of the search field
+  (`von:`, `in:info@`, `ist:ungelesen` …), read conversations and PDF or text attachments, list
+  appointments and tasks.
 - **Create and change**, if you allow it: drafts (also as a reply with a quote, and with
   attachments: new files or those of an existing mail, 6 MB together), appointments
   with an invitation to colleagues, contacts, tasks.
@@ -56,6 +56,6 @@ appointments it only invites colleagues.
   assistant.
 - **Costs:** Anthropic bills by usage; a question with a few lookups usually costs a few cents with
   the default model (Claude Sonnet 5.5).
-- **Data:** The question and what the assistant looks up for it (mail text, appointments, contacts)
-  go to Anthropic; this is stated below the input field. Kontext does not store the conversation; it
+- **Data:** The question and what the assistant looks up for it (mail and attachment text, appointments,
+  contacts) go to Anthropic; this is stated below the input field. Kontext does not store the conversation; it
   stays in the open tab until you reload it, sign out or choose “New conversation”.

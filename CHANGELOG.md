@@ -8,6 +8,8 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- AI agents and the assistant in the chat can read PDF and text attachments of a mail, such as a contract or an
+  invoice. Scans without text stay unread.
 - Chat on the PC: the small bar now stands beside a message instead of covering its name and first words. Resting
   the mouse on its smiley opens the emojis, so reacting takes one click. “…” and a right-click
   open the same menu, with the quick reactions on top.
