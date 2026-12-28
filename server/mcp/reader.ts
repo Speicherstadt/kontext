@@ -73,6 +73,9 @@ const perAccount = async <T>(accounts: AccountInfo[], read: (a: AccountInfo) => 
     result.status === "fulfilled" ? result.value : [],
   );
 
+const namesOf = (list: AccountInfo[]): AccountNames =>
+  Object.fromEntries(list.map((account) => [account.id, account.name]));
+
 const attachmentReader =
   (client: JmapClient, accounts: () => Promise<AccountInfo[]>) =>
   async (accountId: string, emailId: string, partId: string, maxChars: number) => {
@@ -82,10 +85,19 @@ const attachmentReader =
     return attachmentText({ client, accountId, email }, partId, maxChars);
   };
 
+const threadReader =
+  (client: JmapClient, accounts: () => Promise<AccountInfo[]>) =>
+  async (accountId: string, threadId: string) => {
+    const list = await accounts();
+    pick(list, "mail", accountId);
+    const mails = (await getThreads(client, accountId, [threadId]))[threadId] ?? [];
+    const names = namesOf(list);
+    // Oldest first: a conversation reads from the top.
+    return newestFirst(mails.map((e) => mailSummary(e, accountId, names))).reverse();
+  };
+
 export const createReader = ({ client, taskApi, now = () => new Date() }: ReaderDeps) => {
   const accounts = async () => accountsOf(await client.getSession());
-  const namesOf = (list: AccountInfo[]): AccountNames =>
-    Object.fromEntries(list.map((account) => [account.id, account.name]));
 
   const contacts = async (query: string, limit: number, accountId?: string) => {
     const list = await accounts();
@@ -187,15 +199,6 @@ export const createReader = ({ client, taskApi, now = () => new Date() }: Reader
     return mailDetail(email, accountId, namesOf(list), folders, maxChars);
   };
 
-  const readThread = async (accountId: string, threadId: string) => {
-    const list = await accounts();
-    pick(list, "mail", accountId);
-    const mails = (await getThreads(client, accountId, [threadId]))[threadId] ?? [];
-    const names = namesOf(list);
-    // Oldest first: a conversation reads from the top.
-    return newestFirst(mails.map((e) => mailSummary(e, accountId, names))).reverse();
-  };
-
   const events = async (after: Date, before: Date, text?: string, accountId?: string) => {
     const list = await accounts();
     const names = namesOf(list);
@@ -246,7 +249,7 @@ export const createReader = ({ client, taskApi, now = () => new Date() }: Reader
     mailsWith,
     readMail,
     readAttachment: attachmentReader(client, accounts),
-    readThread,
+    readThread: threadReader(client, accounts),
     events,
     taskList,
     colleagues,
