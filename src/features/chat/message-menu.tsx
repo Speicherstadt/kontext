@@ -123,11 +123,13 @@ const PhotoItems = ({ onOpen, onCopy, onSave }: PhotoActions) => (
         <Download size={16} /> {m.chat_photo_save()}
       </MenuItem>
     ) : null}
-    <MenuSeparator />
   </>
 );
 
-/** With `photo`, the menu of a photo: its text is not what was clicked. */
+/**
+ * Mit `photo` das Menü eines Bilds, ohne die Aktionen für den Text. Das des Browsers würde meist nur
+ * die kleine Vorschau speichern und kopieren und kennt weder Reaktionen noch Antworten.
+ */
 export const MessageItems = ({
   actions,
   photo,
@@ -142,6 +144,7 @@ export const MessageItems = ({
     <>
       <ReactionRow {...actions} />
       {photo ? <PhotoItems {...photo} /> : null}
+      {photo && (onReply || onMakeTask) ? <MenuSeparator /> : null}
       {onReply ? (
         <MenuItem onSelect={onReply}>
           <MessageSquareReply size={16} /> {m.chat_reply_in_thread()}

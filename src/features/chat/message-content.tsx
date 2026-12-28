@@ -99,7 +99,8 @@ export const MessageContent = ({
       <MessageFiles
         files={message.files}
         urls={message.sealed ? sealedUrls : undefined}
-        actions={editing ? undefined : actions}
+        // Beim Bearbeiten behält ein Bild sein Menü, nur ohne die Aktionen der Nachricht.
+        actions={actions && editing ? {} : actions}
       />
       {message.cards.map((card) => (
         <MessageCard key={`${card.kind}-${card.ref}`} card={card} />

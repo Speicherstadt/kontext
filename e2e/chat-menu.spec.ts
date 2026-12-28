@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { colleague, messageIn, newChannel, openChannel, write } from "./chat-helpers";
 import { login, loginAt, longPress, longPressMenu, unique } from "./helpers";
@@ -181,7 +182,9 @@ test.describe("Rechtsklick im Chat", () => {
     const tray = page.getByRole("region", { name: "Angehängt" });
     await expect(tray.getByRole("img", { name: "bildschirm.png" })).toBeVisible();
     await expect(tray.getByRole("status")).toHaveCount(0);
-    await page.getByRole("textbox", { name: "Nachricht" }).press("Enter");
+    const composer = page.getByRole("textbox", { name: "Nachricht" });
+    await composer.fill("So sieht es aus");
+    await composer.press("Enter");
 
     const message = page
       .locator('[data-message]:not([data-message^="pending-"])')
@@ -197,19 +200,36 @@ test.describe("Rechtsklick im Chat", () => {
     await photo.click({ button: "right" });
     await menu.getByRole("menuitem", { name: "Bild kopieren" }).click();
     await expect(page.getByText("Bild kopiert")).toBeVisible();
-    const copied = await page.evaluate(async () =>
-      (await navigator.clipboard.read()).flatMap((item) => item.types),
-    );
-    expect(copied).toContain("image/png");
+    // Das ganze Bild, nicht die Vorschau, die in der Nachricht steht.
+    const copiedWidth = await page.evaluate(async () => {
+      const [item] = await navigator.clipboard.read();
+      return (await createImageBitmap(await item!.getType("image/png"))).width;
+    });
+    expect(copiedWidth).toBe(1600);
 
     await photo.click({ button: "right" });
     const download = page.waitForEvent("download");
     await menu.getByRole("menuitem", { name: "Bild speichern" }).click();
-    expect((await download).suggestedFilename()).toBe("bildschirm.png");
+    const file = await download;
+    expect(file.suggestedFilename()).toBe("bildschirm.png");
+    // Die Breite steht im Kopf der PNG-Datei (IHDR).
+    expect((await readFile(await file.path())).readUInt32BE(16)).toBe(1600);
 
     await photo.click({ button: "right" });
     await menu.getByRole("menuitem", { name: "Bild öffnen" }).click();
     await expect(page.getByRole("dialog", { name: "bildschirm.png" })).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // Beim Bearbeiten behält das Bild sein Menü, ohne die Aktionen der Nachricht.
+    await message.getByText("So sieht es aus").click(rightAtStart);
+    await page.getByRole("menuitem", { name: "Bearbeiten" }).click();
+    await expect(page.getByRole("textbox", { name: "Bearbeiten" })).toBeVisible();
+    await photo.click({ button: "right" });
+    await expect(menu.getByRole("menuitem")).toHaveText([
+      "Bild öffnen",
+      "Bild kopieren",
+      "Bild speichern",
+    ]);
   });
 
   test("auf einen Kanal in der Liste: stummschalten und verlassen, der offene Kanal bleibt offen", async ({
