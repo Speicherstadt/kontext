@@ -121,9 +121,9 @@ describe("ConversationView: zwei Kopien derselben Mail", () => {
 });
 
 /** Dieselbe Ansicht für eine Mail nach der anderen, wie der Lesebereich ohne Karten. */
-const Marking = ({ email }: { email: unknown }) => {
+const Marking = ({ email, accountId = "a" }: { email: unknown; accountId?: string }) => {
   useMarkRead(
-    "a",
+    accountId,
     { id: "inbox", role: "inbox", myRights: { maySetSeen: true } } as unknown as Mailbox,
     email as never,
     { loading: false },
@@ -411,6 +411,35 @@ describe("ConversationView: als ungelesen markiert, während sie offen ist", () 
     stub.thread = [mail("a", 3, { inbox: true }, { keywords: {} })];
     stub.emailFetching = false;
     view.rerender(show());
+    expect(markedRead()).toEqual(["a"]);
+  });
+
+  it("lässt die Mail ungelesen, auch wenn der Thread noch lädt", () => {
+    stub.thread = [mail("a", 3, { inbox: true })];
+    stub.threadFetching = true;
+    const view = render(show());
+    stub.thread = [mail("a", 3, { inbox: true }, { keywords: {} })];
+    view.rerender(show());
+    stub.threadFetching = false;
+    view.rerender(show());
+    expect(markedRead()).toEqual([]);
+  });
+
+  it("liest eine als ungelesen markierte Mail, wenn man sie schließt und wieder öffnet", () => {
+    const unread = mail("a", 3, { inbox: true }, { keywords: {} });
+    const { rerender } = render(<Marking email={unread} />);
+    rerender(<Marking email={mail("a", 3, { inbox: true })} />);
+    rerender(<Marking email={unread} />);
+    expect(markedRead()).toEqual(["a"]);
+    rerender(<Marking email={undefined} />);
+    rerender(<Marking email={unread} />);
+    expect(markedRead()).toEqual(["a", "a"]);
+  });
+
+  it("liest eine Mail mit derselben ID in einem anderen Konto", () => {
+    // IDs gelten nur im eigenen Konto (RFC 8620 §1.2).
+    const { rerender } = render(<Marking email={mail("a", 3, { inbox: true })} />);
+    rerender(<Marking accountId="b" email={mail("a", 3, { inbox: true }, { keywords: {} })} />);
     expect(markedRead()).toEqual(["a"]);
   });
 

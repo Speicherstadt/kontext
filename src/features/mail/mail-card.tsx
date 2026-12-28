@@ -119,15 +119,15 @@ const AnswersLine = ({
 
 const OpenCard = ({ accountId, mailbox, card, selected, onToggle, onJump }: CardProps) => {
   const { data: email, isFetching } = useEmail(accountId, card.mail.id);
-  // Aus dem Thread kommen die Kopien.
   const thread = useThreadQuery(accountId, card.mail.threadId);
   const cardMailbox = useCardMailbox(accountId, mailbox, card.mail);
   const [showDetails, setShowDetails] = useState(false);
   const reading = readingOffline.use();
   // Offen ist sie gelesen, wie eine allein geöffnete Mail.
   useMarkRead(accountId, cardMailbox, email, {
-    loading: isFetching || thread.isFetching,
+    loading: isFetching,
     copies: card.copies,
+    copiesLoading: thread.isFetching,
   });
   if (!email) {
     return (

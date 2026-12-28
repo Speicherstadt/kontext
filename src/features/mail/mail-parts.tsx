@@ -74,15 +74,18 @@ export const useMarkRead = (
   {
     loading,
     copies = NO_COPIES,
+    copiesLoading = false,
   }: {
-    /** Der Stand kommt aus dem Cache und wird gerade neu geholt. */
+    /** Der Stand der Mail kommt aus dem Cache und wird gerade neu geholt. */
     loading: boolean;
     copies?: readonly EmailSummary[];
+    /** Ebenso für die Kopien; sie kommen aus dem Thread. */
+    copiesLoading?: boolean;
   },
 ) => {
   const actions = useEmailActions(accountId);
-  // Was von der offenen Mail schon gelesen ist oder war.
-  const read = useRef<{ emailId: string; ids: readonly string[] } | null>(null);
+  // Was von der offenen Mail schon gelesen ist oder war, mit Konto: IDs gelten nur darin (RFC 8620 §1.2).
+  const read = useRef<{ open: string; keys: readonly string[] } | null>(null);
   // Ohne Netz erst, wenn es wieder da ist: Solange bleibt sie ungelesen, wie auf dem Server.
   const reading = readingOffline.use();
   const canMarkSeen = mailboxRights(mailbox).canMarkSeen && !reading;
@@ -91,22 +94,22 @@ export const useMarkRead = (
     if (!email) read.current = null;
     if (!email || !canMarkSeen) return;
     const keyOf = (mail: EmailSummary) => `${accountId}/${mail.id}`;
-    const before = read.current?.emailId === email.id ? read.current.ids : [];
+    const open = keyOf(email);
+    const before = read.current?.open === open ? read.current.keys : [];
     // Beim Zurückwechseln wieder aufgegangen und schon einmal gelesen: Jetzt ungelesen, hat sie
     // jemand so markiert.
     const wasRead = (mail: EmailSummary) =>
-      before.includes(mail.id) || (restored && onceRead.has(keyOf(mail)));
+      before.includes(keyOf(mail)) || (restored && onceRead.has(keyOf(mail)));
     const mails = [email, ...copies];
     const unread = mails.filter((mail) => isUnread(mail) && !wasRead(mail));
     // „Gelesen“ aus dem Cache gilt erst, wenn der Server es bestätigt: Anderswo kann sie inzwischen
     // wieder ungelesen sein, und dann liest man sie jetzt.
-    const known = mails.filter((mail) => wasRead(mail) || isUnread(mail) || !loading);
+    const known = mails.filter(
+      (mail) => wasRead(mail) || isUnread(mail) || !(mail === email ? loading : copiesLoading),
+    );
     // Die Ref merkt es auch, wenn `restored` endet: Beim Verlassen nennt die Adresse schon die
     // nächste Seite.
-    read.current = {
-      emailId: email.id,
-      ids: [...new Set([...before, ...known.map((mail) => mail.id)])],
-    };
+    read.current = { open, keys: [...new Set([...before, ...known.map(keyOf)])] };
     for (const mail of known) onceRead.add(keyOf(mail));
     if (unread.length > 0) {
       void actions.setSeen(
@@ -118,7 +121,7 @@ export const useMarkRead = (
         void actions.setCategory([email.id], RESURFACED, false).catch(() => undefined);
       }
     }
-  }, [accountId, canMarkSeen, email, copies, loading, actions, restored]);
+  }, [accountId, canMarkSeen, email, copies, loading, copiesLoading, actions, restored]);
 };
 
 export type View = { accountId: string; mailbox: Mailbox; email: Detail };
