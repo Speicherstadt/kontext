@@ -136,12 +136,9 @@ header.header {
   border-top: 0;
 }
 
-/* Von Seite zu Seite ein kurzes Überblenden; Kopf und Menü bleiben stehen */
+/* Von Seite zu Seite ein kurzes Überblenden, eingeschaltet in theme/index.ts; Kopf und Menü bleiben
+   stehen */
 @media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
-  }
-
   header.header {
     view-transition-name: dt-header;
   }
