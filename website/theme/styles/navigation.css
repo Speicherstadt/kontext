@@ -242,6 +242,11 @@ site-search dialog {
   --pagefind-ui-border-radius: 0.625rem;
 }
 
+/* Ein langes Suchwort bricht um */
+.pagefind-ui__message {
+  overflow-wrap: anywhere;
+}
+
 /* Am Handy steht „Abbrechen“ neben dem Suchfeld, und das Feld nimmt den Platz, den das Wort lässt.
    Dafür liegen Feld, Lupe und Löschen in Spalte 1 desselben Rasters wie der Knopf. */
 @media (max-width: 49.99rem) {
