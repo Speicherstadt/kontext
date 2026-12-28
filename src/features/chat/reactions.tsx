@@ -4,7 +4,7 @@
  * (emoji-picker.tsx).
  */
 import { Plus, SmilePlus } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { PopoverContent, PopoverRoot, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { Message } from "@/lib/chat";
@@ -12,47 +12,79 @@ import { QUICK_REACTIONS, reactionNames } from "@/lib/chat-threads";
 import { cn } from "@/lib/cn";
 import { m } from "@/paraglide/messages";
 import { EmojiPicker } from "./emoji-picker";
+import type { HoverOpen } from "./hover-open";
 
-export const ReactionPicker = ({
+/** Which emojis show beside a message: the quick ones, every one, or none (null). */
+export type ShownEmojis = "quick" | "all" | null;
+
+/**
+ * The emojis to choose from, beside `children`, which hold what they hang on (`ReactionTrigger`,
+ * or a `PopoverAnchor` where the message's menu opens them too). `back` gets the focus on closing
+ * where the menu opened them. `hover`: they open under the mouse too (hover-open.ts).
+ */
+export const ReactionPopover = ({
+  shown,
+  onShown,
   onPick,
-  className,
+  back,
+  hover,
+  align = "end",
+  children,
 }: {
+  shown: ShownEmojis;
+  onShown: (shown: ShownEmojis) => void;
   onPick: (emoji: string) => void;
-  className?: string;
+  back?: () => HTMLElement | null;
+  hover?: HoverOpen;
+  align?: "start" | "end";
+  children: ReactNode;
 }) => {
-  const [open, setOpen] = useState(false);
-  const [all, setAll] = useState(false);
+  const fromMenu = useRef(false);
+  const content = useRef<HTMLDivElement>(null);
+  // "+" goes to the search like the menu's "+" (there Radix does it on opening): what one types
+  // next would otherwise land in the draft, or nowhere.
+  useEffect(() => {
+    if (shown === "all") content.current?.querySelector("input")?.focus();
+  }, [shown]);
   const pick = (emoji: string) => {
     onPick(emoji);
-    setOpen(false);
+    onShown(null);
   };
   return (
-    <PopoverRoot
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        setAll(false);
-      }}
-    >
-      <PopoverTrigger asChild>
-        <Tooltip label={m.chat_react()} side="top">
-          <button type="button" aria-label={m.chat_react()} className={className}>
-            <SmilePlus size={16} />
-          </button>
-        </Tooltip>
-      </PopoverTrigger>
+    <PopoverRoot open={shown !== null} onOpenChange={(next) => onShown(next ? "quick" : null)}>
+      {children}
       <PopoverContent
+        ref={content}
         side="top"
-        align="end"
+        align={align}
         sideOffset={6}
+        passing={hover?.passing}
+        {...hover?.content}
+        onOpenAutoFocus={(event) => {
+          fromMenu.current = shown === "all";
+          if (hover?.passing) event.preventDefault();
+        }}
+        // While they only pass, a click on them leaves the focus in the field one writes in.
+        onMouseDown={(event) => {
+          if (hover?.passing) event.preventDefault();
+        }}
         aria-label={m.chat_react()}
         collisionPadding={8}
+        onCloseAutoFocus={(event) => {
+          // They took no focus, or something else has it by now: it stays there.
+          if (hover?.byHover || document.activeElement !== document.body) event.preventDefault();
+          else if (fromMenu.current && back) {
+            event.preventDefault();
+            back()?.focus({ preventScroll: true });
+          }
+          hover?.keep();
+        }}
         className={cn(
           "z-50 border border-border bg-bg shadow-lg",
-          all ? "h-[360px] w-[340px] rounded-xl p-2" : "flex gap-0.5 rounded-full p-1",
+          shown === "all" ? "h-[360px] w-[340px] rounded-xl p-2" : "flex gap-0.5 rounded-full p-1",
         )}
       >
-        {all ? (
+        {shown === "all" ? (
           <EmojiPicker onPick={pick} className="h-full" />
         ) : (
           <>
@@ -71,7 +103,10 @@ export const ReactionPicker = ({
               <button
                 type="button"
                 aria-label={m.emoji_more()}
-                onClick={() => setAll(true)}
+                onClick={() => {
+                  hover?.keep();
+                  onShown("all");
+                }}
                 className="tap-area flex size-9 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-fg"
               >
                 <Plus size={20} />
@@ -81,6 +116,33 @@ export const ReactionPicker = ({
         )}
       </PopoverContent>
     </PopoverRoot>
+  );
+};
+
+export const ReactionTrigger = ({
+  className,
+  hover,
+}: {
+  className?: string;
+  hover?: HoverOpen;
+}) => (
+  <PopoverTrigger asChild {...hover?.trigger}>
+    {/* The emojis say it themselves, where the hint would lie over them. */}
+    <Tooltip label={hover?.open ? undefined : m.chat_react()} side="top">
+      <button type="button" aria-label={m.chat_react()} className={className}>
+        <SmilePlus size={16} />
+      </button>
+    </Tooltip>
+  </PopoverTrigger>
+);
+
+/** The button with its emojis, for the end of the chips. */
+const ReactionPicker = ({ onPick }: { onPick: (emoji: string) => void }) => {
+  const [shown, setShown] = useState<ShownEmojis>(null);
+  return (
+    <ReactionPopover shown={shown} onShown={setShown} onPick={onPick}>
+      <ReactionTrigger className="flex h-7 items-center rounded-full border border-dashed border-border px-2 text-muted hover:border-muted hover:text-fg" />
+    </ReactionPopover>
   );
 };
 
@@ -128,10 +190,7 @@ export const ReactionBar = ({
       })}
       {/* On a phone a long press on the message reacts; the chips stay alone under the bubble. */}
       <li className="hidden md:block">
-        <ReactionPicker
-          onPick={onReact}
-          className="flex h-7 items-center rounded-full border border-dashed border-border px-2 text-muted hover:border-muted hover:text-fg"
-        />
+        <ReactionPicker onPick={onReact} />
       </li>
     </ul>
   ) : null;

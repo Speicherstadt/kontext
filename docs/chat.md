@@ -31,11 +31,14 @@ info@ – whoever may open the mailbox opens the mail, nothing is copied.
   `[Beschriftung](https://beispiel.de)`; links may only use `http`, `https` or `mailto`. Older messages stay
   unchanged. The channel list, notifications and search show the text without the characters.
 - **Threads and reactions:** reply in the thread without filling the channel; 👍 ✅ 🎉 instead of
-  “ok”. On the PC via the small bar that appears above the message when you hover over it; on the
+  “ok”. On the PC via the small bar that appears beside the message when you hover over it: resting the
+  mouse on the smiley opens the emojis, one click reacts (in a narrow window the bar
+  has no reply button, “…” has it); on the
   phone you press and hold the message, then the reactions and replies come up from the bottom,
   along with copy text, task, edit and delete.
-- **Right-click on the PC:** on a message or a channel in the list for its actions. A web link shows the
-  link menu; photos, files (not voice messages), other marked text and a message being edited keep the
+- **Right-click on the PC:** on a message it opens the same menu as “…”, with the quick reactions on top; on a
+  photo it offers open, copy and save instead of the text's actions; a channel in the list shows its actions. A web
+  link shows the link menu; files (not voice messages), other marked text and a message being edited keep the
   browser's own menu, as with Shift+right-click.
 - **Links as in a mail:** pointing at a web link in a message, or reaching it with the keyboard, shows
   where it leads; a suspicious one is underlined red and dashed and asks before it opens. The same

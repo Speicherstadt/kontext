@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { colleague, messageIn, newChannel, openChannel, write } from "./chat-helpers";
 import { login, loginAt, longPress, longPressMenu, unique } from "./helpers";
 
-/** At the start of the text: the bar over the message's corner may lie over its middle. */
+/** Am Textanfang, wo früher die Leiste lag und den Klick abfing. */
 const rightAtStart = { button: "right", position: { x: 4, y: 8 } } as const;
 
 test.describe("Rechtsklick im Chat", () => {
@@ -20,6 +20,7 @@ test.describe("Rechtsklick im Chat", () => {
 
     await message.getByText(typo).click(rightAtStart);
     await expect(menu.getByRole("menuitem")).toHaveText([
+      "", // "+", weitere Emojis
       "Im Thread antworten",
       "Text kopieren",
       "Aufgabe daraus machen",
@@ -49,6 +50,166 @@ test.describe("Rechtsklick im Chat", () => {
     );
     // Mit der Nachricht sind ihre Knöpfe weg: Der Fokus steht bei der davor.
     await expect(messageIn(page, before).locator(":focus")).toHaveCount(1);
+  });
+
+  test("die Leiste steht neben der Nachricht, das Menü reagiert, „+“ zeigt jedes Emoji", async ({
+    page,
+  }) => {
+    await login(page);
+    await newChannel(page, ["Max Becker"]);
+    const text = unique("Rohr liegt im Lager");
+    await write(page, text);
+    const message = messageIn(page, text);
+    await message.hover();
+    const more = message.getByRole("button", { name: "Aktionen zur Nachricht" });
+    const bubble = (await message.getByText(text).boundingBox())!;
+    const button = (await more.boundingBox())!;
+    expect(button.x + button.width).toBeLessThanOrEqual(bubble.x);
+
+    await more.click();
+    const menu = page.getByRole("menu", { name: "Aktionen zur Nachricht" });
+    await menu.getByRole("menuitemcheckbox", { name: "Mit 👍 reagieren" }).click();
+    await expect(message.getByRole("button", { name: /^👍 1/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await message.getByText(text).click(rightAtStart);
+    await expect(menu.getByRole("menuitemcheckbox", { name: "Mit 👍 reagieren" })).toBeChecked();
+    await menu.getByRole("menuitem", { name: "Weitere Emojis" }).click();
+    const all = page.getByRole("dialog", { name: "Reagieren" });
+    await expect(all.getByRole("searchbox")).toBeFocused();
+    await all.getByRole("searchbox").fill("schraubenschlüssel");
+    await all.getByRole("button", { name: "Mit 🔧 schraubenschlüssel reagieren" }).click();
+    await expect(message.getByRole("button", { name: /^🔧 1/ })).toBeVisible();
+  });
+
+  test("im schmalen Fenster bleiben Reagieren und „…“ neben der Nachricht, „+“ geht trotzdem", async ({
+    page,
+  }) => {
+    await login(page);
+    await newChannel(page, ["Max Becker"]);
+    const text = unique(
+      "Langer Text über das Rohr, das im Lager liegt und morgen auf die Baustelle muss",
+    );
+    await write(page, text);
+    await page.setViewportSize({ width: 800, height: 900 });
+    const message = messageIn(page, text);
+    await message.hover();
+    await expect(message.getByRole("button", { name: "Reagieren" })).toBeVisible();
+    await expect(message.getByRole("button", { name: "Antworten", exact: true })).toBeHidden();
+    const more = message.getByRole("button", { name: "Aktionen zur Nachricht" });
+    await more.click();
+    await page.getByRole("menuitem", { name: "Weitere Emojis" }).click();
+    await expect(page.getByRole("dialog", { name: "Reagieren" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(more).toBeFocused();
+  });
+
+  test("Reagieren klappt beim Überfahren auf: ein Klick, und der Entwurf behält den Fokus", async ({
+    page,
+  }) => {
+    await login(page);
+    await newChannel(page, ["Max Becker"]);
+    const text = unique("Estrich ist trocken");
+    await write(page, text);
+    const field = page.getByRole("textbox", { name: "Nachricht" });
+    await field.fill("Ich fange morgen");
+    const message = messageIn(page, text);
+    const react = message.getByRole("button", { name: "Reagieren" });
+    const quick = page.getByRole("dialog", { name: "Reagieren" });
+
+    // Next to the bubble, closer than the others.
+    await message.hover();
+    const right = async (name: string) => {
+      const box = (await message.getByRole("button", { name, exact: true }).boundingBox())!;
+      return box.x + box.width;
+    };
+    expect(await right("Reagieren")).toBeGreaterThan(await right("Antworten"));
+
+    await react.hover();
+    await expect(quick).toBeVisible();
+    await expect(field).toBeFocused();
+    await field.hover();
+    await expect(quick).toHaveCount(0);
+
+    // While it is only passing, a click beside it works at once.
+    await react.hover();
+    await expect(quick).toBeVisible();
+    await message.getByRole("button", { name: "Antworten", exact: true }).click();
+    const thread = page.getByRole("complementary", { name: "Thread" });
+    await expect(thread).toBeVisible();
+    await thread.getByRole("button", { name: "Schließen" }).click();
+
+    // A click on the button keeps it open, wherever the mouse goes.
+    await message.hover();
+    await react.hover();
+    await expect(quick).toBeVisible();
+    await react.click();
+    await field.hover();
+    await page.waitForTimeout(600);
+    await expect(quick).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(quick).toHaveCount(0);
+
+    await message.hover();
+    await react.hover();
+    await quick.getByRole("button", { name: "Mit 🎉 reagieren" }).click();
+    await expect(message.getByRole("button", { name: /^🎉 1/ })).toBeVisible();
+    await expect(quick).toHaveCount(0);
+  });
+
+  test("auf ein Bild: öffnen, kopieren, speichern; der Rahmen ist so breit wie das Bild", async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await login(page);
+    await newChannel(page, ["Max Becker"]);
+    const png = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1600;
+      canvas.height = 900;
+      canvas.getContext("2d")?.fillRect(0, 0, 1600, 900);
+      return canvas.toDataURL("image/png").split(",")[1]!;
+    });
+    await page.locator('input[type="file"][multiple]').setInputFiles({
+      name: "bildschirm.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(png, "base64"),
+    });
+    const tray = page.getByRole("region", { name: "Angehängt" });
+    await expect(tray.getByRole("img", { name: "bildschirm.png" })).toBeVisible();
+    await expect(tray.getByRole("status")).toHaveCount(0);
+    await page.getByRole("textbox", { name: "Nachricht" }).press("Enter");
+
+    const message = page
+      .locator('[data-message]:not([data-message^="pending-"])')
+      .filter({ has: page.getByRole("button", { name: "Foto bildschirm.png groß zeigen" }) });
+    const photo = message.locator("button img");
+    await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(640);
+    const gap = await photo.evaluate(
+      (img) => img.parentElement!.clientWidth - img.getBoundingClientRect().width,
+    );
+    expect(gap).toBeLessThanOrEqual(1);
+
+    const menu = page.getByRole("menu", { name: "Aktionen zum Bild bildschirm.png" });
+    await photo.click({ button: "right" });
+    await menu.getByRole("menuitem", { name: "Bild kopieren" }).click();
+    await expect(page.getByText("Bild kopiert")).toBeVisible();
+    const copied = await page.evaluate(async () =>
+      (await navigator.clipboard.read()).flatMap((item) => item.types),
+    );
+    expect(copied).toContain("image/png");
+
+    await photo.click({ button: "right" });
+    const download = page.waitForEvent("download");
+    await menu.getByRole("menuitem", { name: "Bild speichern" }).click();
+    expect((await download).suggestedFilename()).toBe("bildschirm.png");
+
+    await photo.click({ button: "right" });
+    await menu.getByRole("menuitem", { name: "Bild öffnen" }).click();
+    await expect(page.getByRole("dialog", { name: "bildschirm.png" })).toBeVisible();
   });
 
   test("auf einen Kanal in der Liste: stummschalten und verlassen, der offene Kanal bleibt offen", async ({

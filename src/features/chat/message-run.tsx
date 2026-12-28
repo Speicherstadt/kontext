@@ -5,35 +5,25 @@
  * actions.
  */
 import { ListChecks } from "lucide-react";
-import { type KeyboardEvent, useId, useState } from "react";
+import { useId, useState } from "react";
 import { isPending, shownKey } from "@/chat-core/queries";
-import { Button } from "@/components/ui/button";
 import { ContextMenu } from "@/components/ui/context-menu";
 import { useLongPress } from "@/components/use-long-press";
 import { useMediaQuery } from "@/components/use-media-query";
-import { CallLine } from "@/features/calls/call-line";
 import { ItemLink } from "@/features/links/item-link";
 import { ColleagueAvatar } from "@/features/photos/colleague-avatar";
 import { useStatusLabel, useTasks } from "@/features/tasks/queries";
-import { firstName, keptMentions, type Message, type MessageRun, type Person } from "@/lib/chat";
+import { firstName, type Message, type MessageRun, type Person } from "@/lib/chat";
 import { tasksOfMessage } from "@/lib/chat-cards";
 import { hasNewReplies } from "@/lib/chat-threads";
 import { cn } from "@/lib/cn";
 import { LOCALE } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
-import { ForgedNote, SealedLine, type Shown, useOpened, useSealedUrls } from "./confidential";
-import {
-  ActionSheet,
-  HoverBar,
-  type MessageActions,
-  MessageItems,
-  SheetButton,
-  useCopyText,
-} from "./message-actions";
-import { MessageCard } from "./message-card";
-import { MessageFiles } from "./message-files";
-import { MessageText } from "./message-text";
-import { ReactionBar } from "./reactions";
+import { ForgedNote, useOpened } from "./confidential";
+import { ActionSheet, useCopyText } from "./message-actions";
+import { MessageContent } from "./message-content";
+import { type MessageActions, MessageItems } from "./message-menu";
+import { ReactionBar, type ShownEmojis } from "./reactions";
 import { ThreadNote } from "./thread-note";
 
 const time = (iso: string) =>
@@ -105,93 +95,6 @@ const RepliesLine = ({
   );
 };
 
-/** Changing one's message in place: Enter saves, Escape leaves it as it was. */
-const EditField = ({
-  message,
-  people,
-  onSave,
-  onCancel,
-}: {
-  message: Message;
-  people: Person[];
-  onSave: (text: string, mentions: string[]) => void;
-  onCancel: () => void;
-}) => {
-  const [text, setText] = useState(message.text);
-  const save = () => {
-    const value = text.trim();
-    if (!value) return;
-    if (value === message.text) return onCancel();
-    const mentioned = people.filter((person) => message.mentions.includes(person.id));
-    onSave(value, keptMentions(value, mentioned));
-  };
-  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      onCancel();
-    }
-    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-      event.preventDefault();
-      save();
-    }
-  };
-  return (
-    <div className="flex w-full max-w-[640px] flex-col gap-1.5">
-      <textarea
-        aria-label={m.chat_edit_message()}
-        value={text}
-        autoFocus
-        onFocus={(event) => event.currentTarget.setSelectionRange(text.length, text.length)}
-        onChange={(event) => setText(event.target.value)}
-        onKeyDown={onKeyDown}
-        className="field-sizing-content min-h-11 w-full resize-none rounded-xl border border-border bg-bg px-3 py-2 text-[16px] text-fg focus:border-muted md:text-[14px]"
-      />
-      <div className="flex justify-end gap-1.5">
-        <Button variant="ghost" size="sm" onClick={onCancel}>
-          {m.common_cancel()}
-        </Button>
-        <Button variant="primary" size="sm" disabled={!text.trim()} onClick={save}>
-          {m.chat_save()}
-        </Button>
-      </div>
-    </div>
-  );
-};
-
-/** The message itself: its text as a bubble, or what stands for it. */
-const Body = ({
-  message,
-  own,
-  me,
-  people,
-}: {
-  message: Shown;
-  own: boolean;
-  me: string;
-  people: Person[];
-}) => {
-  if (message.call) return <CallLine call={message.call} channelId={message.channelId} own={own} />;
-  if (message.deleted)
-    return (
-      <p className="m-0 rounded-2xl border border-dashed border-border px-3 py-1.5 text-[14px] text-muted">
-        {m.chat_message_deleted()}
-      </p>
-    );
-  if (message.sealed && message.sealed !== "valid" && message.sealed !== "invalid")
-    return <SealedLine state={message.sealed} />;
-  if (!message.text) return null;
-  return (
-    <div
-      className={cn(
-        "max-w-full rounded-2xl px-3 py-2 text-fg",
-        own ? "rounded-br-md bg-bubble-own" : "rounded-bl-md bg-bubble",
-      )}
-    >
-      <MessageText message={message} people={people} me={me} />
-    </div>
-  );
-};
-
 /** What one can do with this message: none while it is being sent or after it was deleted. */
 const useActions = (
   message: Message,
@@ -203,13 +106,20 @@ const useActions = (
     onDelete,
     onReact,
     onReply,
-  }: Pick<Props, "onMakeTask" | "onDelete" | "onReact" | "onReply"> & { onEdit: () => void },
+    onMoreEmojis,
+    me,
+  }: Pick<Props, "onMakeTask" | "onDelete" | "onReact" | "onReply" | "me"> & {
+    onEdit: () => void;
+    onMoreEmojis: () => void;
+  },
 ): MessageActions => {
   const copy = useCopyText();
   if (isPending(message) || message.deleted) return {};
   const reacts = !message.call;
   return {
     onReact: reacts ? (emoji) => onReact(message, emoji) : undefined,
+    reacted: message.reactions.filter((r) => r.members.includes(me)).map((r) => r.emoji),
+    onMoreEmojis: reacts ? onMoreEmojis : undefined,
     onReply: reacts && onReply ? () => onReply(message) : undefined,
     onCopy: message.text ? () => copy(message.text) : undefined,
     onMakeTask: () => onMakeTask(stored),
@@ -249,15 +159,17 @@ const Item = ({
   // In a confidential channel: the text as opened here; what leaves the chat (a task) is told
   // only that there was a message.
   const message = useOpened(stored);
-  const sealedUrls = useSealedUrls(message.files, Boolean(message.sealed));
   const [editing, setEditing] = useState(false);
   const [sheet, setSheet] = useState(false);
+  const [emojis, setEmojis] = useState<ShownEmojis>(null);
   const opener = useId();
   const phone = useMediaQuery("(max-width: 767px)");
   const actions = useActions(message, stored, own, {
     ...handlers,
+    me,
     onReply,
     onEdit: () => setEditing(true),
+    onMoreEmojis: () => setEmojis("all"),
   });
   const hasActions = Object.values(actions).some(Boolean);
   const press = useLongPress(() => {
@@ -272,9 +184,9 @@ const Item = ({
       <ContextMenu
         label={m.chat_message_actions()}
         menu={editing || !hasActions ? null : <MessageItems actions={actions} />}
-        // A file or a photo in it keeps the browser's menu (save), a web link has its own
-        // (link-menu.tsx).
-        keep="a[href], img"
+        // A file in it keeps the browser's menu (save), a web link has its own (link-menu.tsx), a
+        // photo too (message-files.tsx).
+        keep="a[href]"
       >
         <div
           data-message={message.id}
@@ -287,7 +199,8 @@ const Item = ({
           }}
           className={cn(
             // Not wider than a comfortable line: a long text wraps instead of spanning the screen.
-            "group relative flex max-w-[85%] flex-col gap-1.5 rounded-xl transition-colors duration-700 hover:duration-100 md:max-w-[min(42rem,80%)]",
+            // On the desktop at least two buttons of the bar fit beside it (message-actions.tsx).
+            "group relative flex max-w-[85%] flex-col gap-1.5 rounded-xl transition-colors duration-700 hover:duration-100 md:max-w-[min(42rem,80%,100%-4.75rem)]",
             // A long press picks the message, not a word of it (copying is in the sheet).
             "max-md:select-none max-md:[-webkit-touch-callout:none]",
             own ? "items-end" : "items-start",
@@ -300,27 +213,26 @@ const Item = ({
           {message.parentId && onReply ? (
             <ThreadNote parent={parentOf?.(message.parentId)} onOpen={() => onReply(message)} />
           ) : null}
-          {editing ? (
-            <EditField
-              message={message}
-              people={people}
-              onCancel={() => setEditing(false)}
-              onSave={(text, mentions) => {
-                handlers.onEdit(message, text, mentions);
-                setEditing(false);
-              }}
-            />
-          ) : (
-            <Body message={message} own={own} me={me} people={people} />
-          )}
+          <MessageContent
+            message={message}
+            own={own}
+            me={me}
+            people={people}
+            actions={hasActions ? actions : undefined}
+            editing={editing}
+            onEdited={(text, mentions) => {
+              if (text !== undefined) handlers.onEdit(message, text, mentions ?? []);
+              setEditing(false);
+            }}
+            emojis={emojis}
+            onEmojis={setEmojis}
+            opener={opener}
+            onSheet={() => setSheet(true)}
+          />
           {message.alsoInChannel && !onReply ? (
             <span className="text-[12px] text-muted">{m.chat_also_in_channel_note()}</span>
           ) : null}
           {message.sealed === "invalid" ? <ForgedNote /> : null}
-          <MessageFiles files={message.files} urls={message.sealed ? sealedUrls : undefined} />
-          {message.cards.map((card) => (
-            <MessageCard key={`${card.kind}-${card.ref}`} card={card} />
-          ))}
           <ReactionBar
             message={message}
             me={me}
@@ -336,12 +248,6 @@ const Item = ({
             />
           ) : null}
           <MadeTasks messageId={message.id} />
-          {editing || !hasActions ? null : (
-            <>
-              <HoverBar actions={actions} side={own ? "end" : "start"} />
-              <SheetButton id={opener} own={own} onOpen={() => setSheet(true)} />
-            </>
-          )}
         </div>
       </ContextMenu>
       {/* Beside the message, not in it: React passes the sheet's events up to its parents, and a
@@ -367,7 +273,12 @@ export const Run = ({ run, ...rest }: Props) => {
           className="hidden md:inline-flex"
         />
       )}
-      <div className={cn("flex min-w-0 flex-1 flex-col gap-1", own ? "items-end" : "items-start")}>
+      <div
+        className={cn(
+          "@container flex min-w-0 flex-1 flex-col gap-1",
+          own ? "items-end" : "items-start",
+        )}
+      >
         <span className="text-[12px] text-muted md:text-[13px]">
           {own ? null : (
             <>

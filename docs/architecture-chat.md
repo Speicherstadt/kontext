@@ -97,15 +97,19 @@ principal ID); the app fetches the names via the principals, as with tasks.
     - In confidential channels it is encrypted like every message; the flag itself is in the clear, and the
       line decrypts the thread's first message in the browser to show its text.
 - **Actions on a message** (`src/features/chat/message-actions.tsx`):
-    - PC: the bar on hover floats over the outer top corner of the bubble (right for your own, left for
-      others'); it takes up no space, nothing shifts.
+    - PC: hovering shows a small bar beside the bubble (left of your own, right of others'): React next to the
+      bubble, Reply (not in a narrow column, `@container` in `message-run.tsx`) and “…”; it takes up no space,
+      nothing shifts.
+    - Resting the mouse on React opens the quick reactions (`hover-open.ts`); until a click keeps them, they take
+      no focus and let a click beside them through.
     - Phone: there is nothing next to the bubbles; a long press (`use-long-press.ts`) opens the sheet. Text in
       bubbles cannot be selected there (the long press belongs to the message); “Copy text” is there instead.
     - A screen reader reaches the sheet via an invisible “Message actions” button.
-    - A right-click (`ui/context-menu.tsx`) opens the sheet's actions as a menu (`MessageItems`, also behind
-      the bar's “…”); a web link opens the link's menu (`link-menu.tsx`), also within marked text, while
-      photos and files (not voice messages), `mailto:` links, other marked text and a message being edited
-      keep the browser's menu.
+    - A right-click (`ui/context-menu.tsx`) opens the reactions and the sheet's actions as a menu
+      (`MessageItems` in `message-menu.tsx`, also behind the bar's “…”); a photo has its own with open, copy and
+      save (`photo-actions.ts`); a web link opens the link's menu (`link-menu.tsx`), also within marked text,
+      while files (not voice messages), `mailto:` links, other marked text and a message being edited keep the
+      browser's menu.
     - A channel in the sidebar has the same right-click menu as “…” above the conversation (`ChannelItems` in
       `channel-menu.tsx`). Leaving or deleting a channel that is not open leaves the open one where it is.
 - **Reactions:** 👍 ❤️ 😂 🎉 👀 ✅ 🙏 via the smiley on every message (on the phone in the sheet), each

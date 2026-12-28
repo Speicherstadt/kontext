@@ -1,6 +1,7 @@
 /**
  * Popover der App (Glocke, Reaktionen, Farbwahl) auf Radix, nicht modal. Ein Klick oder Tipp
- * daneben schließt es nur, wie bei den Menüs (`OnlyClose`).
+ * daneben schließt es nur, wie bei den Menüs (`OnlyClose`), außer es ist nur vom Überfahren offen
+ * (`passing`).
  */
 import * as Popover from "@radix-ui/react-popover";
 import { type ComponentProps, createContext, useContext, useRef, useState } from "react";
@@ -31,36 +32,41 @@ export const PopoverRoot = ({
 };
 
 export const PopoverTrigger = Popover.Trigger;
+/** Woran der Inhalt hängt, wenn nicht am Knopf. */
+export const PopoverAnchor = Popover.Anchor;
 export const PopoverClose = Popover.Close;
 
 /**
  * Der Inhalt, über einem Portal. Schließt ihn ein Druck daneben, bleibt der Fokus, wo der Druck
  * ihn hingesetzt hat, wie wenn Radix selbst schließt; sonst ginge er zurück auf den Knopf und
- * öffnete dessen Tooltip.
+ * öffnete dessen Tooltip. `passing`: nur vom Überfahren offen, dann wirkt ein Klick daneben.
  */
 export const PopoverContent = ({
   children,
   onCloseAutoFocus,
+  passing = false,
   ...props
-}: ComponentProps<typeof Popover.Content>) => {
+}: ComponentProps<typeof Popover.Content> & { passing?: boolean }) => {
   const close = useContext(Close);
   const beside = useRef(false);
   return (
     <Popover.Portal>
       <Popover.Content
         onCloseAutoFocus={(event) => {
-          onCloseAutoFocus?.(event);
           if (beside.current) event.preventDefault();
+          else onCloseAutoFocus?.(event);
           beside.current = false;
         }}
         {...props}
       >
-        <OnlyClose
-          onClose={() => {
-            beside.current = true;
-            close();
-          }}
-        />
+        {passing ? null : (
+          <OnlyClose
+            onClose={() => {
+              beside.current = true;
+              close();
+            }}
+          />
+        )}
         {children}
       </Popover.Content>
     </Popover.Portal>

@@ -44,3 +44,66 @@ describe("MessageFiles photo download", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 });
+
+describe("MessageFiles photo menu", () => {
+  const openMenu = async (urls: Record<string, string>, onReact = vi.fn()) => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        disconnect() {}
+        unobserve() {}
+      },
+    );
+    render(<MessageFiles files={[photo]} urls={urls} actions={{ onReact, reacted: ["👍"] }} />);
+    fireEvent.contextMenu(screen.getByRole("button", { name: /IMG_3639/ }), {
+      button: 2,
+      clientX: 20,
+      clientY: 10,
+    });
+    return screen.findByRole("menu", { name: /IMG_3639/ });
+  };
+  const names = () => screen.getAllByRole("menuitem").map((item) => item.textContent?.trim());
+
+  it("reacts from the row and marks one's own reaction", async () => {
+    const onReact = vi.fn();
+    await openMenu(urls, onReact);
+    const own = screen.getByRole("menuitemcheckbox", { name: "Mit 👍 reagieren" });
+    expect(own.getAttribute("aria-checked")).toBe("true");
+    const party = screen.getByRole("menuitemcheckbox", { name: "Mit 🎉 reagieren" });
+    expect(party.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(party);
+    expect(onReact).toHaveBeenCalledWith("🎉");
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("goes along the row with the arrow keys", async () => {
+    await openMenu(urls);
+    const first = screen.getByRole("menuitemcheckbox", { name: "Mit 👍 reagieren" });
+    first.focus();
+    fireEvent.keyDown(first, { key: "ArrowRight" });
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Mit ❤️ reagieren");
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
+    expect(document.activeElement?.textContent).toContain("Bild öffnen");
+  });
+
+  it("copies and saves only once a confidential photo is open", async () => {
+    vi.stubGlobal("ClipboardItem", class {});
+    Object.assign(navigator, { clipboard: { write: vi.fn() } });
+    await openMenu({});
+    expect(names()).toEqual(["Bild öffnen"]);
+    cleanup();
+    await openMenu(urls);
+    expect(names()).toEqual(["Bild öffnen", "Bild kopieren", "Bild speichern"]);
+  });
+
+  it("leaves the browser's menu where the message offers nothing", () => {
+    render(<MessageFiles files={[photo]} urls={urls} />);
+    const shown = fireEvent.contextMenu(screen.getByRole("button", { name: /IMG_3639/ }), {
+      button: 2,
+      clientX: 20,
+      clientY: 10,
+    });
+    expect(shown).toBe(true);
+  });
+});

@@ -8,10 +8,13 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, Download, FileText, X } from "lucide-react";
 import { useState } from "react";
 import { VoiceMessage } from "@/chat-core/voice-message";
+import { ContextMenu } from "@/components/ui/context-menu";
 import { type ChatFile, isPhoto, isVoice } from "@/lib/chat-cards";
 import { cn } from "@/lib/cn";
 import { formatSize } from "@/lib/format";
 import { m } from "@/paraglide/messages";
+import { type MessageActions, MessageItems } from "./message-menu";
+import { usePhotoActions } from "./photo-actions";
 import { fileUrl, thumbUrl } from "./upload";
 import { shareFile, useSharedFile } from "./use-shared-file";
 
@@ -106,7 +109,17 @@ const PhotoViewer = ({
   );
 };
 
-export const MessageFiles = ({ files, urls }: { files: ChatFile[]; urls?: Urls }) => {
+export const MessageFiles = ({
+  files,
+  urls,
+  actions,
+}: {
+  files: ChatFile[];
+  urls?: Urls;
+  /** What the message offers, for the menu of its photos; without it the browser's shows. */
+  actions?: MessageActions;
+}) => {
+  const photoActions = usePhotoActions();
   const [open, setOpen] = useState<number | null>(null);
   const photos = files.filter((file) => isPhoto(file.type));
   const voices = files.filter((file) => isVoice(file.type));
@@ -117,25 +130,45 @@ export const MessageFiles = ({ files, urls }: { files: ChatFile[]; urls?: Urls }
       {photos.length ? (
         <ul aria-label={m.chat_photos()} className="m-0 flex list-none flex-wrap gap-1.5 p-0">
           {photos.map((photo, index) => (
-            <li key={photo.id}>
-              <button
-                type="button"
-                onClick={() => setOpen(index)}
-                aria-label={m.chat_photo_open({ name: photo.name })}
-                className="block overflow-hidden rounded-xl border border-border bg-subtle"
+            <li
+              key={photo.id}
+              // Fixed here, not as a percentage on the picture: that counts as no limit while the
+              // frame takes its width from the picture, which left it wider than the picture.
+              className={cn(photos.length === 1 && "max-w-[360px]")}
+            >
+              <ContextMenu
+                label={m.chat_photo_menu({ name: photo.name })}
+                menu={
+                  actions ? (
+                    <MessageItems
+                      actions={actions}
+                      photo={{
+                        onOpen: () => setOpen(index),
+                        ...photoActions(photo, full(photo, urls)),
+                      }}
+                    />
+                  ) : null
+                }
               >
-                <img
-                  src={small(photo, urls)}
-                  alt=""
-                  loading="lazy"
-                  className={cn(
-                    "block object-cover",
-                    photos.length === 1
-                      ? "max-h-72 w-auto max-w-[min(100%,360px)]"
-                      : "size-[120px] md:size-[152px]",
-                  )}
-                />
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setOpen(index)}
+                  aria-label={m.chat_photo_open({ name: photo.name })}
+                  className="block overflow-hidden rounded-xl border border-border bg-subtle"
+                >
+                  <img
+                    src={small(photo, urls)}
+                    alt=""
+                    loading="lazy"
+                    className={cn(
+                      "block object-cover",
+                      photos.length === 1
+                        ? "max-h-72 w-auto max-w-full"
+                        : "size-[120px] md:size-[152px]",
+                    )}
+                  />
+                </button>
+              </ContextMenu>
             </li>
           ))}
         </ul>
