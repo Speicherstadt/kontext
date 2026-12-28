@@ -83,6 +83,11 @@ describe("the text of an attachment", () => {
     expect(await csv.result).toMatchObject({ text: "Müller;Straße" });
   });
 
+  it("reads an HTML file as its visible text, also one sent as octet-stream", async () => {
+    const html = read("<p>Hallo</p>", { type: "application/octet-stream", name: "a.html" });
+    expect(await html.result).toMatchObject({ text: "Hallo" });
+  });
+
   it("Angriff: gives up a small PDF that unpacks to hundreds of megabytes", async () => {
     // 600 MB of spaces pack into some 600 KB; reading them took about 2 GB of memory.
     const packed = deflateSync(Buffer.alloc(600 * 1024 * 1024, " "), { level: 9 });
