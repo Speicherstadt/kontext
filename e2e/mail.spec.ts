@@ -309,6 +309,33 @@ test.describe("Mail", () => {
     }
   });
 
+  test("behält, was vor dem Laden von Zitat und Signatur getippt wurde", async ({ page }) => {
+    const dinner = await copySeedMail("jonas", "teamessen@weber-haustechnik.test");
+    const typed = Promise.withResolvers<void>();
+    try {
+      await page.route("**/api/signature-details/templates", async (route) => {
+        await typed.promise;
+        await route.continue();
+      });
+      await page.reload();
+      await page.getByRole("list", { name: "Posteingang" }).getByText(dinner.subject).click();
+      await page.getByRole("link", { name: /Antworten an Anna/ }).click();
+      const body = page.getByRole("textbox", { name: "Ihre Nachricht …" });
+      await body.click();
+      await page.keyboard.type("Ich bin");
+      await expect(body).toHaveText("Ich bin");
+      typed.resolve();
+      await expect(body).toContainText("schrieb Anna Weber:");
+      // Der Cursor steht noch hinter dem Getippten.
+      await page.keyboard.type(" dabei.");
+      await expect(body.locator("p").first()).toHaveText("Ich bin dabei.");
+      await discardWritten(page);
+    } finally {
+      typed.resolve();
+      await dinner.remove();
+    }
+  });
+
   test("leitet eine Mail als Anhang (.eml) an Anna weiter", async ({ page }) => {
     const offer = await copySeedMail("jonas", OFFER);
     const original = offer.subject;

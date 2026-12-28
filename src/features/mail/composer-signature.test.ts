@@ -1,6 +1,6 @@
 import { cleanup, renderHook } from "@testing-library/react";
 import { Editor } from "@tiptap/core";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Identity } from "@/jmap/types";
 import type { ComposeMode } from "@/lib/compose";
 import { sendableHtml } from "@/lib/inline-images";
@@ -37,10 +37,23 @@ const quoted = (html: string) => ({
   bodyValues: { "1": { value: html } },
 });
 
-/** Füllt das Formular und sagt, was im Editor steht und welche Bilder mitgehen. */
-const filled = (mode: ComposeMode, htmlSignature: string, original?: string) => {
+/** Was schon da ist, bevor alles geladen ist: `text` getippt, dazu Dateien, Bilder, „Antwort an“. */
+type Before = { text?: string; attachments?: unknown[]; images?: unknown[]; replyTo?: unknown[] };
+
+/** Füllt das Formular und sagt, was im Editor steht und welche Bilder und Dateien mitgehen. */
+const filled = (
+  mode: ComposeMode,
+  htmlSignature: string,
+  original?: string,
+  { text, attachments = [], images: pasted = [], replyTo = [] }: Before = {},
+) => {
   editor = new Editor({ extensions: [...richText(), SignatureBlock], content: "" });
-  const setImages = vi.fn();
+  if (text) editor.view.dispatch(editor.state.tr.insertText(text));
+  const form = { attachments, images: pasted, replyTo };
+  const setter = (key: keyof typeof form) => (next: unknown) => {
+    form[key] = typeof next === "function" ? next(form[key]) : (next as unknown[]);
+  };
+  const setters = { setAttachments: setter("attachments"), setReplyTo: setter("replyTo") };
   const set = () => {};
   const identity = {
     id: "a",
@@ -53,8 +66,8 @@ const filled = (mode: ComposeMode, htmlSignature: string, original?: string) => 
   } as Identity;
   const { result: held } = renderHook(() => useHeldFiles({} as never, "acc"));
   const state = new Proxy(
-    { initialized: { current: false } },
-    { get: (target, key) => (key === "initialized" ? target.initialized : set) },
+    { initialized: { current: false }, ...setters },
+    { get: (target, key) => Reflect.get(target, key) ?? set },
   );
   renderHook(() =>
     useComposerFill({
@@ -79,12 +92,12 @@ const filled = (mode: ComposeMode, htmlSignature: string, original?: string) => 
       originalRemote: false,
       serverEncrypted: { done: true, value: false },
       held: held.current,
-      pics: { setImages },
+      pics: { setImages: setter("images") },
       onClosedForward: set,
     } as unknown as FillInput),
   );
-  const images = setImages.mock.calls[0]![0] as { blobId: string; cid: string; type: string }[];
-  return { html: editor.getHTML(), images, blobOf: held.current.blobOf };
+  const images = form.images as { blobId: string; cid: string; type: string }[];
+  return { ...form, html: editor.getHTML(), images, blobOf: held.current.blobOf };
 };
 
 describe("die Signatur beim Schreiben", () => {
@@ -217,5 +230,57 @@ describe("die Signatur beim Schreiben", () => {
     );
     expect(html).toContain("Extern");
     expect(html).not.toContain("data-signature-html");
+  });
+});
+
+describe("vor dem Laden geschrieben", () => {
+  const texts = () => editor.getText({ blockSeparator: "\n" }).split("\n").filter(Boolean);
+
+  it("bleibt oben stehen, Signatur und Zitat kommen darunter", () => {
+    const { html } = filled("reply", "<p>Anna Weber</p>", "<p>Hallo Anna</p>", { text: "Gern" });
+    expect(texts()[0]).toBe("Gern");
+    expect(html.indexOf("Gern")).toBeLessThan(html.indexOf("Anna Weber"));
+    expect(html.indexOf("Anna Weber")).toBeLessThan(html.indexOf("Hallo Anna"));
+  });
+
+  it("sieht darunter aus wie sonst auch", () => {
+    const original = "<p>Hallo   Anna,</p>\n<ul>\n  <li>eins</li>\n</ul>";
+    const usual = filled("reply", HTML, original).html;
+    editor.destroy();
+    // Vorn die leere Zeile zum Schreiben, die sonst das Getippte aufnimmt.
+    const cid = /data-cid="[^"]+"/g;
+    const { html } = filled("reply", HTML, original, { text: "Gern" });
+    expect(html.replace(cid, "")).toBe(`<p>Gern</p>${usual.replace(cid, "")}`);
+  });
+
+  it("lässt weitertippen, und Strg+Z nimmt nur das Getippte zurück", () => {
+    filled("reply", HTML, "<p>Hallo Anna</p>", { text: "Gern" });
+    editor.view.dispatch(editor.state.tr.insertText(", bis morgen"));
+    expect(texts()[0]).toBe("Gern, bis morgen");
+    editor.commands.undo();
+    expect(editor.getHTML()).toContain("Hallo Anna");
+    expect(editor.getHTML()).toContain("signature-html");
+  });
+
+  it("auch in einer neuen Mail", () => {
+    const { html } = filled("new", HTML, undefined, { text: "Guten Tag" });
+    expect(html).toContain("Guten Tag");
+    expect(html).toContain("Weber");
+  });
+
+  it("behält Dateien, eingefügte Bilder und „Antwort an“", () => {
+    const file = { name: "Plan.pdf" };
+    const picture = { cid: "foto" };
+    const info = { name: null, email: "info@weber.test" };
+    const form = filled("reply", HTML, "<p>Hallo</p>", {
+      text: "Gern",
+      attachments: [file],
+      images: [picture],
+      replyTo: [info],
+    });
+    expect(form.attachments).toEqual([file]);
+    expect(form.images).toHaveLength(2);
+    expect(form.images).toContainEqual(picture);
+    expect(form.replyTo).toEqual([info]);
   });
 });

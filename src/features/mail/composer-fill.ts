@@ -124,7 +124,7 @@ export const startingAttachments = (
   }));
 };
 
-/** What the user typed while the identities were loading wins over the prefill. */
+/** What the user entered while the form was loading wins over the prefill. */
 const keep =
   <T>(prefill: T[]) =>
   (current: T[]) =>
@@ -173,18 +173,33 @@ const fillFields = (
   state.setBcc(keep(start.bcc));
   if (start.cc.length || start.bcc.length || prefill?.cc) state.setShowCopies(true);
   const startingReplyTo: EmailAddress[] = startReplyTo(mode, start, identity);
-  state.setReplyTo(startingReplyTo);
+  state.setReplyTo(keep(startingReplyTo));
   if (startingReplyTo.length) state.setShowReplyTo(true);
   state.setSubject((current) => current || prefill?.subject || start.subject);
   state.setThreading({ inReplyTo: start.inReplyTo, references: start.references });
 };
 
-/** The text: the prefill, the sender's signature, the quote. */
+/**
+ * The text: the prefill, the sender's signature, the quote. What was typed while they loaded stays
+ * above them, with its caret; undo takes back only the typing.
+ */
 const fillText = (input: FillInput, html: string, signature: string) => {
   const { editor, mode, prefill } = input;
   if (!editor) return;
   const text = prefill?.body ? textToHtml(prefill.body) : "";
-  editor.commands.setContent(`${text}${signature ? `<p></p>${signature}` : ""}${html}`);
+  const content = `${text}${signature ? `<p></p>${signature}` : ""}${html}`;
+  if (!editor.isEmpty) {
+    editor
+      .chain()
+      .insertContentAt(editor.state.doc.content.size, content, {
+        updateSelection: false,
+        parseOptions: { preserveWhitespace: false },
+      })
+      .setMeta("addToHistory", false)
+      .run();
+    return;
+  }
+  editor.commands.setContent(content);
   // The caret, also for whoever comes later: left alone it would have the signature's block
   // selected, and the first letter would replace it.
   editor.commands.setTextSelection(mode === "draft" ? editor.state.doc.content.size : 0);
@@ -240,13 +255,15 @@ const fill = (input: FillInput) => {
   fillFields(input, start, identity);
   // The parts of an encrypted original are cipher text; its real files go along instead, kept in
   // the browser like every file of a mail to be encrypted, and its pictures are not quoted.
-  state.setAttachments(startingAttachments(quoted, mode, start, input.held));
+  const attachments = startingAttachments(quoted, mode, start, input.held);
+  state.setAttachments((current) => [...attachments, ...current]);
   if (mode === "draft")
     state.answers.current = Boolean(start.inReplyTo?.length) || start.html.includes(FORWARD_MARKER);
   state.signature.current = defaultSignature(input.signatures, identity, state.answers.current);
   // A draft has its signature already.
   const signature = signatureForMail(mode === "draft" ? "" : state.signature.current, input.held);
-  input.pics.setImages([...(quoted?.encrypted ? [] : start.images), ...signature.images]);
+  const images = [...(quoted?.encrypted ? [] : start.images), ...signature.images];
+  input.pics.setImages((current) => [...images, ...current]);
   fillText(input, start.html, signature.html);
   if (mode === "draft" && input.editor) restoreSignature(input, input.editor, identity);
   state.initialized.current = true;
