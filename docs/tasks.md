@@ -1,132 +1,140 @@
 ---
+title: "Team tasks and Kanban boards from mails"
 description: >-
-  Tasks and Kanban boards for the team: from mails and chat messages, one board per shared
-  mailbox and more for projects, custom columns, recurring tasks, reminders as push notifications, sync with
-  Thunderbird, tasks.org and Apple Reminders over CalDAV.
+  Tasks per mailbox and project: from mails and chats, as list or Kanban board, with reminders,
+  recurrence and sync to Thunderbird and phones.
 ---
 
 # Tasks
 
-In Kontext, tasks belong where the work comes from: with the mail, with the customer, with the
-shared mailbox. Every mailbox has its board – your own and one for info@ and
-rechnung@ that everyone who works there sees. On top of that come boards for projects (“Baustelle
-Hoffmann”, the Hoffmann job site), so that their tasks don't sit among all the others.
+In Kontext, tasks belong where the work comes from: with the mail, the customer, the shared mailbox.
+
+Jump to: [Create a task](#aufgaben-anlegen) · [Boards](#boards) · [Delete](#aufgaben-loschen) · [Thunderbird and phone](#in-thunderbird-und-am-handy)
+
+Every mailbox has its board: your own, and one for info@ and rechnung@ that everyone who works there sees. Boards for
+projects such as “Baustelle Hoffmann” (the Hoffmann job site) keep their tasks apart.
 
 ![Kanban board of the shared mailbox info@ with Open, In progress, Waiting and Done](screenshots/tasks-board.png)
+
+## Creating tasks { #aufgaben-anlegen }
+
+The “New task” dialog takes checklists, notes, assignees, due date, reminder and linked [documents](documents.md).
+A reminder you pick there moves along with a different due day, just as in the task.
+
+### From a mail, chat or appointment { #from }
+
+- **From a mail:** “Task” (`t`) takes the subject, links mail and contact, and archives the mail if you want. The mail shows its task.
+- **Several mails:** “Create tasks” makes one per selected mail.
+- **From a chat message,** linked in both directions.
+- **From an appointment:** “Task for the appointment” in the open appointment, on computer and phone; one click leads back.
+- **By rule:** a mail rule creates a task for every match, even when the app is closed.
+- **From a missed call:** “Call back” ticks itself off once someone has spoken with the number ([Telephony](telephony.md)).
+- **Recurring:** daily, on weekdays, weekly, monthly, yearly.
+
+An appointment task could be “Material für die Abnahme bestellen” (order material for the acceptance inspection).
+
+### Quick entry { #quick }
+
+Words in the title set due date and priority.
+
+- **Due date:** only the last word counts. “Call back Hoffmann tomorrow” or “Rückruf Hoffmann morgen” is due tomorrow.
+- **Date words,** in either language: `heute`, `morgen`, `übermorgen`, `today`, `tomorrow`.
+- **Also:** weekdays (`montag` … `sonntag`, `monday` … `sunday`), short German ones (`mo`, `sa`) and dates like “30.10.”.
+- **Priority** anywhere: `!hoch` or `!high`, `!mittel` or `!medium`, `!niedrig` or `!low`; the shortcut leaves the title.
+- **Without `!`,** a word stays: “Regal hoch hängen”.
+- **Not recognized:** short English weekdays (`mon`, `sat`) and phrases like “day after tomorrow”.
+
+Example: “Rohrbruch Keller !hoch heute” becomes “Rohrbruch Keller”, high priority, due today.
 
 ## Views { #ansichten }
 
 - **My tasks, Today, Upcoming, Done.** Completed tasks stay visible and searchable for 30 days.
-- **List or Kanban:** grouped by due date or as a board with Open, In progress, Waiting,
-  Done – drag cards between the columns.
+- **List or Kanban:** grouped by due date, or a board with Open, In progress, Waiting, Done; drag cards between columns.
 - **Custom columns** per board (“Material bestellt”, material ordered …), up to ten.
-- **Priority:** High, Medium or Low, or none (the default). Open cards and rows show it as arrows
-  (two up, one up, one down). In the list, within a due-date group, higher priority comes first.
-- **Card order** per board, in the dialog of “Columns”: “Own order” (drag cards as you like) or
-  “By priority” – High before Medium before Low before none, then by due date. In that mode
-  dragging only moves a card to another column. The choice is kept for the board,
-  for everyone who sees it.
-- **Boards for projects:** “+” next to “Boards” (on the phone the “+” chip) creates a board in a
-  mailbox – in your own just for you, in info@ for everyone there. It sits below the mailbox's
-  board, has its own columns and can be renamed or deleted with the pencil; the
-  tasks of a deleted board move to the mailbox's board. A task moves there through the
-  “Board” field.
-- **Hide completed:** The switch with the crossed-out eye above the list and board
-  hides checked-off tasks; at the end of the list or in the “Done” column,
-  “… completed – show” brings them back. The choice applies per device; the “Done” view always shows
-  them.
-- **Search tasks:** The field above the list searches all tasks you can see – on
-  all boards, completed ones too – by title, note, checklist and who they are assigned to; every
-  word has to appear, also as a part (“zaun” finds “Zaunpfosten”). A hit opens the
-  task. [More](architecture-mailboxes.md#termine-und-aufgaben-suchen)
+
+### Priority and order { #priority }
+
+- **Priority:** High, Medium, Low or none (default), shown as arrows (two up, one up, one down).
+- **In the list,** higher priority comes first within a due-date group.
+- **Card order** per board, in the dialog of “Columns”: “Own order” (drag as you like) or “By priority”.
+- **By priority:** High, Medium, Low, none, then by due date; dragging only moves a card to another column.
+- **For everyone:** the choice applies to all who see the board.
+
+### Boards for projects { #boards }
+
+“+” next to “Boards” (on the phone the “+” chip) creates a board in a mailbox: in your own just for you, in info@ for everyone there.
+
+- **Where:** below the mailbox's board, with its own columns.
+- **Rename or delete** with the pencil; a deleted board's tasks move to the mailbox's board.
+- **Move a task** there through the “Board” field.
+
+### Hide completed and search { #search }
+
+- **Hide completed:** the switch with the crossed-out eye above list and board; per device.
+- **Show again:** “… completed – show” at the end of the list or in “Done”. The “Done” view always shows them.
+- **Search:** the field above the list finds title, note, checklist and assignee, on all boards you see, completed ones too.
+- **All words** must appear, also as parts (“zaun” finds “Zaunpfosten”). A hit opens the task ([details](architecture-mailboxes.md#termine-und-aufgaben-suchen)).
 
 ## Deleting tasks { #aufgaben-loschen }
 
-On the computer, a trash can appears when you hover over a row of the list; in the
-open task it is at the top right (on the phone too). The first click asks “Really
-delete?”, only the second one deletes. Whoever may write on the board can delete: your own board and
-the shared mailboxes you are a member of. A task that a colleague assigned to you on
-her own board you can edit, but not delete.
+The first click on the trash can asks “Really delete?”, only the second deletes.
+
+- **Where:** on the computer on hovering a list row; in the open task at the top right, on the phone too.
+- **Who:** whoever may write on the board: your own and shared mailboxes you are a member of.
+- **A colleague's board:** a task assigned to you there you can edit, but not delete.
 
 ## Right-click on a task { #rechtsklick-auf-eine-aufgabe }
 
-On the computer, a right-click on a task opens its menu, also with the context-menu key or
-Shift+F10 – in the list, on a card of the board, on the contact and as a chip in the calendar:
+On the computer, right-click a task, or use the context-menu key or Shift+F10 ([browser menu](app.md#rechtsklick)).
+This works in the list, on a board card, on the contact and on calendar chips.
 
-- **Done**, or **Reopen** for a completed one. Done shows a notice with **Undo**, also with `z` or Ctrl+Z
-  ([more](app.md#ruckgangig)), which puts the task back into the column it was in, wherever the menu is (the
-  ring in the calendar does the same).
-- **Status:** the columns of its board, the current one checked; on the board this moves a card
-  without dragging it.
-- **Priority:** None, High, Medium or Low.
-- **Due:** Today, Tomorrow or Next week (the next Monday), keeping the time; the reminder moves
-  along as in the task. With a date set, “No date” takes the date and time away.
-- **Delete**, after a question; not on a colleague's board, as above.
+| Entry | What it does |
+| --- | --- |
+| Done / Reopen | completes or reopens the task |
+| Status | the board's columns, current one checked |
+| Priority | None, High, Medium, Low |
+| Due | Today, Tomorrow, Next week, No date |
+| Delete | asks first; not on a colleague's board |
 
-Tasks cannot be selected, so the menu always acts on the one task. Shift+right-click shows the
-browser's own menu; on the phone a long press opens no menu of its own, and the task offers the same in its
-view.
-
-## Creating tasks { #aufgaben-anlegen }
-
-- **Quick entry:** words in the title set due date and priority.
-    - **Due date:** the last word only: “Call back Hoffmann tomorrow” (or “Rückruf Hoffmann morgen”) is due
-      tomorrow. German and English words work in either interface language: `heute`, `morgen`, `übermorgen`,
-      `today`, `tomorrow`, the weekday names (`montag` … `sonntag`, `monday` … `sunday`), the short German
-      weekdays (`mo`, `sa`) and dates like “30.10.”.
-    - **Priority:** `!hoch` or `!high`, `!mittel` or `!medium`, `!niedrig` or `!low`, anywhere in the text; the
-      shortcut is removed from the title. “Rohrbruch Keller !hoch heute” is a task “Rohrbruch Keller” with high
-      priority, due today. A word without the `!` (“Regal hoch hängen”) stays in the title.
-    - **Not recognized:** short English weekdays (`mon`, `sat`) and phrases of several words (“day after
-      tomorrow”).
-- **From a mail:** “Task” (`t`) takes the subject, links the mail and the contact
-  and archives the mail if you want; the mail then shows its task. “Create tasks”
-  makes one per selected mail.
-- **From a chat message**, linked in both directions.
-- **From an appointment:** “Task for the appointment” in the open appointment, on the computer and on the phone – for example
-  “Material für die Abnahme bestellen” (order material for the acceptance inspection). The task shows the appointment and opens it with one
-  click.
-- **By rule:** A mail rule creates a task for every matching mail, even when the
-  app is closed.
-- **From a missed call:** “Call back”, which checks itself off as soon as someone has spoken with the
-  number ([Telephony](telephony.md)).
-- **Recurring:** daily, on weekdays, weekly, monthly, yearly.
-- **Checklists, notes, assignees, due date, reminder**, linked
-  [documents](documents.md). The reminder can already be chosen in the “New task” dialog;
-  a different due day takes it along there, just as in the task.
+- **Undo Done:** a notice offers **Undo**, also `z` or Ctrl+Z ([more](app.md#ruckgangig)). The task returns to its column.
+- **Ring in the calendar** works the same way.
+- **Status** moves a card without dragging.
+- **Due** keeps the time, and the reminder moves along. “Next week” is the next Monday; With a date set, “No date” takes date and time away.
+- **One task at a time:** tasks cannot be selected.
+- **On the phone** a long press opens no menu; the task offers the same in its view.
 
 ## Everywhere in Kontext { #uberall-im-kontext }
 
-- **On the contact** you see their open tasks: those linked to the card and those for every mail with them,
-  including older ones and mails in shared mailboxes like info@.
-- **In the calendar** you see what is due on each day, **in the bell** newly assigned tasks and those due
-  today.
-- **Reminders and assignments** arrive as notifications on the device, even when Kontext is
-  closed.
-- **Live:** New or moved tasks of colleagues appear right away.
+- **On the contact:** open tasks linked to the card or to any mail with them, older and shared-mailbox mails included.
+- **In the calendar:** what is due each day.
+- **In the bell:** newly assigned tasks and those due today.
+- **Notifications:** reminders and assignments arrive on the device, even when Kontext is closed.
+- **Live:** colleagues' new or moved tasks appear right away.
 
 ## In Thunderbird and on the phone { #in-thunderbird-und-am-handy }
 
-Kontext provides the boards, including the project boards, as **CalDAV task lists** – in both
-directions, with title, note, due date, done, recurrence, reminder and priority:
+Kontext provides the boards, project boards included, as **CalDAV task lists**, in both directions: title, note, due date,
+done, recurrence, reminder and priority.
 
-- **Thunderbird:** in the calendar “New Calendar …” → “On the Network”, enter the server address from
-  *Settings → Tasks in other apps*, check the task lists.
-- **Android:** DAVx⁵ with tasks.org or jtx Board, “Login with URL and user name”.
-- **iPhone and iPad:** *Settings → Apps → Reminders → Accounts → Add Account →
-  Other → Add CalDAV Account*, as the server the full address with `/dav/` (the domain alone leads to
-  the calendars in Stalwart).
+| Program | How to connect |
+| --- | --- |
+| Thunderbird | calendar “New Calendar …” → “On the Network”, server address from *Settings → Tasks in other apps*, check the lists |
+| Android | DAVx⁵ with tasks.org or jtx Board, “Login with URL and user name” |
+| iPhone and iPad | *Settings → Apps → Reminders → Accounts → Add Account → Other → Add CalDAV Account* |
 
-You sign in with your mail address and password. **With two-step verification**, you create
-one password per app under *Settings → Tasks in other apps → App passwords* (for example “Thunderbird Büro”, Thunderbird office)
-and enter it there instead of your own. It is shown only when it is
-created, applies only to the tasks there, not to signing in to Kontext, and can be
-revoked individually; the list shows when each one was last used.
+On iPhone and iPad, enter the full server address with `/dav/`: the domain alone leads to the calendars in Stalwart.
+
+Sign in with your mail address and password.
+
+!!! warning "With two-step verification"
+
+    Create one password per app under *Settings → Tasks in other apps → App passwords* and enter it instead of your own.
+
+- **Name it** like “Thunderbird Büro” (Thunderbird office). It is shown only when created.
+- **Limited:** it applies only to tasks there, not to signing in to Kontext.
+- **Revoke** each one individually; the list shows when it was last used.
 
 ![App passwords in the settings](screenshots/app-passwords.png)
 
-Priority travels as the standard iCalendar value ([details](architecture-modules.md#aufgaben)). An app
-saving a task without priority removes it in Kontext too, like the other fields.
-
-Thunderbird, DAVx⁵ and the iPhone only load what has changed since the last sync.
-[More](architecture-modules.md#aufgaben)
+Priority travels as the standard iCalendar value. An app that saves a task without priority removes it in Kontext too, like other fields.
+Thunderbird, DAVx⁵ and the iPhone only load what changed since the last sync ([details](architecture-modules.md#aufgaben)).

@@ -46,12 +46,28 @@ export const nav: Nav = [
     ],
   },
   {
-    label: ["Features", "Funktionen"],
+    label: ["Calendar and contacts", "Kalender und Kontakte"],
     items: [
       ["calendar-contacts", "Calendar and contacts", "Kalender und Kontakte"],
+      ["calendar", "Calendar", "Kalender"],
+      ["calendar-events", "Events", "Termine"],
+      ["calendar-invitations", "Invitations", "Einladungen"],
+      ["calendar-sharing", "Share, subscribe, import", "Teilen, abonnieren, importieren"],
+      ["contacts", "Contacts", "Kontakte"],
+    ],
+  },
+  {
+    label: ["Features", "Funktionen"],
+    items: [
       ["tasks", "Tasks", "Aufgaben"],
       ["chat", "Team chat and video calls", "Team-Chat und Videoanrufe"],
-      ["telephony", "Telephony (CTI)", "Telefonie (CTI)"],
+      {
+        label: ["Telephony", "Telefonie"],
+        items: [
+          ["telephony", "Telephony (CTI)", "Telefonie (CTI)"],
+          ["telephony-setup", "Set up and FAQ", "Einrichten und Fragen"],
+        ],
+      },
       ["documents", "Documents", "Dokumente"],
       ["encryption", "Encryption", "Verschlüsselung"],
       ["agents", "AI agents (MCP)", "KI-Agenten (MCP)"],

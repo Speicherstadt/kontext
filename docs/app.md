@@ -92,7 +92,7 @@ incoming calls, **even when Kontext is fully closed**.
 - On iPhone and iPad there are notifications only in the installed app.
 - If the browser blocks them, allow them for Kontext in the browser's site settings.
 - When an event reminds you and whether by notification or mail is set on the event
-  ([Reminder per event](calendar-contacts.md#kalender)).
+  ([Reminder per event](calendar-events.md#reminder)).
 - The bell itself shows unread mails of the last few days, open invitations and today's events. A click opens one.
 - Under “Shares and changes” it also shows what Stalwart reports: “Anna Weber shared a calendar with you”, or “Sandra
   Klein moved ‘Wartung’” (also changed, cancelled) for events someone else changed in a calendar you can see. A click
@@ -183,6 +183,11 @@ bar on the left does the same; on the phone it is above the mail list and in eve
 - **Swiping in the mail list:** what swiping left and right does on the phone
   (see [On the phone](#am-handy)).
 - **Keyboard shortcuts** are at the bottom of the same page; on the PC `?` shows them everywhere.
+
+## Right-click menus { #rechtsklick }
+
+Many lists have their own menu on right-click, also with the context-menu key or Shift+F10. **Shift+right-click**
+shows the browser's own menu instead.
 
 ## Undo { #ruckgangig }
 
