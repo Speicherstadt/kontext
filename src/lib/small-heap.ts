@@ -8,7 +8,7 @@ const scriptOf = async (module: string) => {
     logLevel: "silent",
     build: { ssr: module, write: false, rolldownOptions: { output: { format: "cjs" } } },
   });
-  if (!("output" in built)) throw new Error(`${module} ergibt kein einzelnes Skript`);
+  if (!("output" in built)) throw new Error(`${module} gives no single script`);
   return built.output[0].code;
 };
 
@@ -27,14 +27,17 @@ export const inSmallHeap = async (
   input: Uint8Array,
   megabytes: number,
 ): Promise<unknown> => {
+  if (process.versions.bun) throw new Error("Bun has no heap limit, run the tests with Node");
   const run = `
     const input = new Uint8Array(require("node:fs").readFileSync(0));
     process.stdout.write(JSON.stringify(module.exports[${JSON.stringify(name)}](input)));`;
-  const { status, signal, stdout, stderr } = spawnSync(
+  const { status, signal, error, stdout, stderr } = spawnSync(
     process.execPath,
     [`--max-old-space-size=${megabytes}`, "-e", `${await scriptOf(module)}\n${run}`],
     { input, encoding: "utf8", env: { ...process.env, NODE_OPTIONS: "" } },
   );
-  if (status !== 0) throw new Error(`${name} scheitert (${signal ?? status}): ${stderr}`);
+  if (status !== 0) {
+    throw new Error(`${name} failed (${signal ?? status}): ${stderr}`, { cause: error });
+  }
   return JSON.parse(stdout);
 };

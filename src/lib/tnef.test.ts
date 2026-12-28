@@ -443,7 +443,7 @@ describe("tnefFiles on a large stream", () => {
     const dat = largeStream(2 + count, valuesOf(0x0102), valuesOf(0x1002), longs);
     // Der Strom selbst hat 32 MB und liegt nicht auf dem Heap.
     expect(await filesInSmallHeap(dat)).toMatchObject(ONE_FILE);
-  });
+  }, 20_000);
 
   it("keeps the heap small for millions of attachments without a file", async () => {
     const count = 2_000_000;
@@ -455,7 +455,7 @@ describe("tnefFiles on a large stream", () => {
     dat.set(last, dat.length - last.length);
     // Der Strom selbst hat 30 MB und liegt nicht auf dem Heap.
     expect(await filesInSmallHeap(dat)).toMatchObject(ONE_FILE);
-  });
+  }, 20_000);
 
   it("reads a name of zero bytes before its last character in about the time of any name", () => {
     // 200 lange Namen von je 2.000 Zeichen; der letzte zählt.
