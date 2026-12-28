@@ -25,7 +25,7 @@ Jump to: [Channels](#kanale-und-nachrichten) · [Write messages](#write) · [Sha
 - **Direct messages** to one or more people, with “Seen”.
 - **Look:** your messages on the right, others on the left with their name, on the PC also a photo.
 - **Live:** messages, “Sandra is typing …” and who is online; unread messages show on the chat and app icon.
-- **@mentions** with suggestions. A mention or direct message reaches your phone even when the app is closed.
+- **@mentions** with suggestions. A mention or direct message reaches your phone even when the app is closed, unless you muted the conversation.
 
 ### Write messages { #write }
 

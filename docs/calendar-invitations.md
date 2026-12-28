@@ -29,7 +29,7 @@ like Outlook's Scheduling Assistant.
 
 ## Your invitations { #mine }
 
-You can accept or decline. The bell shows what still waits for a reply, and the events of the day.
+You can accept, answer “Maybe” or decline. The bell shows what still waits for a reply, and the events of the day.
 
 ## Invitations in mail { #in-mail }
 

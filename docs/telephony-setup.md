@@ -32,8 +32,8 @@ Step by step: [Installation → Telephony](installation-modules.md#telefonie).
 The box can register as a SIP device. You keep managing numbers, extensions and desk phones in the phone system.
 
 1. In the cloud phone system, create a separate SIP device for Kontext with the number you want. Let it ring with the existing phone.
-2. In Kontext, under **Company admin → Telephony**, turn on **Cloud phone system** and enter the SIP registrar and the device's credentials.
-3. For each further extension, create a separate SIP device with its own user name. Enter it under **Other numbers** and assign the people.
+2. In Kontext, under **Company admin → Telephony**, turn on **Cloud phone system** and enter the SIP registrar and the device's credentials. Choose “Save”.
+3. For each further extension, create a separate SIP device with its own user name. Enter it under **Other numbers**, assign the people and choose “Save”.
 
 Calls from Kontext by those people use the assigned line. The box uses SIP over UDP; for a host name without a port it looks up the SIP DNS record (SRV).
 

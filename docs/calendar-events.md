@@ -101,7 +101,8 @@ A default per calendar is set under [Manage calendars](calendar-sharing.md#remin
 
 Tick “Private” in the editor, in your own calendars and those of shared mailboxes.
 
-- **Through a share** (deputy, colleagues with read access) people see only “Private” with the time.
+- **Through a share,** also as a deputy, people see only “Private” with the time.
 - **Hidden:** title, location, notes and attendees. They cannot change the event.
+- **Shared mailboxes:** their members see everything in the mailbox's calendar and can change it.
 - **Server side:** Stalwart itself already leaves out the details.
 - **Lock:** private events carry a small lock ([details](architecture-calendar.md#private-termine)).

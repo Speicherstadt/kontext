@@ -55,6 +55,7 @@ under *Address books*.
 1. Choose the file: UTF-8, UTF-16 or Windows-1252, separated by “;” or “,”.
 2. Kontext maps columns by heading (first name, company, email, mobile, postal code …) and shows the first rows.
 3. Change any mapping or set it to “don't import”.
+4. Choose “Import”, shown with the number of new contacts.
 
 - **Google export:** the type of a number (Mobile, Fax …) comes from its label.
 - **Duplicates** are detected during import.
@@ -89,7 +90,7 @@ Kontext suggests merging contacts with the same mail address, phone number or na
 
 - **Clear:** `Esc`. On phone and tablet, you cannot select while editing a contact or group.
 - **Export:** one file `Kontakte.vcf`; a single contact gets its own name.
-- **Delete** asks first, with the count. It is missing if a contact is from a read-only shared address book.
+- **Delete** asks first, with the count. It is greyed out if a contact is from a read-only shared address book.
 - **Groups** are offered only if all selected contacts are in the group's account and you may change it.
 
 ??? note "Why groups stay within one account"
