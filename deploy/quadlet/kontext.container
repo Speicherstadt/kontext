@@ -10,7 +10,7 @@ Wants=stalwart.service
 
 [Container]
 # A fixed version, raised by hand (docs/installation-updates.md); no automatic updates.
-Image=docker.io/tristanteu/kontext:0.2.2
+Image=docker.io/tristanteu/kontext:0.2.3
 ContainerName=kontext
 Network=kontext.network
 Volume=kontext-data:/data
