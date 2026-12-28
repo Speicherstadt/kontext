@@ -1,4 +1,5 @@
 /** The categories of a mail as small coloured chips; in the list only the first few. */
+import { COLOR_DOT } from "@/components/ui/color-choice";
 import { type Category, COLOR_STYLES } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 import { m } from "@/paraglide/messages";
@@ -21,7 +22,7 @@ export const CategoryChip = ({
   >
     <span
       aria-hidden="true"
-      className={cn("size-1.5 shrink-0 rounded-full", COLOR_STYLES[category.color].dot)}
+      className={cn("size-1.5 shrink-0", COLOR_DOT, COLOR_STYLES[category.color].dot)}
     />
     <span className="truncate">{category.name}</span>
   </span>

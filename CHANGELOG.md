@@ -25,6 +25,8 @@ Versions without an entry are left out.
   the conversation in the chat. Clicking the app you are already in takes you to its start view; so “Mail” leads to
   your inbox from another app only on the second click.
 - Categories: opened with the keyboard, the color picker now starts on the chosen color, not on the first one.
+- Accessibility: with contrast themes on Windows, the colored dots of categories in the mail list, the sidebar and
+  the menus stay visible.
 
 ## 0.2.2 – 2026-12-26
 

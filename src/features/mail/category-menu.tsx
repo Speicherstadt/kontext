@@ -1,5 +1,6 @@
 /** The categories for picked mails, in the selection bar and in the row's menu. */
 import { Tag } from "lucide-react";
+import { COLOR_DOT } from "@/components/ui/color-choice";
 import {
   MenuCheckboxItem,
   MenuContent,
@@ -36,7 +37,7 @@ const CategoryChecks = ({ accountId, categories, picked, a }: Props) =>
       >
         <span
           aria-hidden="true"
-          className={cn("size-2.5 rounded-full", COLOR_STYLES[category.color].dot)}
+          className={cn("size-2.5", COLOR_DOT, COLOR_STYLES[category.color].dot)}
         />
         {category.name}
       </MenuCheckboxItem>

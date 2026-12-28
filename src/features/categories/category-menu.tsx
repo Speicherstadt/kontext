@@ -1,5 +1,6 @@
 /** "Kategorie" in the toolbar's "Weitere Aktionen": switch the mailbox's categories on the open mail. */
 import { Tag } from "lucide-react";
+import { COLOR_DOT } from "@/components/ui/color-choice";
 import {
   MenuCheckboxItem,
   MenuItem,
@@ -56,7 +57,7 @@ export const CategorySubmenu = ({
           >
             <span
               aria-hidden="true"
-              className={cn("size-2.5 rounded-full", COLOR_STYLES[category.color].dot)}
+              className={cn("size-2.5", COLOR_DOT, COLOR_STYLES[category.color].dot)}
             />
             {category.name}
           </MenuCheckboxItem>

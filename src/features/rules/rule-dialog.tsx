@@ -5,6 +5,7 @@
 import { Plus, X } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { COLOR_DOT } from "@/components/ui/color-choice";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -266,7 +267,7 @@ export const RuleDialog = ({
                     >
                       <span
                         aria-hidden="true"
-                        className={cn("size-2 rounded-full", COLOR_STYLES[category.color].dot)}
+                        className={cn("size-2", COLOR_DOT, COLOR_STYLES[category.color].dot)}
                       />
                       {category.name}
                     </button>
