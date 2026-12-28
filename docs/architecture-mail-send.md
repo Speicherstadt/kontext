@@ -61,7 +61,7 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
   submission, or if the tab closes where a second call is needed: for your own copy and in a mailbox
   without Trash.
 
-  At the send time the server puts the mail among the drafts and the copy into Trash, not
+  At its send time the server puts such a mail among the drafts and the copy into Trash, not
   into Sent: `release` in `server/scheduled/scheduled.ts` tells `final` from `canceled`. Stalwart forgets
   submissions three days after the send time (`expungeSubmissionsAfter`,
   `crates/email/src/message/delete.rs`); if no one is signed in until then, such a mail or copy counts

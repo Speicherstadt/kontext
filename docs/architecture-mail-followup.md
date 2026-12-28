@@ -35,7 +35,7 @@ A mail “out of the way until …”: the button with the alarm clock above the
 
 ### Deputies, conversations and bulk actions { #wiedervorlage-vertretung }
 
-- **Who can tell:** Stalwart shows a [deputy](architecture-calendar-sharing.md#vertretung) only the folders shared
+- **Who can tell that a mail is gone:** Stalwart shows a [deputy](architecture-calendar-sharing.md#vertretung) only the folders shared
   with them and answers for a mail in any other as if it did not exist.
     - Snoozed may be one of these: earlier versions created it without shares, and shares can be taken back
       per folder.
