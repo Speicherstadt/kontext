@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FileEvent } from "@/lib/ics-import";
 import type { JmapClient } from "./client";
-import { accountUids, importFileEvents } from "./ics-import";
+import { accountUids, importFileEvents, parseCalendarFile } from "./ics-import";
 
 describe("accountUids", () => {
   it("reads the UIDs of every event, 500 at a time, and skips events without one", async () => {
@@ -72,5 +72,16 @@ describe("importFileEvents", () => {
       skipped: 0,
       failed: [],
     });
+  });
+});
+
+describe("parseCalendarFile", () => {
+  it("liest ein Feld in anderer Form, als stünde es nicht in der Datei", async () => {
+    const entry = { uid: "u", start: "2026-11-02T09:00:00", title: "Aufmaß", color: "red" };
+    const client = {
+      upload: async () => ({ blobId: "b" }),
+      call: async () => ({ parsed: { b: [{ ...entry, duration: 5, keywords: "Baustelle" }] } }),
+    } as unknown as JmapClient;
+    expect(await parseCalendarFile(client, "a", new Blob())).toEqual([entry]);
   });
 });

@@ -1,0 +1,19 @@
+---
+// Statt Starlights Symbolen: das Repository mit Namen, aus `social` der Konfiguration.
+import { version } from "virtual:docs-theme";
+import config from "virtual:starlight/user-config";
+import { Icon } from "@astrojs/starlight/components";
+
+const links = config.social ?? [];
+const repoName = (href: string) => new URL(href).pathname.slice(1);
+---
+
+{
+  links.map(({ icon, label, href }) => (
+    <a href={href} class="dt-repo" title={label}>
+      <Icon name={icon} size="1.125rem" />
+      <span>{icon === "github" ? repoName(href) : label}</span>
+      {icon === "github" && version && <small>v{version}</small>}
+    </a>
+  ))
+}

@@ -1,0 +1,326 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: die Regeln je Baustein bleiben beisammen; keine
+   überschreibt dasselbe Element einer anderen */
+/* Kopf */
+.site-title {
+  gap: 0.625rem;
+  font-size: 1.0625rem;
+  color: var(--sl-color-white);
+}
+
+.site-title img {
+  height: 1.75rem;
+  width: auto;
+}
+
+.dt-repo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--sl-color-gray-2);
+  font-size: var(--sl-text-sm);
+  text-decoration: none;
+}
+
+.dt-repo:hover {
+  color: var(--sl-color-white);
+}
+
+.dt-repo small {
+  padding: 0.0625rem 0.4375rem;
+  border: 1px solid var(--dt-line);
+  border-radius: 1rem;
+  font-size: 0.6875rem;
+  color: var(--sl-color-gray-3);
+}
+
+/* Schmale Fenster: vom Repository nur das Symbol, der Name bleibt für Vorleser */
+@media (max-width: 63.99rem) {
+  .dt-repo small {
+    display: none;
+  }
+
+  .dt-repo span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.social-icons::after {
+  display: none;
+}
+
+header .right-group {
+  gap: 0.75rem;
+}
+
+@media (min-width: 50rem) {
+  button[data-open-modal] {
+    height: 2.25rem;
+    max-width: 20rem;
+    border-color: transparent;
+    border-radius: 0.625rem;
+    background: var(--dt-hover);
+    color: var(--sl-color-gray-3);
+  }
+
+  button[data-open-modal]:hover {
+    border-color: var(--dt-line);
+  }
+
+  button[data-open-modal] > kbd {
+    background: none;
+  }
+
+  /* Hell/Dunkel: nur das Symbol, die Auswahl liegt unsichtbar darüber und bleibt eine Auswahl */
+  header starlight-theme-select label {
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.625rem;
+  }
+
+  header starlight-theme-select label:hover {
+    background: var(--dt-hover);
+  }
+
+  header starlight-theme-select .label-icon {
+    position: static;
+    font-size: 1.125rem;
+  }
+
+  header starlight-theme-select .caret {
+    display: none;
+  }
+
+  header starlight-theme-select select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    margin: 0;
+    opacity: 0;
+  }
+
+  header starlight-theme-select label:focus-within {
+    outline: 2px solid var(--sl-color-white);
+    outline-offset: 2px;
+  }
+}
+
+/* Menü */
+.sidebar-content {
+  --dt-item-y: 0.375rem;
+}
+
+.sidebar-content :is(a, summary) {
+  padding: var(--dt-item-y) 0.75rem;
+  border-radius: 0.5rem;
+  transition:
+    background-color 120ms,
+    color 120ms;
+}
+
+.sidebar-content ul ul li {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sidebar-content .large {
+  font-size: var(--sl-text-sm);
+  font-weight: inherit;
+  color: inherit;
+}
+
+.sidebar-content a,
+.sidebar-content ul ul summary {
+  color: var(--sl-color-gray-3);
+}
+
+.sidebar-content :is(a, summary):hover {
+  color: var(--sl-color-white);
+  background: var(--dt-hover);
+}
+
+.sidebar-content a[aria-current="page"],
+.sidebar-content a[aria-current="page"]:is(:hover, :focus) {
+  color: var(--dt-accent);
+  background: var(--dt-tint);
+  font-weight: 500;
+}
+
+.sidebar-content li + li {
+  margin-top: 1px;
+}
+
+/* Menü und Inhaltsverzeichnis schneiden am Rand ab: der Fokusrahmen liegt innen */
+.sidebar-content :is(a, summary):focus-visible,
+.right-sidebar-panel nav a:focus-visible {
+  outline: 2px solid var(--sl-color-white);
+  outline-offset: -2px;
+}
+
+/* Gruppen der ersten Ebene: ruhige Titel */
+.sidebar-content .top-level > li:has(> details) {
+  margin-top: 1.5rem;
+}
+
+.sidebar-content .top-level > li > details > summary {
+  color: var(--sl-color-white);
+  font-weight: 600;
+}
+
+.sidebar-content .top-level > li > details > summary .caret {
+  opacity: 0;
+}
+
+.sidebar-content .top-level > li > details > summary:is(:hover, :focus-visible) .caret,
+.sidebar-content .top-level > li > details:not([open]) > summary .caret {
+  opacity: 1;
+}
+
+.sidebar-content .caret {
+  font-size: 1rem;
+  color: var(--sl-color-gray-3);
+}
+
+/* Untergruppen: eingerückt an einer feinen Linie */
+.sidebar-content ul ul details > ul {
+  margin: 0.125rem 0 0.25rem 0.875rem;
+  padding-inline-start: 0.5rem;
+  border-inline-start: 1px solid var(--dt-line);
+}
+
+@media (max-width: 49.99rem) {
+  .sidebar-content {
+    --dt-item-y: 0.625rem;
+  }
+
+  .sidebar-content .large,
+  .sidebar-content a {
+    font-size: var(--sl-text-base);
+  }
+}
+
+/* Handy: Menüknopf und „Auf dieser Seite“ so ruhig wie der Kopf */
+:root[data-theme] .sidebar > button {
+  background: none;
+  color: var(--sl-color-white);
+  box-shadow: none;
+}
+
+mobile-starlight-toc nav {
+  border-top: 0;
+  background: color-mix(in oklab, var(--sl-color-black) 88%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+mobile-starlight-toc .toggle {
+  border: 0;
+  background: var(--dt-hover);
+}
+
+/* Suche */
+site-search dialog {
+  border-color: var(--dt-line);
+  background: var(--sl-color-black);
+}
+
+@media (min-width: 50rem) {
+  site-search dialog {
+    border-radius: 1rem;
+  }
+}
+
+#starlight__search {
+  --pagefind-ui-border: var(--sl-color-gray-5);
+  --pagefind-ui-border-radius: 0.625rem;
+}
+
+/* Inhaltsverzeichnis: eine Linie, die Stelle im Text in der Akzentfarbe */
+.right-sidebar-panel h2 {
+  margin-bottom: 0.75rem;
+  font-size: var(--sl-text-sm);
+}
+
+.right-sidebar-panel nav > ul {
+  border-inline-start: 1px solid var(--dt-line);
+}
+
+.right-sidebar-panel nav a {
+  margin-inline-start: -1px;
+  padding-block: 0.3rem;
+  padding-inline-start: calc(0.875rem * var(--depth) + 0.875rem);
+  border-inline-start: 2px solid transparent;
+  border-radius: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  transition:
+    border-color 160ms,
+    color 160ms;
+}
+
+.right-sidebar-panel nav a[aria-current="true"] {
+  border-color: var(--dt-accent);
+  color: var(--dt-accent);
+}
+
+/* Erzwungene Farben: Ein durchsichtiger Rand würde sichtbar, und die Fläche fiele weg */
+@media (forced-colors: active) {
+  .right-sidebar-panel nav a:not([aria-current="true"]) {
+    border-color: Canvas;
+  }
+
+  .sidebar-content a[aria-current="page"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
+/* Fuß: zurück und weiter als Links statt als Kästen */
+.pagination-links {
+  margin-top: 0.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--dt-line);
+}
+
+.pagination-links a {
+  width: auto;
+  margin-inline: -0.75rem;
+  padding: 0.75rem;
+  border: 0;
+  border-radius: 0.75rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--sl-color-gray-3);
+}
+
+.pagination-links a:hover {
+  background: var(--dt-hover);
+}
+
+.pagination-links .link-title {
+  font-size: var(--sl-text-base);
+  font-weight: 500;
+}
+
+.pagination-links svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+footer .meta {
+  font-size: 0.8125rem;
+}
+
+footer .meta a {
+  text-decoration: none;
+}
+
+footer .meta a:hover {
+  color: var(--sl-color-white);
+}

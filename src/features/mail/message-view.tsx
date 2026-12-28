@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLeaveMissing } from "@/components/restored-place";
 import { Button } from "@/components/ui/button";
 import { useMediaQuery } from "@/components/use-media-query";
 import { useShortcuts } from "@/components/use-shortcuts";
@@ -66,6 +67,8 @@ const SingleMail = ({ accountId, mailbox, email }: View) => {
   );
 };
 
+const OPEN_MAIL = ["email", "account"];
+
 /** Am Handy mit „Zurück“: Die Leiste der Mail fehlt hier, und die installierte App hat keine eigene. */
 const NotOnDevice = ({ onBack }: { onBack: () => void }) => (
   <>
@@ -87,6 +90,7 @@ export const MessageView = ({ accountId, mailbox, emailId }: Props) => {
   // noch auf dem Kästchen.
   useShortcuts({ esc: emailId ? () => void close() : undefined }, { last: true, onCheckbox: true });
   useMarkRead(accountId, mailbox, email);
+  useLeaveMissing(email === null && !reading, OPEN_MAIL);
   useReading(accountId, email, "open");
   if (!emailId) {
     return (

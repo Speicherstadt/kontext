@@ -14,6 +14,7 @@ const router = vi.hoisted(() => ({
   navigate: (_to: { search: { channel?: string } }) => {},
   open: undefined as string | undefined,
 }));
+vi.mock("@/components/restored-place", () => ({ useLeaveMissing: () => undefined }));
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => router.navigate,
   Link: ({

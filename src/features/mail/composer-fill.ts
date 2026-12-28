@@ -1,4 +1,5 @@
 /** Filling the form once: from the original (reply, forward, draft), the prefill and the sender. */
+import { AllSelection } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
 import { useEffect } from "react";
 import { replyingExternal } from "@/external-accounts/api";
@@ -14,6 +15,7 @@ import {
   startEmlForward,
   startReplyTo,
 } from "@/lib/compose";
+import { withSavedBlob } from "@/lib/draft-blobs";
 import { sanitizeMailHtml, textToHtml } from "@/lib/html";
 import { markCids } from "@/lib/inline-images";
 import { withoutLegalFooter } from "@/lib/legal-footer";
@@ -124,7 +126,7 @@ export const startingAttachments = (
   }));
 };
 
-/** What the user typed while the identities were loading wins over the prefill. */
+/** What the user entered while the form was loading wins over the prefill. */
 const keep =
   <T>(prefill: T[]) =>
   (current: T[]) =>
@@ -173,18 +175,37 @@ const fillFields = (
   state.setBcc(keep(start.bcc));
   if (start.cc.length || start.bcc.length || prefill?.cc) state.setShowCopies(true);
   const startingReplyTo: EmailAddress[] = startReplyTo(mode, start, identity);
-  state.setReplyTo(startingReplyTo);
+  state.setReplyTo(keep(startingReplyTo));
   if (startingReplyTo.length) state.setShowReplyTo(true);
   state.setSubject((current) => current || prefill?.subject || start.subject);
   state.setThreading({ inReplyTo: start.inReplyTo, references: start.references });
 };
 
-/** The text: the prefill, the sender's signature, the quote. */
+/**
+ * The text: the prefill, the sender's signature, the quote. What was typed while they loaded stays
+ * above them, with its caret; undo takes back only the typing.
+ */
 const fillText = (input: FillInput, html: string, signature: string) => {
   const { editor, mode, prefill } = input;
   if (!editor) return;
   const text = prefill?.body ? textToHtml(prefill.body) : "";
-  editor.commands.setContent(`${text}${signature ? `<p></p>${signature}` : ""}${html}`);
+  const content = `${text}${signature ? `<p></p>${signature}` : ""}${html}`;
+  if (!editor.isEmpty) {
+    const end = editor.state.doc.content.size;
+    const chain = editor.chain();
+    // „Alles auswählen“ meinte das Getippte; sonst ersetzte der nächste Buchstabe auch das Neue.
+    if (editor.state.selection instanceof AllSelection)
+      chain.setTextSelection({ from: 0, to: end });
+    chain
+      .insertContentAt(end, content, {
+        updateSelection: false,
+        parseOptions: { preserveWhitespace: false },
+      })
+      .setMeta("addToHistory", false)
+      .run();
+    return;
+  }
+  editor.commands.setContent(content);
   // The caret, also for whoever comes later: left alone it would have the signature's block
   // selected, and the first letter would replace it.
   editor.commands.setTextSelection(mode === "draft" ? editor.state.doc.content.size : 0);
@@ -192,6 +213,16 @@ const fillText = (input: FillInput, html: string, signature: string) => {
   const active = document.activeElement;
   const typing = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement;
   if (!typing) editor.commands.focus();
+};
+
+/**
+ * What was added while loading is in Stalwart already; for a mail now to be encrypted it comes into
+ * the browser, as when the lock is switched on by hand (docs/encryption.md).
+ */
+const keepInBrowser = async ({ state, pics, held }: FillInput) => {
+  const map = await held.pull([...state.attachments, ...pics.images]);
+  state.setAttachments((current) => current.map(withSavedBlob(map)));
+  pics.setImages((current) => current.map(withSavedBlob(map)));
 };
 
 /** Whether everything the form starts from is loaded. */
@@ -227,6 +258,8 @@ const fill = (input: FillInput) => {
   // into the mailbox, it was a normal mail and the answer starts as one.
   if (quoted?.encrypted && !onlyStalwartEncrypted(input.serverEncrypted.value, quoted.opened)) {
     state.setEncrypt(true);
+    // Failing that, they are fetched when the mail is sent (use-encrypted-send.tsx).
+    void keepInBrowser(input).catch(() => undefined);
   }
   if (quoted?.closedForward) input.onClosedForward();
   // An encrypted original: "Re:" to its real subject, where it was opened (not to the stand-in).
@@ -240,13 +273,15 @@ const fill = (input: FillInput) => {
   fillFields(input, start, identity);
   // The parts of an encrypted original are cipher text; its real files go along instead, kept in
   // the browser like every file of a mail to be encrypted, and its pictures are not quoted.
-  state.setAttachments(startingAttachments(quoted, mode, start, input.held));
+  const attachments = startingAttachments(quoted, mode, start, input.held);
+  state.setAttachments((current) => [...attachments, ...current]);
   if (mode === "draft")
     state.answers.current = Boolean(start.inReplyTo?.length) || start.html.includes(FORWARD_MARKER);
   state.signature.current = defaultSignature(input.signatures, identity, state.answers.current);
   // A draft has its signature already.
   const signature = signatureForMail(mode === "draft" ? "" : state.signature.current, input.held);
-  input.pics.setImages([...(quoted?.encrypted ? [] : start.images), ...signature.images]);
+  const images = [...(quoted?.encrypted ? [] : start.images), ...signature.images];
+  input.pics.setImages((current) => [...images, ...current]);
   fillText(input, start.html, signature.html);
   if (mode === "draft" && input.editor) restoreSignature(input, input.editor, identity);
   state.initialized.current = true;

@@ -238,6 +238,23 @@ test.describe("Kalender", () => {
     await sent();
   });
 
+  test("zeigt am Tag auch einen Termin, der spät abends beginnt und über Mitternacht geht", async ({
+    page,
+  }) => {
+    const title = unique("Notdienst");
+    // Der kommende Sonntag: Die Tagesansicht lädt die ganze Woche, nur an ihrem Ende fehlte er.
+    const date = berlinDay(7 - new Date(`${berlinDay()}T00:00:00Z`).getUTCDay());
+    await loginAt(page, `/calendar?view=day&date=${date}&event=new&start=${date}T23:15`);
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Titel").fill(title);
+    await dialog.getByRole("button", { name: "Speichern" }).click();
+    await expect(dialog).toHaveCount(0);
+    // Gleich nach dem Speichern steht er auch ohne Abfrage da; erst nach dem Neuladen zählt sie.
+    await expect.poll(async () => (await eventsTitled("jonas", title)).length).toBe(1);
+    await page.reload();
+    await expect(page.locator(`[data-day="${date}"]`).getByText(title)).toBeVisible();
+  });
+
   test("Erinnerung per Mail: Stalwart schickt sie zur gewählten Zeit, auch ohne offene App", async ({
     page,
   }) => {

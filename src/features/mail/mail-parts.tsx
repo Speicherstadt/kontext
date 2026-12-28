@@ -6,6 +6,7 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, ListChecks, Users } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
+import { useRestored } from "@/components/restored-place";
 import { Avatar } from "@/components/ui/avatar";
 import { displayBody, isUnread } from "@/jmap/mail";
 import type { EmailSummary, Mailbox } from "@/jmap/types";
@@ -57,6 +58,9 @@ export type Detail = NonNullable<ReturnType<typeof useEmail>["data"]>;
 
 const NO_COPIES: readonly EmailSummary[] = [];
 
+/** Was hier schon gelesen offen war. Nur im Arbeitsspeicher, wie die gemerkten Stellen der Apps. */
+const onceRead = new Set<string>();
+
 /** Opening a mail marks it read, once per mail (if the mailbox allows it). */
 export const useMarkRead = (
   accountId: string,
@@ -69,18 +73,33 @@ export const useMarkRead = (
   // Ohne Netz erst, wenn es wieder da ist: Solange bleibt sie ungelesen, wie auf dem Server.
   const reading = readingOffline.use();
   const canMarkSeen = mailboxRights(mailbox).canMarkSeen && !reading;
+  const restored = useRestored();
+  /** Bleibt ungelesen, solange sie offen ist: Beim Verlassen nennt die Adresse schon die nächste Seite. */
+  const keptUnread = useRef<string | null>(null);
   useEffect(() => {
+    if (!email) {
+      keptUnread.current = null;
+      return;
+    }
+    const key = `${accountId}/${email.id}`;
+    // Beim Zurückwechseln wieder aufgegangen und schon einmal gelesen: Jetzt ungelesen, hat sie
+    // jemand so markiert.
+    if (restored && isUnread(email) && onceRead.has(key)) keptUnread.current = email.id;
+    if (keptUnread.current === email.id) return;
+    keptUnread.current = null;
+    if (!isUnread(email)) onceRead.add(key);
     // Mit ihr ihre ungelesenen Kopien in anderen Ordnern (eine Karte zeigt eine davon).
-    const unread = email ? [email, ...copies].filter(isUnread).map((mail) => mail.id) : [];
-    if (canMarkSeen && email && unread.length > 0 && markedFor.current !== email.id) {
+    const unread = [email, ...copies].filter(isUnread).map((mail) => mail.id);
+    if (canMarkSeen && unread.length > 0 && markedFor.current !== email.id) {
       markedFor.current = email.id;
+      onceRead.add(key);
       void actions.setSeen(unread, true);
       // Read, a mail back from Wiedervorlage takes its place by date again.
       if (email.keywords[RESURFACED]) {
         void actions.setCategory([email.id], RESURFACED, false).catch(() => undefined);
       }
     }
-  }, [canMarkSeen, email, copies, actions]);
+  }, [accountId, canMarkSeen, email, copies, actions, restored]);
 };
 
 export type View = { accountId: string; mailbox: Mailbox; email: Detail };

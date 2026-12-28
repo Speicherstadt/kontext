@@ -15,6 +15,13 @@ Versions without an entry are left out.
 - Chat: the quick reactions now follow the emojis you use most and used last, the same on all your devices. All
   emojis start with “Frequently used”.
 - Chat: the frame of a wide photo is no longer wider than the photo.
+- Calendar: exporting a calendar and sending invitations writes the time zones faster.
+- Calendar: appointments from other programs are read the same way everywhere. A detail in a form the calendar
+  standard does not provide for counts as not given; everything else stays as it is.
+- Contacts: the same goes for contact cards from other programs, in the app, on import and for AI agents.
+- Switching between apps: each one opens again where you left it, such as the open mail, the day in the calendar or
+  the conversation in the chat. Clicking the app you are already in takes you to its start view; so “Mail” leads to
+  your inbox from another app only on the second click.
 
 ## 0.2.2 – 2026-12-26
 

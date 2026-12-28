@@ -6,7 +6,7 @@
 #
 # Hinter einem vorhandenen Reverse Proxy (Profil "proxy", Dienst caddy-http in compose.yaml) ist
 # Caddy nur der Verteiler über HTTP: SITE_SCHEME ist dann "http://", SCHREIBZEUG_URL kommt ohne
-# "https://", und die Zertifikate holt der vorgeschaltete Proxy (docs/installation.md).
+# "https://", und die Zertifikate holt der vorgeschaltete Proxy (docs/installation-reference.md).
 {
 	email {$ACME_EMAIL}
 	servers {

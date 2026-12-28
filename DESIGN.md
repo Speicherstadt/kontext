@@ -18,6 +18,7 @@ Regel kommt im selben Pull Request hierher wie die Änderung, die sie braucht.
   die Varianten (`danger` als rote Schrift auf Rahmen statt gefüllt), `sm` mit 13 px, `lg` 44 px mit 16 px, `iconLg`
   44 px, Icons mit 1,25 px Strich, der Fokusring (2 px in `--fg` mit Abstand) und „Abbrechen“ als `ghost`. Eine neue
   Abweichung kommt mit Grund hierher.
+- **Leitlinie** für das Aussehen ist der Skill [unslop](https://github.com/heydamir/unslop).
 - **Geprüfte Skalen:** Schriftgrößen, Icon-Größen, 4-px-Raster, Satzschreibung, Bewegungsregeln und Farben prüft
   `src/design-rules.test.ts` automatisiert.
 
@@ -45,12 +46,17 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 - **Geist** (`@fontsource-variable/geist`) für die Oberfläche, **Geist Mono** (`@fontsource-variable/geist-mono`) für
   Adressen, Codes und technische Werte; Grundgröße 14 px am `body` (`line-height: 1.45`).
 - **Schriftgrößen-Skala** (`src/design-rules.test.ts`): `11`, `12`, `13`, `14`, `16`, `18`, `22`, `30` px.
+  16 ist am Handy der Fließtext, 18 am PC der Titel einer Spalte, 22 der Titel von Mail, Aufgabe oder Kontakt, 30 am
+  Handy der Seitentitel.
+- **Schriftschnitte:** 400 und 500; 600 nur für Titel, das Logo und Ungelesenes.
 - **Raster:** 4-px-Schritte für Höhen, Innenabstände und Radien; 2-px-Schritte nur unter 20 px.
+- **Verschachtelte Radien:** innen = außen − Abstand, etwa ein Umschalter mit 10 px außen, 4 px Abstand, 6 px innen.
 - **Icons** aus `lucide-react` in der Skala `10`, `12`, `14`, `16`, `20`, `24`, `32` px (`10` nur in Punkten/Checkboxen,
   `24`/`32` für Leerzustände und große Kacheln). Einheitliche Strichstärke `1.25px` über `.lucide` in `src/styles.css`
-  (`vector-effect: non-scaling-stroke`), nie `strokeWidth=` an einzelnen Icons.
+  (`vector-effect: non-scaling-stroke`), nie `strokeWidth=` an einzelnen Icons. Icons tragen die Farbe ihres Textes;
+  KI bekommt kein Funkeln (Sparkle).
 - **Satzschreibung:** kein `tracking-tight`, kein `italic` für Labels, `uppercase` nur für Mono-Codes (z. B.
-  Wiederherstellungscodes).
+  Wiederherstellungscodes) und Dateiendungen. Labels stehen auch sonst ohne Versalien, weite Laufweite und Kursive.
 
 ## Aufbau und Bildschirmgrößen
 
@@ -238,12 +244,16 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   `aria-current="date"` heute meint), eine Karte um ein verstecktes Feld die Form `label > input.sr-only`. Der Router setzt
   `aria-current` selbst und übergeht dabei Suchwerte, die nur in der Adresse stehen: Soll ein Link nur ohne sie als
   aktiv gelten („Alle“ neben „Ungelesen“), braucht er `activeOptions={{ exact: true }}`.
+- **Bewegung** nur an Farbe, Deckkraft und `transform`, nie an Breite, Höhe oder Position. Pulsieren nur, was gerade
+  live ist (Anruf, Aufnahme, Tippen, Laden).
 - `prefers-reduced-motion: reduce` schaltet Animationen, Übergänge und Smooth-Scroll sofort ab (`src/styles.css`).
 - Keine Layout-Animationen (`transition-all`) und kein Wachsen bei Hover (`hover:scale*`, geprüft in
   `src/design-rules.test.ts`).
 
 ## Texte und Testdaten
 
+- **Kurze Meldungen** (Toasts, leere Listen) enden ohne Punkt; ganze Sätze und Hinweise, die mit anderen kombiniert
+  werden, behalten ihn.
 - Oberfläche zweisprachig in `messages/de.json` und `messages/en.json` über Paraglide (`m.*`), geprüft durch
   `src/messages-usage.test.ts`; Datum und Zahlen über `src/lib/locale.ts`.
 - **Anrede „Sie“:** Die deutsche Oberfläche siezt, auch in Meldungen des Servers, Push-Nachrichten, Mails und

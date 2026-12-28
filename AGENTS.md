@@ -10,25 +10,34 @@ steht und was nie passieren darf. Sie gilt für jeden Agenten; `CLAUDE.md` verwe
 ## Doku
 
 Die Doku liegt in `docs/` (<https://kontext.email/>). Vor dem Start die Seiten lesen, die die Änderung berühren:
-`architecture.md` für das Zusammenspiel, `development.md` für den lokalen Stalwart, die Testdaten und die Tests,
-`installation.md` für einen Kundenserver. Links in README und Doku zeigen auf die Website, nicht auf `docs/*.md`.
+`architecture.md` für das Zusammenspiel (je Bereich eine Seite `architecture-*.md`), `development.md` für den lokalen
+Stalwart, die Testdaten und die Tests, `installation.md` für einen Kundenserver. Links in README und Doku zeigen auf
+die Website, nicht auf `docs/*.md`.
 
 ## Skills
 
-Weitere aus der Werkbank: `sicherheitsmeldungen` (private Meldungen über GitHub finden und beheben).
-
-Weitere aus der Werkbank: `funde-sichten` (ob aus einem Nebenfund ein Issue wird).
-
-Weitere aus der Werkbank: `sicherheit-pruefen` (Lücken mit Angriffstest belegen, parallel zu `tdd-review` oder als Audit).
-
 Die Schritte für wiederkehrende Aufgaben stehen in [`.agents/skills`](.agents/skills); jeder Agent folgt denselben
-Dateien. Aus der [Werkbank](https://github.com/Speicherstadt/werkbank) (gleich in allen Projekten, Änderungen dort):
-`beitrag` (Branch, Commits, Pull Request als Entwurf, dann Selbstprüfung und Review), `beitrag-pruefen` (gewollt,
-Quellen, einfachste Lösung, Regeln), `tdd-review` (unabhängiges Review, ein Befund braucht einen fehlschlagenden
-Test), `doku-pruefen` (Review des Markdowns), `design-pruefen` (Oberfläche gegen `DESIGN.md`, Screenshots und Barrierefreiheit prüfen), `fork-pushen` (Push auf den Fork einer anderen Person),
-`prs-abarbeiten` (alle offenen Pull Requests, vom einfachsten Merge an), `issue-schreiben`, `board-pflegen` (das
-Board auf GitHub), `release`, `fehler-eingrenzen` (Ursache eines Fehlers über eine rote Prüfung finden) und
-`vorhaben-klaeren` (einen Plan vor dem Bauen mit der Person durchfragen). Aus diesem Projekt: `checks` (alle Prüfungen).
+Dateien.
+
+Aus der [Werkbank](https://github.com/Speicherstadt/werkbank) (gleich in allen Projekten, Änderungen dort):
+
+- `beitrag`: Branch, Commits, Pull Request als Entwurf, dann Selbstprüfung und Review
+- `beitrag-pruefen`: gewollt, Quellen, einfachste Lösung, Regeln
+- `tdd-review`: unabhängiges Review, ein Befund braucht einen fehlschlagenden Test
+- `doku-pruefen`: Review des Markdowns
+- `design-pruefen`: Oberfläche gegen `DESIGN.md`, Screenshots und Barrierefreiheit prüfen
+- `sicherheit-pruefen`: Lücken mit Angriffstest belegen, parallel zu `tdd-review` oder als Audit
+- `sicherheitsmeldungen`: private Meldungen über GitHub finden und beheben
+- `fork-pushen`: Push auf den Fork einer anderen Person
+- `prs-abarbeiten`: alle offenen Pull Requests, vom einfachsten Merge an
+- `issue-schreiben`
+- `funde-sichten`: ob aus einem Nebenfund ein Issue wird
+- `board-pflegen`: das Board auf GitHub
+- `release`
+- `fehler-eingrenzen`: Ursache eines Fehlers über eine rote Prüfung finden
+- `vorhaben-klaeren`: einen Plan vor dem Bauen mit der Person durchfragen
+
+Aus diesem Projekt: `checks` (alle Prüfungen).
 
 ## Referenzimplementierungen
 
@@ -58,24 +67,22 @@ Verzeichnis klonen und die Quelldatei in Kommentaren und Commit-Nachrichten nenn
 
 ## Bei jeder Änderung
 
-Mitziehen, was die Änderung berührt, im selben Pull Request, und nur das:
+Was im selben Pull Request mitgeht, und nur das, steht in [`docs/mitwirken.md`](docs/mitwirken.md): Tests, Doku,
+`README.md`, App-Texte, Aufräumen (unter „Aufgeräumt“ nennen) und die Beschreibung des Pull Requests. Dazu:
 
-- die Tests (Vitest neben dem Code für reine Logik, Playwright in `e2e/` für das, was jemand tut, Desktop und
-  `@phone`); ein Fehler beginnt mit einem roten Test;
-- die Seiten in `docs/`, die es beschreiben (nur Englisch);
-- `README.md` (nur Englisch), wenn eine Funktion, die Nutzer sehen, dazukommt, sich ändert oder wegfällt;
-- nach einer Änderung am Aussehen die Screenshots: Sie laufen nach dem nächsten Release von selbst; früher
+- Tests: Vitest neben dem Code für reine Logik, Playwright in `e2e/` für das, was jemand tut, Desktop und `@phone`;
+  ein Fehler beginnt mit einem roten Test.
+- Nach einer Änderung am Aussehen die Screenshots: Sie laufen nach dem nächsten Release von selbst; früher
   **Actions → Update screenshots → Run workflow** (oder `bun run screenshots`), dann die neuen Bilder ansehen.
-
-Dazu: jede berührte Datei sauberer hinterlassen und unter „Aufgeräumt“ nennen; Issues mit `Umgesetzt #…` oder
-`Refs #…`, nie `Closes`/`Fixes`; Prüfungen grün vor jedem Push (Skill `checks`), übersprungene nennen, danach die CI
-prüfen; die Beschreibung des Pull Requests wird die Squash-Nachricht und wird bei jedem Push nachgezogen, der etwas
-daran ändert; vor dem Merge ein unabhängiges Review durch einen eigenen Agenten (`tdd-review` für Code,
-`doku-pruefen` für Markdown). Jeder Commit trägt `Signed-off-by:` (`git commit -s`, siehe `CONTRIBUTING.md`).
+- Issues mit `Umgesetzt #…` oder `Refs #…`, nie `Closes`/`Fixes`.
+- Prüfungen grün vor jedem Push (Skill `checks`), übersprungene nennen, danach die CI prüfen.
+- Vor dem Merge ein unabhängiges Review durch einen eigenen Agenten (`tdd-review` für Code, `doku-pruefen` für
+  Markdown).
+- Jeder Commit trägt `Signed-off-by:` (`git commit -s`, siehe `CONTRIBUTING.md`).
 
 ## Arbeitsweise
 
-- `README.md`, `ROADMAP.md`, `CONTRIBUTING.md` und `docs/` nur auf Englisch, damit Kontext auch außerhalb
+- `README.md`, `ROADMAP.md`, `CONTRIBUTING.md` und `docs/` auf Englisch (nur drei Seiten der Website auch auf Deutsch, `docs/de/`), damit Kontext auch außerhalb
   Deutschlands lesbar ist; Begriffe der Oberfläche wie in `messages/en.json`. Kommentare, Commits, Pull Requests und
   Issues auf Deutsch (ältere Kommentare und Commits sind englisch; was man anfasst, darf deutsch werden); Bezeichner
   englisch. Die App auf Deutsch und Englisch: Texte in `messages/de.json` und `messages/en.json` über Paraglide

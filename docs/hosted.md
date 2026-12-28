@@ -1,4 +1,5 @@
 ---
+title: "Hosted or with a partner: company email without your own IT"
 description: >-
   Kontext without your own server or your own IT: hosted on request, or set up and
   supported by an IT service provider from the partner program.
@@ -6,7 +7,7 @@ description: >-
 
 # Hosted or with a partner
 
-This documentation describes how you run Kontext yourself. If you don't want to, there are two ways.
+If you don't want to run Kontext yourself, there are two ways.
 
 ## Hosted { #gehostet }
 

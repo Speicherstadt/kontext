@@ -5,6 +5,8 @@
  * the same server also has the event in their own calendar (from the invitation mail); their copy
  * gets the answer too, so that it no longer waits there.
  */
+import { eventFields } from "../../src/lib/event-fields";
+import { hasStart } from "../../src/lib/local-time";
 import type { StalwartRequest } from "../company/management";
 import type { RsvpClaim } from "./token";
 
@@ -120,8 +122,8 @@ export const createRsvp = (request: StalwartRequest) => {
       properties: SHOWN,
       ...WITHOUT_OVERRIDES,
     });
-    const event = list[0];
-    return event && event.uid === claim.uid ? event : null;
+    const event = list.map(eventFields).find(hasStart);
+    return event?.uid === claim.uid ? event : null;
   };
 
   const setAnswer = async (
@@ -159,7 +161,7 @@ export const createRsvp = (request: StalwartRequest) => {
         ids,
         properties: ["participants"],
       });
-      for (const event of list) {
+      for (const event of list.map(eventFields)) {
         const mine = participantFor(event, claim.email);
         if (mine) await setAnswer(accountId, event.id, mine[0], answer);
       }

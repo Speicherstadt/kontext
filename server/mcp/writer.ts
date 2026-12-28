@@ -15,6 +15,7 @@ import { saveEvent } from "@/jmap/invitations";
 import { getEmail, listMailboxes, saveDraft } from "@/jmap/mail";
 import { parseAddresses } from "@/lib/addresses";
 import { startCompose } from "@/lib/compose";
+import { contactFields } from "@/lib/contact-fields";
 import { type ContactForm, emptyContactForm, formToCard, toForm } from "@/lib/contact-form";
 import { formToEvent } from "@/lib/event-form";
 import { textToHtml } from "@/lib/html";
@@ -274,17 +275,22 @@ export const createWriter = ({ client, reader, taskApi }: WriterDeps) => {
     };
   };
 
+  /** Eine Karte, gelesen wie überall in Kontext; ohne sie erfährt der Agent, welche fehlt. */
+  const cardOf = async (accountId: string, contactId: string): Promise<ContactCard> => {
+    const { list } = await client.call<{ list: ContactCard[] }>("ContactCard/get", {
+      accountId,
+      ids: [contactId],
+    });
+    if (!list[0]) throw toolError(`Kontakt nicht gefunden: ${contactId}`);
+    return contactFields(list[0]);
+  };
+
   const updateCard = async (
     input: { accountId: string; contactId: string } & ContactFields,
   ): Promise<Done> => {
     const { accountId, contactId, ...fields } = input;
     const account = await accountFor("contacts", accountId);
-    const { list } = await client.call<{ list: ContactCard[] }>("ContactCard/get", {
-      accountId: account.id,
-      ids: [contactId],
-    });
-    const card = list[0];
-    if (!card) throw toolError(`Kontakt nicht gefunden: ${contactId}`);
+    const card = await cardOf(account.id, contactId);
     await into(account, updateContact)(
       client,
       account.id,
@@ -319,12 +325,7 @@ export const createWriter = ({ client, reader, taskApi }: WriterDeps) => {
       ) {
         throw toolError(`Unbekanntes Konto: ${input.contact.accountId}`);
       }
-      const { list } = await client.call<{ list: ContactCard[] }>("ContactCard/get", {
-        accountId: input.contact.accountId,
-        ids: [input.contact.contactId],
-      });
-      const card = list[0];
-      if (!card) throw toolError(`Kontakt nicht gefunden: ${input.contact.contactId}`);
+      const card = await cardOf(input.contact.accountId, input.contact.contactId);
       links.push(
         contactLink(
           { accountId: input.contact.accountId, id: card.id },

@@ -23,10 +23,11 @@ a mail.
   everyone who works in the mailbox, and always in line with the company admin. An attachment from info@
   lands there first.
 - **Files where they belong:** share them in the chat, link them to a task or a contact,
-  attach them to an appointment – whoever is there may open them.
+  attach them to an appointment. Colleagues there can open them if you may share the file (files in the folder
+  of a shared mailbox Kontext shares as the mailbox); people outside the company cannot.
 - **Signing out and locking** apply to both: whoever is locked in Kontext is also locked in Documents.
 
 Schreibzeug also runs on its own, with “Sign in with Kontext” (OpenID Connect).
 
-Setup: [Installation → Documents](installation.md#dokumente). Technical details:
-[Architecture → Documents](architecture.md#dokumente).
+Setup: [Installation → Documents](installation-modules.md#dokumente). Technical details:
+[Architecture → Documents](architecture-modules.md#dokumente).

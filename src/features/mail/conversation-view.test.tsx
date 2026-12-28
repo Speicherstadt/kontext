@@ -1,14 +1,17 @@
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EmailSummary, Mailbox } from "@/jmap/types";
+import { readingOffline } from "@/lib/reading-offline";
 
 const stub = vi.hoisted(() => ({
   none: () => null,
   setSeen: vi.fn(async (_ids: string[], _seen: boolean) => undefined),
   thread: [] as unknown[],
+  restored: false,
 }));
 
+vi.mock("@/components/restored-place", () => ({ useRestored: () => stub.restored }));
 vi.mock("@/components/ui/avatar", () => ({ Avatar: stub.none }));
 vi.mock("@/mail-core/actions", () => ({
   useEmailActions: () => ({ setSeen: stub.setSeen, setCategory: vi.fn() }),
@@ -54,10 +57,12 @@ vi.mock("./reply-buttons", () => ({
 }));
 
 import { ConversationView } from "./conversation-view";
+import { useMarkRead } from "./mail-parts";
 
 afterEach(() => {
   cleanup();
   stub.setSeen.mockClear();
+  stub.restored = false;
 });
 
 const mail = (
@@ -103,6 +108,99 @@ describe("ConversationView: zwei Kopien derselben Mail", () => {
     );
     const marked = stub.setSeen.mock.calls.flatMap(([ids]) => ids);
     expect(marked).toContain("b2");
+  });
+});
+
+/** Dieselbe Ansicht für eine Mail nach der anderen, wie der Lesebereich ohne Karten. */
+const Marking = ({ email }: { email: unknown }) => {
+  useMarkRead(
+    "a",
+    { id: "inbox", role: "inbox", myRights: { maySetSeen: true } } as unknown as Mailbox,
+    email as never,
+  );
+  return null;
+};
+
+describe("ConversationView: beim Zurückwechseln wieder aufgegangen", () => {
+  const openWith = (keywords: Record<string, true>, ...ids: string[]) => {
+    // jsdom scrollt nicht; die Ansicht springt zur gewählten Karte.
+    Element.prototype.scrollIntoView = vi.fn();
+    stub.thread = ids.map((id, day) => mail(id, day + 3, { inbox: true }, { keywords }));
+    return render(
+      <ConversationView
+        accountId="a"
+        mailbox={
+          { id: "inbox", role: "inbox", myRights: { maySetSeen: true } } as unknown as Mailbox
+        }
+        email={stub.thread[0] as never}
+      />,
+    );
+  };
+  const open = (...ids: string[]) => openWith({}, ...ids);
+  const marked = () => stub.setSeen.mock.calls.flatMap(([ids]) => ids);
+
+  it("lässt die als ungelesen markierte offene Mail ungelesen, eine neue wird gelesen", () => {
+    open("a").unmount();
+    expect(marked()).toEqual(["a"]);
+    stub.setSeen.mockClear();
+    stub.restored = true;
+    open("a", "b");
+    expect(marked()).toEqual(["b"]);
+  });
+
+  it("lässt auch eine andere als ungelesen markierte Karte ungelesen", () => {
+    open("c", "d").unmount();
+    expect(marked().sort()).toEqual(["c", "d"]);
+    stub.setSeen.mockClear();
+    stub.restored = true;
+    open("c", "d");
+    expect(marked()).toEqual([]);
+  });
+
+  it("lässt auch eine Mail ungelesen, die schon beim ersten Öffnen gelesen war", () => {
+    openWith({ $seen: true }, "schon").unmount();
+    stub.restored = true;
+    open("schon");
+    expect(marked()).toEqual([]);
+  });
+
+  it("markiert eine nach dem Zurückwechseln erneut gewählte ungelesene Mail als gelesen", () => {
+    open("e").unmount();
+    stub.setSeen.mockClear();
+    const show = (id: string) => {
+      stub.thread = [mail(id, 3, { inbox: true }, { keywords: {} })];
+      return <Marking email={stub.thread[0]} />;
+    };
+    stub.restored = true;
+    const { rerender } = render(show("e"));
+    expect(marked()).toEqual([]);
+    stub.restored = false;
+    rerender(show("f"));
+    rerender(show("e"));
+    expect(marked()).toEqual(["f", "e"]);
+  });
+
+  it("markiert eine geschlossene und erneut geöffnete ungelesene Mail als gelesen", () => {
+    open("g").unmount();
+    stub.setSeen.mockClear();
+    const unread = mail("g", 3, { inbox: true }, { keywords: {} });
+    stub.restored = true;
+    const { rerender } = render(<Marking email={unread} />);
+    expect(marked()).toEqual([]);
+    stub.restored = false;
+    rerender(<Marking email={undefined} />);
+    rerender(<Marking email={unread} />);
+    expect(marked()).toEqual(["g"]);
+  });
+
+  it("markiert eine ohne Netz geöffnete Mail als gelesen, sobald es wieder da ist", () => {
+    readingOffline.set(true);
+    open("ohne-netz").unmount();
+    stub.restored = true;
+    open("ohne-netz");
+    expect(marked()).toEqual([]);
+    act(() => readingOffline.set(false));
+    expect(marked()).toEqual(["ohne-netz"]);
   });
 });
 

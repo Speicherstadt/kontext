@@ -83,4 +83,15 @@ describe("showKept", () => {
     await vi.advanceTimersByTimeAsync(3_600_000);
     expect(queryClient.getQueryData(["me", "email", "m1"])).toEqual({ id: "m1" });
   });
+
+  it("liest Kontakte vom Gerät wie eine Antwort des Servers", () => {
+    const queryClient = new QueryClient();
+    const card = { id: "c1", uid: "u1" };
+    const data = [{ ...card, name: 5, emails: { a: null } }, card];
+    showKept(queryClient, [{ key: ["me", "contacts", "b"], data, at: 5 }]);
+    expect(queryClient.getQueryData(["me", "contacts", "b"])).toEqual([
+      { ...card, emails: {} },
+      card,
+    ]);
+  });
 });

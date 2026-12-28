@@ -10,6 +10,7 @@
  */
 import { ACCOUNT_NAME } from "../../server/stalwart-setup";
 import type { CalendarEvent } from "./jscalendar";
+import { hasStart } from "./local-time";
 
 type Person = { name: string; email?: string | null };
 
@@ -73,11 +74,16 @@ export const eventChange = (notice: EventNotice): EventChange | null => {
   return keys.every((key) => NOT_A_CHANGE.has(key)) ? null : "changed";
 };
 
-/** The event as it is now: the snapshot before the change with the patch's whole properties. */
+/**
+ * The event as it is now: the snapshot before the change with the patch's whole properties. Ohne
+ * lesbaren Beginn (eine Aufgabe aus einem anderen Programm) keiner: Der Hinweis nennt dann den Tag
+ * der Änderung.
+ */
 export const eventNow = (notice: EventNotice): CalendarEvent | null => {
   if (!notice.event) return null;
   const whole = Object.entries(notice.eventPatch ?? {}).filter(([key]) => !key.includes("/"));
-  return { ...notice.event, ...Object.fromEntries(whole) };
+  const event = { ...notice.event, ...Object.fromEntries(whole) };
+  return hasStart(event) ? event : null;
 };
 
 /** The right that lets one see the contents, per shared type (crates/jmap-proto/src/object/). */

@@ -14,7 +14,8 @@ import { assertSetOk, CAPABILITIES, createJmapClient, type JmapClient } from "..
 import { DEV_DOMAIN, DEV_PASSWORD, STALWART_ADMIN } from "./config";
 import { arrivalTrace, buildMessage } from "./mime";
 import { folders, groups, mails, type SeedMail, users } from "./seed-data";
-import { calendarEvent, contactCard, groupCard } from "./seed-objects";
+import { createEvents } from "./seed-events";
+import { contactCard, groupCard } from "./seed-objects";
 import { contactGroups, contacts, events } from "./seed-pim";
 
 const ADMIN_USING = [CAPABILITIES.core, CAPABILITIES.stalwart];
@@ -331,17 +332,10 @@ const ensureEvents = (origin: string): Promise<number> =>
       properties: ["uid"],
     });
     const known = new Set(list.map((event) => event.uid));
-    const create = Object.fromEntries(
-      events
-        .filter((e) => e.owner === owner && !known.has(e.uid))
-        .map((e) => [e.uid, calendarEvent(e, calendarId)]),
-    );
-    if (Object.keys(create).length === 0) return 0;
-    assertSetOk(
-      await client.call("CalendarEvent/set", { accountId, create, sendSchedulingMessages: true }),
-      "Termine",
-    );
-    return Object.keys(create).length;
+    const missing = events.filter((e) => e.owner === owner && !known.has(e.uid));
+    if (missing.length === 0) return 0;
+    await createEvents(client, accountId, calendarId, missing);
+    return missing.length;
   });
 
 /** Seeds the server at `serverOrigin`; returns a one-line summary. */
