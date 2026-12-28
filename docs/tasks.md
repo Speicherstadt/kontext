@@ -18,10 +18,11 @@ projects such as “Baustelle Hoffmann” (the Hoffmann job site) keep their tas
 
 ## Creating tasks { #aufgaben-anlegen }
 
-The “New task” dialog takes checklists, notes, assignees, due date, reminder and linked [documents](documents.md).
-A reminder you pick there moves along with a different due day, just as in the task.
+The “New task” dialog takes title, due date, reminder, assignee, board and priority. A reminder picked there moves along with a different due day, just as in the task.
 
-### From a mail, chat or appointment { #from }
+In the open task you also find checklists, notes, linked [documents](documents.md) and **Repeat**: daily, on weekdays, weekly, monthly or yearly.
+
+### Tasks from mails, chats and more { #from }
 
 - **From a mail:** “Task” (`t`) takes the subject, links mail and contact, and archives the mail if you want. The mail shows its task.
 - **Several mails:** “Create tasks” makes one per selected mail.
@@ -29,13 +30,12 @@ A reminder you pick there moves along with a different due day, just as in the t
 - **From an appointment:** “Task for the appointment” in the open appointment, on computer and phone; one click leads back.
 - **By rule:** a mail rule creates a task for every match, even when the app is closed.
 - **From a missed call:** “Call back” ticks itself off once someone has spoken with the number ([Telephony](telephony.md)).
-- **Recurring:** daily, on weekdays, weekly, monthly, yearly.
 
 An appointment task could be “Material für die Abnahme bestellen” (order material for the acceptance inspection).
 
 ### Quick entry { #quick }
 
-Words in the title set due date and priority.
+In the field above the list and under “+” of a board column, words in the title set due date and priority. The “New task” dialog does not read them.
 
 - **Due date:** only the last word counts. “Call back Hoffmann tomorrow” or “Rückruf Hoffmann morgen” is due tomorrow.
 - **Date words,** in either language: `heute`, `morgen`, `übermorgen`, `today`, `tomorrow`.
@@ -54,7 +54,7 @@ Example: “Rohrbruch Keller !hoch heute” becomes “Rohrbruch Keller”, high
 
 ### Priority and order { #priority }
 
-- **Priority:** High, Medium, Low or none (default), shown as arrows (two up, one up, one down).
+- **Priority:** High, Medium, Low or none (default), shown on open cards and rows as arrows (two up, one up, one down).
 - **In the list,** higher priority comes first within a due-date group.
 - **Card order** per board, in the dialog of “Columns”: “Own order” (drag as you like) or “By priority”.
 - **By priority:** High, Medium, Low, none, then by due date; dragging only moves a card to another column.
@@ -85,8 +85,8 @@ The first click on the trash can asks “Really delete?”, only the second dele
 
 ## Right-click on a task { #rechtsklick-auf-eine-aufgabe }
 
-On the computer, right-click a task, or use the context-menu key or Shift+F10 ([browser menu](app.md#rechtsklick)).
-This works in the list, on a board card, on the contact and on calendar chips.
+On the computer, right-click a task, or use the context-menu key or Shift+F10. This works in the list, on a board card, on the contact and on calendar chips.
+Shift+right-click shows the [browser's own menu](app.md#rechtsklick).
 
 | Entry | What it does |
 | --- | --- |
@@ -96,10 +96,10 @@ This works in the list, on a board card, on the contact and on calendar chips.
 | Due | Today, Tomorrow, Next week, No date |
 | Delete | asks first; not on a colleague's board |
 
-- **Undo Done:** a notice offers **Undo**, also `z` or Ctrl+Z ([more](app.md#ruckgangig)). The task returns to its column.
-- **Ring in the calendar** works the same way.
-- **Status** moves a card without dragging.
-- **Due** keeps the time, and the reminder moves along. “Next week” is the next Monday; With a date set, “No date” takes date and time away.
+- **Undo Done:** a notice offers **Undo**, also with `z` or Ctrl+Z ([more](app.md#ruckgangig)). The task returns to its column, also after the ring in the calendar.
+- **Status** on a board moves a card without dragging.
+- **Due** keeps the time, and the reminder moves along. “Next week” is the next Monday.
+- **No date** is offered when a date is set; it takes date and time away.
 - **One task at a time:** tasks cannot be selected.
 - **On the phone** a long press opens no menu; the task offers the same in its view.
 

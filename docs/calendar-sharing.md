@@ -18,8 +18,7 @@ for the others the calendar stays as it is.
 
 ### Right-click a calendar { #menu }
 
-Right-click it in the sidebar, or use the context-menu key or Shift+F10 on its checkmark
-([browser menu](app.md#rechtsklick)).
+Right-click it in the sidebar, or use the context-menu key or Shift+F10 on its checkmark. Shift+right-click shows the [browser's own menu](app.md#rechtsklick).
 
 | Menu entry | Offered for |
 | --- | --- |
@@ -69,7 +68,7 @@ for this and next year.
 
 ## Subscribe by address { #subscribe }
 
-Add a calendar by its iCal address (`webcal://`), for example school holidays, garbage collection or a supplier's events.
+Under *Manage calendars*, add a calendar by its iCal address (`webcal://`), for example school holidays, garbage collection or a supplier's events.
 
 - **Own calendar,** also through CalDAV on the phone.
 - **Updates** every six hours, or at the push of a button.
@@ -97,7 +96,7 @@ Add a calendar by its iCal address (`webcal://`), for example school holidays, g
 
 ## Export as .ics { #export }
 
-The down arrow next to a calendar, your own or shared, saves all its events as `<Kalender>.ics`.
+Under *Manage calendars*, the down arrow next to a calendar, your own or shared, saves all its events as `<Kalender>.ics`.
 
 - **Contents:** past and upcoming events, series with changed and skipped dates, attendees with their replies.
 - **Status:** a cancelled or tentative event stays so (`STATUS`).

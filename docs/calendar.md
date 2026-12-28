@@ -49,8 +49,7 @@ Use “Search events” at the top, on the phone behind the magnifying glass.
 
 ## Right-click an appointment { #menu }
 
-In day, week, month or list, right-click an appointment, or use the context-menu key or Shift+F10
-([browser menu](app.md#rechtsklick)).
+In day, week, month or list, right-click an appointment, or use the context-menu key or Shift+F10. Shift+right-click shows the [browser's own menu](app.md#rechtsklick).
 
 - **Actions:** open, edit, duplicate, answer an invitation, task for the appointment and delete.
 - **Same conditions** as on the event itself; the answer you gave has a checkmark.
@@ -66,7 +65,7 @@ Deleting an appointment asks no question; a notice offers **Undo** instead.
     Until the notice is gone the appointment is only hidden. If you close or reload the tab then, the browser asks first;
     if you leave anyway, the appointment stays and no cancellation goes out.
 
-- **Keys:** `z` or Ctrl+Z do the same ([undo everywhere](app.md#ruckgangig)).
+- **Keys:** `z` or Ctrl+Z also undo ([undo everywhere](app.md#ruckgangig)).
 - **Also for** one date, “this and all following” or a whole series.
 - **While the notice shows,** nothing is deleted and no cancellation goes to the attendees.
 - **Signing out** in this tab deletes right away.

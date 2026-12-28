@@ -32,7 +32,7 @@ Jump to: [Channels](#kanale-und-nachrichten) · [Write messages](#write) · [Sha
 Select text in the input field and choose bold, italic, list or link, or press Ctrl/Cmd+B and Ctrl/Cmd+I.
 
 - **Editing** a message has no bar; type the characters by hand.
-- **Characters:** `**fett**`, `_kursiv_`, lines with `- ` and `[Beschriftung](https://beispiel.de)`.
+- **Characters** that new messages understand: `**fett**`, `_kursiv_`, lines with `- ` and `[Beschriftung](https://beispiel.de)`.
 - **Links** may only use `http`, `https` or `mailto`.
 - **Older messages** stay unchanged. Channel list, notifications and search show text without the characters.
 
@@ -71,15 +71,15 @@ Select text in the input field and choose bold, italic, list or link, or press C
 | a channel in the list | its actions |
 | a web link | the link menu |
 
-The browser's own menu stays on files (not voice messages), other marked text and a message being edited (except its photos)
-([browser menu](app.md#rechtsklick)). While you edit a message, its photos offer just open, copy and save.
+The browser's own menu stays on files (not voice messages), other marked text and a message being edited (except its photos). While you edit a message, its photos offer just open, copy and save. Shift+right-click shows the [browser's own menu](app.md#rechtsklick).
 
 ### Links, search and cleanup { #links }
 
 - **Links** show where they lead on hover or keyboard focus; a suspicious one is underlined red and dashed and asks first.
 - **Same for mail copies** shared in the chat ([Where a link leads](mail-security.md#links)).
 - **Search** across all channels.
-- **Your messages** can be edited and deleted; you can mute, leave and delete.
+- **Your messages** can be edited and deleted.
+- **Conversations** can be muted. Your own named channels can be left, and only whoever created one can delete it.
 - **Retention** is set by the company admin: 30 days to 5 years or unlimited.
 
 ## Mails, tasks, contacts and documents as cards { #mails-aufgaben-kontakte-und-dokumente-als-karten }

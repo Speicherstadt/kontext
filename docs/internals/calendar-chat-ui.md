@@ -1,8 +1,7 @@
-# Calendar and chat: interface details
+# Chat: interface details
 
 For developers. This file is read here in the repository; it is not part of the website. It keeps details that the
-pages on [calendar](https://kontext.email/calendar.html), [contacts](https://kontext.email/contacts.html) and
-[chat](https://kontext.email/chat.html) leave out, in their former wording.
+[chat](https://kontext.email/chat.html) page leaves out, in their former wording.
 
 ## Chat
 

@@ -88,7 +88,8 @@ Kontext suggests merging contacts with the same mail address, phone number or na
 2. Tap or tick more. Shift selects all from the last one opened or selected, Ctrl/⌘ adds single ones.
 3. Choose “Add to group”, “Move to …”, “Export as vCard” or “Delete” above the list.
 
-- **Clear:** `Esc`. On phone and tablet, you cannot select while editing a contact or group.
+- **Clear:** `Esc`.
+- **While a contact or group is being edited,** nothing can be selected.
 - **Export:** one file `Kontakte.vcf`; a single contact gets its own name.
 - **Delete** asks first, with the count. It is greyed out if a contact is from a read-only shared address book.
 - **Groups** are offered only if all selected contacts are in the group's account and you may change it.
@@ -101,7 +102,7 @@ Kontext suggests merging contacts with the same mail address, phone number or na
 
 ## Right-click a contact { #menu }
 
-Right-click a contact in the list, or use the context-menu key or Shift+F10 ([browser menu](app.md#rechtsklick)).
+Right-click a contact in the list, or use the context-menu key or Shift+F10. Shift+right-click shows the [browser's own menu](app.md#rechtsklick).
 
 - **From the contact's pane:** write a mail, call and edit.
 - **From the bar:** add to group, move, export as vCard and delete.

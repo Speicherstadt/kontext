@@ -24,8 +24,7 @@ with a built-in phone system like AVM's FRITZ!Box (“Fritzbox” here), common 
 ## Answer and call { #was-man-damit-tut }
 
 1. The card shows name, company, latest mail and next event, or only the number if it is not in the address book.
-2. Press “Answer”. Whoever picks up first has the call.
-3. Talk in the browser with microphone and speaker (WebRTC), or on a desk phone.
+2. Press “Answer” and talk in the browser with microphone and speaker (WebRTC), **or** pick up the desk phone. Whoever picks up first has the call.
 
 - **Who sees it:** the people who should ring, also as a device notification when Kontext is closed.
 - **Keep working:** the call stays open while you switch between mail, calendar and chat.
@@ -75,6 +74,8 @@ The company must allow recording. The recording is stored with the call and is n
 !!! warning "Emergency calls (110, 112)"
 
     Emergency calls and speed dials go directly through the phone system. With a Fritzbox, its phones keep working if the internet fails.
+
+    Without internet at the office you cannot call from Kontext: use a phone on the Fritzbox or a mobile.
 
 - **Snom desk phones** register on the box and fetch their settings themselves (provisioning).
 - **Together:** they ring with Kontext, reach each other by speed dial and can be chosen when transferring.

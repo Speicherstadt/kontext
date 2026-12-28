@@ -44,7 +44,7 @@ From three letters on, “Location” suggests addresses and businesses from Ope
 
 !!! warning "What you type goes to a location service"
 
-    The Kontext server, not your browser, sends it to Photon (komoot). It can be switched off with `PLACES_URL=`.
+    The Kontext server, not your browser, sends it to Photon (komoot). The suggestions can be switched off with `PLACES_URL=`.
 
 - **Open in maps:** the link on the event opens Apple Maps (iPhone, iPad, Mac) or Google Maps (otherwise).
 - **On the phone** the maps app opens, and navigation is one tap away. Kontext itself shows no map.
@@ -71,8 +71,8 @@ Web addresses in the notes are links. HTML notes, such as a Teams invitation fro
 
 ## Documents and tasks { #documents }
 
-- **Attach a file** from [Documents](documents.md). Invited colleagues may open it if you may share the file.
-- **Shared mailbox files** are shared as the mailbox. Invitees from outside cannot open them.
+- **Attach a file** from [Documents](documents.md). Invited colleagues may open it if you may share the file; invitees from outside cannot.
+- **Shared mailbox files** are shared as the mailbox.
 - **“Task for the appointment”** creates a [task](tasks.md) linked to it, and from the task one click leads back.
 
 ## Rooms and equipment { #rooms }
@@ -80,7 +80,7 @@ Web addresses in the notes are links. HTML notes, such as a Teams invitation fro
 If the company admin has set up rooms or equipment, the event shows “Room or equipment”.
 
 - **Availability** shows right away when the room is free.
-- **Double booking:** Stalwart accepts automatically or declines it, and the reply shows on the event like a person's.
+- **Answer:** Stalwart accepts automatically, or declines a double booking. The reply shows on the event like a person's.
 - **Managers** see their rooms' calendars in the calendar list.
 
 ## Reminder { #reminder }
