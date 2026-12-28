@@ -59,6 +59,7 @@ Mail to it arrives in your inbox, and the shop never learns your real address.
 1. Open *Settings → Masked addresses*.
 2. Say what it is for (required), and optionally the website.
 3. Optionally choose the start of the address (letters, digits and `_`) and how long it is valid.
+4. Choose “Create address”.
 
 The mail server makes the rest of the address; without a start, it chooses at random. Validity can be unlimited, 1 day, 1 week, 30 days or 1 year.
 

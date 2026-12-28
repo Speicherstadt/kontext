@@ -176,7 +176,7 @@ bar on the left does the same; on the phone it is above the mail list and in eve
   day before month and 24-hour clock).
 - **Mail:** “Group emails into conversations” and how long “Undo send” holds a
   mail back, and whether Kontext asks before sending without a subject or text; per device
-  (see [Mail](mail-writing.md)).
+  (see [Send a mail](mail-sending.md#checks)).
 - **Conversation when reading:** “Cards” (every mail of the conversation, the default) or “Single
   email” (the others as lines above and below it), and for the cards whether the newest or the
   oldest is on top; per device.

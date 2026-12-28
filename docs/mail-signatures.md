@@ -16,6 +16,7 @@ Jump to: [Set a signature](#set) · [Several signatures](#several) · [Logo and 
 1. Open *Settings → Signature*.
 2. For every address you send from (your own, info@ …), enter the sender name.
 3. Write a signature with formatting and, if you like, a default for [“Reply to”](mail-writing.md#reply-to).
+4. Choose “Save”.
 
 A new mail gets the signature of the sender address, a reply gets it above the quote. In a shared mailbox,
 your signature for its address applies too, unless the mailbox has its own.
@@ -61,6 +62,7 @@ Kontext shrinks a large photo to match.
 1. Paste its HTML, or copy the signature itself (from Word, from a mail) and paste that.
 2. Or use “Load HTML file”; classic Outlook for Windows keeps its own as `.htm`.
 3. Check the preview, which shows the result.
+4. Choose “Save”.
 
 - **From a mail in Kontext,** embedded pictures come along. An internet picture stays a link if the mail showed it, else a placeholder.
 - **Kept:** layout tables, fonts and spacing. **Removed:** scripts and forms.

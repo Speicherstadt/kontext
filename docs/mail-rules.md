@@ -24,9 +24,14 @@ A rule says: if sender, recipient, subject or text match, then do something with
 | create a task |
 | mark as read |
 
-1. Open a mail and choose “Create rule …” under “More actions”, or choose “New rule” under *Settings → Rules*.
+1. Open a mail in your own mailbox and choose “Create rule …” under “More actions”, or choose “New rule” under *Settings → Rules*.
 2. Set the conditions under “If” and what happens under “Then”.
-3. If you like, tick “Also apply to mail already in the Inbox”: matching mail is moved and flagged once, nothing is forwarded.
+3. If you like, tick “Also apply to mail already in the Inbox”: the rule runs once over the newest 1,000 mails there.
+
+   It moves, marks as read, flags and categorises as chosen, but forwards nothing and creates no tasks.
+4. Choose “Save rule”.
+
+Rules for info@ are set by the company administration.
 
 Rules run on arrival, even when Kontext is closed. They do not apply to
 [fetched mails](mail-addresses.md#limits) from other mailboxes.
@@ -38,6 +43,7 @@ Rules run on arrival, even when Kontext is closed. They do not apply to
 1. Open *Settings → Out of office* and tick “Turn on out-of-office reply”.
 2. If you like, set a period (“From”, “to”), a subject and a message.
 3. Add a “Deputy”, who appears as a separate line in the message.
+4. Choose “Save”.
 
 Anyone who writes to you gets this reply once. It works together with your own rules.
 
@@ -47,7 +53,7 @@ Anyone who writes to you gets this reply once. It works together with your own r
 ## Deputy in one step { #deputy }
 
 1. Open *Settings → Deputy* and choose a colleague.
-2. Tick “View” or “Edit” for mailbox, calendar and contacts.
+2. Under “Access” choose “View” or “Edit”, and under “What” tick the mailbox, calendars and contacts.
 3. Choose “Share”.
 
 The colleague finds the mailbox under “Mailboxes” (“Mailbox of …”), and calendar and contacts under “Shared with me”.

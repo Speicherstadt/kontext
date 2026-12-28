@@ -32,13 +32,17 @@ Partner domains from the [company administration](company.md#e-mail-sicherheit) 
 
 Say a real customer is at `schmitt.de` beside your `schmidt.de`.
 
-- **Company admins** choose **Mark as trusted** under the warning, if it is about a verified sender's domain.
-- **Exact domain:** it enters exactly `mail.schmitt.de`, not `schmitt.de`; another subdomain is entered separately.
-- **Everyone else** chooses **Report false alarm**, which sends the mail to the [phishing report](#report) address.
-- **No address set?** The button is missing.
-- **Nobody** can hide the warning just for themselves.
-- **A trusted domain** gets no red mark, only “External” while that hint is on, and only while its sender is verified.
-- **“Show details”** says it is marked as trusted.
+The buttons under the warning only appear if it is about the sender's domain and the sender is verified:
+
+- **Company admins** choose **Mark as trusted**. It enters exactly the sender's domain: for a sender at `mail.schmitt.de` that subdomain, not `schmitt.de`.
+- **Everyone else** chooses **Report false alarm**, which sends the mail to the [phishing report](#report) address. Without that address the button is missing.
+
+Nobody can hide the warning just for themselves. Another subdomain of a trusted domain is entered separately.
+
+What a trusted domain changes:
+
+- **No red mark,** only “External” while that hint is on, and only while the sender is verified.
+- **“Show details”** says that it is marked as trusted.
 
 ## A colleague's name, another address { #colleague }
 
@@ -47,8 +51,7 @@ The mail warns and shows “Name mismatch” in red instead of “External” wh
 1. The sender's name or address is that of a colleague.
 2. The mail comes from outside the company's domains, such as `jw.chef@freemail.example`.
 
-- **Name variants count:** “Weber, Jonas”, “Dr. Jonas Weber”, “Jonas Weber (CEO)”, “Jurgen Muller” for “Jürgen Müller”.
-- **So do** other accents or lookalike characters.
+- **Name variants count:** “Weber, Jonas”, “Dr. Jonas Weber”, “Jonas Weber (CEO)”, “Jurgen Muller” for “Jürgen Müller”, also other accents or lookalike characters.
 - **One-word names** (“Max”) don't count.
 - **Notification services** such as `notifications@github.com` with a colleague's name are warned too; there is no exemption.
 
@@ -67,11 +70,11 @@ Under any of these warnings, the “Reply to …” button names the address the
 
 | Mailbox | Addresses that are yours |
 | --- | --- |
-| a shared one, such as info@ | the mailbox's own; “Reply all” keeps info@ there |
+| a shared one, such as info@ | the mailbox's own; “Reply all” keeps your personal address there |
 | your own | also those of your [other mailboxes](mail-addresses.md#weitere-postfacher-gmail-gmx-webde-co) |
 | shared with you only for reading | none are known |
 
-- **info@ mail** in your own mailbox is answered to info@ in that mailbox.
+- **In your own mailbox** info@ is not one of your addresses: a mail from info@ is answered to info@, and “Reply all” keeps info@.
 - **Own “Sent”:** you wrote every mail there, also as info@, so the reply goes to the recipients.
 - **Read-only share:** “Reply all” keeps your own address, and a reply to a mail you wrote goes to you.
 
@@ -106,7 +109,7 @@ This needs **Stalwart Enterprise**, turned on by the company administration.
 | Shown after the sender | When |
 | --- | --- |
 | “AI: Phishing” or “AI: Malware” (red) | the model considers it phishing or malware |
-| yellow hint | spam or unwanted advertising |
+| “AI: Spam” or “AI: Unsolicited sales” (yellow) | spam or unwanted advertising |
 | “AI: unsure” | the model was not sure |
 
 Hover for the reasoning. Ordinary mail, confirmations and newsletters get no hint. “Show details” always names the verdict with probability and reasoning.

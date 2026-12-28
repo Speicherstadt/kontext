@@ -7,7 +7,9 @@ description: >-
 
 # Send a mail
 
-Press “Send” on the far right of the bar. You can still take it back, or let the server send it later.
+Press “Send” on the far right of the bar. For a few seconds you can still take it back, unless “Undo send” is off, or the mail goes through Gmail, GMX & co. or as a confidential link.
+
+You can also let the server send a mail later, but not through Gmail, GMX & co.
 
 Jump to: [Undo send](#undo-send) · [Send later](#schedule) · [No reply?](#reminder) · [Receipts](#receipts)
 
@@ -51,7 +53,7 @@ company's own domains and registered partner domains, each with their subdomains
 
 ## Undo send and send later { #undo-send }
 
-- **Undo send** holds a mail for 5 to 30 seconds, set under [Appearance](app.md#darstellung).
+- **Undo send** holds a mail for 5 to 30 seconds, or not at all (“Off”), set under [Appearance](app.md#darstellung).
 
 ### Schedule send { #schedule }
 
@@ -70,8 +72,7 @@ In “New mail”, choose “Remind me if there's no reply” under “More acti
 
 - **No answer by then:** the sent mail returns to the top of the inbox, unread, with a notification. It stays in Sent too.
 - **An answer** in the same conversation cancels it; an out-of-office reply does not.
-- **Not for** mails sent through another mailbox (Gmail, GMX, …).
-- **Nor** with a shared mailbox's address sent through your own account: the answer arrives in the shared mailbox.
+- **Not for** mails sent through Gmail, GMX & co., nor with a shared mailbox's address through your own account: that answer arrives in the shared mailbox.
 
 [How reminders work](architecture-mail.md#erinnern-ohne-antwort)
 
@@ -113,7 +114,7 @@ Choose it under “More actions” of a mail, or for several selected mails in t
 
 ## Mandatory company information { #legal }
 
-If the company administration has entered it ([Company admin](company.md#e-mail-sicherheit)), it appears in gray below your text.
+If the company administration has entered it ([Company admin](company.md#legal-footer)), it appears in gray below your text.
 You see it but cannot edit it.
 
 - **Added when sending,** at the very bottom, also below the quote, in the HTML and text part.

@@ -51,6 +51,7 @@ The company can set per shared mailbox after how many working days an open mail 
 - **Reminder:** the assigned person gets one notification; without an assignment, every member does.
 - **Grouped:** several reminders at once, for example right after switching it on, come as one.
 - **No reminder** if you switched off notifications for the mailbox or are signed out everywhere.
+- **Left out:** newsletters and automatic mails; only mails in the inbox count.
 - **Longest waiting:** choose “Open” and sort by “Oldest first”.
 
 ??? note "How the working days are counted"
@@ -58,7 +59,6 @@ The company can set per shared mailbox after how many working days an open mail 
     - Weekends do not count.
     - What arrives after midnight or on a weekend counts from the next working morning at eight.
     - Public holidays are not known.
-    - Newsletters and automatic mails are left out, and only mails in the inbox count.
 
 ## Internal notes { #notes }
 

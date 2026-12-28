@@ -223,7 +223,7 @@ handed-over mailboxes and those released via [deputy](architecture-calendar.md#v
 group icon, and in the sidebar the folders of a shared mailbox unfold under its heading, below
 “Mailboxes”, while your own mailbox's folders stay at the top. Every mailbox is one component,
 `MailboxTree` in `src/features/mail/mailboxes-nav.tsx`, your own like the others; which folders it
-shows and in which order ([Shared mailboxes](mail-team.md#all-inboxes)) is decided in `src/lib/mailbox-folders.ts`.
+shows and in which order ([Folders](mail-folders.md#sidebar)) is decided in `src/lib/mailbox-folders.ts`.
 As in Bulwark
 ([`lib/compact-shared-mailbox.ts`](https://github.com/bulwarkmail/webmail/blob/e7657496eed6cff3e1d0b6a428143932594b0e44/lib/compact-shared-mailbox.ts)),
 plus Snoozed; an empty Scheduled is hidden in your own mailbox too. Each mailbox and “Mailboxes” fold in and

@@ -13,18 +13,24 @@ Jump to: [Search](#search) · [Snooze](#snooze) · [Undo](#undo) · [Trash and s
 
 ## Search { #search }
 
-The search works like in Gmail, across all folders and mailboxes, with suggestions as you type.
+The search works like in Gmail, across all folders and mailboxes, with suggestions as you type. Trash and spam are only searched with `in:`.
 
-| German | English | Finds |
-| --- | --- | --- |
-| `von:` | `from:` | sender |
-| `an:` | `to:` | recipient |
-| `betreff:` | `subject:` | subject |
-| `hat:anhang` | `has:attachment` | mails with attachments |
-| `ist:ungelesen` | `is:unread` | unread mails |
-| `kategorie:` | `category:` | a category |
-| `in:info@` | `in:info@` | a mailbox |
-| `nach:` / `vor:` | `after:` / `before:` | after / before a date |
+| Type | Finds |
+| --- | --- |
+| `von:` / `from:` | sender |
+| `an:` / `to:` | recipient |
+| `betreff:` / `subject:` | word in the subject |
+| `hat:anhang` / `has:attachment` | mails with attachments |
+| `ist:ungelesen` / `is:unread` | unread mails |
+| `ist:markiert` / `is:flagged` / `is:starred` | flagged mails |
+| `kategorie:` / `category:` / `label:` | a category |
+| `in:info@` | a mailbox |
+| `in:Archiv` / `in:archive` | a folder, by name or path |
+| `nach:` / `after:` / `seit:` | from that day on |
+| `vor:` / `before:` | before that day |
+
+- **Dates:** `1.10.2026`, `1.10.` (this year), `2026-10-01`, `heute` / `today` or `gestern` / `yesterday`.
+- **Quotes** keep a phrase together, such as `betreff:"neues angebot"`.
 
 The search also finds words that only appear in a PDF, Word or Excel attachment; such results are marked “in attachment”.
 
@@ -61,7 +67,7 @@ is back at the top of the inbox, unread, even with the app closed.
 Use the icon with the two arrows at the top of the list, also on the phone.
 
 - **Order:** newest or oldest first, by sender or subject (A–Z), or largest first.
-- **Or first:** unread, flagged or mails with a category, in the order of the categories. Within a group the newest are on top.
+- **Grouped first:** unread, flagged or mails with a category, in the order of the categories. Within a group the newest are on top.
 - **Applies to** all folders, lists such as “All inboxes” and search; the choice stays saved on the device.
 - **Own order:** Snoozed and “All snoozed” sort by time of return, Scheduled and “All scheduled” by send time.
 - **Conversation view:** the whole conversation counts. A flagged or unread mail puts it on top, shown with its newest mail.
@@ -90,7 +96,9 @@ Right-click a mail in the list, or use the context-menu key or Shift+F10.
 - **Browser menu:** Shift+right-click shows the browser's own menu.
 - **On the phone** a long press selects instead. With one mail selected that is not a draft, “More actions” offers reply, reply all and forward.
 
-On the phone you can also [swipe a mail](app.md#am-handy) to the left or right.
+## Swipe on the phone { #swipe }
+
+Swiping a mail to the left archives it, to the right marks it read or unread. You can change [each direction](app.md#am-handy).
 
 ## Undo { #undo }
 
@@ -121,7 +129,7 @@ At the top of the list in Spam and Trash you can empty the folder. Kontext asks 
 
 This needs **Stalwart Enterprise**; with the Community Edition the entry does not exist. Stalwart keeps
 such mails for as many days as the company administration sets under *Backup*, none at first
-([Company admin](company.md#gemeinsame-postfacher)).
+([Company admin](company.md#server)).
 
 1. Open *Settings → Deleted items*, or **Deleted for good** in the trash.
 2. Each mail shows subject, sender, deletion date and how long it is still kept.
