@@ -83,16 +83,40 @@ describe("the text of an attachment", () => {
     expect(await csv.result).toMatchObject({ text: "Müller;Straße" });
   });
 
-  it("Angriff: gives up a small PDF that unpacks to hundreds of megabytes", async () => {
-    // 600 MB of spaces pack into some 600 KB; reading them took about 2 GB of memory.
+  it("reads a UTF-16 file by its byte order mark, as Excel saves Unicode text", async () => {
+    const bytes = new Uint8Array(Buffer.from("\uFEFFMüller\tStraße", "utf16le"));
+    const txt = read(bytes, { type: "text/plain", name: "umsaetze.txt" });
+    expect(await txt.result).toMatchObject({ text: "Müller\tStraße" });
+  });
+
+  /** A PDF of well under 1 MB whose one page unpacks to 600 MB of spaces. */
+  const bomb = () => {
     const packed = deflateSync(Buffer.alloc(600 * 1024 * 1024, " "), { level: 9 });
     // Latin-1 keeps one character per byte, so lengths and offsets stay right.
-    const bomb = Buffer.from(
-      pdfAround(packed.toString("latin1"), " /Filter /FlateDecode"),
-      "latin1",
-    );
-    expect(bomb.length).toBeLessThan(2_000_000);
-    await expect(pdfText(new Uint8Array(bomb), 1000)).rejects.toThrow("zu viel Speicher");
+    const file = pdfAround(packed.toString("latin1"), " /Filter /FlateDecode");
+    return new Uint8Array(Buffer.from(file, "latin1"));
+  };
+
+  it("Angriff: gives up a small PDF that unpacks to hundreds of megabytes", async () => {
+    // Reading it takes about 2 GB of memory.
+    const data = bomb();
+    expect(data.length).toBeLessThan(2_000_000);
+    await expect(pdfText(data, 1000)).rejects.toThrow("zu viel Speicher");
+  }, 60_000);
+
+  it("Angriff: several such PDFs read at once do not add up their memory", async () => {
+    const data = bomb();
+    const before = process.memoryUsage().rss;
+    const seen = [before];
+    const watch = setInterval(() => seen.push(process.memoryUsage().rss), 5);
+    // One after another, as the reads of one agent start after their downloads.
+    await Promise.all(
+      Array.from({ length: 8 }, async (_, i) => {
+        await new Promise((resolve) => setTimeout(resolve, i * 100));
+        await expect(pdfText(data, 1000)).rejects.toThrow("zu viel Speicher");
+      }),
+    ).finally(() => clearInterval(watch));
+    expect(Math.max(...seen) - before).toBeLessThan(1200 * 1024 * 1024);
   }, 60_000);
 
   it("refuses other formats and too large files, the latter without loading them", async () => {
