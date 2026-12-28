@@ -1,36 +1,37 @@
 ---
 // Starlights Auswahl rechnet mit /de.html und schickt die 404-Seite zu /de/404.html; hier stehen
 // die Adressen aus i18n.ts, und der Anker bleibt (er heißt in beiden Sprachen gleich).
-import Select from "@astrojs/starlight/components/Select.astro";
+import { Check, Languages } from "lucide-static";
+import Menu from "../../theme/components/Menu.astro";
 import { pagePath, splitRoute } from "../i18n.ts";
 
 const { id } = Astro.locals.starlightRoute;
 const { page, german } = splitRoute(id === "404" ? "" : id);
+const languages = [
+  { lang: "en", label: "English", current: !german },
+  { lang: "de", label: "Deutsch", current: german },
+];
 ---
 
-<kontext-lang-select>
-  <Select
-    icon="translate"
-    label={Astro.locals.t("languageSelect.accessibleLabel")}
-    width="7em"
-    options={[
-      { label: "English", value: pagePath(page, false), selected: !german },
-      { label: "Deutsch", value: pagePath(page, true), selected: german },
-    ]}
-  />
-</kontext-lang-select>
+<Menu label={Astro.locals.t("languageSelect.accessibleLabel")} class="dt-language">
+  <span slot="value" class="dt-menu-value">
+    <Fragment set:html={Languages} />
+    <span>{german ? "Deutsch" : "English"}</span>
+  </span>
+  {
+    languages.map(({ lang, label, current }) => (
+      <a href={pagePath(page, lang === "de")} lang={lang} aria-current={current ? "true" : undefined}>
+        <span>{label}</span>
+        <Fragment set:html={Check} />
+      </a>
+    ))
+  }
+</Menu>
 
 <script>
-  class LanguageSelect extends HTMLElement {
-    connectedCallback() {
-      const select = this.querySelector("select");
-      if (!select) return;
-      select.addEventListener("change", () => location.assign(select.value + location.hash));
-      // Aus dem Zurück-Cache käme die Auswahl der anderen Sprache mit
-      window.addEventListener("pageshow", () => {
-        select.value = select.querySelector<HTMLOptionElement>("option[selected]")?.value ?? "";
-      });
-    }
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(".dt-language a")) {
+    link.addEventListener("click", () => {
+      link.hash = location.hash;
+    });
   }
-  customElements.define("kontext-lang-select", LanguageSelect);
 </script>

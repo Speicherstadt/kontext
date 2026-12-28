@@ -1,0 +1,39 @@
+---
+// Hell, dunkel oder wie das System; gemerkt unter Starlights Schlüssel, den ThemeProvider früh liest.
+import { Check, Monitor, Moon, Sun } from "lucide-static";
+import Menu from "./Menu.astro";
+
+const choices = [
+  { value: "light", icon: Sun, label: Astro.locals.t("themeSelect.light") },
+  { value: "dark", icon: Moon, label: Astro.locals.t("themeSelect.dark") },
+  { value: "auto", icon: Monitor, label: Astro.locals.t("themeSelect.auto") },
+];
+---
+
+<Menu label={Astro.locals.t("themeSelect.accessibleLabel")} class="dt-theme">
+  <Fragment slot="value">
+    {
+      choices.map(({ value, icon, label }) => (
+        <span class="dt-menu-value" data-theme-value={value} hidden={value !== "auto"}>
+          <Fragment set:html={icon} />
+          <span>{label}</span>
+        </span>
+      ))
+    }
+  </Fragment>
+  {
+    choices.map(({ value, icon, label }) => (
+      <button type="button" data-theme-choice={value} aria-pressed={String(value === "auto")}>
+        <Fragment set:html={icon} />
+        <span>{label}</span>
+        <Fragment set:html={Check} />
+      </button>
+    ))
+  }
+</Menu>
+
+<script>
+  import { setUpThemeSelect } from "../theme-select.ts";
+
+  setUpThemeSelect();
+</script>
