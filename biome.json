@@ -47,12 +47,6 @@
   },
   "overrides": [
     {
-      "includes": ["website/**/*.astro"],
-      "linter": {
-        "rules": { "correctness": { "noUnusedImports": "off", "noUnusedVariables": "off" } }
-      }
-    },
-    {
       "includes": ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "e2e/**"],
       "linter": { "rules": { "complexity": { "noExcessiveLinesPerFunction": "off" } } }
     },
