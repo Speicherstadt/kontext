@@ -7,7 +7,8 @@ description: >-
 
 # Team chat { #team-chat }
 
-Channels, rights and everything about messages.
+Channels, rights and messages. Files, voice messages and cards are on
+[their own page](architecture-chat-content.md).
 
 The chat (`src/features/chat/`, server `server/chat/`) lives in Kontext's SQLite
 (`chat_channels`, `chat_members`, `chat_messages`, `chat_reads`, `chat_reactions`); Stalwart has
@@ -55,6 +56,7 @@ principal ID); the app fetches the names via the principals, as with tasks.
   (from `md`) photo; a bubble is at most 42rem or 80 % wide. Both tones keep 4.5:1 with text,
   links (`accent-ink`), the line under a suspicious link (`danger`) and “edited” (`muted`) in light and
   dark.
+
 ### Links { #chat-links }
 
 - **Links in messages** are drawn as `ForeignLink` (`src/components/foreign-link.tsx`), which marks itself if
@@ -67,8 +69,9 @@ principal ID); the app fetches the names via the principals, as with tasks.
       (`unicode-bidi: isolate`), other text in the direction of its first letter (`plaintext`).
     - In a mail's frame nothing is rearranged: `src/components/link-text.ts` only reads, and a link that may
       be shown in another order asks.
-    - The copy of a mail (`mail-copy.tsx`) shows in the same frame as every mail (`MailFrame`), in a box that
-      scrolls.
+    - A [mail shared as a copy](architecture-chat-content.md#chat-karten-aufgaben) (`mail-copy.tsx`) shows in the
+      same frame as every mail (`MailFrame`), in a box that scrolls.
+
 ### Formatting { #chat-formatierung }
 
 - **Formatting** (migration `0044_green_stardust`): new messages carry the value `markdown` in the nullable
@@ -87,6 +90,7 @@ principal ID); the app fetches the names via the principals, as with tasks.
       column stays empty, and the flag is inside the encrypted content (see [Encryption](encryption.md)).
     - The bar above the field (`message-format-toolbar.tsx`) appears when text is selected and sits inside the
       field's frame, so on the phone above the keyboard.
+
 ### Threads { #chat-threads }
 
 - **Replying in a thread:** “Reply” on a message opens its thread – on wide screens next to the conversation,
@@ -104,6 +108,7 @@ principal ID); the app fetches the names via the principals, as with tasks.
       remains that of a reply.
     - In confidential channels it is encrypted like every message; the flag itself is in the clear, and the
       line decrypts the thread's first message in the browser to show its text.
+
 ### Actions and reactions { #chat-aktionen }
 
 - **Actions on a message** (`src/features/chat/message-actions.tsx`):
@@ -148,6 +153,7 @@ principal ID); the app fetches the names via the principals, as with tasks.
     - All places but the last are computed as of the start of the day (UTC); the last goes to the latest emoji
       used within a week that is not in the row.
     - A picker takes both lists from `useEmojiRanking` (`src/chat-core/`), which holds them still while it is open.
+
 ### Editing and search { #chat-bearbeiten }
 
 - **Editing and deleting:** only your own messages; an edited one carries “(edited)”,

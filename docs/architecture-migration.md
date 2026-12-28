@@ -7,13 +7,12 @@ description: >-
 
 # Migration { #umzug }
 
-Bringing over mail, contacts and calendars from another provider or from files.
+Bringing over mail, contacts and calendars from the old system.
 
-Under *Settings → Company → Migration* the boss fetches an employee's data from the old
-system, in two ways. Both write with the server key into the new mailbox
-(`server/migration/importer.ts`) and skip duplicates: mails with a known Message-ID,
-contacts with the same name and same first address, events with a known UID. A migration
-can therefore be repeated safely.
+Under *Settings → Company → Migration* the boss fetches an employee's data from the old system: via IMAP, from
+Microsoft 365 or from files. All write with the server key into the new mailbox (`server/migration/importer.ts`)
+and skip duplicates: mails with a known Message-ID, contacts with the same name and same first address, events with
+a known UID. A migration can therefore be repeated safely.
 
 ## Categories { #kategorien-beim-umzug }
 

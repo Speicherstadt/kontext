@@ -137,4 +137,4 @@ Sign in with your mail address and password.
 ![App passwords in the settings](screenshots/app-passwords.png)
 
 Priority travels as the standard iCalendar value. An app that saves a task without priority removes it in Kontext too, like other fields.
-Thunderbird, DAVx⁵ and the iPhone only load what changed since the last sync ([details](architecture-modules.md#aufgaben)).
+Thunderbird, DAVx⁵ and the iPhone only load what changed since the last sync ([details](architecture-modules.md#caldav)).

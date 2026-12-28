@@ -36,12 +36,11 @@ flowchart TB
 - **Kontext** is a single-page app. It speaks [JMAP](https://jmap.io): mail (RFC 8621),
   calendar (JSCalendar) and contacts (JSContact) over the same interface, push over the
   event stream.
-- **The Kontext server** (Bun, Hono, Better Auth, SQLite) serves the app, handles
-  sign-in and passes JMAP through to Stalwart. In doing so it inserts the session's Stalwart token;
-  the browser knows neither password nor token. How it protects sessions and requests:
-  [Sign-in](architecture-sessions.md#schutz-der-sitzung). `server/app.ts` assembles the server; the
-  parts (sign-in, company admin, calls, tasks, agents …) are each wired up by one file in
-  `server/wiring/`.
+- **The Kontext server** (Bun, Hono, Better Auth, SQLite) serves the app, handles sign-in and passes JMAP through
+  to Stalwart. In doing so it inserts the session's Stalwart token; the browser knows neither password nor token.
+  How it protects sessions and requests: [Sessions and access](architecture-sessions.md#schutz-der-sitzung).
+  `server/app.ts` assembles the server; the parts (sign-in, company admin, calls, tasks, agents …) are each wired
+  up by one file in `server/wiring/`.
 - **Caddy** gets the certificate and forwards everything to the server, CalDAV/CardDAV for
   mail programs directly to Stalwart (`/dav/cal`, `/dav/card` …, `/.well-known/caldav` and
   `carddav`); the rest of `/dav` is Kontext's task lists. Under `mta-sts.<domain>` it serves

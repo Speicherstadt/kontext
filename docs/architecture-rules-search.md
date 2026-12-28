@@ -19,14 +19,15 @@ into the person's own account. So they work even when nobody is signed in, and o
   (`header`), text (`body :text`), each with “contains”, “does not contain” or “is exactly”, for addresses
   also “has the domain” (`address :domain`: the domain itself or one below it, so not
   `angebote.example.net`); all of them or any one.
-- **Actions:** move to a folder (`fileinto :mailboxid`, with the path as a fallback in case the id
-  is missing), mark as read or flag (`addflag`), forward with a copy
-  (`redirect :copy`; Stalwart forwards a mail at most once), no further rules,
-  **Create task**: the script sets the keyword `kontext.task`; every minute the Kontext server searches
-  all mailboxes that a signed-in person may write to for mails marked this way,
-  removes the mark and creates the task – on the mailbox's board, linked
-  to the mail, in the owner's own mailbox (`server/tasks/from-rules.ts`). Applied to
-  existing mails, no task is created, just as nothing is forwarded.
+- **Actions:**
+    - move to a folder (`fileinto :mailboxid`, with the path as a fallback in case the id is missing)
+    - mark as read or flag (`addflag`)
+    - forward with a copy (`redirect :copy`; Stalwart forwards a mail at most once)
+    - no further rules
+    - **Create task:** the script sets the keyword `kontext.task`. Every minute the Kontext server searches all
+      mailboxes that a signed-in person may write to for mails marked this way, removes the mark and creates the
+      task on the mailbox's board, linked to the mail, in the owner's own mailbox (`server/tasks/from-rules.ts`).
+      Applied to existing mails, no task is created, just as nothing is forwarded.
 - **Order:** all matching rules apply from top to bottom; the **first folder
   wins**, so a mail does not land as a copy in several folders. The script remembers
   the folder and “stop” in variables (RFC 5229) and files the mail once at the end.
@@ -41,12 +42,15 @@ into the person's own account. So they work even when nobody is signed in, and o
   the text, the period and whether out of office is on (Stalwart writes a switched-off one as
   `if false`).
 
-  As long as the active script includes `managed`, Stalwart keeps it active. Before 1.2
-  the script was called `vacation`; 1.2 does not take it over, it keeps replying as an ordinary script.
-  As long as `VacationResponse` is empty, Kontext reads subject, period and text from the old
-  script (`server/rules/legacy.ts`, MIME with postal-mime), shows out of office as on while
-  it runs, and writes it to `VacationResponse` on the next save; the same save deletes the old
-  script (switched off first, since Stalwart refuses to delete an active one).
+  As long as the active script includes `managed`, Stalwart keeps it active.
+
+  Before 1.2 the script was called `vacation`. 1.2 does not take it over; it keeps replying as an ordinary script.
+  While `VacationResponse` is empty, Kontext therefore:
+
+  - reads subject, period and text from the old script (`server/rules/legacy.ts`, MIME with postal-mime),
+  - shows out of office as on while it runs,
+  - writes it to `VacationResponse` on the next save; the same save deletes the old script (switched off first, since
+    Stalwart refuses to delete an active one).
 - **Stored**: the rules are kept as JSON in a comment line of the script
   (`# kontext:{…}`); the app only reads this line, never Sieve. User texts are escaped
   for Sieve, including `${`, which would otherwise be read as a variable.
@@ -130,15 +134,13 @@ PowerPoint, OpenDocument, EPUB and RTF attachments (`crates/jmap/src/email/query
 page the app queries `SearchSnippet/get` (RFC 8621 §5, in the same request via a back-reference to
 the ids).
 
-Stalwart only highlights subject and text there; a hit for a free word without
-highlighting in a mail with an attachment, where the word also appears in no address (not in Cc or
-Bcc either, which the filter searches too), was in the attachment and gets “in attachment”
-(`src/lib/attachment-hit.ts`).
+In these snippets Stalwart only highlights subject and text; a hit for a free word without highlighting in a mail
+with an attachment, where the word also appears in no address (not in Cc or Bcc either, which the filter searches
+too), was in the attachment and gets “in attachment” (`src/lib/attachment-hit.ts`).
 
-A mail without an attachment never gets it: Stalwart also finds
-word forms the snippet does not highlight (“Haus” in “Häuser”). If Stalwart refuses
-`SearchSnippet/get`, the app queries the page without it and shows the hits without the note.
-Operators like `von:` do not search attachments.
+A mail without an attachment never gets the note: Stalwart also finds word forms the snippet does not highlight
+(“Haus” in “Häuser”). If Stalwart refuses `SearchSnippet/get`, the app queries the page without it and shows the
+hits without the note. Operators like `von:` do not search attachments.
 
 **Search index:** After the switch to 1.0 Stalwart rebuilds the index (`stalwart-migrate` does not
 copy it); until then search does not find everything. The company administration then shows

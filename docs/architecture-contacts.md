@@ -94,14 +94,17 @@ from Kontext. So a logo cannot reveal who looks at which mail when.
   leaves out the domains of an address book its owner shares with nobody (`isShared` in
   `src/features/photos/queries.ts`): what shows is only that the domain is in some shared address book or in the
   company's lists, not in which one.
+
 #### Fetching and storage { #logos-speicher }
 
-- **Fetching** (`fetch-logo.ts`, `runner.ts`): from the domain's own website, without a service in between: the icon the
-  start page names (`icon-links.ts`), else `/apple-touch-icon.png` and `/favicon.ico`. Only registered domains and only
-  addresses on the internet (`server/internet-get.ts`, as for [calendars](architecture-calendar-sharing.md#kalender-abonnieren)), only port 443, 20
-  seconds per domain, including DNS and all redirects. The first time is when a domain becomes known, such as with a new
-  contact; the server looks again after 30 days, after 7 where there was no logo. If the website is away, the old logo
-  stays.
+- **Fetching** (`fetch-logo.ts`, `runner.ts`): from the domain's own website, without a service in between.
+    - The icon the start page names (`icon-links.ts`), else `/apple-touch-icon.png` and `/favicon.ico`.
+    - Only registered domains, only addresses on the internet (`server/internet-get.ts`, as for
+      [calendars](architecture-calendar-sharing.md#kalender-abonnieren)), only port 443.
+    - 20 seconds per domain, including DNS and all redirects.
+    - The first time is when a domain becomes known, such as with a new contact; the server looks again after 30
+      days, after 7 where there was no logo.
+    - If the website is away, the old logo stays.
 - **What counts as a logo** (`image.ts`): PNG and ICO by their first bytes, at most 100 KB and 512 px per side according
   to the file's header. No SVG, which can carry scripts and links, and so no BIMI, whose logos are SVG. The answer
   carries `nosniff` and a `sandbox` policy.
@@ -135,7 +138,7 @@ A card from an iPhone, from a vCard or from merging holds more than the form sho
   [AI agents](agents.md), whose `email` and `phone` stand for the first address and number.
 
 **Fields from other programs** (`src/lib/contact-fields.ts`, for the app and the server): as with
-[appointments](architecture-calendar.md#wiederkehrende-termine), wherever Kontext reads a card from Stalwart or from the copy on the
+[appointments](architecture-calendar.md#felder-anderer-programme), wherever Kontext reads a card from Stalwart or from the copy on the
 device, a field whose value does not have the type RFC 9553 gives it counts as left out. So does an entry
 without the value it stands for, such as a phone number without `number`, and a year with more than four digits.
 Fields Kontext does not know stay as they are. Both share their building blocks (`src/lib/shape.ts`).

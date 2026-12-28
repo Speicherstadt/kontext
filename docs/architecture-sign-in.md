@@ -39,7 +39,7 @@ The Stalwart tokens are stored encrypted (AES-GCM) in SQLite, per session. The a
 the refresh token when needed; Stalwart extends the latter as long as it is used. This way the app stays
 signed in on the phone until you sign out (session 90 days, renewed on use).
 
-### The second step of a session
+### The second step of a session { #zweiter-schritt }
 
 Which second step a session signed in with is noted next to its tokens (`stalwart_grant.second_step`,
 `server/second-step.ts`): `code`, `passkey`, `sso` (company account) or empty when none is proven. The
@@ -117,8 +117,8 @@ second list next to Stalwart's accounts, and as soon as mail programs sign in to
 2. The browser has the passkey sign it (`navigator.credentials.get`, without a list of keys: the browser
    offers what it has for the site).
 3. The app sends the response to `POST /api/auth/sign-in/stalwart`.
-4. The server passes it on to Stalwart as `authCodePasskey` with the same authorization request as for the
-   password (`server/stalwart.ts`); from there it continues as [above](#anmeldung).
+4. The server passes it on to Stalwart as `authCodePasskey` with the same authorization request as for the password
+   (`server/stalwart.ts`); from there it continues as [above](#anmeldung-ablauf).
 
 - A passkey is a complete sign-in: Stalwart does not ask for a code afterwards.
 - Stalwart checks the signature against its public address (`PasskeyRp::from_issuer`,
@@ -195,7 +195,7 @@ So the Kontext server runs the authorization code flow with the provider itself 
 4. It creates the session as with a sign-in with password (`server/open-session.ts`).
 
 - The provider's tokens are stored encrypted in `stalwart_grant`, with the issuer in `issuer` and `sso` as the
-  [second step](#anmeldung); they are renewed and revoked at the provider (`server/sso/grants.ts`, RFC 7009
+  [second step](#zweiter-schritt); they are renewed and revoked at the provider (`server/sso/grants.ts`, RFC 7009
   only where it has a revocation endpoint; Entra ID has none).
 - Without `offline_access` the provider gives no refresh token, and the session ends with the access token.
 - Here too the browser only holds the session cookie; JMAP goes to Stalwart with the provider's token.

@@ -7,7 +7,8 @@ description: >-
 
 # Shared mailboxes { #gemeinsame-postfacher }
 
-How a shared mailbox is built in Stalwart, who may do what, sending as the mailbox, own addresses and the sidebar.
+How a shared mailbox is built in Stalwart, who may do what, sending as the mailbox, own addresses, moving between
+mailboxes and the sidebar.
 
 In Stalwart a shared mailbox is a **group** with its own address. Every member sees
 the group as an additional account in their JMAP session (`isPersonal: false`) – with folders,
@@ -46,13 +47,11 @@ identity and mail from the request's account, and `onSuccessUpdateEmail` becomes
 `Email/set` in the same account (`crates/jmap/src/submission/set.rs`) – only a submission in info@,
 with its identity, reaches info@'s Drafts and Sent.
 
-Members are allowed to do that
-(`assert_is_member` in `crates/jmap/src/api/request.rs`). Uploaded files come along, because
-Stalwart checks access to a blob against the signed-in user, not the account
-(`crates/jmap/src/blob/download.rs`). A draft cannot move between accounts: if the
-sender changes, the next save writes it in the new account and then deletes the old one
-(`src/features/mail/draft-place.ts`). If the group's account returns no identities or lacks
-Drafts or Sent, the mail stays in your own account.
+Members may submit in the group's account (`assert_is_member` in `crates/jmap/src/api/request.rs`). Uploaded files
+come along, because Stalwart checks access to a blob against the signed-in user, not the account
+(`crates/jmap/src/blob/download.rs`). A draft cannot move between accounts: if the sender changes, the next save
+writes it in the new account and then deletes the old one (`src/features/mail/draft-place.ts`). If the group's
+account returns no identities or lacks Drafts or Sent, the mail stays in your own account.
 
 ## Keep sent mails { #gesendete-behalten }
 
@@ -94,10 +93,9 @@ Kontext reads which own address a mail went to from To and Cc; if none is there,
 beforehand to the address before the plus (`rcpt_resolve` in `crates/common/src/network/mta.rs`); in To
 and Cc Kontext cuts off the suffix itself (RFC 5233).
 
-For this the list also loads `cc` and
-`header:Delivered-To:asText:all` (all, topmost first, RFC 8621 §4.1.3)
-(`SUMMARY_PROPERTIES` in `src/jmap/mail.ts`). Reply and forward start with the
-identity of this address (`startingIdentity` in `src/features/mail/composer-fill.ts`).
+To read the address, the list also loads `cc` and `header:Delivered-To:asText:all` (all, topmost first, RFC 8621
+§4.1.3) (`SUMMARY_PROPERTIES` in `src/jmap/mail.ts`). Reply and forward start with the identity of this address
+(`startingIdentity` in `src/features/mail/composer-fill.ts`).
 
 The badge alone also counts, for your own mailbox, the addresses of the
 [other mailboxes](architecture-other-mailboxes.md#weitere-postfacher) fetched into it, whatever their state: one whose sign-in
@@ -140,20 +138,19 @@ stored in Stalwart too, as **private** JMAP Object Metadata on the person's own 
 only the person who wrote it sees it. It comes with the folders; `useMailAccounts` applies it, so what lists the mailboxes through it follows, such as the sidebar and “Move to”; calendar and
 contacts sort by name.
 
-So you can see where a mail lives, “Shared mailbox info@…” appears above the subject (for
-handed-over mailboxes and those released via [deputy](architecture-calendar-sharing.md#vertretung), “Mailbox of …”), the label in “All inboxes” carries the
-group icon, and in the sidebar the folders of a shared mailbox unfold under its heading, below
-“Mailboxes”, while your own mailbox's folders stay at the top. Every mailbox is one component,
-`MailboxTree` in `src/features/mail/mailboxes-nav.tsx`, your own like the others; which folders it
-shows and in which order ([Folders](mail-folders.md#sidebar)) is decided in `src/lib/mailbox-folders.ts`.
-
-As in Bulwark
+So you can see where a mail lives, “Shared mailbox info@…” appears above the subject (for handed-over mailboxes and
+those released via [deputy](architecture-calendar-sharing.md#vertretung), “Mailbox of …”), the label in “All
+inboxes” carries the group icon, and in the sidebar the folders of a shared mailbox unfold under its heading, below
+“Mailboxes”, while your own mailbox's folders stay at the top. Every mailbox is one component, `MailboxTree` in
+`src/features/mail/mailboxes-nav.tsx`, your own like the others; which folders it shows and in which order
+([Folders](mail-folders.md#sidebar)) is decided in `src/lib/mailbox-folders.ts`, as in Bulwark
 ([`lib/compact-shared-mailbox.ts`](https://github.com/bulwarkmail/webmail/blob/e7657496eed6cff3e1d0b6a428143932594b0e44/lib/compact-shared-mailbox.ts)),
-plus Snoozed; an empty Scheduled is hidden in your own mailbox too. Each mailbox and “Mailboxes” fold in and
-out through one component (`src/features/mail/sidebar-section.tsx`), and folders with subfolders use the same state; it keeps per device (`localStorage`, until you sign out) only the parts
-someone set differently from how they start, so one list covers those that start unfolded and
-those that start folded in. The folder lists are the ones “All inboxes” loads anyway, so
-unfolding costs no request.
+plus Snoozed; an empty Scheduled is hidden in your own mailbox too.
+
+Each mailbox and “Mailboxes” fold in and out through one component (`src/features/mail/sidebar-section.tsx`), and
+folders with subfolders use the same state; it keeps per device (`localStorage`, until you sign out) only the parts
+someone set differently from how they start, so one list covers those that start unfolded and those that start
+folded in. The folder lists are the ones “All inboxes” loads anyway, so unfolding costs no request.
 
 Hairlines separate the combined folders, your mailbox, “Mailboxes” and the categories; inside a
 mailbox, a fainter line separates the standard folders from its own folders. A mailbox's heading

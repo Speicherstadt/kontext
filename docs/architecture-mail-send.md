@@ -7,7 +7,7 @@ description: >-
 
 # Sending mail
 
-What happens between “Send” and delivery: undo, scheduled mails and snippets.
+Undo send, send later with the Scheduled folder, and snippets.
 
 ## Undo send and send later { #senden-ruckgangig-und-spater-senden }
 
@@ -66,6 +66,7 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
   submissions three days after the send time (`expungeSubmissionsAfter`,
   `crates/email/src/message/delete.rs`); if no one is signed in until then, such a mail or copy counts
   as sent.
+
 #### Time, deleting and other actions { #geplant-zeit-loeschen }
 
 - **Merged conversation:** if Stalwart merges the conversation with another after scheduling, the mail gets a
@@ -92,12 +93,13 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
   conversation.
 - **One by one:** each mail is a row of its own and the toolbar applies to that mail only, also when
   the list is grouped into conversations, as two mails of one conversation go out at their own times.
-- **Your own copy** (“Keep sent mails”: `both`) waits in your own Scheduled and cannot be deleted
-  there, as that would not stop the mail. Whoever deletes the original or takes it back removes their
-  own copy with it; a colleague's copy stays until the send time, when the server looks at the
-  original's submission (`copyOrigin` in `src/lib/copy-mark.ts`) and moves the copy to Trash if it
-  never went out. People with read-only access can set keywords, too, so the mark only counts for a mail
-  without a submission of its own.
+- **Your own copy** (“Keep sent mails”: `both`) waits in your own Scheduled.
+    - It cannot be deleted there, as that would not stop the mail.
+    - Whoever deletes the original or takes it back removes their own copy with it.
+    - A colleague's copy stays until the send time; then the server looks at the original's submission
+      (`copyOrigin` in `src/lib/copy-mark.ts`) and moves the copy to Trash if it never went out.
+    - People with read-only access can set keywords, too, so the mark only counts for a mail without a submission
+      of its own.
 - **Folder name:** if there already is a folder called “Geplant”, Kontext names its own “Geplant
   (Kontext)”; the app shows it by its role either way.
 - **Other programs** show the folder but not the time. Moving or deleting the mail there does not stop

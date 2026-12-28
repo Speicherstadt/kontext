@@ -125,3 +125,7 @@ passed along via `X-Forwarded-For`).
   `@speicherstadt/auth-baseline`): rate limits, blocked account routes, no implicit account linking
   or provider tokens in Better Auth's account table or cookies, single-line error logging.
 - **Frames:** No foreign frame may show Kontext (`frame-ancestors 'self'`).
+- **Content Security Policy:** The server sets the app's Content Security Policy itself; Caddy only adds it where a
+  response has none of its own. It does not allow `'unsafe-eval'`; that is why Zod runs without JIT
+  (`z.config({ jitless: true })` in `src/lib/zod.ts`, the app takes `z` only from there), otherwise the browser
+  would log a violation in the console on Zod's probe with `new Function`.

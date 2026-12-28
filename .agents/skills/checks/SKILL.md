@@ -5,7 +5,7 @@ description: "Prüfungen von Kontext ausführen (Typen, Lint, Vitest, Build, Dok
 
 # Prüfungen
 
-Vor jedem Push grün, danach die CI prüfen. Den lokalen Stalwart, die Testdaten beschreibt
+Vor jedem Push grün, danach die CI prüfen. Den lokalen Stalwart und die Testdaten beschreibt
 `docs/development-data.md`, die Tests `docs/development-tests.md` und `docs/development-e2e.md`.
 
 ```sh

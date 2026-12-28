@@ -159,15 +159,15 @@ server ends it:
   ended.
 - App passwords and agents never sign in to Documents, so revoking one leaves it alone.
 
-These sessions end after every such change, also when Stalwart refuses it or does not answer; at worst
-someone signs in again (`server/company/ending-sessions.ts`). If the answer takes longer than 30
-seconds, they end once before it and once after. Schreibzeug gets at most 15 seconds, the tokens at
-Stalwart the limit under [Sign-in](architecture-sign-in.md#anmeldung); Kontext's own sessions end either way. The company
-admin still shows what Stalwart answered.
+These sessions end after every such change, also when Stalwart refuses it or does not answer; at worst someone
+signs in again (`server/company/ending-sessions.ts`). If the answer takes longer than 30 seconds, they end once
+before it and once after. Schreibzeug gets at most 15 seconds, the tokens at Stalwart the limit under [Tokens at
+Stalwart](architecture-sessions.md#tokens-at-stalwart); Kontext's own sessions end either way. The company admin
+still shows what Stalwart answered.
 
-If signing out of Documents fails, it runs again in the background until it succeeds, at the same
-intervals as the sync of [another mailbox](architecture-other-mailboxes.md#weitere-postfacher) (`createSignOut` in `server/documents/schreibzeug.ts`); nobody
-waits for that. Each person has at most one such series, and another sign-out starts it over.
+If signing out of Documents fails, it runs again in the background until it succeeds, at the same intervals as the
+[sync of a shared mailbox's folder](#dokumente-postfaecher) (`createSignOut` in `server/documents/schreibzeug.ts`);
+nobody waits for that. Each person has at most one such series, and another sign-out starts it over.
 
 - It always ends all of the person's sessions in Documents, and with them their personal access tokens
   there, as Schreibzeug offers nothing narrower. Someone who has signed in to Kontext again by then is

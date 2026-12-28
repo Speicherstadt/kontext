@@ -46,10 +46,9 @@ unread mail from the last three days in all inboxes (your own and shared ones), 
 calendar that are still waiting for an answer (the same check as in the calendar, `isInvitation`), and the
 rest of today's events. An event the organizer canceled is in neither list.
 
-Push keeps this up to date like
-any other view; if you read a mail on your phone, you see it disappear here. Nothing is stored on the
-server: the dot on the bell appears for mail that arrived after you last opened it and for invitations that
-were not there yet back then – the browser remembers both.
+Push keeps the bell up to date like any other view; if you read a mail on your phone, you see it disappear here.
+Nothing is stored on the server: the dot on the bell appears for mail that arrived after you last opened it and for
+invitations that were not there yet back then – the browser remembers both.
 
 On top of that comes what Stalwart itself reports, under “Shares and changes”
 (`src/features/notifications/notices.ts`, rules in `src/lib/stalwart-notices.ts`):
@@ -194,8 +193,10 @@ help (`?` or the keyboard icon at the bottom of the bar) and the settings show t
 - The same goes for Esc in mail and contacts: it first clears the selection; the open mail closes only with the next
   press (`last`), not while the key is held.
 
-`z` and Ctrl+Z belong to the notices, not to a page: `ToastProvider` (`src/components/ui/toast.tsx`) sits
-above the router, so they work in every area and only while a notice offers it. An action to be taken back is
-passed as `undo` (`toast.show(text, "info", { undo })`), which brings the button, the keys, the hint for screen
-readers and the error message; `action` is for any other button and gets no key. `onGone` runs when the notice
-has expired or made room for newer ones, so that something can wait for it.
+`z` and Ctrl+Z belong to the notices, not to a page: `ToastProvider` (`src/components/ui/toast.tsx`) sits above
+the router, so they work in every area, and only while a notice offers it.
+
+- `toast.show(text, "info", { undo })` is for an action to be taken back: it brings the button, the keys, the hint
+  for screen readers and the error message.
+- `action` is for any other button and gets no key.
+- `onGone` runs when the notice has expired or made room for newer ones, so that something can wait for it.

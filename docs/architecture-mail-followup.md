@@ -32,6 +32,7 @@ A mail “out of the way until …”: the button with the alarm clock above the
       forgotten.
     - An error or a missing answer from Stalwart is not taken for that: the time stays, and the server tries
       again a minute later.
+
 ### Deputies, conversations and bulk actions { #wiedervorlage-vertretung }
 
 - **Who can tell:** Stalwart shows a [deputy](architecture-calendar-sharing.md#vertretung) only the folders shared
@@ -46,10 +47,12 @@ A mail “out of the way until …”: the button with the alarm clock above the
     - As such mails can wait for weeks and are always first in line, a run asks each session only once which
       accounts it sees, and does not log that the right session is missing.
 - **Merged conversation:** if Stalwart merges the conversation with another, the mail gets a new id, as
-  [described for scheduled mails](architecture-mail-send.md#geplant), while the time is stored under the old one. The server then looks
-  for the mail in Snoozed by the part of the id that lasts and brings it back under the new id, which the
-  notification links to as well. The list and the open mail find the time the same way; a new time and
-  “Bring back now” replace or remove the old entry (`server/snooze/store.ts`).
+  [described for scheduled mails](architecture-mail-send.md#geplant-zeit-loeschen), while the time is stored under
+  the old one.
+    - The server then looks for the mail in Snoozed by the part of the id that lasts and brings it back under the new
+      id, which the notification links to as well.
+    - The list and the open mail find the time the same way.
+    - A new time and “Bring back now” replace or remove the old entry (`server/snooze/store.ts`).
 - **Several at once:** the bar above selected mails offers the alarm clock if every mail is in a
   folder it may leave (not drafts, Scheduled, Sent or a read-only folder; `snoozeTargets` in
   `src/lib/selection.ts`) – otherwise not at all, rather than snoozing only some.
@@ -63,6 +66,7 @@ A mail “out of the way until …”: the button with the alarm clock above the
   are unread – by date they would be far down. Once read, Kontext removes the keyword again, and the
   mail sits in its place. For this, “All inboxes” queries each inbox separately (`resurfacedFilter`,
   `pinResurfaced` in `src/lib/inboxes.ts`) and shows the mails of all accounts together at the top.
+
 ### No reply { #erinnern-ohne-antwort }
 
 “Remind me if there’s no reply” in the compose window is a snooze for a sent mail (`no_reply` in `snoozes`,

@@ -7,7 +7,8 @@ description: >-
 
 # Server health, backup and activity log
 
-What Company admin shows about the running server: health, backup, activity log and storage.
+What Company admin shows about the running server (health, backup, activity log), and the storage each
+person sees.
 
 ## Server health { #serverzustand }
 

@@ -4,16 +4,17 @@ Kontext: Web-App und kleiner Bun-Server vor dem Mailserver Stalwart (Mail, Kalen
 Server in `server/` (Bun, Hono, Better Auth, Drizzle auf SQLite), lokale Umgebung in `dev/`.
 
 Die Regeln stehen einmal: Beitragen in [`docs/mitwirken.md`](docs/mitwirken.md), Bauen in
-[`docs/development.md`](docs/development.md) und den Seiten `development-*.md`, beides auf Englisch, für Menschen und Agenten. Diese Datei sagt, wo was
-steht und was nie passieren darf. Sie gilt für jeden Agenten; `CLAUDE.md` verweist nur hierher.
+[`docs/development.md`](docs/development.md) und den Seiten `development-*.md`, beides auf Englisch, für Menschen und
+Agenten. Diese Datei sagt, wo was steht und was nie passieren darf. Sie gilt für jeden Agenten; `CLAUDE.md` verweist
+nur hierher.
 
 ## Doku
 
 Die Doku liegt in `docs/` (<https://kontext.email/>). Vor dem Start die Seiten lesen, die die Änderung berühren:
-`architecture.md` für das Zusammenspiel (je Thema eine Seite `architecture-*.md`), `development.md` zum lokalen Aufsetzen,
-`development-data.md` für Stalwart und Testdaten, `development-tests.md` und `development-e2e.md` für die Tests (vor
-einem E2E-Test lesen), `installation.md` für einen Kundenserver. Links in README und Doku zeigen auf
-die Website, nicht auf `docs/*.md`.
+`architecture.md` für das Zusammenspiel (je Thema eine Seite `architecture-*.md`), `development.md` zum lokalen
+Aufsetzen, `development-data.md` für Stalwart und Testdaten, `development-tests.md` und `development-e2e.md` für die
+Tests (vor einem E2E-Test lesen), `installation.md` für einen Kundenserver. Links in README und Doku zeigen auf die
+Website, nicht auf `docs/*.md`.
 
 ## Skills
 

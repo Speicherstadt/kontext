@@ -7,7 +7,8 @@ description: >-
 
 # Signatures, texts and logo
 
-Texts and pictures the company sets for everyone: out of office, signatures, footers and the logo.
+Out of office, signatures (the company's and your own), the “External” hint, the legal footer and the
+company logo.
 
 ## Out of office and templates { #abwesenheit }
 

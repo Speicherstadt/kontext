@@ -59,6 +59,7 @@ recipient. So the Kontext server does both:
 - **Kontext leads**: read status, moving and deleting stay in Kontext; nothing is changed or
   deleted at the provider. That removes the need for two-way sync; anyone who wants to go back
   takes everything with them from the provider.
+
 ### Sending { #extern-senden }
 
 - **Sending** (`send.ts`): in the “New mail” window the addresses are listed under “From” (identity
@@ -75,6 +76,7 @@ recipient. So the Kontext server does both:
   accepts the others, the mail counts as sent (it has reached the others, and sending it a
   second time would arrive there twice); the app names the rejected addresses. Gmail puts a copy in its own
   Sent folder, the others do not.
+
 ### Sign-in and limits { #extern-anmeldung }
 
 - **Sign-in**: address and (app) password; Kontext checks IMAP and SMTP when connecting and

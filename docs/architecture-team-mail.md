@@ -26,10 +26,9 @@ evaluates the filters itself (`crates/jmap/src/email/query.rs`): “Assigned to 
 done. The assignment lives with the mail, so also in the backup and when the mailbox is migrated;
 Kontext needs no table of its own for it.
 
-In your own mailbox there is neither menu nor filter.
-Resurfaced mails are not pinned to the top in these two filters, since they belong to
-someone. Only those whose folder gives them `maySetMetadata` may write the assignment; “Read only”
-does not give it, which is why the menu is missing there.
+In your own mailbox there is neither menu nor filter. Resurfaced mails are not pinned to the top in “Assigned to
+me” and “Open”, since they belong to someone. Only those whose folder gives them `maySetMetadata` may write the
+assignment; “Read only” does not give it, which is why the menu is missing there.
 
 Archiving ticks off the open mails assigned to whoever archives them (`finishedByArchiving` in
 `src/lib/assignment.ts`), in the same `Email/set` as the move, so both happen or neither.
@@ -105,9 +104,9 @@ told, and nobody else is told in their place.
   run asks for what lies between the last and the new one. It survives a restart, and a new mail id after merged
   conversations does not matter.
 
-  It is saved before the notifications go out: if the server stops in between, one is
-  missing, but none comes twice. If nobody is signed in or Stalwart does not answer, it does not move, and
-  the next run catches up. A mail that gets into the inbox later with an older date (moved, imported, back from Snoozed), is
+  The new point in time is saved before the notifications go out: if the server stops in between, one is missing,
+  but none comes twice. If nobody is signed in or Stalwart does not answer, it does not move, and the next run
+  catches up. A mail that gets into the inbox later with an older date (moved, imported, back from Snoozed), is
   reopened or is given to someone else later only has the mark.
 - **Load:** before eight and on weekends the limit does not move and nothing is asked. Otherwise a run asks for the few
   mails of the last minutes. One run reads at most the newest 500; with more, the notification says “at least”. Measured on

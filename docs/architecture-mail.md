@@ -24,11 +24,12 @@ Drafts, trash and spam do not count; the mail being read always does.
     - Copies of one mail in several folders (the same Message-ID, for example oneself in Cc) are one
       card: the copy being read, else the one in the Sent folder, else the first. Marking read or
       unread and deleting from the card apply to all copies.
-    - Open at first are the newest card, the one of the mail chosen in the list and every unread one,
-      also when only a copy is unread (`opensAtFirst`); the others are closed. That is decided when a
-      card first appears and kept, so an unread card stays open once it has been read; after that
-      the hand decides. Choosing another mail of the conversation in the list decides it anew for
-      every card not opened or closed by hand; the card of the chosen mail opens in any case.
+    - Open at first are the newest card, the card of the mail chosen in the list and every unread one, also when
+      only a copy is unread (`opensAtFirst`); the others are closed.
+        - That is decided when a card first appears and kept, so an unread card stays open once it has been read.
+          After that the hand decides.
+        - Choosing another mail of the conversation in the list decides it anew for every card not opened or closed
+          by hand; the card of the chosen mail opens in any case.
     - An open card loads its mail like the reading pane does for one mail and marks it read; a closed
       one is a single line and loads nothing.
     - “Last sent” is the newest mail with a copy in the Sent folder, “Last received” the newest
@@ -58,6 +59,7 @@ Drafts, trash and spam do not count; the mail being read always does.
 - **Who replied:** Mails with `$answered` show a small arrow in the list, in shared mailboxes with
   the name and time of the reply from the Sent folder (“Jonas · 14:02”) – so that two people do not
   reply to the same customer. The list fetches the threads for that in one request per mailbox.
+
 ### Grouping and sorting { #gruppieren-sortieren }
 
 - **Grouped, if wanted:** “Group emails into conversations” (Settings → Appearance, per device)
@@ -81,12 +83,11 @@ Drafts, trash and spam do not count; the mail being read always does.
 The text column stays at most 780 px wide (about 80 characters per line, easy to read) and sits in
 the middle of the reading pane; left-aligned it left an empty half next to it on wide screens.
 
-From
-1536 px (`2xl`) a column on the right fills the space (`src/features/mail/sender-panel.tsx`): the
-person the mail is with – the sender, or for your own mails (also from info@) the first other
-recipient (`src/lib/correspondent.ts`) –, their contact card if there is one, otherwise “Save as
-contact” to your own address book; plus mail, event and call, the next events (`useEventsWith`)
-and the latest mails with them from the mailbox of the opened mail.
+From 1536 px (`2xl`) a column on the right fills the free space beside the text
+(`src/features/mail/sender-panel.tsx`): the person the mail is with – the sender, or for your own mails (also from
+info@) the first other recipient (`src/lib/correspondent.ts`) –, their contact card if there is one, otherwise
+“Save as contact” to your own address book; plus mail, event and call, the next events (`useEventsWith`) and the
+latest mails with them from the mailbox of the opened mail.
 
 The content of the mail is shown in a frame with its own style (`mailDocument` in `src/lib/html.ts`).
 It adjusts these things for other people's mails:
@@ -202,10 +203,6 @@ and counts them for “Load”.
   until the images are allowed; the print page (`src/lib/print.ts`) always forbids it.
 - The one exception is your own draft opened again: addresses that are in one of your own signatures stay
   (`knownUrls`, `webAddressesIn` in `src/lib/signature-html.ts`), all others are blocked there too.
-
-Every link of the mail – HTML's `<a>` and `<area>` and SVG's `<a>` alike – gets `target="_blank"` and
-`rel="noopener noreferrer"`: SVG's `<a>` ignores the frame's `<base target="_blank">` and would
-otherwise navigate the frame itself, or open a window that keeps `window.opener`.
 
 ## Printing { #drucken }
 

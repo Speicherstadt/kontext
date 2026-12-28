@@ -38,6 +38,7 @@ Kontext only builds the interface and decides who may join.
   stays open while you switch between mail, chat and calendar. Microphone, camera, screen sharing
   (on a computer) and hang up; whoever is speaking has a green border. LiveKit's code
   (`livekit-client`, `@livekit/components-react`) only loads with the first call.
+
 ### Video layout and connection { #anruf-verbindung }
 
 - **Video layout** (`src/lib/call-layout.ts`): With two people, the other person fills the area and
@@ -48,6 +49,7 @@ Kontext only builds the interface and decides who may join.
 - **Connection:** Signaling goes through Caddy (`/rtc`, WebSocket on Kontext's address), audio and
   video directly to the server: UDP 7882 for all calls, TCP 7881 if UDP is blocked. Both are
   encrypted (WebRTC, DTLS-SRTP); LiveKit itself could record, Kontext does not.
+
 ### Video meetings and guests { #videobesprechung }
 
 - **Video meeting on an event:** “Add video meeting” in the event creates a link

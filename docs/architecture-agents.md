@@ -26,6 +26,7 @@ of the person who connected it (`server/mcp/`).
   shared mailboxes and “Read only” included. Tasks go through the same routes as
   in the app (`server/tasks/routes.ts`, called in-process), with their permissions, pushes to
   assignees and live updates.
+
 ### Tools for reading { #lese-werkzeuge }
 
 - **Tools for reading** (`server/mcp/read-tools.ts`, `readOnlyHint`):
@@ -91,6 +92,7 @@ of the person who connected it (`server/mcp/`).
   written, so a refused file leaves no draft. Names lose paths, line breaks and control
   characters, and a file from an email keeps its own name: whoever sends the draft sees only name and
   size. The log names the files, never their content.
+
 ### Log and connections { #agenten-protokoll }
 
 - **Log and limit:** Every change is recorded with its message in `mcp_log` and in the

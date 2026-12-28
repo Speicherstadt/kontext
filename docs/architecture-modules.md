@@ -37,6 +37,7 @@ or order.
   (`task_boards` for an account's board, `task_projects.columns` for a project; JSON). “Open” stays first, “Done” last, only “Done” counts as finished;
   custom columns are named `c-…`. Tasks of a deleted column and tasks that move to a board
   without their column land in “Open”.
+
 ## Priority and repeat { #prioritaet }
 
 - **Priority and card order:** `priority` is `high`, `medium`, `low` or null (none); CalDAV writes
@@ -50,6 +51,7 @@ or order.
   after the old due date, but never in the past (`nextDue`); the reminder keeps
   its offset in local time. The done one no longer repeats afterwards, so
   reopening it does not create a duplicate.
+
 ## Links to mail, contact and event { #aufgaben-verknuepfen }
 
 - **From a mail:** “Task” in the toolbar (key `t`): title from the subject without
@@ -74,6 +76,7 @@ or order.
   with date and time, and a click opens it in the calendar. Because the calendar only finds what it is
   currently showing, the link carries the event's date in `threadId` (for mails, the
   conversation); for a series it is that one occurrence.
+
 ## Calendar, bell and push { #aufgaben-erinnern }
 
 - **In the calendar:** my open tasks on their due date, overdue ones on today, in red;
@@ -84,13 +87,15 @@ or order.
 - **In the bell:** “New for you” – what someone else has assigned to me in the last 7 days
   (`assigned_by`, `assigned_at`; unseen ones count toward the dot on the bell) – and “Tasks
   due” from today and before.
-- **Push:** anyone who assigns a task to someone else sends them a notification. A
-  reminder (`remind_at`, “Remind” in the task and already in the “New task” dialog, which sends it
-  along on creation: at the due time, 15 minutes or an hour
-  before, in the morning, the day before, or custom) is sent by the server every minute
-  (`server/tasks/notices.ts`, `REMINDER_TICK_MS`) to the assignee, or without an assignee to
-  the person who created it – even with the app closed, once (`reminded_at`). If the date
-  is moved, the reminder moves along.
+- **Push:** anyone who assigns a task to someone else sends them a notification.
+- **Reminder** (`remind_at`; “Remind” in the task and already in the “New task” dialog, which sends it along on
+  creation):
+    - at the due time, 15 minutes or an hour before, in the morning, the day before, or custom
+    - the server checks every minute (`server/tasks/notices.ts`, `REMINDER_TICK_MS`) and sends it once
+      (`reminded_at`), even with the app closed
+    - to the assignee, or without an assignee to the person who created the task
+    - if the date is moved, the reminder moves along
+
 ## In other apps (CalDAV) { #caldav }
 
 Kontext offers the boards under `/dav/` as task lists (RFC 4791, VTODO only; `server/dav/`), at the address

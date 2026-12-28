@@ -87,7 +87,7 @@ Hovering says “No mails with this address so far”.
 - **Only outside mail** gets it, never colleagues, your own addresses or anyone in an address book.
 - **Later mails** from the same address don't get it. Mail in Spam does not count as contact.
 
-[How the check works](architecture-mail-checks.md#prufung-des-absenders)
+[How the check works](architecture-mail-checks.md#erster-kontakt)
 
 ## Spam and phishing { #spam }
 

@@ -7,7 +7,7 @@ description: >-
 
 # Invitations and event details
 
-How invitations travel and are answered, and how locations and notes of an event are kept.
+How invitations travel and are answered, how locations are suggested and how notes are shown.
 
 ## Invitations { #einladungen }
 

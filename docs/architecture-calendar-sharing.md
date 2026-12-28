@@ -7,7 +7,8 @@ description: >-
 
 # Sharing calendars and address books
 
-Calendars from elsewhere and calendars shared with others: subscriptions, files, sharing, deputies and private events.
+Calendars and address books from elsewhere or shared with others: subscriptions, files, sharing,
+deputies and private events.
 
 ## Subscribing to calendars { #kalender-abonnieren }
 
@@ -26,12 +27,14 @@ in the table `calendar_subscription`.
   the series' `recurrenceOverrides` itself. One only comes as a separate entry (the date only under
   `iCalendar.properties`, `recurrence-id`) if its series is not in the file; then Kontext takes it over as a
   single event (`sync-plan.ts`).
-- **Syncing:** one event per `uid`. What was added is created; what the file no longer has is deleted; what
-  has changed since the last write is changed. The comparison is with the fingerprint of what Kontext last
-  wrote (`written` per subscription), not with what Stalwart returns – Stalwart adds default values, otherwise
-  every event would look changed on every run. A change sets everything the file no longer has (description,
-  location, …) to `null`, because Stalwart keeps whatever a patch leaves out. Without invitations
-  (`sendSchedulingMessages: false`).
+- **Syncing:** one event per `uid`.
+    - What was added is created, what the file no longer has is deleted, what has changed since the last write is
+      changed.
+    - The comparison is with the fingerprint of what Kontext last wrote (`written` per subscription), not with what
+      Stalwart returns: Stalwart adds default values, otherwise every event would look changed on every run.
+    - A change sets everything the file no longer has (description, location, …) to `null`, because Stalwart keeps
+      whatever a patch leaves out.
+    - Without invitations (`sendSchedulingMessages: false`).
 - **When:** on creation, on “Update now” and every six hours (checked every 15 minutes, one subscription
   after another; only one run at a time per subscription, otherwise events would be created twice).
 

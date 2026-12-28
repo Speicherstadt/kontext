@@ -41,9 +41,9 @@ the manifest is in `vite.config.ts`, the service worker in `src/sw/service-worke
 
 ### Offline and cache { #cache }
 
-- **What is cached:** only the app itself (HTML, scripts, styles, fonts, icons). Mail,
-  calendar and sign-in (`/jmap`, `/api`) never go through the service worker's cache. What the installed
-  app keeps for reading is in IndexedDB, see the next point; a browser tab keeps nothing.
+- **What is cached:** only the app itself (HTML, scripts, styles, fonts, icons). Mail, calendar and sign-in
+  (`/jmap`, `/api`) never go through the service worker's cache. What the installed app keeps for reading is in
+  IndexedDB, see [Reading without a network](#ohne-netz); a browser tab keeps nothing.
 - **A page that cannot be drawn or loaded** gives way to a note with “To the overview” (the same page without the
   open mail or event) and “Reload” (`src/shell/page-error.tsx`, the router's `defaultErrorComponent`); the sidebar
   and the phone's tab bar stay. The error itself is only in the browser console, because it can quote content.

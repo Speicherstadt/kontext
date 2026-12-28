@@ -9,12 +9,14 @@ description: >-
 
 How attachments are shown and which files Kontext warns about.
 
-Every attachment is a card (`src/features/mail/attachments.tsx`): a preview at the top, type, name,
-size and download at the bottom. Photos (PNG, JPEG, GIF, WebP, AVIF, BMP, SVG; up to 15 MB) are
-shown by the browser itself; for PDFs (up to 25 MB) pdf.js draws the first page as an image. pdf.js
-is only loaded when a PDF is visible and does its work in its worker (same origin, the CSP allows
-`'self'`); as a pure build dependency it does not go into the server image. Everything else gets a
-colored tile by file type (`src/lib/attachment-kind.ts`).
+Every attachment is a card (`src/features/mail/attachments.tsx`): a preview at the top; type, name, size and
+download at the bottom. The preview:
+
+- **Photos** (PNG, JPEG, GIF, WebP, AVIF, BMP, SVG; up to 15 MB): the browser shows them itself.
+- **PDFs** (up to 25 MB): pdf.js draws the first page as an image. It is only loaded when a PDF is visible, does its
+  work in its worker (same origin, the CSP allows `'self'`) and, as a pure build dependency, does not go into the
+  server image.
+- **Everything else:** a colored tile by file type (`src/lib/attachment-kind.ts`).
 
 A click on the preview opens PDFs and photos in a new tab, at their download address with `view=1`.
 
@@ -34,11 +36,6 @@ A click on the preview opens PDFs and photos in a new tab, at their download add
   PDF opened in a tab, where it could stop the browser's viewer) and `nosniff`, and whatever is not an image
   or PDF as `application/octet-stream`, always with a single type – so no `<script src>` loads an attachment
   as a script either (`server/headers.ts`).
-- The server sets the app's Content Security Policy itself; Caddy only adds it where a response has none of
-  its own.
-- It does not allow `'unsafe-eval'`; that is why Zod runs without JIT (`z.config({ jitless: true })` in
-  `src/lib/zod.ts`, the app takes `z` only from there), otherwise the browser would log a violation in the
-  console on Zod's probe with `new Function`.
 - The test data has real PDFs (`dev/pdf.ts`) and a floor plan as SVG.
 
 **Sending:** an image in the text goes out as an inline image (`cid:`, together with the HTML in
@@ -69,8 +66,8 @@ A name counts as it is saved (`savedNames` in `src/lib/saved-name.ts`): without 
 without dots, white space and U+180E at the end, without white space in the extension (Firefox), without a version number
 such as `;1` at the end (UnZip), whole and up to a NUL byte (in a ZIP file only up to it), and of a path the last part that remains.
 
-This goes for attachments, for the
-entries of a ZIP file and for the names in a `winmail.dat`; a `winmail.dat` itself is recognized the same way.
+Names are counted this way for attachments, for the entries of a ZIP file and for the names in a `winmail.dat`; a
+`winmail.dat` itself is recognized the same way.
 
 ### Content
 
@@ -164,9 +161,9 @@ the first bytes of a document with a generic type and a ZIP file of any size, as
 already there. Whether such a mail is from outside is told by
 the `Authentication-Results` of the outer mail.
 
-Stalwart writes it on receipt
-([data.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/smtp/src/inbound/data.rs#L580-L583))
-and encrypts at rest only when it stores the mail
+Stalwart writes this header on receipt
+([data.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/smtp/src/inbound/data.rs#L580-L583)) and
+encrypts at rest only when it stores the mail
 ([ingest.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/email/src/message/ingest.rs#L683-L695)).
 The header stays outside, as Stalwart counts it as unprotected
 ([entity.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/crypto/src/mime/entity.rs#L39-L66),

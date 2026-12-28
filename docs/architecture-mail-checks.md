@@ -154,6 +154,10 @@ and the spam rating (`src/features/mail/message-details.tsx`).
 What the user sees is described in [Mail → Security](mail-security.md). The mail itself, its source and a
 forward stay unchanged. Every link is checked on its own; one Kontext could not check is marked and asks as well.
 
+Every link of the mail – HTML's `<a>` and `<area>` and SVG's `<a>` alike – gets `target="_blank"` and
+`rel="noopener noreferrer"`: SVG's `<a>` ignores the frame's `<base target="_blank">` and would
+otherwise navigate the frame itself, or open a window that keeps `window.opener`.
+
 ### Target line { #zielzeile }
 
 **Target line** at the bottom:

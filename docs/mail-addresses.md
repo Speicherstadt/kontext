@@ -71,4 +71,4 @@ The mail server makes the rest of the address; without a start, it chooses at ra
 ??? note "Which Stalwart is needed?"
 
     This works with every edition of Stalwart from 1.1.1. An older Stalwart without an Enterprise license rejects the addresses,
-    and the page says so ([more](architecture-company.md#firmenverwaltung)).
+    and the page says so ([more](architecture-company.md#maskierte-adressen)).
