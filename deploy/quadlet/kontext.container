@@ -15,7 +15,7 @@ ContainerName=kontext
 Network=kontext.network
 Volume=kontext-data:/data
 # Hardened: the file system read-only except the volume above (/tmp Podman mounts as tmpfs itself
-# with ReadOnly), no capabilities, no new privileges (docs/installation-reference.md, Hardening)
+# with ReadOnly), no capabilities, no new privileges (docs/installation-hardening.md, Hardening)
 ReadOnly=true
 DropCapability=ALL
 NoNewPrivileges=true

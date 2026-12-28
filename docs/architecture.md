@@ -177,8 +177,9 @@ Each area has its own page.
 - [Confidential chat](architecture-encryption.md#chat)
 
 For developers, on GitHub only:
-[interface details of Mail](https://github.com/Speicherstadt/kontext/blob/main/docs/internals/mail-ui.md) and
-[of chat](https://github.com/Speicherstadt/kontext/blob/main/docs/internals/calendar-chat-ui.md).
+[interface details of Mail](https://github.com/Speicherstadt/kontext/blob/main/docs/internals/mail-ui.md),
+[of chat](https://github.com/Speicherstadt/kontext/blob/main/docs/internals/calendar-chat-ui.md) and
+[code paths behind the installation](https://github.com/Speicherstadt/kontext/blob/main/docs/internals/installation.md).
 
 ## Code { #code }
 

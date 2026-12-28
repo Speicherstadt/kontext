@@ -475,7 +475,7 @@ Before merging:
 - **Stalwart:** read its changelog and `UPGRADING/` and check the workarounds that are marked in the
   code with the Stalwart version (`git grep -n 'Stalwart [01]\.'`).
 - **A new major version** may need a data migration at the customers (like
-  [0.16 to 1.0](installation-updates.md#stalwart-016-auf-10-heben)).
+  [0.16 to 1.0](installation-stalwart-016.md#stalwart-016-auf-10-heben)).
 - **Caddy** also needs the SHA-512 of its release archives in `deploy/caddy-binary.ts`, otherwise
   `deploy/caddy-binary.test.ts` fails:
     1. Download `caddy_<version>_checksums.txt` with `.sig` and `.pem` from the release.

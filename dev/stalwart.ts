@@ -174,10 +174,10 @@ const createListeners = async (port: number): Promise<void> => {
     // The dev listeners have no TLS; let IMAP clients (and the integration tests) log in
     // anyway. Only for this local instance on 127.0.0.1.
     ["x:Imap/set", { update: { singleton: { allowPlainTextAuth: true } } }, "1"],
-    // German stemming for the search index and for searches (see docs/installation.md).
+    // German stemming for the search index and for searches (see docs/installation-stalwart.md).
     ["x:Search/set", { update: { singleton: { defaultLanguage: "de-DE" } } }, "2"],
     // Stalwart allows 4 requests at a time per person (crates/registry/src/schema/structs_impl.rs),
-    // shared by all their tabs and devices; the app asks more on start (see docs/installation.md).
+    // shared by all their tabs and devices; the app asks more on start (see docs/installation-stalwart.md).
     ["x:Jmap/set", { update: { singleton: { maxConcurrentRequests: 16 } } }, "3"],
     // Stalwart nimmt Passwörter beim Senden nur über TLS an; dieser eine Port darf es ohne.
     ...(args.submission
@@ -293,7 +293,7 @@ const treatSmtpAsInbound = async (port: number, smtpPort: string): Promise<void>
 };
 
 /**
- * As on a customer's server (docs/installation.md): Kontext sends the invitations with its own
+ * As on a customer's server (docs/installation-stalwart.md): Kontext sends the invitations with its own
  * answer page, Stalwart's RSVP page stays off; its scheduling stays on for the answers that come.
  */
 const withoutStalwartRsvp = (port: number) =>
@@ -302,7 +302,7 @@ const withoutStalwartRsvp = (port: number) =>
   ]);
 
 /**
- * As on a customer's server (docs/installation.md, server/setup-stalwart.ts): the OAuth client
+ * As on a customer's server (docs/installation-stalwart.md, server/setup-stalwart.ts): the OAuth client
  * `kontext` with the scope `full`, directory queries, free/busy only by sharing, Stalwart's
  * booking pages and polls off and the encrypted, compressed storage, from the same modules.
  */

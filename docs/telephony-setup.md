@@ -25,7 +25,7 @@ Jump to: [What it needs](#was-es-braucht) · [Cloud phone system](#bestehende-cl
 The box runs on a used thin client, a Raspberry Pi, the company server or a NAS with Docker. It connects to Kontext from the inside,
 and **no port is open at the customer's site**.
 
-Step by step: [Installation → Telephony](installation-modules.md#telefonie).
+Step by step: [Installation → Telephony](installation-telephony.md#telefonie).
 
 ## Existing cloud phone system { #bestehende-cloud-telefonanlage }
 
@@ -99,7 +99,7 @@ The box and the app only connect to the server, never to each other. That is why
     not who picked up, and cannot transfer to them.
 
     It is better to move them to the box: create them in Kontext and delete them in the phone system
-    ([Installation](installation-modules.md#telefonie)). Then they ring with Kontext, reach each other by speed dial, can be
+    ([Installation](installation-telephony.md#telefonie)). Then they ring with Kontext, reach each other by speed dial, can be
     chosen when transferring, and their calls are in the list.
 
     If the box is not running, they stay silent. Phones that stay on the phone system, for example DECT on the Fritzbox, keep ringing.
