@@ -444,6 +444,10 @@ restart with `bun run dev --force` (Astro caches the rendered pages).
   internal links and anchors, one `<title>` per page, search engine tags, `lang`, `hreflang` and the
   sitemap, the anchors of the German pages, the date and the footer on every page, nothing from Google
   Fonts or a CDN.
+- **Look:** `website/theme/` is a Starlight plugin of its own, made to be shared with other projects, so it
+  uses nothing from `website/src/`. The accent colour and version are set in `website/astro.config.ts`.
+- **Cards:** a table without a header row whose rows each start with a link becomes cards
+  (`website/theme/cards.ts`); their icons are in `website/src/nav.ts`.
 - **Date under each page:** from the last commit of its file (`website/src/loader.ts`).
 - **No third parties:** fonts and Mermaid come from npm and are served from the site.
 - **Footer:** every page shows the Impressum (legal notice) and privacy policy

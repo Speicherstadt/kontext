@@ -1,3 +1,18 @@
+import {
+  Accessibility,
+  Bot,
+  Building2,
+  CalendarDays,
+  FileText,
+  ListTodo,
+  LockKeyhole,
+  Mail,
+  MessagesSquare,
+  Phone,
+  Smartphone,
+} from "lucide-static";
+import type { CardIcons } from "../theme/cards.ts";
+
 /**
  * Die Seitenleiste; der Name hier ist auch der Titel der Seite (Browser-Tab, Vorschau eines Links,
  * „vorige/nächste Seite“). Die Überschrift auf der Seite steht im Markdown selbst. Der dritte Name
@@ -117,3 +132,18 @@ export const sidebar = (entries: readonly (Page | Group)[] = nav): SidebarItem[]
           items: sidebar(entry.items),
         },
   );
+
+/** Die Symbole der Karten im Überblick (theme/cards.ts) */
+export const icons: CardIcons = {
+  mail: Mail,
+  "calendar-contacts": CalendarDays,
+  tasks: ListTodo,
+  chat: MessagesSquare,
+  telephony: Phone,
+  documents: FileText,
+  encryption: LockKeyhole,
+  agents: Bot,
+  company: Building2,
+  app: Smartphone,
+  accessibility: Accessibility,
+};

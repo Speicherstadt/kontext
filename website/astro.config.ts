@@ -3,10 +3,13 @@ import { rename } from "node:fs/promises";
 import { unified } from "@astrojs/markdown-remark";
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
-import { sidebar } from "./src/nav.ts";
+import { version } from "../package.json";
+import { icons, sidebar } from "./src/nav.ts";
 import { rehypeHeadingSlugs } from "./src/plugins/rehype.ts";
 import { remarkPythonMarkdown } from "./src/plugins/remark.ts";
 import { DESCRIPTION, REPO, SITE } from "./src/site.ts";
+import { rehypeCards } from "./theme/cards.ts";
+import { docsTheme } from "./theme/index.ts";
 
 export default defineConfig({
   site: SITE,
@@ -17,7 +20,7 @@ export default defineConfig({
     processor: unified({
       smartypants: false,
       remarkPlugins: [remarkPythonMarkdown],
-      rehypePlugins: [rehypeHeadingSlugs],
+      rehypePlugins: [rehypeHeadingSlugs, [rehypeCards, icons]],
     }),
   },
   integrations: [
@@ -51,11 +54,9 @@ export default defineConfig({
         MarkdownContent: "./src/components/MarkdownContent.astro",
         LanguageSelect: "./src/components/LanguageSelect.astro",
       },
-      customCss: [
-        "@fontsource-variable/geist",
-        "@fontsource-variable/geist-mono",
-        "./src/styles/theme.css",
-        "./src/styles/start.css",
+      plugins: [
+        // Blau wie der Akzent der App (src/styles.css)
+        docsTheme({ accent: { light: "#1d58d4", dark: "#7aa8ff" }, version }),
       ],
     }),
     // Steht an der Stelle von @astrojs/sitemap, das Starlight sonst selbst einbindet: Die Adresse

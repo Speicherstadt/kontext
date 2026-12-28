@@ -4,15 +4,15 @@
 
 .showcase-hero {
   text-align: center;
-  margin: 1.25rem 0 3.12rem;
+  margin: 2.5rem 0 3.5rem;
 }
 
 .showcase-hero h1 {
   margin: 0 auto 1rem;
   max-width: 22em;
-  font-size: 2.88rem;
-  font-weight: 700;
-  line-height: 1.15;
+  font-size: 3.25rem;
+  font-weight: 600;
+  line-height: 1.1;
   color: var(--sl-color-white);
 }
 
@@ -25,15 +25,30 @@
 
 .showcase-shot img {
   display: block;
-  border: 1px solid var(--sl-color-gray-5);
-  border-radius: 0.75rem;
-  box-shadow: 0 1rem 3rem rgb(0 0 0 / 14%);
+  border: 1px solid var(--dt-line);
+  border-radius: 0.875rem;
+  box-shadow: 0 1.5rem 4rem -1rem rgb(0 0 0 / 22%);
 }
 
 /* The picture at the top: the desktop from md on, the phone's own screen below, never shrunk to
    a quarter. */
 .showcase-cover {
+  position: relative;
   margin: 0 auto 1.25rem;
+}
+
+/* Ein Lichtschein in der Akzentfarbe hinter dem Bild */
+.showcase-cover::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -9rem 0 40%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklab, var(--dt-accent) 30%, transparent),
+    transparent
+  );
+  pointer-events: none;
 }
 
 .showcase-cover .showcase-cover-phone {
@@ -122,10 +137,8 @@
 
 .showcase-kicker {
   font-size: 0.875rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--sl-color-gray-2);
+  font-weight: 500;
+  color: var(--dt-accent);
 }
 
 /* Markdown puts the pictures in one paragraph; that paragraph is the grid. */
@@ -138,6 +151,7 @@
 }
 
 .showcase-phones img {
+  border: 1px solid var(--dt-line);
   border-radius: 1.75rem;
 }
 
@@ -150,8 +164,9 @@
 
 .showcase-cards > div {
   padding: 1.25rem 1.5rem;
-  border: 1px solid var(--sl-color-gray-5);
-  border-radius: 0.75rem;
+  border: 1px solid var(--dt-line);
+  border-radius: 0.875rem;
+  background: var(--dt-card);
 }
 
 .showcase-cards p {
@@ -187,7 +202,14 @@
 .showcase-center h2,
 .showcase-hero h2 {
   margin: 2.5rem 0 1rem;
-  font-weight: 700;
+}
+
+.sl-markdown-content .showcase-center p:has(> .showcase-kicker) + :is(h2, .sl-heading-wrapper) {
+  margin-top: 0.25rem;
+}
+
+.sl-markdown-content p:has(> .showcase-kicker) + .sl-heading-wrapper > h2 {
+  margin-top: 0;
 }
 
 /* The pictures carry their size, so the page doesn't move while they load. */
@@ -223,12 +245,17 @@
 
 /* The start page has the sidebar only in the menu on phones, and uses the whole width. */
 :root:has(.showcase-hero) {
-  --sl-content-width: 76rem;
+  --sl-content-width: var(--dt-frame);
 }
 
 @media screen and (min-width: 50rem) {
   :root:has(.showcase-hero) .sidebar {
     display: none;
+  }
+
+  /* Bündig mit dem Kopf */
+  :root:has(.showcase-hero) {
+    --sl-content-pad-x: 0rem;
   }
 
   :root[data-has-sidebar]:has(.showcase-hero) {
@@ -245,7 +272,7 @@
 }
 
 .showcase-hero h1 {
-  letter-spacing: -0.01em;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
@@ -279,18 +306,32 @@
 
 .md-button {
   display: inline-block;
-  padding: 0.7em 1.5em;
-  border: 1px solid var(--sl-color-white);
-  border-radius: 0.5rem;
-  font-weight: 600;
+  padding: 0.625em 1.375em;
+  border: 1px solid var(--dt-line);
+  border-radius: 0.625rem;
+  background: var(--dt-card);
+  font-weight: 500;
   text-decoration: none;
+  transition:
+    background-color 120ms,
+    opacity 120ms;
 }
 
 .sl-markdown-content .md-button {
   color: var(--sl-color-white);
 }
 
-.sl-markdown-content .md-button--primary {
+.sl-markdown-content .md-button:hover {
+  background: var(--dt-hover);
+}
+
+.sl-markdown-content .md-button--primary,
+.sl-markdown-content .md-button--primary:hover {
+  border-color: transparent;
   background: var(--sl-color-white);
   color: var(--sl-color-black);
+}
+
+.sl-markdown-content .md-button--primary:hover {
+  opacity: 0.88;
 }
