@@ -32,6 +32,21 @@ const choices = [
   }
 </Menu>
 
+{/* Sofort, sonst zeigt der Kopf bis zum Modul kurz das Symbol für „Auto“ */}
+<script is:inline>
+  (() => {
+    try {
+      const stored = localStorage.getItem("starlight-theme");
+      const choice = stored === "light" || stored === "dark" ? stored : "auto";
+      for (const value of document.querySelectorAll("[data-theme-value]")) {
+        value.hidden = value.dataset.themeValue !== choice;
+      }
+    } catch {
+      // Gesperrter Speicher: es bleibt bei „Auto“
+    }
+  })();
+</script>
+
 <script>
   import { setUpThemeSelect } from "../theme-select.ts";
 

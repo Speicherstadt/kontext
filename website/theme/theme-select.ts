@@ -1,8 +1,21 @@
 const KEY = "starlight-theme";
 
+// Gesperrter Speicher wirft bei jedem Zugriff; umschalten soll die Seite trotzdem
 const stored = () => {
-  const value = localStorage.getItem(KEY);
-  return value === "light" || value === "dark" ? value : "auto";
+  try {
+    const value = localStorage.getItem(KEY);
+    return value === "light" || value === "dark" ? value : "auto";
+  } catch {
+    return "auto";
+  }
+};
+
+const store = (choice: string) => {
+  try {
+    localStorage.setItem(KEY, choice === "auto" ? "" : choice);
+  } catch {
+    // Dann gilt die Wahl nur für diese Seite
+  }
 };
 
 const show = (choice: string) => {
@@ -24,7 +37,7 @@ export const setUpThemeSelect = () => {
   for (const button of document.querySelectorAll<HTMLElement>("[data-theme-choice]")) {
     button.addEventListener("click", () => {
       const choice = button.dataset.themeChoice ?? "auto";
-      localStorage.setItem(KEY, choice === "auto" ? "" : choice);
+      store(choice);
       show(choice);
       const menu = button.closest("details");
       menu?.removeAttribute("open");

@@ -149,8 +149,17 @@
     padding: 0;
   }
 
-  header .dt-theme > summary > svg,
-  header .dt-theme .dt-menu-value > span {
+  header .dt-theme > summary > svg {
     display: none;
+  }
+
+  /* Unsichtbar, aber weiter vorgelesen: die gewählte Einstellung */
+  header .dt-theme .dt-menu-value > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
