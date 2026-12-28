@@ -17,10 +17,10 @@ const screenshots = new Map(
   ]),
 );
 
-/** Wie breit ein Bild höchstens dasteht, nach dem CSS in styles/start.css */
+/** Wie breit ein Bild höchstens dasteht, nach dem CSS in theme/styles/showcase.css */
 const sizesFor = (image: ImageMetadata, classes: string) => {
   if (image.height > image.width) return "(min-width: 30rem) 21.2rem, 90vw";
-  const widest = classes.includes("showcase-cover") ? "76rem" : "50rem";
+  const widest = classes.includes("showcase-cover") ? "84rem" : "50rem";
   return `(min-width: 60em) ${widest}, 100vw`;
 };
 
