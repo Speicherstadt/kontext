@@ -62,7 +62,7 @@ export const setUpGallery = (dialog: HTMLDialogElement) => {
 
   const goTo = (index: number, behavior: ScrollBehavior = "auto") => {
     if (index < 0 || index >= shown.length) return;
-    target = index;
+    target = behavior === "instant" ? undefined : index;
     track.scrollTo({ left: index * track.clientWidth, behavior });
     mark(index);
   };
