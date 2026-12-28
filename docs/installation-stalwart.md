@@ -41,7 +41,7 @@ With step 5, Stalwart sees the real IP addresses for CalDAV/CardDAV and Autoconf
 
 Why 10 and 11:
 
-- **Invitations:** Kontext sends them with its own buttons; Stalwart's buttons would point to an address where Caddy answers ([Invitations](architecture-calendar.md#einladungen)).
+- **Invitations:** Kontext sends them with its own buttons; Stalwart's buttons would point to an address where Caddy answers ([Invitations](architecture-calendar-invitations.md#einladungen)).
 - **Buttons in Kontext's invitations** need Company admin (`STALWART_ADMIN_KEY`).
 - **The deleted rule** offers `oauthbearer` and `xoauth2` on 587 **without TLS**: a token would travel in plain text if someone strips STARTTLS. Kontext itself sends via JMAP, not via SMTP.
 

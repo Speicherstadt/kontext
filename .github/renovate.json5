@@ -127,7 +127,7 @@
       groupName: "Caddy",
       sourceUrl: "https://github.com/caddyserver/caddy",
       prBodyNotes: [
-        "Before merging: verify the new release's `checksums.txt` with `cosign verify-blob` and update the four SHA-512 hashes in `deploy/caddy-binary.ts` (see `docs/development.md`, “New versions of Stalwart, LiveKit & co.”); `deploy/caddy-binary.test.ts` stays red until then.",
+        "Before merging: verify the new release's `checksums.txt` with `cosign verify-blob` and update the four SHA-512 hashes in `deploy/caddy-binary.ts` (see `docs/development-ci.md`, “Dependency updates”); `deploy/caddy-binary.test.ts` stays red until then.",
       ],
       automerge: false,
     },

@@ -125,7 +125,7 @@ docker rm -f stalwart-roles && docker compose -f deploy/compose.yaml up -d stalw
 
 With Quadlet, add `Environment=STALWART_UPDATE_ROLE_PERMISSIONS=true` to `stalwart.container`, run `systemctl daemon-reload && systemctl restart stalwart`, delete the line again and reload and restart once more.
 
-From 1.1.0 on, Stalwart also sends replies to invitations for appointments that Kontext added to the calendar from a mail, when you accept in the calendar ([Architecture](architecture-calendar.md#einladungen)).
+From 1.1.0 on, Stalwart also sends replies to invitations for appointments that Kontext added to the calendar from a mail, when you accept in the calendar ([Architecture](architecture-calendar-invitations.md#einladungen)).
 
 ## Other Stalwart versions { #other-versions }
 

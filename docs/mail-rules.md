@@ -73,6 +73,6 @@ Stalwart does not separate marking from viewing, so “View” includes it.
 - **Who has access** shows every colleague who may read or change any of it, including items shared one by one via “Share”.
 - **Revoke all** takes all of that away at once. Only when you are busy stays visible, as for everyone.
 
-[How deputies work](architecture-calendar.md#vertretung)
+[How deputies work](architecture-calendar-sharing.md#vertretung)
 
 ![Settings, Deputy: Max Becker may edit mailbox, calendar and contacts](screenshots/deputy.png)

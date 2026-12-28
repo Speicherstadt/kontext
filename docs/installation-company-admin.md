@@ -33,7 +33,7 @@ Kontext starts without `STALWART_ADMIN_KEY` too, but then these are missing:
 
 - **Company admin** entirely: employees, shared mailboxes, company signature, backup, telephony settings and the [migration](#umzug).
 - **Other mailboxes** (Gmail, GMX …): the entry is missing in the settings, because the server puts the fetched mails into the mailbox with the key.
-- **Reply buttons** in invitations: Kontext sends them without Yes / No / Maybe, because the reply is entered with the key ([Invitations](architecture-calendar.md#einladungen)).
+- **Reply buttons** in invitations: Kontext sends them without Yes / No / Maybe, because the reply is entered with the key ([Invitations](architecture-calendar-invitations.md#einladungen)).
 - **Folders per shared mailbox** in [Documents](installation-modules.md#dokumente): Kontext reads the members with the key.
 - **[Logos of senders](mail-reading.md#pictures),** because their switch is in Company admin.
 
@@ -117,7 +117,7 @@ It takes several hours, with Gmail several days because of its daily limit, and 
 - **Outlook file import** has to be started again (mails already there are skipped).
 - **All in one go:** raise `maxUploadCount` and `uploadQuota` in Stalwart's JMAP settings and reload the settings (or restart Stalwart).
 
-[More](architecture-company.md#umzug).
+[More](architecture-migration.md#umzug).
 
 ## Lost phone with the authenticator app { #wenn-jemand-sein-handy-mit-der-authenticator-app-verliert }
 

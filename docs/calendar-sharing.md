@@ -33,7 +33,7 @@ Narrow windows and the phone have no sidebar; there the calendars are in *Manage
 ## Name and color { #color }
 
 In *Manage calendars*, the pencil next to your own calendar opens its name and color, with seven to choose from
-([details](architecture-calendar.md#adressbucher-und-kalender-teilen)).
+([details](architecture-calendar-sharing.md#adressbucher-und-kalender-teilen)).
 
 ## Default reminder per calendar { #reminder-default }
 
@@ -75,7 +75,7 @@ Under *Manage calendars*, add a calendar by its iCal address (`webcal://`), for 
 - **Availability:** it does not count.
 - **End:** “End subscription” deletes it again.
 
-[How subscriptions work](architecture-calendar.md#kalender-abonnieren)
+[How subscriptions work](architecture-calendar-sharing.md#kalender-abonnieren)
 
 ![Manage calendars with a subscribed calendar and the address of a second one](screenshots/calendar-subscriptions.png)
 
@@ -90,7 +90,7 @@ Under *Manage calendars*, add a calendar by its iCal address (`webcal://`), for 
 - **Only new ones** are entered. Series keep their changed events, and attendees get no message.
 - **No connection:** unlike a subscription, importing a newer file again only adds what is new.
 
-[How import works](architecture-calendar.md#termine-aus-einer-datei)
+[How import works](architecture-calendar-sharing.md#termine-aus-einer-datei)
 
 ![Manage calendars with the preview of an .ics file: four new events, one already there](screenshots/calendar-ics-import.png)
 

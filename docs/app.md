@@ -97,7 +97,7 @@ incoming calls, **even when Kontext is fully closed**.
 - Under “Shares and changes” it also shows what Stalwart reports: “Anna Weber shared a calendar with you”, or “Sandra
   Klein moved ‘Wartung’” (also changed, cancelled) for events someone else changed in a calendar you can see. A click
   opens it and removes the entry from the bell, on all devices. More in the
-  [architecture](architecture-app.md#benachrichtigungen).
+  [architecture](architecture-notifications.md#benachrichtigungen).
 - A click or tap beside the open bell only closes it: what lies there reacts only to the next
   click.
 
@@ -253,7 +253,7 @@ anyway. Server updates are installed by the operator ([Installation, updates](in
   create an app password for them before that date. AI agents and app passwords marked “Created
   without a second step” have to be created again.
 - **Access** (*Settings → Access*): who and what accesses your account, in one place.
-  [More](architecture-sign-in.md#zugange)
+  [More](architecture-sessions.md#zugange)
     - **Signed-in browsers** (“Firefox on Windows”, “Safari on iPhone”) with “signed in”, “last active” and IP
       address; your own is marked as “This device”.
     - **Sign out:** each other one individually, or all others at once – for example after a lost phone. If you use

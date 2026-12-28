@@ -1,0 +1,216 @@
+---
+title: "Sender and link checks"
+description: >-
+  How Kontext checks senders and links: authentication results, lookalike domains, name mismatch,
+  first contact and suspicious links.
+---
+
+# Sender and link checks
+
+What Kontext checks before you trust a mail: the sender with its warnings, and where each link leads.
+
+## Sender check { #prufung-des-absenders }
+
+When a mail arrives from the internet (port 25), Stalwart checks the sender and writes the
+result as `Authentication-Results` (RFC 8601) at the top of the mail, plus `X-Spam-Score`
+(`crates/smtp/src/inbound/data.rs`, `crates/spam-filter/src/analysis/score.rs`).
+
+The app fetches these
+headers with `header:…:asText:all` and takes the **topmost** one each time: without `:all` JMAP would return the
+bottommost (RFC 8621 §4.1.3), and everything below Stalwart's header came with the mail and can
+be forged by the sender. Mails without this header did not come from outside (from colleagues via
+your own server, or from a migration); they are not rated.
+
+### AI spam filter { #ki-spamfilter-kopfzeilen }
+
+With Stalwart Enterprise and the [AI spam filter](installation-enterprise.md#ki-spamfilter) turned on, there
+is also `X-Spam-AI` with the language model's verdict (`phishing; p=0.93; confidence=0.88; …`,
+`crates/spam-filter/src/analysis/ai/verdict.rs`).
+
+- Stalwart does not remove a header of the same name that the sender sends along, and only asks the model for
+  borderline mails – so “the topmost” is not enough here.
+- On delivery Stalwart puts a block above the mail (`crates/smtp/src/inbound/data.rs`,
+  `crates/smtp/src/queue/spool.rs`): its `Received`, `Authentication-Results`, `Received-SPF`, then
+  `X-Spam-Result`, `X-Spam-AI`, `X-Spam-Score` (`crates/spam-filter/src/analysis/score.rs`).
+- So the app fetches all headers in their order (`headers`) and takes `X-Spam-AI` only if it sits between
+  `X-Spam-Result` and the first `X-Spam-Score`, below a `Received` with only these headers in between
+  (`src/lib/spam-ai.ts`); a copy from the sender always sits below Stalwart's `X-Spam-Score` and does not
+  count, not even in the details.
+- Next to the sender the app only shows phishing, malware, spam, advertising and “unsure”.
+
+### Warnings { #warnungen }
+
+The rules are in `src/lib/sender-check.ts`:
+
+| Warning                                           | When                                                                                                   |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| “The domain … looks like …”                       | Sender or `Reply-To` under a domain that only looks like an own or partner domain (below); any mail   |
+| “The name belongs to …”                           | The sender's name (or an address in it) is a colleague's, the address is not under an own domain; any mail |
+| “claims to be from weber-haustechnik.de”          | Sender from your own company (domain of one of your own mailboxes), but from outside and not verified |
+| “Sender not verified”                             | DMARC failed, or SPF hard-failed without a valid DKIM signature                                        |
+| “Replies go to …”                                 | `Reply-To` is under a different registered domain than the sender – a pattern in invoice fraud         |
+
+### Lookalike domains { #aehnliche-domains }
+
+Lookalike domains (`src/lib/lookalike.ts`) are checked against the domains of the accounts in the JMAP session
+and, from `/api/company/external-hint`, the company's own and partner domains, whether the hint “External” is on
+or not.
+
+**Never a lookalike:**
+
+- A domain that is one of them, lies below one or has the same registered name with ending (`shop.firma.de` for
+  `firma.de` or `mail.firma.de`; from the Public Suffix List as for links, see [Link check](#linkpruefung), so
+  `evil.github.io` is not `firma.github.io`).
+- A trusted domain or one below it, but only on a mail whose verified sender lies under it (`trustedFor` in
+  `src/lib/sender-check.ts`), so that nobody else can use it: a `Reply-To` under a trusted domain still warns
+  when the sender is under another.
+
+Otherwise a domain is one when, compared as skeletons of UTS #39 §4 (characters that look alike count as the
+same, IDN labels decoded first, RFC 3492; a domain with an invalid `xn--` label or longer than 253 characters is
+compared both as it stands and as it reads):
+
+- the registered name with its ending is the same as a protected one's, or the whole domain contains that as labels
+  (`firma.de.example.com`);
+- or, if the protected name has five characters or more, the name is at most one edit away (two from nine on,
+  Damerau-Levenshtein), the same without hyphens, or the same with a word before or after it
+  (`firma-rechnung.de`), under any ending.
+
+The table of lookalike characters (`src/lib/confusables.ts`) is generated by `dev/confusables.ts` from Unicode's
+`confusables.txt`, only characters that look like ASCII letters or digits. The Public Suffix List
+(`src/lib/public-suffix.ts`, ICANN and private sections) comes from `public_suffix_list.dat` and is updated with
+`bun dev/public-suffix.ts && bun run format`. For the sender alone, the list and the
+mail's header show the same check as a red “Lookalike domain” instead of “External”
+(`src/features/mail/external-mark.tsx`).
+
+### Name mismatch { #name-passt-nicht }
+
+A colleague's name from a foreign address (`src/lib/colleague-name.ts`): the sender's display name
+(RFC 5322 §3.4) is compared with the full names of the JMAP principals of type `individual` (Stalwart's
+`description`).
+
+- **Compared** as sorted words without case, accents and punctuation, with lookalike characters resolved (the
+  skeleton above).
+- **Read as drawn:** compatibility forms such as a fullwidth `＠` in their base form (NFKC; a symbol it would
+  turn into letters, such as `™`, still separates words), invisible characters dropped and Hangul fillers as
+  spaces.
+- **Bidi controls** (LRE, RLE, PDF, LRO, RLO, LRI, RLI, FSI, PDI, LRM, RLM, ALM) are neither drawn nor
+  compared: wherever the app shows the name of a sender or recipient (`displayName` and `fullAddress` in
+  `src/lib/format.ts`, printing, push notifications), it leaves them out (`withoutBidiControls` in
+  `src/lib/bidi.ts`), so `‹RLO›rebew sanoj` appears and is compared as `rebew sanoj` instead of being drawn as
+  `jonas weber`.
+- **Spelling:** umlauts count as both `ae`, `oe`, `ue` and `a`, `o`, `u`, `ß` as `ss`; additions in round or
+  square brackets and common titles and salutations at the start (Dr., Prof., Dipl.-Ing., Herr, Frau, Mr.,
+  Mrs., Ms.) don't count. Nothing beyond that: no typo distance, no `I` for `l`, no nicknames. Names of one
+  word, or of more than six, don't count.
+- **Own domains** (the session's accounts and `x:Domain`, without partners) never count as foreign: JMAP
+  lists no aliases, and a forged own address from outside already gets the warning “claims to be from”.
+
+The list and the mail's header show it as a red “Name mismatch” instead of “External”; “Lookalike domain”
+comes first. A known limit: services that send in a colleague's name from their own address (GitHub's
+`notifications@github.com` with “Jonas Weber”) match too, and nothing exempts them.
+
+### Verified senders { #gepruefte-absender }
+
+A sender is verified if DMARC did not fail and either DMARC passed or SPF or DKIM passed for a domain aligned
+with its own: relaxed alignment (RFC 9989 §4.4, formerly RFC 7489 §3.1), the same organizational domain.
+
+- Stalwart finds it for DMARC by the DNS tree walk; without DNS, Kontext determines it from the Public Suffix
+  List (`src/lib/public-suffix.ts`, ICANN and private sections), as for lookalike domains above
+  (`bounce.firma.de` verifies `news.firma.de`, `andere.co.uk` does not verify `firma.co.uk`, nor `evil.waw.pl`
+  `firma.waw.pl`, nor `evil.duckdns.org` `bank.duckdns.org`).
+- Text longer than 253 characters or an address literal is no domain and aligns with nothing.
+- An SPF “softfail” alone does not warn, because forwarded mails often have it; “not set up” is common for
+  small companies and only appears in the details.
+
+As in DMARC (RFC 9989 §4.4.2), SPF counts only for the MAIL FROM identity (`smtp.mailfrom`); a result for the HELO
+name alone (`smtp.helo`) is ignored. Stalwart checks both by default and then always writes `smtp.mailfrom` too, so a
+HELO result alone only appears with the MAIL FROM check turned off. For an empty MAIL FROM (a bounce) Stalwart checks
+`postmaster@<HELO>` but writes `smtp.mailfrom=<>` (mail-auth, `src/auth_results.rs`), which names no domain: such a
+mail is verified only by DMARC or an aligned DKIM signature, not by SPF.
+
+### First contact { #erster-kontakt }
+
+“First contact” (`src/lib/first-contact.ts`) uses the same header: only a mail with `Authentication-Results`
+on top, from no colleague (principal), own address or contact, can be one.
+
+- For each such sender among the loaded mails of the list the app asks once whether the account has an older
+  mail from or to the address: an `Email/query` with `from`/`to`/`cc`/`bcc` and `before`, `limit: 1` (RFC 8621
+  §4.4), about the sender's oldest loaded mail; with `inMailboxOtherThan` the spam folder, so a mail that lies
+  only there is no contact (the trash still is one).
+- The rows ask together (`src/lib/batched.ts`), so loading a page costs one request, one more for every
+  further 16 senders (Stalwart's default `maxMethodCalls`), and the answers are cached per account, address
+  and date; the reading pane reuses them.
+- Stalwart answers these filters from its full-text index (`crates/email/src/message/query/filter.rs`), which
+  it fills in the background: a reply sent seconds ago may not count yet.
+
+### Details { #details }
+
+“Show details” below the sender expands sender, recipients, reply-to, date, size,
+attachments and message ID, alongside the individual checks (SPF, DKIM, DMARC, reverse DNS)
+and the spam rating (`src/features/mail/message-details.tsx`).
+
+## Link check { #linkpruefung }
+
+What the user sees is described in [Mail → Security](mail-security.md). The mail itself, its source and a
+forward stay unchanged. Every link is checked on its own; one Kontext could not check is marked and asks as well.
+
+Every link of the mail – HTML's `<a>` and `<area>` and SVG's `<a>` alike – gets `target="_blank"` and
+`rel="noopener noreferrer"`: SVG's `<a>` ignores the frame's `<base target="_blank">` and would
+otherwise navigate the frame itself, or open a window that keeps `window.opener`.
+
+### Target line { #zielzeile }
+
+**Target line** at the bottom:
+
+- Where it would cover the link, it moves to the mail's right edge or, if there is no room there, shortens to
+  the space before the link, also while the mail scrolls.
+- A link that wraps counts only with its parts at the line's height, so the line can also sit between them. If
+  there is no room beside all of them, the line keeps clear of the line of link text under the pointer and may
+  cover the others.
+- With too little room even there, as beside a wide button, it sits right above the link and covers the text
+  there instead, or, where the link wraps over many lines, above the one under the pointer. Only a tall part,
+  such as a large picture, stays partly covered.
+- Pictures, buttons and larger text in a link count at their full height, hidden content does not. A link
+  reached with Tab scrolls so that it stays above the line.
+
+### Suspicious links { #verdaechtige-links }
+
+**Another domain** than the one in the link text:
+
+- `news.firma.de` and `shop.firma.de` count as one, as do `www.firma.co.uk` and `login.firma.co.uk`,
+  determined from the Public Suffix List's ICANN and private sections plus `sharepoint.com`.
+- So `bank.github.io` and `evil.github.io`, `firma.waw.pl` and `evil.waw.pl`, or `firma.de.com` and
+  `evil.de.com` are two domains. A tenant's OneDrive `firma-my.sharepoint.com` counts as `firma.sharepoint.com`.
+- A text that is only an open ending like `github.io` or `sch.uk` shows no owner and matches no site under it.
+  Sites on one host like `sites.google.com` and `accounts.google.com` still count as one.
+
+**A domain that could pass for another one:** mixed scripts, characters Unicode does not allow in identifiers,
+or letters that all look Latin, after UTS #39 and Chromium; shown as `xn--…`.
+
+- An `xn--` label is decoded only if it is a valid one: the result has characters outside ASCII and encodes to
+  the same label again (RFC 5891, section 5.3), does not begin with a combining mark (section 4.2.3.2) and has
+  the middle dot only between two l (RFC 5892, appendix A.3).
+- Any other `xn--` label, one longer than the 63 characters a label may have and a domain longer than 253
+  characters (RFC 1035) are not decoded and count as such a domain.
+- The address of your own Kontext counts as neither an IP address nor a domain that could pass for another one.
+- The allowed characters (`src/lib/identifier-status.ts`) are generated by `dev/identifier-status.ts` from
+  Unicode's `IdentifierStatus.txt`.
+
+**Text shown in another order** than it is checked in (UAX #9), so the link asks:
+
+- Something reverses its letters: a character for that anywhere in the mail, also in its CSS, or `bdo` or
+  `unicode-bidi` on the link, in it or around it.
+- Or text can run from right to left there and the link's web address has inside it a character for the writing
+  direction, a tab, a right-to-left sign that is no letter or an element set apart from the text (`bdi`, `dir`,
+  `inline-block`). Such characters around a whole address, in a sentence, in the name of a file and around a
+  phone number do not count.
+- The mail is shown as it is; a click checks again, with the styles that hold then.
+
+**Invisible text:** characters that show nothing (Unicode's `Default_Ignorable_Code_Point`, the blank braille
+pattern) do not count. In a browser that cannot tell which text is visible (no `checkVisibility`, such as
+Safari before 17.4), a link counts with all its text.
+
+### Menu { #link-menue }
+
+**Menu:** the same for every web link. Links without a web target (`mailto:` and the like) keep the browser's
+menu: they are never suspicious.

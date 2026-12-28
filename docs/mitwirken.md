@@ -1,8 +1,8 @@
 ---
 title: "Contributing"
 description: >-
-  How a contribution to Kontext comes about: taking on a task, branches, titles and commits, working with AI agents,
-  automatic checks, issues, accepting contributions and review.
+  How to contribute to Kontext: taking on a task, branches and commits, working with AI agents,
+  automatic checks, issues and review.
 ---
 
 # Contributing

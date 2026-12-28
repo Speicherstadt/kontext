@@ -1,5 +1,5 @@
 ---
-title: Open-Source-Alternative zu Microsoft 365 und Google Workspace
+title: "Open Source statt Microsoft 365 & Google Workspace"
 og_title: "Kontext: die selbst betriebene Open-Source-Alternative zu Microsoft 365 und Google Workspace"
 description: >-
   Mail, Kalender, Kontakte, Aufgaben, Chat, Telefon und Dokumente in einer App, auf eigenem

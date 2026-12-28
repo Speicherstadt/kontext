@@ -1,8 +1,7 @@
 ---
 description: >-
-  How Kontext is built: the React app, the Kontext server (Bun, Hono, Better Auth, SQLite),
-  Stalwart via JMAP, Caddy, LiveKit, the phone box and Schreibzeug – and how each feature
-  is built on top of them.
+  How Kontext is built: React app, Kontext server, Stalwart via JMAP, Caddy, LiveKit, phone box and
+  Schreibzeug, and how they work together.
 ---
 
 # Architecture
@@ -37,23 +36,22 @@ flowchart TB
 - **Kontext** is a single-page app. It speaks [JMAP](https://jmap.io): mail (RFC 8621),
   calendar (JSCalendar) and contacts (JSContact) over the same interface, push over the
   event stream.
-- **The Kontext server** (Bun, Hono, Better Auth, SQLite) serves the app, handles
-  sign-in and passes JMAP through to Stalwart. In doing so it inserts the session's Stalwart token;
-  the browser knows neither password nor token. How it protects sessions and requests:
-  [Sign-in](architecture-sign-in.md#schutz-der-sitzung). `server/app.ts` assembles the server; the
-  parts (sign-in, company admin, calls, tasks, agents …) are each wired up by one file in
-  `server/wiring/`.
+- **The Kontext server** (Bun, Hono, Better Auth, SQLite) serves the app, handles sign-in and passes JMAP through
+  to Stalwart. In doing so it inserts the session's Stalwart token; the browser knows neither password nor token.
+  How it protects sessions and requests: [Sessions and access](architecture-sessions.md#schutz-der-sitzung).
+  `server/app.ts` assembles the server; the parts (sign-in, company admin, calls, tasks, agents …) are each wired
+  up by one file in `server/wiring/`.
 - **Caddy** gets the certificate and forwards everything to the server, CalDAV/CardDAV for
   mail programs directly to Stalwart (`/dav/cal`, `/dav/card` …, `/.well-known/caldav` and
   `carddav`); the rest of `/dav` is Kontext's task lists. Under `mta-sts.<domain>` it serves
   Stalwart's MTA-STS policy, under `openpgpkey.<domain>` Kontext's WKD.
-- **LiveKit** (Apache 2.0, optional) carries the [calls](architecture-chat.md#anrufe) in the chat: an SFU that distributes audio, video
+- **LiveKit** (Apache 2.0, optional) carries the [calls](architecture-calls.md#anrufe) in the chat: an SFU that distributes audio, video
   and shared screens between the browsers.
 - **The phone box** (optional, `box/`) sits in the customer's office: Asterisk and a small agent
   that register as a SIP device with the phone system (a Fritzbox or a cloud phone system) and bring
   calls into Kontext via **LiveKit SIP**
   (see [Telephony](architecture-telephony.md#telefonie)).
-- **Schreibzeug** (optional) is the [Documents](architecture-modules.md#dokumente) module, a separate service at its
+- **Schreibzeug** (optional) is the [Documents](architecture-documents.md#dokumente) module, a separate service at its
   own address; Kontext is its identity provider.
 
 ## The features { #funktionen }
@@ -64,66 +62,67 @@ Each area has its own page.
 
 - [Shared mailboxes](architecture-mailboxes.md#gemeinsame-postfacher){ #gemeinsame-postfacher }
     - [Own addresses](architecture-mailboxes.md#eigene-adressen){ #eigene-adressen }
-    - [Assigning mails](architecture-mailboxes.md#mails-zuweisen){ #mails-zuweisen }
-    - [Internal notes](architecture-mailboxes.md#interne-notizen){ #interne-notizen }
-    - [Mails open for too long](architecture-mailboxes.md#offene-mails){ #offene-mails }
+    - [Assigning mails](architecture-team-mail.md#mails-zuweisen){ #mails-zuweisen }
+    - [Internal notes](architecture-team-mail.md#interne-notizen){ #interne-notizen }
+    - [Mails open for too long](architecture-team-mail.md#offene-mails){ #offene-mails }
     - [Moving between mailboxes](architecture-mailboxes.md#verschieben-zwischen-postfachern){ #verschieben-zwischen-postfachern }
-- [Other mailboxes](architecture-mailboxes.md#weitere-postfacher){ #weitere-postfacher }
-- [Combined folders](architecture-mailboxes.md#alle-posteingange){ #alle-posteingange }
-- [Rules](architecture-mailboxes.md#regeln){ #regeln }
-- [Categories](architecture-mailboxes.md#kategorien){ #kategorien }
-- [Search](architecture-mailboxes.md#suche){ #suche }
-    - [Searching everything](architecture-mailboxes.md#suche-ueber-alles){ #suche-ueber-alles }
-    - [Searching events and tasks](architecture-mailboxes.md#termine-und-aufgaben-suchen){ #termine-und-aufgaben-suchen }
+- [Other mailboxes](architecture-other-mailboxes.md#weitere-postfacher){ #weitere-postfacher }
+- [Combined folders](architecture-other-mailboxes.md#alle-posteingange){ #alle-posteingange }
+- [Rules](architecture-rules-search.md#regeln){ #regeln }
+- [Categories](architecture-rules-search.md#kategorien){ #kategorien }
+- [Search](architecture-rules-search.md#suche){ #suche }
+    - [Searching everything](architecture-rules-search.md#suche-ueber-alles){ #suche-ueber-alles }
+    - [Searching events and tasks](architecture-rules-search.md#termine-und-aufgaben-suchen){ #termine-und-aufgaben-suchen }
 
 ### Reading and sending mail
 
 - [Conversations](architecture-mail.md#unterhaltungen){ #unterhaltungen }
 - [Reading view on wide screens](architecture-mail.md#leseansicht-auf-breiten-bildschirmen){ #leseansicht-auf-breiten-bildschirmen }
 - [Selecting several mails](architecture-mail.md#mehrere-mails-auswahlen){ #mehrere-mails-auswahlen }
-- [Sender check](architecture-mail.md#prufung-des-absenders){ #prufung-des-absenders }
+- [Sender check](architecture-mail-checks.md#prufung-des-absenders){ #prufung-des-absenders }
 - [Images from the internet](architecture-mail.md#bilder-aus-dem-internet){ #bilder-aus-dem-internet }
-- [Attachments](architecture-mail.md#anhange){ #anhange }
-    - [Risky attachments](architecture-mail.md#riskante-anhange){ #riskante-anhange }
-- [Undo send and send later](architecture-mail.md#senden-ruckgangig-und-spater-senden){ #senden-ruckgangig-und-spater-senden }
-    - [The Scheduled folder](architecture-mail.md#geplant){ #geplant }
-- [Snippets](architecture-mail.md#textbausteine){ #textbausteine }
-- [Snooze](architecture-mail.md#wiedervorlage){ #wiedervorlage }
-- [Delivery receipt](architecture-mail.md#zustellbestatigung){ #zustellbestatigung }
-- [Read receipt](architecture-mail.md#lesebestatigung){ #lesebestatigung }
-- [Unsubscribing from newsletters](architecture-mail.md#newsletter-abbestellen){ #newsletter-abbestellen }
+- [Attachments](architecture-mail-attachments.md#anhange){ #anhange }
+    - [Risky attachments](architecture-mail-attachments.md#riskante-anhange){ #riskante-anhange }
+- [Undo send and send later](architecture-mail-send.md#senden-ruckgangig-und-spater-senden){ #senden-ruckgangig-und-spater-senden }
+    - [The Scheduled folder](architecture-mail-send.md#geplant){ #geplant }
+- [Snippets](architecture-mail-send.md#textbausteine){ #textbausteine }
+- [Snooze](architecture-mail-followup.md#wiedervorlage){ #wiedervorlage }
+- [Delivery receipt](architecture-mail-followup.md#zustellbestatigung){ #zustellbestatigung }
+- [Read receipt](architecture-mail-followup.md#lesebestatigung){ #lesebestatigung }
+- [Unsubscribing from newsletters](architecture-mail-followup.md#newsletter-abbestellen){ #newsletter-abbestellen }
 - [Printing](architecture-mail.md#drucken){ #drucken }
 
 ### Calendar and contacts
 
 - [Availability](architecture-calendar.md#verfugbarkeit){ #verfugbarkeit }
-- [Invitations](architecture-calendar.md#einladungen){ #einladungen }
-    - [Invitations in mail](architecture-calendar.md#einladungen-in-der-mail){ #einladungen-in-der-mail }
+- [Invitations](architecture-calendar-invitations.md#einladungen){ #einladungen }
+    - [Invitations in mail](architecture-calendar-invitations.md#einladungen-in-der-mail){ #einladungen-in-der-mail }
 - [Recurring events](architecture-calendar.md#wiederkehrende-termine){ #wiederkehrende-termine }
 - [Event reminders](architecture-calendar.md#erinnerungen-an-termine){ #erinnerungen-an-termine }
 - [Public holidays](architecture-calendar.md#feiertage){ #feiertage }
 - [Birthdays](architecture-calendar.md#geburtstage){ #geburtstage }
-- [Subscribing to calendars](architecture-calendar.md#kalender-abonnieren){ #kalender-abonnieren }
-- [Events from a file](architecture-calendar.md#termine-aus-einer-datei){ #termine-aus-einer-datei }
-- [Locations in events](architecture-calendar.md#orte-im-termin){ #orte-im-termin }
-- [Notes of an event](architecture-calendar.md#notizen-eines-termins){ #notizen-eines-termins }
-- [Sharing address books and calendars](architecture-calendar.md#adressbucher-und-kalender-teilen){ #adressbucher-und-kalender-teilen }
-    - [Deputy](architecture-calendar.md#vertretung){ #vertretung }
-    - [Private events](architecture-calendar.md#private-termine){ #private-termine }
+- [Subscribing to calendars](architecture-calendar-sharing.md#kalender-abonnieren){ #kalender-abonnieren }
+- [Events from a file](architecture-calendar-sharing.md#termine-aus-einer-datei){ #termine-aus-einer-datei }
+- [Locations in events](architecture-calendar-invitations.md#orte-im-termin){ #orte-im-termin }
+- [Notes of an event](architecture-calendar-invitations.md#notizen-eines-termins){ #notizen-eines-termins }
+- [Sharing address books and calendars](architecture-calendar-sharing.md#adressbucher-und-kalender-teilen){ #adressbucher-und-kalender-teilen }
+    - [Deputy](architecture-calendar-sharing.md#vertretung){ #vertretung }
+    - [Private events](architecture-calendar-sharing.md#private-termine){ #private-termine }
 - [Printing the calendar](architecture-calendar.md#kalender-drucken)
-- [Photos](architecture-calendar.md#fotos){ #fotos }
-    - [Company logos](architecture-calendar.md#logos){ #logos }
-- [Contact form](architecture-calendar.md#kontaktformular){ #kontaktformular }
-- [Contact groups](architecture-calendar.md#kontaktgruppen){ #kontaktgruppen }
-- [vCard import and export](architecture-calendar.md#vcard-import-und-export){ #vcard-import-und-export }
+- [Photos](architecture-contacts.md#fotos){ #fotos }
+    - [Company logos](architecture-contacts.md#logos){ #logos }
+- [Contact form](architecture-contacts.md#kontaktformular){ #kontaktformular }
+- [Contact groups](architecture-contacts.md#kontaktgruppen){ #kontaktgruppen }
+- [vCard import and export](architecture-contacts.md#vcard-import-und-export){ #vcard-import-und-export }
 
 ### Team chat, calls and live connection
 
 - [Team chat](architecture-chat.md#team-chat){ #team-chat }
-- [Calls](architecture-chat.md#anrufe){ #anrufe }
-- [Live connection](architecture-chat.md#live-verbindung){ #live-verbindung }
-    - [Shared data](architecture-chat.md#geteilte-daten){ #geteilte-daten }
-    - [Who is at a mail](architecture-chat.md#wer-ist-an-der-mail){ #wer-ist-an-der-mail }
+    - [Files, voice and cards](architecture-chat-content.md)
+- [Calls](architecture-calls.md#anrufe){ #anrufe }
+- [Live connection](architecture-calls.md#live-verbindung){ #live-verbindung }
+    - [Shared data](architecture-calls.md#geteilte-daten){ #geteilte-daten }
+    - [Who is at a mail](architecture-calls.md#wer-ist-an-der-mail){ #wer-ist-an-der-mail }
 
 ### Telephony
 
@@ -132,33 +131,33 @@ Each area has its own page.
 ### Tasks, documents and agents
 
 - [Tasks](architecture-modules.md#aufgaben){ #aufgaben }
-- [Documents](architecture-modules.md#dokumente){ #dokumente }
-- [Agents (MCP)](architecture-modules.md#agenten-mcp){ #agenten-mcp }
-    - [Assistant in the chat](architecture-modules.md#assistent-im-chat){ #assistent-im-chat }
+- [Documents](architecture-documents.md#dokumente){ #dokumente }
+- [Agents (MCP)](architecture-agents.md#agenten-mcp){ #agenten-mcp }
+    - [Assistant in the chat](architecture-agents.md#assistent-im-chat){ #assistent-im-chat }
 
 ### Company admin and migration
 
 - [Company admin](architecture-company.md#firmenverwaltung){ #firmenverwaltung }
-    - [Activity log](architecture-company.md#protokoll){ #protokoll }
-- [Migration](architecture-company.md#umzug){ #umzug }
-    - [Connect a mailbox via IMAP](architecture-company.md#postfach-verbinden-per-imap-gmail-gmx-webde-telekom-ionos-strato-eigener-server){ #postfach-verbinden-per-imap-gmail-gmx-webde-telekom-ionos-strato-eigener-server }
-    - [Microsoft 365](architecture-company.md#microsoft-365){ #microsoft-365 }
-    - [Upload a file](architecture-company.md#datei-hochladen-outlook-pst-kontakte-als-vcard-kalender-als-icalendar){ #datei-hochladen-outlook-pst-kontakte-als-vcard-kalender-als-icalendar }
-- [Company logo](architecture-company.md#firmenlogo){ #firmenlogo }
-- [Storage](architecture-company.md#speicherplatz){ #speicherplatz }
+    - [Activity log](architecture-company-operation.md#protokoll){ #protokoll }
+- [Migration](architecture-migration.md#umzug){ #umzug }
+    - [Connect a mailbox via IMAP](architecture-migration.md#postfach-verbinden-per-imap-gmail-gmx-webde-telekom-ionos-strato-eigener-server){ #postfach-verbinden-per-imap-gmail-gmx-webde-telekom-ionos-strato-eigener-server }
+    - [Microsoft 365](architecture-migration.md#microsoft-365){ #microsoft-365 }
+    - [Upload a file](architecture-migration.md#datei-hochladen-outlook-pst-kontakte-als-vcard-kalender-als-icalendar){ #datei-hochladen-outlook-pst-kontakte-als-vcard-kalender-als-icalendar }
+- [Company logo](architecture-company-texts.md#firmenlogo){ #firmenlogo }
+- [Storage](architecture-company-operation.md#speicherplatz){ #speicherplatz }
 - [Exchange and ActiveSync (beta)](architecture-company.md#exchange-und-activesync-beta){ #exchange-und-activesync-beta }
 
 ### App and notifications
 
 - [App (PWA)](architecture-app.md#app-pwa){ #app-pwa }
-- [Start page](architecture-app.md#startseite){ #startseite }
-- [Notifications](architecture-app.md#benachrichtigungen){ #benachrichtigungen }
-- [Appearance and keyboard shortcuts](architecture-app.md#darstellung-und-tastaturkurzel){ #darstellung-und-tastaturkurzel }
+- [Start page](architecture-notifications.md#startseite){ #startseite }
+- [Notifications](architecture-notifications.md#benachrichtigungen){ #benachrichtigungen }
+- [Appearance and keyboard shortcuts](architecture-notifications.md#darstellung-und-tastaturkurzel){ #darstellung-und-tastaturkurzel }
 
 ### Sign-in
 
 - [Sign-in](architecture-sign-in.md#anmeldung){ #anmeldung }
-    - [Access](architecture-sign-in.md#zugange){ #zugange }
+    - [Access](architecture-sessions.md#zugange){ #zugange }
     - [Passkeys](architecture-sign-in.md#passkeys){ #passkeys }
     - [Sign-in with a company account](architecture-sign-in.md#anmeldung-uber-firmenkonto){ #anmeldung-uber-firmenkonto }
 

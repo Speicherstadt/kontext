@@ -34,7 +34,7 @@ Connect your other addresses under *Settings → Other mailboxes*, each person f
 - **Sending** as that address goes through the provider's server, so that SPF and DMARC are right.
 - **Replies** go out from the address the mail was sent to.
 
-[How fetching works](architecture-mailboxes.md#weitere-postfacher)
+[How fetching works](architecture-other-mailboxes.md#weitere-postfacher)
 
 ### Fetch right away { #fetch-now }
 
@@ -71,4 +71,4 @@ The mail server makes the rest of the address; without a start, it chooses at ra
 ??? note "Which Stalwart is needed?"
 
     This works with every edition of Stalwart from 1.1.1. An older Stalwart without an Enterprise license rejects the addresses,
-    and the page says so ([more](architecture-company.md#firmenverwaltung)).
+    and the page says so ([more](architecture-company.md#maskierte-adressen)).

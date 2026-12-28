@@ -75,7 +75,7 @@ What the server itself reads. `compose.yaml` sets only the lines under `kontext:
 | `STATIC_DIR` | empty | the built app; if set, the server serves it as well |
 | `NODE_ENV` | – | `production` in the image; otherwise development values (a fixed secret, admin and LiveKit for development) |
 
-Only for tests: `MAIL_SYNC_ALLOW_PLAIN`, `UNSUBSCRIBE_ANY_TARGET`, `CALENDAR_SUBSCRIBE_ANY_TARGET`, `PUSH_ANY_ENDPOINT`, `SNOOZE_TICK_MS`, `SECOND_STEP_TICK_MS`, `REMINDER_TICK_MS`, `RULE_TASK_TICK_MS`, `OVERDUE_TICK_MS`, `M365_LOGIN_URL` and `GRAPH_URL` (see [Development](development.md)).
+Only for tests: `MAIL_SYNC_ALLOW_PLAIN`, `UNSUBSCRIBE_ANY_TARGET`, `CALENDAR_SUBSCRIBE_ANY_TARGET`, `PUSH_ANY_ENDPOINT`, `SNOOZE_TICK_MS`, `SECOND_STEP_TICK_MS`, `REMINDER_TICK_MS`, `RULE_TASK_TICK_MS`, `OVERDUE_TICK_MS`, `M365_LOGIN_URL` and `GRAPH_URL` (see [Stand-ins for other services](development-stand-ins.md)).
 
 ## Variables Compose does not pass on { #not-passed }
 

@@ -125,7 +125,7 @@ Limits:
 - **Reading:** an encrypted mail shows “Encrypted” – in the list with a lock instead of a preview. After unlocking your
   own key (until reload, or as long as [chosen](#entsperrt-lassen)), the app decrypts it in the browser and shows text
   or HTML (without images from the internet) and attachments to download. In a mail from outside, risky attachments
-  carry the same warning as in any other mail ([Risky attachments](architecture-mail.md#riskante-anhange)).
+  carry the same warning as in any other mail ([Risky attachments](architecture-mail-attachments.md#riskante-anhange)).
 - **Signatures:** verified with the sender's known key – “Signed by … – verified”; if it doesn't match, a red warning;
   if their key is missing, a notice. Mails that are only signed are verified the same way.
 - **Sending:** the lock in the “New mail” window encrypts to all recipients and to yourself (so the copy in “Sent”

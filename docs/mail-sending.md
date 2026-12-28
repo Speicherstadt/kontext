@@ -58,7 +58,7 @@ company's own domains and registered partner domains, each with their subdomains
 ### Schedule send { #schedule }
 
 Choose “Schedule send”, for example “tomorrow 8 am”. The server sends it, even if your computer is off
-([how it works](architecture-mail.md#geplant)).
+([how it works](architecture-mail-send.md#geplant)).
 
 - **Until then** it waits in the **Scheduled** folder with its time; afterwards it is in Sent.
 - **“Unsend”** opens it as a draft again.
@@ -74,7 +74,7 @@ In “New mail”, choose “Remind me if there's no reply” under “More acti
 - **An answer** in the same conversation cancels it; an out-of-office reply does not.
 - **Not for** mails sent through Gmail, GMX & co., nor with a shared mailbox's address through your own account: that answer arrives in the shared mailbox.
 
-[How reminders work](architecture-mail.md#erinnern-ohne-antwort)
+[How reminders work](architecture-mail-followup.md#erinnern-ohne-antwort)
 
 ## Receipts { #receipts }
 
@@ -99,7 +99,7 @@ and depends on their server, not the person.
 
 ![A delivery report: delivered to Petra Keller, not to p.keller, with the server's reason](screenshots/dsn.png)
 
-What Stalwart does and does not do here is described under [Architecture → Delivery receipt](architecture-mail.md#zustellbestatigung).
+What Stalwart does and does not do here is described under [Architecture → Delivery receipt](architecture-mail-followup.md#zustellbestatigung).
 
 ## Forward as attachment { #forward-attachment }
 

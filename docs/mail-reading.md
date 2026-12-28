@@ -73,7 +73,7 @@ otherwise the initials. In “Sent” it is the first recipient.
     - The opened mail also drops it when the reply address is suspicious, which the list does not know.
     - The logo is the icon of the company's website. Some websites have none that Kontext can read; then the initials stay.
     - The server fetches it on its own schedule, never because you open a mail, so the company does not learn when you read what
-      ([how it works](architecture-calendar.md#logos)).
+      ([how it works](architecture-contacts.md#logos)).
 
 ## Wide screens { #wide }
 

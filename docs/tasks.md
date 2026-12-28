@@ -73,7 +73,7 @@ Example: “Rohrbruch Keller !hoch heute” becomes “Rohrbruch Keller”, high
 - **Hide completed:** the switch with the crossed-out eye above list and board; per device.
 - **Show again:** “… completed – show” at the end of the list or in “Done”. The “Done” view always shows them.
 - **Search:** the field above the list finds title, note, checklist and assignee, on all boards you see, completed ones too.
-- **All words** must appear, also as parts (“zaun” finds “Zaunpfosten”). A hit opens the task ([details](architecture-mailboxes.md#termine-und-aufgaben-suchen)).
+- **All words** must appear, also as parts (“zaun” finds “Zaunpfosten”). A hit opens the task ([details](architecture-rules-search.md#termine-und-aufgaben-suchen)).
 
 ## Deleting tasks { #aufgaben-loschen }
 
@@ -137,4 +137,4 @@ Sign in with your mail address and password.
 ![App passwords in the settings](screenshots/app-passwords.png)
 
 Priority travels as the standard iCalendar value. An app that saves a task without priority removes it in Kontext too, like other fields.
-Thunderbird, DAVx⁵ and the iPhone only load what changed since the last sync ([details](architecture-modules.md#aufgaben)).
+Thunderbird, DAVx⁵ and the iPhone only load what changed since the last sync ([details](architecture-modules.md#caldav)).

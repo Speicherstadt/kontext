@@ -1,5 +1,5 @@
 ---
-title: Open-source alternative to Google Workspace and Microsoft 365
+title: "Microsoft 365 & Workspace alternative, open source"
 og_title: "Kontext: the self-hosted, open-source alternative to Google Workspace and Microsoft 365"
 description: >-
   Mail, calendar, contacts, tasks, team chat, phone and documents in one app, on your own

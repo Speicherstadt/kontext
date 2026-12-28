@@ -30,7 +30,7 @@ export const caddyVersion = (compose: string): string => {
  * einem manipulierten Release. Die Werte stammen aus caddy_<version>_checksums.txt, dessen Signatur
  * (.sig, Zertifikat .pem von Sigstore für .github/workflows/release.yml@refs/tags/v<version> in
  * caddyserver/caddy) geprüft wurde. Hebt Renovate das Caddy-Image, gehört die neue Version hierher
- * (docs/development.md, „New versions of Stalwart, LiveKit & co.“).
+ * (docs/development-ci.md, „Dependency updates“).
  */
 const SHA512: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   "2.11.9": {
@@ -50,7 +50,7 @@ export const expectedSha512 = (version: string, target: string): string => {
   const sha512 = SHA512[version]?.[target];
   if (!sha512) {
     throw new Error(
-      `Keine feste SHA-512 für Caddy ${version} (${target}) in deploy/caddy-binary.ts: aus der geprüften caddy_${version}_checksums.txt eintragen (docs/development.md)`,
+      `Keine feste SHA-512 für Caddy ${version} (${target}) in deploy/caddy-binary.ts: aus der geprüften caddy_${version}_checksums.txt eintragen (docs/development-ci.md)`,
     );
   }
   return sha512;

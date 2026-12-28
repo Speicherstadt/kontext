@@ -31,7 +31,7 @@ With only one address, it is shown without a selection.
 ### Write as info@ from your own mailbox { #as-shared }
 
 Choose the address of a shared mailbox under “From”, and you write as in that mailbox
-([how it works](architecture-mailboxes.md#gemeinsame-postfacher)).
+([how it works](architecture-mailboxes.md#als-postfach-senden)).
 
 - **Visible to colleagues:** the draft lies in the shared drafts, the sent mail in its Sent folder.
 - **Changing later:** a saved draft moves along, and “Undo” then opens the mail in the shared mailbox.

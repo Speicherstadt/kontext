@@ -39,12 +39,12 @@ Everyone in the mailbox sees the assignment on the mail and in the list, behind 
 - **Archiving** a mail assigned to you ticks it off as “Done”, and “Undo” takes back both.
 - **Making a task** from it and archiving it along the way keeps it open, since the work is not done yet.
 
-[More about assigning](architecture-mailboxes.md#mails-zuweisen)
+[More about assigning](architecture-team-mail.md#mails-zuweisen)
 
 ## Mails that stay open too long { #overdue }
 
 The company can set per shared mailbox after how many working days an open mail is overdue
-([Remind of open mails](company.md#gemeinsame-postfacher), [details](architecture-mailboxes.md#offene-mails)).
+([Remind of open mails](company.md#gemeinsame-postfacher), [details](architecture-team-mail.md#offene-mails)).
 
 - **Mark:** a small hourglass in the list and “Open for more than 2 working days” above the mail.
 - **Clearing it:** “Done” or a reply takes the mark away, also for the earlier mails of the same conversation.
@@ -77,7 +77,7 @@ until Friday, agreed on the phone”.
 - **Search** does not find mails by their notes.
 
 A note stays inside. It is not part of a reply, a forwarded or printed mail, a mail saved as a file or an
-exported mailbox, and AI agents do not get it ([details](architecture-mailboxes.md#interne-notizen)).
+exported mailbox, and AI agents do not get it ([details](architecture-team-mail.md#interne-notizen)).
 
 ## Who is at this mail? { #who-is-here }
 
@@ -92,7 +92,7 @@ this too”. While they write a reply, it says “Anna Weber is replying”.
 - **Privacy:** only people who can open the mailbox see it, and nothing about it is stored.
 - **Not in your own mailbox**, nor in one released to a deputy.
 
-[How it works](architecture-chat.md#wer-ist-an-der-mail)
+[How it works](architecture-calls.md#wer-ist-an-der-mail)
 
 ## All inboxes in one list { #all-inboxes }
 
@@ -110,7 +110,7 @@ this too”. While they write a reply, it says “Anna Weber is replying”.
 - **Mailbox name:** each row from another mailbox than your own names it.
 - **Answering:** a mail opened there is read and answered in its own mailbox.
 
-[How the combined lists work](architecture-mailboxes.md#alle-posteingange)
+[How the combined lists work](architecture-other-mailboxes.md#alle-posteingange)
 
 ## Categories, tasks and chat { #categories }
 

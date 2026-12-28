@@ -1,7 +1,7 @@
 ---
 description: >-
-  How encryption works inside: transport check, own keys in the browser and on the server, passkey unlocking,
-  storage encryption by Stalwart, S/MIME trust and revocation, confidential links and confidential chat.
+  How encryption works inside Kontext: transport check, own keys, passkey unlocking, storage
+  encryption, S/MIME trust and confidential links.
 ---
 
 # Encryption
@@ -129,7 +129,9 @@ list and `SMIME_ROOTS`; after a change, earlier verification results no longer a
 
 LDAP talks over its own TCP connections (port 389, with TLS 636), which a customer server often isn't allowed to open
 to the outside. It would need an LDAP client as a new dependency (such as `ldapts`; the tech stack lists none) or a
-custom BER client. Each authority has a different directory (host, base DN, search attribute `mail`, attribute
+custom BER client.
+
+Each authority has a different directory (host, base DN, search attribute `mail`, attribute
 `userCertificate;binary`), which the company admin would have to maintain per authority, and many only hand out
 certificates after signing in or not at all. For small businesses, an authority's certificate usually comes with its
 first signed mail, so the benefit isn't worth the effort.
