@@ -107,6 +107,29 @@ describe("what an agent reads", () => {
     expect(htmlToText(html)).toBe("Guten Tag,\nanbei das Angebot für 1.000€\nGruß");
   });
 
+  it.each([
+    [
+      "ein anderes Tag nennt",
+      '<script>var s="<style>";</script><p>Sichtbar</p><style>p{}</style>',
+      "Sichtbar",
+    ],
+    ["groß und klein schreibt", "<STYLE>p{}</Style>Sichtbar", "Sichtbar"],
+  ])("lässt einen versteckten Block weg, auch wenn er %s, und nur ihn", (_, html, text) => {
+    expect(htmlToText(html)).toBe(text);
+  });
+
+  it.each([
+    ["offene Klammern", "<".repeat(400_000)],
+    ["offene Klammern mit einem Ende", `${"<".repeat(400_000)}<br>`],
+    ["nie geschlossene Blöcke", "<style".repeat(70_000)],
+    ["Blöcke, die nur ein anderes Ende haben", `${"<style".repeat(70_000)}</head>`],
+    ["Leerraum ohne Zeilenende", `${" ".repeat(400_000)}x`],
+  ])("Angriff: %s halten den Server nicht fest", (_, html) => {
+    const start = performance.now();
+    htmlToText(html);
+    expect(performance.now() - start).toBeLessThan(2000);
+  });
+
   it("reads a mail with entities past Unicode instead of failing on it", () => {
     expect(htmlToText("<p>a&#99999999;b&#x110000;c&#0;d&#65;</p>")).toBe("a\uFFFDb\uFFFDc\uFFFDdA");
   });
