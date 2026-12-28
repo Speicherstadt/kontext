@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type TnefInput, winmailDat } from "../../dev/tnef";
 import { cpuTime } from "./cpu-time";
+import { inSmallHeap } from "./small-heap";
 import { isTnef, tnefFiles } from "./tnef";
 import { tnefNames } from "./tnef-names";
 
@@ -404,6 +405,12 @@ const largeStream = (count: number, ...parts: Uint8Array[]) => {
   return dat;
 };
 
+/** Die Dateien, gelesen mit höchstens 50 MB Heap. */
+const filesInSmallHeap = (dat: Uint8Array) => inSmallHeap("src/lib/tnef.ts", "tnefFiles", dat, 50);
+
+/** Der Anhang „abc“, seine Bytes so, wie JSON ein Uint8Array schreibt. */
+const ONE_FILE = [{ name: "anhang", data: { 0: 97, 1: 98, 2: 99 } }];
+
 describe("tnefFiles on a large stream", () => {
   it("takes the first value of a property and reads past the others", () => {
     // PT_MV_STRING8 als langer Name: Es zählt der erste Wert, wie bei einem einzelnen.
@@ -422,7 +429,7 @@ describe("tnefFiles on a large stream", () => {
     expect(files).toMatchObject([{ name: "anhang", type: "text/plain" }]);
   });
 
-  it("keeps the heap small for millions of empty values and properties", () => {
+  it("keeps the heap small for millions of empty values and properties", async () => {
     const count = 2_000_000;
     // Eine Eigenschaft PT_BINARY mit `count` leeren Werten (je nur die Größe 0), eine PT_MV_SHORT
     // mit `count` Werten (je zwei Bytes, aufgefüllt auf vier), dann `count` Eigenschaften PT_LONG
@@ -434,13 +441,11 @@ describe("tnefFiles on a large stream", () => {
     };
     const longs = new Uint8Array(new BigUint64Array(count).fill(3n).buffer);
     const dat = largeStream(2 + count, valuesOf(0x0102), valuesOf(0x1002), longs);
-    const before = process.memoryUsage().heapUsed;
-    expect(names(dat)).toEqual(["anhang=abc"]);
     // Der Strom selbst hat 32 MB und liegt nicht auf dem Heap.
-    expect(process.memoryUsage().heapUsed - before).toBeLessThan(100 * 1024 * 1024);
-  });
+    expect(await filesInSmallHeap(dat)).toMatchObject(ONE_FILE);
+  }, 20_000);
 
-  it("keeps the heap small for millions of attachments without a file", () => {
+  it("keeps the heap small for millions of attachments without a file", async () => {
     const count = 2_000_000;
     // `count` Anhänge, die nur beginnen (attAttachRendData, je 15 Bytes), dann einer mit Daten.
     const last = new Uint8Array(attachData(2, "abc"));
@@ -448,11 +453,9 @@ describe("tnefFiles on a large stream", () => {
     dat.set(stream());
     for (let n = 0; n <= count; n++) dat.set(REND_DATA, 6 + n * REND_DATA.length);
     dat.set(last, dat.length - last.length);
-    const before = process.memoryUsage().heapUsed;
-    expect(names(dat)).toEqual(["anhang=abc"]);
     // Der Strom selbst hat 30 MB und liegt nicht auf dem Heap.
-    expect(process.memoryUsage().heapUsed - before).toBeLessThan(100 * 1024 * 1024);
-  });
+    expect(await filesInSmallHeap(dat)).toMatchObject(ONE_FILE);
+  }, 20_000);
 
   it("reads a name of zero bytes before its last character in about the time of any name", () => {
     // 200 lange Namen von je 2.000 Zeichen; der letzte zählt.
