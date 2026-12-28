@@ -99,7 +99,7 @@ export const MessageContent = ({
       <MessageFiles
         files={message.files}
         urls={message.sealed ? sealedUrls : undefined}
-        actions={actions}
+        actions={editing ? undefined : actions}
       />
       {message.cards.map((card) => (
         <MessageCard key={`${card.kind}-${card.ref}`} card={card} />
