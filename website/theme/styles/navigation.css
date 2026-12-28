@@ -242,6 +242,45 @@ site-search dialog {
   --pagefind-ui-border-radius: 0.625rem;
 }
 
+/* Am Handy steht „Abbrechen“ neben dem Suchfeld, und das Feld nimmt den Platz, den das Wort lässt.
+   Dafür liegen Feld, Lupe und Löschen in Spalte 1 desselben Rasters wie der Knopf. */
+@media (max-width: 49.99rem) {
+  site-search .dialog-frame {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    gap: 0 0.75rem;
+  }
+
+  site-search :is(.search-container, #starlight__search, .pagefind-ui, .pagefind-ui__form) {
+    display: contents;
+  }
+
+  site-search .pagefind-ui__form::before,
+  #starlight__search :is(.pagefind-ui__search-input, .pagefind-ui__search-clear) {
+    grid-area: 1 / 1 / 2 / 2;
+  }
+
+  #starlight__search .pagefind-ui__search-input {
+    width: 100%;
+  }
+
+  #starlight__search .pagefind-ui__search-clear {
+    inset-inline-end: 0;
+  }
+
+  site-search button[data-close-modal] {
+    position: static;
+    grid-area: 1 / 2;
+    align-self: center;
+    font-size: var(--sl-text-base);
+  }
+
+  site-search .pagefind-ui__drawer {
+    grid-column: 1 / -1;
+  }
+}
+
 /* Inhaltsverzeichnis: eine Linie, die Stelle im Text in der Akzentfarbe */
 .right-sidebar-panel h2 {
   margin-bottom: 0.75rem;

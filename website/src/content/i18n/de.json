@@ -1,5 +1,14 @@
 {
   "i18n.untranslatedContent": "Diese Seite gibt es noch nicht auf Deutsch, hier steht der englische Text.",
   "themeSelect.auto": "Auto",
-  "404.text": "Seite nicht gefunden. Prüfen Sie die Adresse oder nutzen Sie die Suche."
+  "404.text": "Seite nicht gefunden. Prüfen Sie die Adresse oder nutzen Sie die Suche.",
+  "pagefind.clear_search": "Löschen",
+  "pagefind.load_more": "Weitere Ergebnisse laden",
+  "pagefind.search_label": "Website durchsuchen",
+  "pagefind.zero_results": "Keine Ergebnisse für „[SEARCH_TERM]“",
+  "pagefind.many_results": "[COUNT] Ergebnisse für „[SEARCH_TERM]“",
+  "pagefind.one_result": "[COUNT] Ergebnis für „[SEARCH_TERM]“",
+  "pagefind.alt_search": "Keine Ergebnisse für „[SEARCH_TERM]“. Stattdessen Ergebnisse für „[DIFFERENT_TERM]“",
+  "pagefind.search_suggestion": "Keine Ergebnisse für „[SEARCH_TERM]“. Versuchen Sie eine dieser Suchen:",
+  "pagefind.searching": "Suche nach „[SEARCH_TERM]“ …"
 }

@@ -81,6 +81,7 @@ export const docsTheme = (options: Options): StarlightPlugin => ({
           SocialIcons: file("./components/RepoLink.astro"),
           PageFrame: file("./components/PageFrame.astro"),
           ThemeSelect: file("./components/ThemeSelect.astro"),
+          MobileMenuFooter: file("./components/MobileMenuFooter.astro"),
           Footer: file("./components/Footer.astro"),
           ...config.components,
         },
