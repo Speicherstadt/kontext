@@ -86,8 +86,6 @@ export const movedAnchors = {
     "ci-und-releases": "development-ci",
     ci: "development-ci",
     "doku-bauen": "development-ci",
-    "english-anchor": "development-ci",
-    anchor: "development-ci",
     abhaengigkeiten: "development-ci",
     screenshots: "development-release",
     release: "development-release",
