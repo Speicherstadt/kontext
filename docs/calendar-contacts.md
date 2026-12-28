@@ -96,7 +96,7 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   Kontext itself shows no map.
 - **Video meeting on the event:** One click creates a link; customers join in the browser without an
   account as soon as someone from the company is there. “Join” shows where it leads and asks first if
-  the link is suspicious, as in a mail ([Where a link leads](mail.md#sicherheit)). See [Team chat and video calls](chat.md#videocalls-und-besprechungen).
+  the link is suspicious, as in a mail ([Where a link leads](mail-security.md#links)). See [Team chat and video calls](chat.md#videocalls-und-besprechungen).
 - **Documents on the event:** attach a file from [Documents](documents.md). Invited colleagues may open it
   if you may share the file (files in the folder of a shared mailbox Kontext shares as the mailbox);
   invitees from outside cannot.
@@ -170,7 +170,7 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
     ![Reminder for “Mein Kalender” (My calendar): 30 minutes before, all-day one day before by mail](screenshots/calendar-default-reminder.png)
 
 - **Share calendars** with colleagues: availability only, read or edit. All calendars
-  together with mailbox and contacts at once: [Deputy](mail.md#abwesenheit-und-signaturen).
+  together with mailbox and contacts at once: [Deputy](mail-rules.md#deputy).
 - **Add public holidays:** Under *Manage calendars* choose the federal state; Kontext creates the
   calendar “Feiertage &lt;state>” and enters the statutory public holidays for this and
   next year, all-day and as “free” (they do not block anyone's availability). Through
@@ -230,7 +230,7 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
 - **Create and edit**, also “Save as contact” right next to a mail: several
   numbers with their type (Mobile, Work, Home, Fax) and several mail addresses (“+ Number”,
   “+ Email”), position and department, website (its link is checked
-  [as in a mail](mail.md#sicherheit)), birthday (it appears in the calendar under
+  [as in a mail](mail-security.md#links)), birthday (it appears in the calendar under
   “Birthdays”), postal code and country as separate fields. Whatever else a contact from the phone or from a vCard
   has is kept when editing. [More](architecture-calendar.md#kontaktformular)
 - **Photos** on contacts: visible in the list, next to their mails and when they call; through
@@ -260,7 +260,7 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   write. Names in all caps or all lowercase (“MAX MUSTERMANN”) Kontext offers in the usual
   spelling. The browser remembers “Ignore” until you sign out.
 - **Share address books** with colleagues – read or edit, all at once with the
-  [deputy](mail.md#abwesenheit-und-signaturen). Your own address books can be renamed under
+  [deputy](mail-rules.md#deputy). Your own address books can be renamed under
   *Address books* with the pencil.
 - **Move to …** on the contact (and for several selected ones) puts it into another
   address book of the same account, for example from “My contacts” to “Lieferanten”. Only

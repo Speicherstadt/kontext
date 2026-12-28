@@ -24,7 +24,7 @@ password.
       ([Invitations](architecture-calendar.md#einladungen));
     - in [Documents](installation-modules.md#dokumente), the **folders per shared mailbox**: Kontext reads the
       members with the key;
-    - the [**logos of senders**](mail.md), because the switch for them is in Company admin.
+    - the [**logos of senders**](mail-reading.md#pictures), because the switch for them is in Company admin.
 
     That is why it is part of the setup (step 4 under [Setting up Stalwart](installation.md#3-stalwart-einrichten)).
 

@@ -231,7 +231,7 @@ Without a key or certificate, the recipient gets a link and needs a code.
    reply is encrypted the same way. The page addresses them formally (German “Sie”), as does the mail.
 
 - **As the sender,** the page only names an address you are allowed to send as, with its name.
-- Links in the message show their target and are checked as in any mail ([Where a link leads](mail.md#sicherheit)).
+- Links in the message show their target and are checked as in any mail ([Where a link leads](mail-security.md#links)).
 - Under **“Sent confidentially”** (in the mail sidebar) you see whether it was opened and answered, and read the content
   and replies (only after unlocking your key). On first opening and on every reply, a notification comes.
 - Links are valid for 30 days, or 7 or 90 as chosen when sending; then the server deletes the message. You can withdraw

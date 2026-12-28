@@ -213,7 +213,7 @@ the [setup command](installation.md#einrichtungsbefehl) again.
 
 With Stalwart 1.1.1, **masked addresses** are available in every edition, even without an Enterprise license:
 under *Settings → Masked addresses*, everyone creates their own addresses per website or shop
-([Mail](mail.md#maskierte-adressen)). The *User* role already has the permissions for this; there is nothing
+([Mail](mail-addresses.md#maskierte-adressen)). The *User* role already has the permissions for this; there is nothing
 to set up. Raise `STALWART_VERSION=1.1.1` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.1.1`)
 together with the new Kontext version; if you come from 1.0.x, also do the step under
 [Stalwart 1.1.0](#stalwart-110). With an older Stalwart without a license, the masked addresses page

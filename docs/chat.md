@@ -44,7 +44,7 @@ info@ – whoever may open the mailbox opens the mail, nothing is copied.
       offers neither reactions nor replies. While you edit the message, it is just open, copy and save.
 - **Links as in a mail:** pointing at a web link in a message, or reaching it with the keyboard, shows
   where it leads; a suspicious one is underlined red and dashed and asks before it opens. The same
-  goes for the copy of a mail someone shared in the chat ([Where a link leads](mail.md#sicherheit)).
+  goes for the copy of a mail someone shared in the chat ([Where a link leads](mail-security.md#links)).
 - **Every emoji:** “+” next to the seven quick reactions shows all of them, by category, with
   search in German or English (“daumen”, “werkzeug”, “thumbs”).
 

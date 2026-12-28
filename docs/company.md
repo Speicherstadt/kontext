@@ -156,10 +156,10 @@ Deleted accounts* you find:
     | *In the shared mailbox and with the sender* | plus a read copy in the writer's Sent folder |
     | *Only with the sender* | from their own mailbox: in their own mailbox, without “(mailbox)” in the sender name |
 
-    Whoever writes in the shared mailbox itself always sends through the mailbox. [More](mail.md#schreiben)
+    Whoever writes in the shared mailbox itself always sends through the mailbox. [More](mail-writing.md#as-shared)
 
 - **Remind of open mails** (in the mailbox's dialog): off (default) or after more than one, two, three or five
-  working days. [More](mail.md#im-team)
+  working days. [More](mail-team.md#overdue)
     - From then on overdue mails are marked in the list, and the person in charge, or without one every member, is
       notified once per mail.
     - Switching it on for a mailbox with many old open mails sends each person one notification with their number.
@@ -178,7 +178,7 @@ For everyone at once, with `[Name]` and `[E-Mail]` per sender and `[Telefon]`, `
 
 - Each person enters the latter four once under *Settings → Profile* (“Details for the signature”), and their
   signature is updated right away. A line whose value is missing is left out – nobody has “Mobil:” without a number.
-- A logo and a finished signature as HTML work as in [your own signature](mail.md#abwesenheit-und-signaturen);
+- A logo and a finished signature as HTML work as in [your own signature](mail-signatures.md);
   `[Name]` and the other fields work in the HTML too, and the preview fills them with sample details.
 - With “Another template” there can be several, each with a name; you choose which one is the default for new mails
   and which one for replies and forwarded mails.
@@ -214,18 +214,18 @@ there are none.
 **External recipients** (“External” notice, off until turned on):
 
 - Mails from outside carry the “External” tag when reading and its globe in the list, recipients outside are marked
-  while writing, and before sending or inviting outside Kontext asks once ([Mail](mail.md#schreiben)).
+  while writing, and before sending or inviting outside Kontext asks once ([Mail](mail-sending.md#external)).
 - Your own domains count as internal, and so do the **Partner domains** entered here (one per line, for example the
   tax advisor's office).
 - Mails from domains that only look like one of these warn even while the notice is off
-  ([Lookalike domains](mail.md#sicherheit)).
+  ([Lookalike domains](mail-security.md#lookalike)).
 - A real customer whose domain only resembles one of yours (`schmitt.de` beside `schmidt.de`) goes under **Trusted
   domains**, not under partners: it stays external, but no longer counts as a lookalike once its sender is verified.
   Every other check stays (unverified sender, different reply address, “Name mismatch”, links, attachments, spam
   filter and AI).
 
 **Sender logos** (on the same page, off until you turn it on): whether Kontext shows the
-[logo of companies you know](mail.md) next to their mail.
+[logo of companies you know](mail-reading.md#pictures) next to their mail.
 
 - For this, the server asks the senders' websites.
 - Partner and trusted domains count for everyone, the domains in a shared address book for those who can see it; a
@@ -240,11 +240,11 @@ Under *Settings → Company → Email security* unless named otherwise.
   mail has **Report as phishing** under “More actions”: Kontext sends the mail as an attachment (.eml, with all
   headers) to this address, without a copy in “Sent”, and moves it to spam. If empty (as it is at first), the item
   does not exist. The same address receives **Report false alarm** from the lookalike warning
-  ([Lookalike domains](mail.md#sicherheit)).
+  ([Lookalike domains](mail-security.md#lookalike)).
 - **AI spam filter** (only with Stalwart Enterprise; with Community there is only a notice): provider (Anthropic,
   OpenAI, Google Gemini or your own Ollama server), model, API key – or the one of the assistant in chat – and
   whether the verdict counts in the spam score or is only observed. Stalwart asks the model about the mails its
-  filter is unsure about; Kontext shows the verdict when reading ([Mail](mail.md#sicherheit)). What goes to the
+  filter is unsure about; Kontext shows the verdict when reading ([Mail](mail-security.md#ai)). What goes to the
   provider is described under [Installation → AI spam filter](installation-enterprise.md#ki-spamfilter).
 - **Check security:** SPF, DMARC, MTA-STS, TLS-RPT, DANE and HTTPS of your own domain
   ([Encryption](encryption.md#baustein-1-grundschutz-unsichtbar-fur-alles)).
@@ -315,7 +315,7 @@ company admin chooses a time – off (as it is at first), 15 or 30 minutes, 1, 4
     - Under *Backup* the company admin sets how many days Stalwart keeps permanently deleted mails – 0 (as it is at
       first) keeps nothing; the duration applies to what is deleted from then on.
     - For that long each person gets their mails back themselves under *Settings → Deleted items*
-      ([Mail](mail.md#ordnen-und-finden)).
+      ([Mail](mail-organize.md#restore)).
     - On an employee's entry and on every shared mailbox, **Deleted items** opens the same list for that account:
       restore (into the inbox) or delete permanently.
     - For this the Kontext server needs the permissions `sysArchivedItem…` and `sysDataRetention…`, which the
@@ -405,7 +405,7 @@ the migration's entry lists the categories without room; all mails come along. C
 same name, once there is room, and it shows on its mails.
 
 Whoever wants to keep their old address permanently connects it as a
-[further mailbox](mail.md#weitere-postfacher-gmail-gmx-webde-co).
+[further mailbox](mail-addresses.md#weitere-postfacher-gmail-gmx-webde-co).
 
 Setup: [Installation → Turn on company admin](installation-company-admin.md#firmenverwaltung-einschalten)
 and [Migration](installation-company-admin.md#umzug). Technical details: [Architecture → Company admin](architecture-company.md#firmenverwaltung)
