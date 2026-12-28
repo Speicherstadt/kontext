@@ -76,6 +76,13 @@ describe("the text of an attachment", () => {
     expect((await long.result).text).toContain("[gekürzt, 600 Zeichen]");
   });
 
+  it("reads a Windows-1252 file that names no charset, as German bank exports do", async () => {
+    // "Müller;Straße" in Windows-1252: ü = 0xFC, ß = 0xDF.
+    const bytes = new Uint8Array([77, 0xfc, 108, 108, 101, 114, 59, 83, 116, 114, 97, 0xdf, 101]);
+    const csv = read(bytes, { type: "text/csv", name: "umsaetze.csv" });
+    expect(await csv.result).toMatchObject({ text: "Müller;Straße" });
+  });
+
   it("Angriff: gives up a small PDF that unpacks to hundreds of megabytes", async () => {
     // 600 MB of spaces pack into some 600 KB; reading them took about 2 GB of memory.
     const packed = deflateSync(Buffer.alloc(600 * 1024 * 1024, " "), { level: 9 });
