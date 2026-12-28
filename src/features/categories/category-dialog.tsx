@@ -44,6 +44,15 @@ const ColorPicker = ({
     <PopoverContent
       align="start"
       sideOffset={6}
+      // Mit der Tastatur geht es bei der gewählten Farbe los, nicht bei der ersten.
+      onOpenAutoFocus={(event) => {
+        const chosen = (event.currentTarget as HTMLElement).querySelector<HTMLElement>(
+          '[aria-pressed="true"]',
+        );
+        if (!chosen) return;
+        event.preventDefault();
+        chosen.focus({ preventScroll: true });
+      }}
       className="z-[60] grid grid-cols-4 gap-1 rounded-xl border border-border bg-bg p-2 shadow-lg"
     >
       {CATEGORY_COLORS.map((candidate) => (
