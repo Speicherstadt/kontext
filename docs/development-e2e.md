@@ -57,11 +57,12 @@ behind. Therefore:
   (tiles of a call, a message just sent) is measured with `expect.poll`,
   not with a single `boundingBox()`.
 
-## CI runs { #night }
-
 - **The phone box stand-in only uploads once Kontext knows the call.** It reports a call
   and uploads a fax or voicemail in the same breath; if the upload came first, there would be an “Unknown
   call” (`dev/fake-box.ts`, `uploadOnceKnown`).
+
+## CI runs { #night }
+
 - **Three times at night.** The nightly CI run executes every E2E test three times and without retries
   (`--retries=0`): three passes in a row, each with a fresh Stalwart and the same
   files per lane as for a pull request. Whatever fails there is flaky and gets
