@@ -53,6 +53,18 @@
   stroke-width: 1.5;
 }
 
+/* Der Stern füllt sich beim Darüberfahren */
+.dt-repo-facts .lucide-star {
+  transition:
+    color 160ms,
+    fill 160ms;
+}
+
+.dt-repo:is(:hover, :focus-visible) .lucide-star {
+  color: #eab308;
+  fill: #eab308;
+}
+
 /* Schmale Fenster: vom Repository nur das Symbol, der Text bleibt für Vorleser */
 @media (min-width: 50rem) and (max-width: 63.99rem) {
   .dt-repo-text {

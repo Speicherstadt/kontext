@@ -58,8 +58,8 @@ export const docsTheme = (options: Options): StarlightPlugin => ({
         customCss: [
           "@fontsource-variable/geist",
           "@fontsource-variable/geist-mono",
-          ...["tokens", "layout", "navigation", "content", "showcase", "footer"].map((name) =>
-            file(`./styles/${name}.css`),
+          ...["tokens", "layout", "navigation", "content", "showcase", "footer", "gallery"].map(
+            (name) => file(`./styles/${name}.css`),
           ),
           ...(config.customCss ?? []),
         ],

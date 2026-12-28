@@ -26,9 +26,9 @@ Mitarbeiter kosten so viel wie einer.</p>
 
 <!-- Bilder wie in ../index.md; am Handy die Handy-Ansicht. -->
 <div class="showcase-shot showcase-cover" markdown>
-[![Kontext im Browser: der Posteingang mit Kategorien, Ordnern je Kunde und einer Mail mit PDF-Vorschau](../screenshots/de/mail.png#only-light){ .showcase-cover-wide width="1440" height="900" }](https://kontext.email/demo/)
-[![Kontext im Browser, dunkel: der Posteingang mit einer Mail mit PDF-Vorschau](../screenshots/de/mail-dark.png#only-dark){ .showcase-cover-wide width="1440" height="900" }](https://kontext.email/demo/)
-[![Kontext auf dem Handy: der Posteingang mit der Tab-Leiste](../screenshots/de/phone-mail.png){ .showcase-cover-phone width="780" height="1688" }](https://kontext.email/demo/)
+![Kontext im Browser: der Posteingang mit Kategorien, Ordnern je Kunde und einer Mail mit PDF-Vorschau](../screenshots/de/mail.png#only-light){ .showcase-cover-wide width="1440" height="900" }
+![Kontext im Browser, dunkel: der Posteingang mit einer Mail mit PDF-Vorschau](../screenshots/de/mail-dark.png#only-dark){ .showcase-cover-wide width="1440" height="900" }
+![Kontext auf dem Handy: der Posteingang mit der Tab-Leiste](../screenshots/de/phone-mail.png){ .showcase-cover-phone width="780" height="1688" }
 </div>
 
 <div class="showcase-feature" id="rundgang" markdown>

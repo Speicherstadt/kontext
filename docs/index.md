@@ -27,9 +27,9 @@ employees cost as much as one.</p>
 <!-- Pictures, not a film: they stay sharp on a phone and match the theme; the demo shows the rest.
      On a phone the phone's own screen, so nothing has to be read at a quarter of its size. -->
 <div class="showcase-shot showcase-cover" markdown>
-[![Kontext in the browser: the inbox with categories, folders per customer and a mail with a PDF preview](screenshots/mail.png#only-light){ .showcase-cover-wide width="1440" height="900" }](https://kontext.email/demo/)
-[![Kontext in the browser in the dark theme: the inbox with a mail with a PDF preview](screenshots/mail-dark.png#only-dark){ .showcase-cover-wide width="1440" height="900" }](https://kontext.email/demo/)
-[![Kontext on the phone: the inbox with the tab bar](screenshots/phone-mail.png){ .showcase-cover-phone width="780" height="1688" }](https://kontext.email/demo/)
+![Kontext in the browser: the inbox with categories, folders per customer and a mail with a PDF preview](screenshots/mail.png#only-light){ .showcase-cover-wide width="1440" height="900" }
+![Kontext in the browser in the dark theme: the inbox with a mail with a PDF preview](screenshots/mail-dark.png#only-dark){ .showcase-cover-wide width="1440" height="900" }
+![Kontext on the phone: the inbox with the tab bar](screenshots/phone-mail.png){ .showcase-cover-phone width="780" height="1688" }
 </div>
 
 <div class="showcase-feature" id="rundgang" markdown>
