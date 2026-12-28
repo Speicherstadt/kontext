@@ -181,7 +181,9 @@ test.describe("Rechtsklick im Chat", () => {
     const tray = page.getByRole("region", { name: "Angehängt" });
     await expect(tray.getByRole("img", { name: "bildschirm.png" })).toBeVisible();
     await expect(tray.getByRole("status")).toHaveCount(0);
-    await page.getByRole("textbox", { name: "Nachricht" }).press("Enter");
+    const composer = page.getByRole("textbox", { name: "Nachricht" });
+    await composer.fill("So sieht es aus");
+    await composer.press("Enter");
 
     const message = page
       .locator('[data-message]:not([data-message^="pending-"])')
@@ -210,6 +212,18 @@ test.describe("Rechtsklick im Chat", () => {
     await photo.click({ button: "right" });
     await menu.getByRole("menuitem", { name: "Bild öffnen" }).click();
     await expect(page.getByRole("dialog", { name: "bildschirm.png" })).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // Beim Bearbeiten behält das Bild sein Menü, ohne die Aktionen der Nachricht.
+    await message.getByText("So sieht es aus").click(rightAtStart);
+    await page.getByRole("menuitem", { name: "Bearbeiten" }).click();
+    await expect(page.getByRole("textbox", { name: "Bearbeiten" })).toBeVisible();
+    await photo.click({ button: "right" });
+    await expect(menu.getByRole("menuitem")).toHaveText([
+      "Bild öffnen",
+      "Bild kopieren",
+      "Bild speichern",
+    ]);
   });
 
   test("auf einen Kanal in der Liste: stummschalten und verlassen, der offene Kanal bleibt offen", async ({

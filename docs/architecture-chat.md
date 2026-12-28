@@ -108,8 +108,11 @@ principal ID); the app fetches the names via the principals, as with tasks.
     - A right-click (`ui/context-menu.tsx`) opens the reactions and the sheet's actions as a menu
       (`MessageItems` in `message-menu.tsx`, also behind the bar's “…”); a photo has its own with open, copy and
       save (`photo-actions.ts`); a web link opens the link's menu (`link-menu.tsx`), also within marked text,
-      while files (not voice messages), `mailto:` links, other marked text and a message being edited keep the
-      browser's menu.
+      while files (not voice messages), `mailto:` links, other marked text and the text field while editing keep
+      the browser's menu.
+    - The photo's menu is there on purpose: the tile shows the small preview (`?thumb=1`), so the browser's
+      “Save image” and “Copy image” would give that instead of the photo. It stays while the message is being
+      edited, without the message's actions.
     - A channel in the sidebar has the same right-click menu as “…” above the conversation (`ChannelItems` in
       `channel-menu.tsx`). Leaving or deleting a channel that is not open leaves the open one where it is.
 - **Reactions:** 👍 ❤️ 😂 🎉 👀 ✅ 🙏 via the smiley on every message (on the phone in the sheet), each

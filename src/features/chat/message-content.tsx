@@ -99,7 +99,9 @@ export const MessageContent = ({
       <MessageFiles
         files={message.files}
         urls={message.sealed ? sealedUrls : undefined}
-        actions={editing ? undefined : actions}
+        // While editing, the browser's menu is for the text field only: a photo keeps its own, just
+        // without what is for the message.
+        actions={actions && editing ? {} : actions}
       />
       {message.cards.map((card) => (
         <MessageCard key={`${card.kind}-${card.ref}`} card={card} />
