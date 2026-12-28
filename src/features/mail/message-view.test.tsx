@@ -11,6 +11,8 @@ const stub = vi.hoisted(() => {
   const origin = (fromOutside: boolean) => (fromOutside ? "von außen" : "von innen");
   return {
     email: null as unknown,
+    fetching: false,
+    setSeen: vi.fn(async (_ids: string[], _seen: boolean) => undefined),
     layout: "single" as "single" | "cards",
     // Eigene Adressen und die fürs Abzeichen (mit weiteren Postfächern), je Test gesetzt.
     own: [] as string[],
@@ -32,7 +34,7 @@ vi.mock("@/components/ui/avatar", () => ({ Avatar: stub.none }));
 vi.mock("@/components/ui/button", () => ({ Button: stub.children }));
 vi.mock("@/components/use-media-query", () => ({ useMediaQuery: () => false }));
 vi.mock("@/mail-core/actions", () => ({
-  useEmailActions: () => ({ setSeen: vi.fn(), setCategory: vi.fn() }),
+  useEmailActions: () => ({ setSeen: stub.setSeen, setCategory: vi.fn() }),
 }));
 vi.mock("@/mail-core/own-addresses", () => ({
   useOwnAddresses: () => ({ of: () => stub.own }),
@@ -91,7 +93,7 @@ vi.mock("./message-row-parts", () => ({
 }));
 vi.mock("./message-toolbar", () => ({ Toolbar: stub.none, useCloseMail: () => stub.close }));
 vi.mock("./queries", () => ({
-  useEmail: () => ({ data: stub.email, isPending: false }),
+  useEmail: () => ({ data: stub.email, isPending: false, isFetching: stub.fetching }),
   useMailAccounts: () => [],
   useMailboxes: () => ({ data: [] }),
 }));
@@ -237,5 +239,29 @@ describe("MessageView: eine Mail, die es nicht (mehr) gibt", () => {
     cleanup();
     readingOffline.set(true);
     expect(missing()).toBe(false);
+  });
+});
+
+describe("MessageView (single): gelesen nur noch im Cache", () => {
+  afterEach(() => {
+    cleanup();
+    stub.fetching = false;
+  });
+
+  it("liest die Mail, sobald der Server sie als ungelesen nennt", () => {
+    stub.layout = "single";
+    stub.fetching = true;
+    show("text/plain", null);
+    const inbox = { id: "inbox", role: "inbox", myRights: { maySetSeen: true } };
+    const view = () => (
+      <MessageView accountId="acc" mailbox={inbox as unknown as Mailbox} emailId="m1" />
+    );
+    cleanup();
+    const { rerender } = render(view());
+    stub.setSeen.mockClear();
+    stub.email = { ...(stub.email as object), keywords: {} };
+    stub.fetching = false;
+    rerender(view());
+    expect(stub.setSeen.mock.calls).toEqual([[["m1"], true]]);
   });
 });
