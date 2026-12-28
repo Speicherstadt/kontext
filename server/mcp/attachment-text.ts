@@ -6,6 +6,7 @@
 import { Worker } from "node:worker_threads";
 import { toolError } from "@speicherstadt/mcp";
 import type { JmapClient } from "@/jmap/client";
+import { decodeText } from "@/lib/csv";
 import { charsetOf } from "@/lib/mail-structure";
 import type { EmailDetail } from "@/model/jmap";
 import { clip } from "./format";
@@ -73,13 +74,13 @@ export const pdfText = (
   });
 };
 
-/** A file that names no charset and is no UTF-8 is Windows-1252, as German bank exports are. */
+/** The charset the mail names; without one, or with a made-up one, told by the bytes. */
 const decode = (bytes: Uint8Array, charset: string | undefined): string => {
+  if (!charset) return decodeText(bytes);
   try {
-    return new TextDecoder(charset || "utf-8", { fatal: !charset }).decode(bytes);
+    return new TextDecoder(charset).decode(bytes);
   } catch {
-    // Not UTF-8, or a charset the sender made up.
-    return new TextDecoder(charset ? "utf-8" : "windows-1252").decode(bytes);
+    return decodeText(bytes);
   }
 };
 
