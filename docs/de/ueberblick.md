@@ -22,7 +22,7 @@ verlässt, keine Gebühren pro Person. Thunderbird, Outlook, iPhone und Android 
 Einen Rundgang in Bildern, gemacht zum Weiterleiten an Kunden und Kollegen, finden Sie auf der
 [Startseite](index.md).
 
-![Kontext im Browser: Posteingang mit den gemeinsamen Postfächern info@ und rechnung@, Kategorien und einer geöffneten Mail](../screenshots/mail.png)
+![Kontext im Browser: Posteingang mit den gemeinsamen Postfächern info@ und rechnung@, Kategorien und einer geöffneten Mail](../screenshots/de/mail.png)
 
 ## Was drin ist { #was-drin-ist }
 

@@ -56,7 +56,9 @@ export const onRequest = defineRouteMiddleware(async (context) => {
   const translated = !is404 && (await translatedPages()).has(page);
   // Eine Ersatzseite ist die englische noch einmal: canonical dorthin, nicht in die Suche
   const url = address(page, german && !route.isFallback);
-  const image = `${SITE}/${data.image ?? "screenshots/mail.png"}`;
+  const fallbackImage =
+    german && !route.isFallback ? "screenshots/de/mail.png" : "screenshots/mail.png";
+  const image = `${SITE}/${data.image ?? fallbackImage}`;
   const added: Head = [
     meta("property", "og:type", isHome ? "website" : "article"),
     meta("property", "og:locale", german ? "de_DE" : "en_US"),

@@ -52,6 +52,16 @@ test("meldet fehlende Dateien und Anker, nicht Fremdes und die Demo", () => {
   ]);
 });
 
+test("das Vorschaubild (og:image) muss als Datei vorhanden sein", () => {
+  const page = parsePage(
+    "de/a.html",
+    `<meta property="og:image" content="${SITE}/screenshots/de/mail.png">`,
+  );
+  expect(brokenLinks(byPath(page), new Set(["de/a.html"]))).toEqual([
+    `de/a.html: ${SITE}/screenshots/de/mail.png (Datei fehlt)`,
+  ]);
+});
+
 test("erkennt fremde Schriften, auch als @import", () => {
   expect(FOREIGN.test('@import "https://fonts.googleapis.com/css2?family=Inter";')).toBe(true);
   expect(FOREIGN.test("src:url(https://fonts.gstatic.com/a.woff2)")).toBe(true);
@@ -128,5 +138,24 @@ test("die Sitemap nennt die eigenständigen Seiten mit ihrem hreflang", () => {
     "sitemap.xml: a.html mit anderem hreflang als die Seite",
     "sitemap.xml: de/b.html gehört nicht hinein",
     "sitemap.xml: de/a.html fehlt",
+  ]);
+});
+
+test("eine deutsche Seite zeigt keine englischen Bilder", () => {
+  const shows = (body: string) => {
+    const html = german.html.replace("</body>", `${body}</body>`);
+    return languageProblems(byPath(english, parsePage("de/a.html", html)));
+  };
+  expect(
+    shows(
+      `<img data-original="/screenshots/de/mail.png">
+       <img src="https://schreibzeug.app/screenshots/comments-light.png">`,
+    ),
+  ).toEqual([]);
+  expect(shows('<img data-original="/screenshots/mail.png">')).toEqual([
+    "de/a.html: englisches Bild /screenshots/mail.png",
+  ]);
+  expect(shows(`<meta property="og:image" content="${SITE}/screenshots/mail.png">`)).toEqual([
+    "de/a.html: englisches Bild /screenshots/mail.png",
   ]);
 });

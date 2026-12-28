@@ -1,7 +1,7 @@
 /**
  * Prüft die gebaute Website (website/dist), was der Build selbst nicht merkt: kaputte interne
  * Links und Anker, die Angaben für Suchmaschinen, die Sprachen (lang, hreflang, Sitemap, Anker der
- * Übersetzungen), keine Anfragen an fremde Schriften oder CDNs.
+ * Übersetzungen), deutsche Bilder auf den deutschen Seiten, keine Anfragen an fremde Schriften oder CDNs.
  * `bun scripts/check-dist.ts [Ordner]`, in .github/workflows/docs.yml.
  */
 import { readFile } from "node:fs/promises";
@@ -58,6 +58,12 @@ export const parsePage = (path: string, html: string): Page => {
     .on(".sl-markdown-content [id]", {
       element(element) {
         anchors.add(element.getAttribute("id") ?? "");
+      },
+    })
+    // Das Vorschaubild ist kein Link, muss aber genauso als Datei da sein
+    .on('meta[property="og:image"]', {
+      element(element) {
+        links.push(element.getAttribute("content") ?? "");
       },
     })
     .on("*", {
@@ -121,6 +127,12 @@ const alternateProblems = (page: Page, pages: Map<string, Page>) => {
     : [`${page.path}: hreflang nicht wechselseitig mit ${other}`];
 };
 
+/** Unsere Screenshots mit englischer Oberfläche; die deutschen liegen unter screenshots/de/ */
+const ENGLISH_PICTURE = /(?<=["'](?:https:\/\/kontext\.email)?)\/screenshots\/(?!de\/)[^"'#]+/g;
+
+const englishPictures = ({ path, html }: Page) =>
+  [...new Set(html.match(ENGLISH_PICTURE))].map((url) => `${path}: englisches Bild ${url}`);
+
 /** Eine deutsche Seite ist eine Übersetzung oder verweist mit canonical auf die englische. */
 const germanProblems = (page: Page, pages: Map<string, Page>) => {
   const path = page.path.replace(/^de\//, "");
@@ -139,6 +151,7 @@ const germanProblems = (page: Page, pages: Map<string, Page>) => {
   const stale =
     only(english.anchors, page.anchors) !== "–" || only(page.anchors, english.anchors) !== "–";
   return [
+    ...englishPictures(page),
     ...(page.alternates.size ? [] : [`${page.path}: hreflang fehlt`]),
     ...(stale
       ? [

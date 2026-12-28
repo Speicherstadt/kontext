@@ -26,7 +26,7 @@
     "e2e:part": "bun run build && bun dev/e2e-part.ts",
     "check": "bun run typecheck && bun run lint && bun run test && bun run build",
     "postinstall": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy custom-choice preferredLanguage baseLocale",
-    "screenshots": "playwright test --project=screenshots",
+    "screenshots": "SCREENSHOT_LANG=en playwright test --project=screenshots && SCREENSHOT_LANG=de playwright test --project=screenshots",
     "dev:server": "bun --watch server/main.ts",
     "release:patch": "npm version patch",
     "release:minor": "npm version minor",

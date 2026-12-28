@@ -496,6 +496,12 @@ Check the configuration: `bunx --package renovate renovate-config-validator .git
   _Docs_ publishes the site with them.
 - **In between:** Actions → _Update screenshots_ → Run workflow (or `bun run screenshots`, locally
   with `PW_CHROMIUM_PATH` if Playwright's own browser is missing).
+- **German:** `bun run screenshots` runs the same tests twice, each on a fresh Stalwart: the English
+  app (`SCREENSHOT_LANG=en`), then the German one (`SCREENSHOT_LANG=de`); set it for a part run too,
+  so that the seed writes to no customer and no bounce lands in the pictured inbox. The second run keeps only what `docs/de/*.md`
+  links to as `screenshots/de/<name>.png`, in `docs/screenshots/de/`. So a German page gets a new
+  picture by linking it under that path and running the screenshots; `check:dist` fails on an English
+  one there. Selectors take their texts from `ui()` (`e2e/ui-text.ts`), never written out.
 
 ### Release { #release }
 
