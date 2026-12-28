@@ -15,9 +15,10 @@
 .dt-repo {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.625rem;
   color: var(--sl-color-gray-2);
-  font-size: var(--sl-text-sm);
+  font-size: 0.8125rem;
+  line-height: 1.35;
   text-decoration: none;
 }
 
@@ -25,21 +26,36 @@
   color: var(--sl-color-white);
 }
 
-.dt-repo small {
-  padding: 0.0625rem 0.4375rem;
-  border: 1px solid var(--dt-line);
-  border-radius: 1rem;
-  font-size: 0.6875rem;
+.dt-repo-text,
+.dt-repo-facts,
+.dt-repo-facts > span {
+  display: flex;
+}
+
+.dt-repo-text {
+  flex-direction: column;
+}
+
+.dt-repo-facts {
+  gap: 0.625rem;
+  font-size: 0.75rem;
   color: var(--sl-color-gray-3);
 }
 
-/* Schmale Fenster: vom Repository nur das Symbol, der Name bleibt für Vorleser */
-@media (max-width: 63.99rem) {
-  .dt-repo small {
-    display: none;
-  }
+.dt-repo-facts > span {
+  align-items: center;
+  gap: 0.25rem;
+}
 
-  .dt-repo span {
+.dt-repo-facts svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  stroke-width: 1.5;
+}
+
+/* Schmale Fenster: vom Repository nur das Symbol, der Text bleibt für Vorleser */
+@media (min-width: 50rem) and (max-width: 63.99rem) {
+  .dt-repo-text {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -223,9 +239,17 @@ mobile-starlight-toc .toggle {
   background: var(--dt-hover);
 }
 
-/* Suche: Die Scrollbar der Seite bleibt stehen, sonst bliebe an ihrer Stelle ein heller Streifen */
-:root body[data-search-modal-open] {
-  overflow: visible;
+/* Suche: Die Seite dahinter steht still; der freie Platz der Scrollbar wird so abgedunkelt wie sie */
+:root:has(> body[data-search-modal-open]) {
+  background: color-mix(
+    in srgb,
+    var(--sl-color-bg) 34%,
+    rgb(from var(--sl-color-backdrop-overlay) r g b)
+  );
+}
+
+body[data-search-modal-open] {
+  background: var(--sl-color-bg);
 }
 
 site-search dialog {
@@ -283,48 +307,4 @@ site-search dialog {
     background: Highlight;
     color: HighlightText;
   }
-}
-
-/* Fuß: zurück und weiter als Links statt als Kästen */
-.pagination-links {
-  margin-top: 0.5rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--dt-line);
-}
-
-.pagination-links a {
-  width: auto;
-  margin-inline: -0.75rem;
-  padding: 0.75rem;
-  border: 0;
-  border-radius: 0.75rem;
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  color: var(--sl-color-gray-3);
-}
-
-.pagination-links a:hover {
-  background: var(--dt-hover);
-}
-
-.pagination-links .link-title {
-  font-size: var(--sl-text-base);
-  font-weight: 500;
-}
-
-.pagination-links svg {
-  width: 1.125rem;
-  height: 1.125rem;
-}
-
-footer .meta {
-  font-size: 0.8125rem;
-}
-
-footer .meta a {
-  text-decoration: none;
-}
-
-footer .meta a:hover {
-  color: var(--sl-color-white);
 }

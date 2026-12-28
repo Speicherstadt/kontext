@@ -1,10 +1,10 @@
 /* Menü, Text und Inhaltsverzeichnis stehen zusammen in der Mitte, auf einem Hintergrund. */
 :root {
-  --dt-frame: 84rem;
+  --dt-frame: 90rem;
   --dt-toc-width: 15rem;
   /* % der Breite, in der es benutzt wird: Kopf, Menü und Seite sind alle so breit wie das Fenster */
   --dt-gutter: max(1.5rem, (100% - var(--dt-frame)) / 2);
-  --sl-content-width: 46rem;
+  --sl-content-width: 50rem;
   /* Der Platz für die Scrollbar bleibt immer frei: Sonst rutscht alles zur Seite, wenn eine Seite kurz
      ist oder die Suche aufgeht */
   scrollbar-gutter: stable;
@@ -13,6 +13,19 @@
 @media (min-width: 50rem) {
   :root {
     --sl-sidebar-width: 16.5rem;
+  }
+}
+
+/* Auf großen Bildschirmen wächst alles mit: mehr Breite, ohne dass die Zeilen mehr Zeichen fassen */
+@media (min-width: 110rem) {
+  :root {
+    font-size: 106.25%;
+  }
+}
+
+@media (min-width: 125rem) {
+  :root {
+    font-size: 112.5%;
   }
 }
 
@@ -51,8 +64,22 @@ header.header {
     gap: 1rem;
   }
 
-  :root .sidebar-pane {
+  /* Das Menü bleibt beim Scrollen stehen und macht am Ende der Seite der Fußleiste Platz */
+  .page {
+    position: relative;
+  }
+
+  .page > .sidebar {
+    position: absolute;
+    inset-block: 0;
     inset-inline-start: var(--dt-gutter);
+    padding-top: var(--sl-nav-height);
+  }
+
+  :root .sidebar-pane {
+    position: sticky;
+    top: var(--sl-nav-height);
+    height: calc(100vh - var(--sl-nav-height));
     background: none;
     border: 0;
     scrollbar-width: thin;

@@ -446,12 +446,13 @@ restart with `bun run dev --force` (Astro caches the rendered pages).
   Fonts or a CDN.
 - **Look:** `website/theme/` is a Starlight plugin of its own, made to be shared with other projects, so it
   uses nothing from `website/src/`. The accent colour and version are set in `website/astro.config.ts`.
+  The build asks GitHub for the stars and forks in the header; without an answer they are left out.
 - **Cards:** a table without a header row whose rows each start with a link becomes cards
   (`website/theme/cards.ts`); their icons are in `website/src/nav.ts`.
 - **Date under each page:** from the last commit of its file (`website/src/loader.ts`).
 - **No third parties:** fonts and Mermaid come from npm and are served from the site.
 - **Footer:** every page shows the Impressum (legal notice) and privacy policy
-  (`website/src/components/Footer.astro`).
+  (`website/src/footer.ts`).
 
 ### Dependency updates { #abhaengigkeiten }
 

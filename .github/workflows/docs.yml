@@ -52,8 +52,11 @@ jobs:
       # The plugins that translate the Markdown of docs/ and the check below
       - run: bun install --frozen-lockfile && bun run test
         working-directory: website
+      # The token only reads the stars and forks of the repository for the header (website/theme/repo-stats.ts)
       - run: bun run build
         working-directory: website
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       # Broken internal links and anchors, one <title> per page, search engine tags (Open Graph,
       # structured data, canonical start page, noindex only on 404 and the moved pages, sitemap),
       # the date under every page, no fonts or scripts from a CDN, legal notice and privacy
