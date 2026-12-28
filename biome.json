@@ -6,14 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": [
-      "**",
-      "!src/paraglide",
-      "!src/routeTree.gen.ts",
-      "!project.inlang",
-      "!**/*.md",
-      "!overrides"
-    ]
+    "includes": ["**", "!src/paraglide", "!src/routeTree.gen.ts", "!project.inlang", "!**/*.md"]
   },
   "formatter": {
     "indentStyle": "space",
@@ -53,6 +46,12 @@
     }
   },
   "overrides": [
+    {
+      "includes": ["website/**/*.astro"],
+      "linter": {
+        "rules": { "correctness": { "noUnusedImports": "off", "noUnusedVariables": "off" } }
+      }
+    },
     {
       "includes": ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "e2e/**"],
       "linter": { "rules": { "complexity": { "noExcessiveLinesPerFunction": "off" } } }

@@ -413,28 +413,41 @@ integration tests can connect.
 
 ### Documentation { #doku-bauen }
 
-`.github/workflows/docs.yml` builds the pages with [Zensical](https://zensical.org/), the successor of
-MkDocs Material (`--strict`). A pull request is built when it changes `docs/`, `mkdocs.yml`, `overrides/`,
-`requirements-docs.txt`, `dev/docs-revision-date/` or the workflow itself. Every push to `main` publishes the
-pages with the demo on GitHub Pages at [kontext.email](https://kontext.email/).
+`website/` builds the pages of `docs/` with [Astro Starlight](https://starlight.astro.build/).
+`.github/workflows/docs.yml` builds a pull request when it changes `docs/`, `website/` or the workflow
+itself; every push to `main` publishes the pages with the demo on GitHub Pages at
+[kontext.email](https://kontext.email/).
 
-Locally: `pip install -r requirements-docs.txt && zensical serve`.
+Locally, in `website/`: `bun install --frozen-lockfile`, then `bun run dev`. After a change to a plugin,
+restart with `bun run dev --force` (Astro caches the rendered pages).
 
 - **One-time setup:** Settings → Pages → Source “GitHub Actions” and Custom domain `kontext.email`;
   DNS is at Cloudflare, A/AAAA to GitHub Pages, without the Cloudflare proxy.
-- **Language:** README and documentation are in English (the app's interface stays bilingual); the
-  earlier addresses under `/en/` redirect to the page of the same name (`redirects` in `mkdocs.yml`).
+- **Language:** README and documentation are in English (the app's interface stays bilingual). The
+  website has three pages in German too, under `/de/`, from `docs/de/` (formal “Sie”, terms from
+  `messages/de.json`): `index.md`, `ueberblick.md` and `hosted.md`. Under `/de/`, every other page
+  shows the English text with a notice, a canonical link to the English page and no search entry.
+  The earlier addresses under `/en/` redirect to the page of the same name (`website/src/pages/en/`).
+- **Changing one of those three English pages:** update the German page in the same pull request. A
+  heading carries the English page's anchor (`## Text { #english-anchor }`), so a new or removed
+  section and a changed anchor fail `check:dist`; changed text does not, so that is on you.
 - **Pages:** the home page is the tour in pictures, `ueberblick.md` the overview. Every page needs a
-  `description:` in the front matter, for search engines and the preview when a link is shared.
-- **Checked by the workflow:** the `description:`, Open Graph on every page, the structured data on
-  the home page and `robots.txt`.
-- **Date under each page:** from the last commit of its file; the Markdown extension in
-  `dev/docs-revision-date` writes it until Zensical can do it itself.
-- **No third parties:** the pages load nothing from Google Fonts or a CDN. The `privacy` plugin
-  downloads fonts and Mermaid at build time (cache in `.cache/`), and the workflow checks that no page
-  fetches them from there.
-- **Footer:** every page shows the Impressum (legal notice) and privacy policy (`copyright` in
-  `mkdocs.yml`).
+  `description:` in the front matter, for search engines and the preview when a link is shared, and an
+  entry in the sidebar (`website/src/nav.ts`, with its German name), which is also its title unless
+  the front matter sets a longer `title:` for search engines.
+- **Markdown:** the sources stay readable on GitHub. The build translates what CommonMark lacks
+  (`website/src/plugins/`): `{ #anchor }` and other attributes, `!!! note "…"`, `??? question "…"`,
+  `<div markdown>`, links to `page.md`, Mermaid.
+- **Pictures:** the build turns the screenshots into WebP in several widths (`website/src/images.ts`);
+  the PNG files stay the source and stay reachable under `/screenshots/`.
+- **Checked by the workflow:** the tests of the plugins, the build and then `bun run check:dist`:
+  internal links and anchors, one `<title>` per page, search engine tags, `lang`, `hreflang` and the
+  sitemap, the anchors of the German pages, the date and the footer on every page, nothing from Google
+  Fonts or a CDN.
+- **Date under each page:** from the last commit of its file (`website/src/loader.ts`).
+- **No third parties:** fonts and Mermaid come from npm and are served from the site.
+- **Footer:** every page shows the Impressum (legal notice) and privacy policy
+  (`website/src/components/Footer.astro`).
 
 ### Dependency updates { #abhaengigkeiten }
 
@@ -483,6 +496,12 @@ Check the configuration: `bunx --package renovate renovate-config-validator .git
   _Docs_ publishes the site with them.
 - **In between:** Actions → _Update screenshots_ → Run workflow (or `bun run screenshots`, locally
   with `PW_CHROMIUM_PATH` if Playwright's own browser is missing).
+- **German:** `bun run screenshots` runs the same tests twice, each on a fresh Stalwart: the English
+  app (`SCREENSHOT_LANG=en`), then the German one (`SCREENSHOT_LANG=de`); set it for a part run too,
+  so that the seed writes to no customer and no bounce lands in the pictured inbox. The second run keeps only what `docs/de/*.md`
+  links to as `screenshots/de/<name>.png`, in `docs/screenshots/de/`. So a German page gets a new
+  picture by linking it under that path and running the screenshots; `check:dist` fails on an English
+  one there. Selectors take their texts from `ui()` (`e2e/ui-text.ts`), never written out.
 
 ### Release { #release }
 

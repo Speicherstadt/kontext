@@ -2,7 +2,7 @@
 
 import { chunk } from "@/lib/chunk";
 import { eventFields } from "@/lib/event-fields";
-import { type CalendarEvent, withAllDayOf, ZONE } from "@/lib/jscalendar";
+import { type CalendarEvent, toLocal, withAllDayOf, ZONE } from "@/lib/jscalendar";
 import { hasStart } from "@/lib/local-time";
 import type { DefaultAlerts } from "@/lib/reminders";
 import type { Rights, ShareWith } from "@/lib/sharing";
@@ -195,6 +195,11 @@ const getDatedEvents = async (...args: Parameters<typeof getEvents>): Promise<Ca
  * Events (and instances of repeating events) between two instants, of one calendar or (without
  * `calendarId`) the whole account. Calendars of other accounts are always asked one by one, so
  * the result holds exactly what is in the calendars the user can see.
+ *
+ * `after` und `before` sind Ortszeit in `timeZone` (draft-ietf-jmap-calendars, CalendarEvent/query).
+ * Ein `Z` am Ende überliest Stalwart (crates/jmap/src/calendar_event/query.rs, `local_timestamp`):
+ * In UTC geschickt, rückte der Zeitraum um ein bis zwei Stunden vor, und Termine am späten Abend
+ * des letzten Tages fehlten.
  */
 export const queryEvents = async (
   client: JmapClient,
@@ -210,8 +215,8 @@ export const queryEvents = async (
       {
         accountId,
         filter: {
-          after: from.toISOString().replace(/\.\d+Z$/, "Z"),
-          before: to.toISOString().replace(/\.\d+Z$/, "Z"),
+          after: toLocal(from),
+          before: toLocal(to),
           ...(text ? { text } : {}),
           ...(calendarId ? { inCalendar: calendarId } : {}),
         },

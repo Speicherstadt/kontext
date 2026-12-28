@@ -28,6 +28,7 @@ const stub = vi.hoisted(() => ({
   identities: {} as Record<string, () => Promise<unknown[]>>,
   editor: {
     isDestroyed: false,
+    isEmpty: true,
     commands: { setContent: () => {}, focus: () => {}, setTextSelection: () => {} },
   },
 }));

@@ -41,7 +41,7 @@ If you want to help build, pick a task on the [board](https://github.com/orgs/Sp
 
 ## Branches, titles and commits { #branches }
 
-- **Language:** README, ROADMAP, CONTRIBUTING and the docs are in English; titles, descriptions, commits and code comments are in German (older comments and commits are English); identifiers are English. Issues: see [Writing issues](#issues-schreiben).
+- **Language:** README, ROADMAP, CONTRIBUTING and the docs are in English, with three website pages also in German (`docs/de/`); titles, descriptions, commits and code comments are in German (older comments and commits are English); identifiers are English. Issues: see [Writing issues](#issues-schreiben).
 - **Branch:** If you have write access, create the branch in the repository; everyone else in their fork. Nobody pushes directly to `main`, except to repair a red `main` ([Who merges what](#wer-mergt-was)). Before every push, check whether the branch's pull request is still open; if it has been merged, start again from `origin/main`. Otherwise, before the push, `git fetch origin main` and, if needed, rebase onto `origin/main`.
 - **Draft:** A pull request stays a draft while it is still being worked on. Collect commits and push them together; the whole organization shares the runners.
 - **Title:** `Bereich: was sich ändert (#Issue)` (area: what changes), for example “Export: PDF mit Lesezeichen (#104)”; the number only if there is an issue, and every one from `Umgesetzt #…` belongs in it. The area is one to three words, capitalized, without a period at the end. Pull requests are merged by **squash**; the title becomes the commit on `main`.

@@ -112,9 +112,14 @@ const matches = (event: StoredObject, filter: Args) =>
 export const eventQuery = (store: Store, args: Args): Result => {
   const accountId = String(args.accountId);
   const filter = (args.filter ?? {}) as Args;
+  // Ortszeit in `timeZone`; ein „Z“ zählt nicht, wie bei Stalwart.
+  const instant = (local: unknown) =>
+    local
+      ? utc(fromLocal(String(local).slice(0, 19), String(args.timeZone ?? "Etc/UTC")))
+      : undefined;
   const found = (
     args.expandRecurrences
-      ? eventsBetween(store, accountId, filter.after as string, filter.before as string)
+      ? eventsBetween(store, accountId, instant(filter.after), instant(filter.before))
       : eventsOf(store, accountId).map(withTimes)
   )
     .filter((event) => matches(event, filter))

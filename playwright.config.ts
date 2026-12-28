@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 import { SCHREIBZEUG_DEV_SECRET } from "./dev/config";
 import { APP, DATABASE, PORTS, SERVER_DIR, STALWART_INSTANCE } from "./e2e/lane";
+import { PICTURE_LOCALE } from "./e2e/ui-text";
 
 /**
  * E2E tests run against their own Stalwart (port 28080, fresh data, seeded), their own Kontext
@@ -84,18 +85,18 @@ export default defineConfig({
     // Pictures for the README and the docs: `bun run screenshots` (or the workflow).
     {
       name: "screenshots",
-      // The English app (the docs are English) with the German test data. British English: the
-      // day before the month and the 24-hour clock, so date and time fields read 28/10/2026 and
-      // 10:00, not 10/28/2026 10:00 AM.
+      // The app in the run's language (SCREENSHOT_LANG, e2e/ui-text.ts) with the German test
+      // data. British English: the day before the month and the 24-hour clock, so date and time
+      // fields read 28/10/2026 and 10:00, not 10/28/2026 10:00 AM.
       use: {
         ...devices["Desktop Chrome"],
-        locale: "en-GB",
+        locale: PICTURE_LOCALE,
         // Chromium on Linux takes the language of its fields from LANG, not from --lang.
         launchOptions: {
           ...launchOptions,
           env: {
             ...process.env,
-            LANG: "en_GB.UTF-8",
+            LANG: `${PICTURE_LOCALE.replace("-", "_")}.UTF-8`,
           },
         },
       },
