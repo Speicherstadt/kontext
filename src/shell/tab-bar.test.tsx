@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { setTabChoice } from "@/components/shell/tab-bar-settings";
 import { ShellTabBar as TabBar } from "./app-shell";
 
+vi.mock("@/account/queries", () => ({ usePersonalAccountId: () => "a" }));
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ to, children, ...props }: { to: string; children: ReactNode }) => (
     <a href={to} {...props}>
@@ -12,7 +13,7 @@ vi.mock("@tanstack/react-router", () => ({
   ),
   useNavigate: () => vi.fn(),
   useRouterState: ({ select }: { select: (state: unknown) => unknown }) =>
-    select({ location: { pathname: "/mail" } }),
+    select({ location: { pathname: "/mail", search: {} } }),
 }));
 vi.mock("@/auth/auth", () => ({ useAuth: () => ({ logout: vi.fn() }) }));
 vi.mock("@/auth/session", () => ({

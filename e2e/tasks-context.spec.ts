@@ -176,7 +176,11 @@ test.describe("Aufgaben im Kontext", () => {
     // His mail, opened from his card (it lies in "Kunden/Hoffmann").
     const openContact = async () => {
       await page.getByRole("link", { name: "Kontakte" }).first().click();
-      await page.getByRole("link", { name: /Markus Hoffmann/ }).click();
+      // Beim zweiten Mal ist er schon offen; dann nennen ihn dort auch Aufgaben und Mails.
+      await page
+        .getByRole("link", { name: /Markus Hoffmann/ })
+        .first()
+        .click();
     };
     await openContact();
     await page.getByRole("link", { name: /Re: Badsanierung Obergeschoss/ }).click();

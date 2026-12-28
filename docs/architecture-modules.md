@@ -178,7 +178,8 @@ unless it has been put in the tab bar).
 
 - **Frame:** `/documents/…` shows Schreibzeug in a frame in the content area
   (`src/features/documents/documents-host.tsx`), which is created on the first visit and stays in place when
-  switching to mail and back, so that an open document stays open.
+  switching to mail and back, so that an open document stays open. A click on “Documents” while there leads to
+  the start page, unless something is unsaved.
 - **Address:** it follows the page in the frame (`/documents/edit/…`, without its own history entry: the frame
   has that), and Kontext's navigation to such an address opens the page in the frame.
 - **Phone:** the tab bar sits under the lists of Documents, not under an open file, as soon as the frame

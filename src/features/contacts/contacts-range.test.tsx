@@ -6,6 +6,7 @@ import { ConfirmProvider } from "@/components/ui/confirm";
 import type { Contact } from "@/contacts-core/queries";
 import { ContactsPage } from "./contacts-page";
 
+vi.mock("@/components/restored-place", () => ({ useLeaveMissing: () => undefined }));
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => vi.fn(),
   Link: ({ children, onClick }: { children: ReactNode; onClick?: (e: MouseEvent) => void }) => (

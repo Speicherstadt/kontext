@@ -10,14 +10,12 @@ import {
   type BookRef,
   type Contact,
   contactKey,
-  useContacts,
   useContactsAccountId,
 } from "@/contacts-core/queries";
 import { cn } from "@/lib/cn";
 import { byLetter } from "@/lib/contact-selection";
 import { isGroup } from "@/lib/groups";
 import { matchesSearch } from "@/lib/jscontact";
-import { readingOffline } from "@/lib/reading-offline";
 import { type Anchor, addRange, keepListed, rangeStart, toggleKey } from "@/lib/selection";
 import { m } from "@/paraglide/messages";
 import { BooksDialog } from "./books-dialog";
@@ -32,6 +30,7 @@ import { ContactsHead } from "./contacts-head";
 import { GroupDetail } from "./group-detail";
 import { GroupEditor } from "./group-editor";
 import { OtherContacts } from "./other-contacts";
+import { useOpenContact } from "./use-open-contact";
 
 type ContactsSearch = {
   id?: string;
@@ -56,23 +55,13 @@ const useContactKeys = ({ book, edit }: ContactsSearch, focusSearch: () => void)
   );
 };
 
-/** Die Kontakte und ob sie fehlen, weil die App ohne Netz liest und keine auf dem Gerät liegen. */
-const useReadableContacts = (book: ContactsSearch["book"]) => {
-  const { noAnswer, ...loaded } = useContacts(book);
-  const reading = readingOffline.use();
-  return { ...loaded, missing: noAnswer && reading };
-};
-
 export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
-  const { data: contacts, books, isPending, missing } = useReadableContacts(search.book);
   const ownAccount = useContactsAccountId();
+  const { contacts, selected, books, isPending, missing } = useOpenContact(search, ownAccount);
   const [text, setText] = useSearchWords(search.q);
   const [managing, setManaging] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   useContactKeys(search, () => searchRef.current?.focus());
-  const selected = contacts.find(
-    (card) => card.id === search.id && card.accountId === (search.account ?? ownAccount),
-  );
   const showDetail = Boolean(search.id || search.manage);
 
   const shown = contacts.filter((card) => matchesSearch(card, text));

@@ -8,6 +8,7 @@ import { DEFAULT_COLUMNS, type Task } from "@/lib/tasks";
 import { ContactsPage } from "./contacts-page";
 
 const navigate = vi.hoisted(() => vi.fn());
+vi.mock("@/components/restored-place", () => ({ useLeaveMissing: () => undefined }));
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => navigate,
   Link: ({ children, className }: { children: ReactNode; className?: string }) => (

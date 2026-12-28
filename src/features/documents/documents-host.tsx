@@ -34,7 +34,10 @@ const Frame = ({ url, active }: { url: string; active: boolean }) => {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const navigate = useNavigate();
   const { theme } = useTheme();
-  const { title } = useFrameState();
+  const { title, unsaved } = useFrameState();
+  const startView = useRouterState({
+    select: (state) => Boolean(state.location.state.startView),
+  });
   const frame = useRef<HTMLIFrameElement>(null);
   const origin = new URL(url).origin;
   // The first page is the one asked for; later ones are reported by the frame.
@@ -91,10 +94,11 @@ const Frame = ({ url, active }: { url: string; active: boolean }) => {
   }, [ready, theme, origin]);
 
   // Kontext went to a page of the module the frame does not show: open it there. The module itself
-  // (the rail, "6") brings back what was open, as the frame keeps it.
+  // (the rail, "6") brings back what was open, as the frame keeps it; asked for once more while it
+  // is open, it leads to the start page, but never away from unsaved changes.
   useEffect(() => {
     if (!ready || !active || shown.current === null || pathname === shown.current) return;
-    if (pathname === DOCUMENTS_PATH) {
+    if (pathname === DOCUMENTS_PATH && (unsaved || !startView)) {
       void navigate({
         to: "/documents/$",
         params: { _splat: shown.current.slice(DOCUMENTS_PATH.length + 1) },
@@ -108,7 +112,7 @@ const Frame = ({ url, active }: { url: string; active: boolean }) => {
       path: framePathOf(pathname),
     };
     frame.current?.contentWindow?.postMessage(command, origin);
-  }, [ready, active, pathname, origin, navigate]);
+  }, [ready, active, pathname, startView, unsaved, origin, navigate]);
 
   return (
     <div className={cn("min-w-0 flex-1 flex-col", active ? "flex" : "hidden")}>

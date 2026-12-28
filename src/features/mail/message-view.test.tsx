@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mailbox } from "@/jmap/types";
+import { readingOffline } from "@/lib/reading-offline";
 import { MessageView } from "./message-view";
 
 // Only MailContent is real: it decides from the outer mail whether it came from outside, and the
@@ -15,12 +16,17 @@ const stub = vi.hoisted(() => {
     own: [] as string[],
     badge: [] as string[],
     close: vi.fn(),
+    leaveMissing: vi.fn(),
     none: () => null,
     children: ({ children }: { children?: ReactNode }) => children ?? null,
     origin,
   };
 });
 
+vi.mock("@/components/restored-place", () => ({
+  useRestored: () => false,
+  useLeaveMissing: (missing: boolean) => stub.leaveMissing(missing),
+}));
 vi.mock("@tanstack/react-router", () => ({ Link: stub.children, useNavigate: () => vi.fn() }));
 vi.mock("@/components/ui/avatar", () => ({ Avatar: stub.none }));
 vi.mock("@/components/ui/button", () => ({ Button: stub.children }));
@@ -207,5 +213,28 @@ describe("Esc (#707)", () => {
     show("text/plain", null);
     fireEvent.keyDown(document.body, { key: "Escape", repeat: true });
     expect(stub.close).not.toHaveBeenCalled();
+  });
+});
+
+describe("MessageView: eine Mail, die es nicht (mehr) gibt", () => {
+  const missing = () => {
+    stub.email = null;
+    stub.leaveMissing.mockClear();
+    render(
+      <MessageView
+        accountId="acc"
+        mailbox={{ id: "inbox", role: "inbox" } as Mailbox}
+        emailId="weg"
+      />,
+    );
+    return stub.leaveMissing.mock.lastCall?.[0];
+  };
+  afterEach(() => readingOffline.set(false));
+
+  it("gilt mit Netz als gelöscht, ohne Netz nur als nicht auf dem Gerät", () => {
+    expect(missing()).toBe(true);
+    cleanup();
+    readingOffline.set(true);
+    expect(missing()).toBe(false);
   });
 });
