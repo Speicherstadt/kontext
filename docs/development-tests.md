@@ -1,7 +1,8 @@
 ---
 title: "Tests and how to run them"
 description: >-
-  Types, lint, unit, component and end-to-end tests of Kontext: the commands, what each covers and how CI splits them into lanes.
+  Types, lint, unit, component and end-to-end tests of Kontext: the commands, what each covers and how CI splits the
+  end-to-end tests into lanes.
 ---
 # Tests { #tests }
 

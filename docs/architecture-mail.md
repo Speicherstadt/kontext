@@ -638,7 +638,7 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
   `src/jmap/scheduled.ts`), and “Undo” then brings the mail back as a draft and says so. If the sending cannot be stopped, or the mail is
   already out, it stays.
 
-  Archive, move, spam and snooze are not offered there: the mail would go out
+  Archive, move, spam and snooze are not offered in Scheduled: the mail would go out
   from another folder without showing it. `src/mail-core/scheduled-mails.ts` asks the server where the
   mails lie before the app moves, snoozes or deletes them, as a scheduled reply can also be opened from the inbox's
   conversation.

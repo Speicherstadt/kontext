@@ -62,6 +62,10 @@ As on a customer server, the script turns off Stalwart's RSVP page (`x:CalendarS
 organizer's Sent folder – that is where `e2e/invitations.spec.ts` reads the invitations and their
 reply links.
 
+The local instance
+allows IMAP logins without TLS (only on 127.0.0.1) so that mail programs and the
+integration tests can connect.
+
 ## The server's database { #datenbank-des-servers }
 
 The server stores everything that is not in Stalwart in SQLite (default `.dev/server/kontext.db`):

@@ -5,9 +5,11 @@ description: >-
 ---
 # Robust E2E tests { #robuste-e2e-tests }
 
-All tests in a CI lane share one Stalwart and one server database, and a
+All tests in a CI [lane](development-tests.md#e2e-teile) share one Stalwart and one server database, and a
 failed test runs once more in CI – in the state the first attempt left
 behind. Therefore:
+
+## Test data and time { #data }
 
 - **The test data is read-only.** A test that creates or changes something brings it itself and
   names it uniquely (`unique()`, `addMail()` in `e2e/helpers.ts`) instead of replying to or
@@ -25,6 +27,9 @@ behind. Therefore:
   tomorrow, `addDays()`, `inBerlin()`, `berlinClock()`) instead of formatting its own: days there
   are calendar days, right across midnight, the turn of the year and the changes of the clocks
   (`e2e/berlin.spec.ts`).
+
+## Waiting and timing { #waiting }
+
 - **Wait for states, not for time.** For background work (Autocrypt, sync,
   delivery) use `expect.poll` on the API instead of fixed pauses; `waitForTimeout` only to show
   that *nothing* happens within a time.
@@ -51,6 +56,9 @@ behind. Therefore:
 - **Only measure sizes once they are settled.** What appears or grows only after loading
   (tiles of a call, a message just sent) is measured with `expect.poll`,
   not with a single `boundingBox()`.
+
+## CI runs { #night }
+
 - **The phone box stand-in only uploads once Kontext knows the call.** It reports a call
   and uploads a fax or voicemail in the same breath; if the upload came first, there would be an “Unknown
   call” (`dev/fake-box.ts`, `uploadOnceKnown`).
@@ -60,6 +68,9 @@ behind. Therefore:
   fixed, not skipped. Not `--repeat-each=3`: with all copies on one server
   the tests collide in a way they never do for a pull request. Locally that works with
   `bun run e2e --repeat-each=3`, on a branch with **Actions → CI → Run workflow** and “repeat”.
+
+## Finding elements { #elements }
+
 - **Do not look for hints via `title`.** Buttons show their name as a tooltip
   (`src/components/ui/tooltip.tsx`), not as `title`; tests find them by role and name
   (`getByRole("button", { name })`), the hint itself after a `hover()` via
@@ -72,7 +83,3 @@ behind. Therefore:
 - **Lists only show what fits on the screen.** The mail list only renders the visible
   rows. An old mail from the test data sits below everything other tests wrote before;
   a test that looks for it among many results sorts by “Oldest first”.
-
-The local instance
-allows IMAP logins without TLS (only on 127.0.0.1) so that mail programs and the
-integration tests can connect.

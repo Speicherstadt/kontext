@@ -519,8 +519,7 @@ admin says to run the setup command again.
 most 256 KB, PNG, JPEG, WebP or SVG, an SVG without scripts, event handlers or external references
 (`validate_inline_image`, `validate_svg` in `crates/common/src/enterprise/brand/image.rs`).
 
-For the
-emails it turns SVG and WebP into PNG. Kontext uploads the file as a `data:` URI and checks size and
+For the emails Stalwart turns SVG and WebP into PNG. Kontext uploads the file as a `data:` URI and checks size and
 type beforehand the way Stalwart does, the type by its content; a refused SVG comes back with
 Stalwart's reason. A domain with its own logo (`x:Domain`, `branding`) keeps it.
 

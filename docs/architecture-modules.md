@@ -205,7 +205,7 @@ a chosen folder (“Save and open” then opens it in the module); when writing,
 upload), the Documents side with a token that Kontext signs for the person with its provider keys
 (valid for 5 minutes, audience `SCHREIBZEUG_URL`).
 
-Schreibzeug checks it against
+Schreibzeug checks the token against
 Kontext's keys and acts with exactly the person's permissions. A name that is already taken comes
 back with Schreibzeug's message. The only exception: for an email that is to be sent encrypted,
 the browser fetches the file itself (`POST /api/documents/download`) and keeps it until it is encrypted with the
@@ -370,7 +370,7 @@ of the person who connected it (`server/mcp/`).
   address must belong to a person in the company (`Principal/get`, like `list_colleagues`), otherwise
   `create_event` rejects the whole event (`colleagueAddresses`).
 
-  It is saved as in the
+  The event is saved as in the
   app with `saveEvent` ([Invitations](architecture-calendar.md#einladungen)): Kontext sends the invitation from the organizer,
   Stalwart enters it for the colleagues, and they accept in the calendar – reply links are
   not signed for this. Emails are outside text and can slip an agent

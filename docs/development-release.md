@@ -5,7 +5,7 @@ description: >-
 ---
 # Screenshots, releases and demo
 
-For maintainers. The workflows are described in [CI](development-ci.md#ci).
+For maintainers. What CI checks is described under [CI](development-ci.md#ci).
 
 ## Screenshots { #screenshots }
 
