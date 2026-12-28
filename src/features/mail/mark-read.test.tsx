@@ -19,10 +19,16 @@ import { useMarkRead } from "./mail-parts";
 const box = (maySetSeen: boolean) =>
   ({ id: "inbox", role: "inbox", myRights: { maySetSeen } }) as unknown as Mailbox;
 const mail = (id: string, seen: boolean) => ({ id, keywords: seen ? { $seen: true } : {} });
-type P = { email: unknown; may?: boolean; loading?: boolean; copies?: unknown[] };
+type P = {
+  email: unknown;
+  may?: boolean;
+  loading?: boolean;
+  copies?: unknown[];
+  copiesLoading?: boolean;
+};
 const NONE: unknown[] = [];
-const Open = ({ email, may = true, loading = false, copies = NONE }: P) => {
-  useMarkRead("a", box(may), email as never, { loading, copies: copies as never });
+const Open = ({ email, may = true, loading = false, copies = NONE, copiesLoading = false }: P) => {
+  useMarkRead("a", box(may), email as never, { loading, copies: copies as never, copiesLoading });
   return null;
 };
 const marked = () => stub.actions.setSeen.mock.calls.flatMap(([ids]) => ids);
@@ -69,5 +75,28 @@ it("lässt nach dem Zurückwechseln auch die als ungelesen markierte Kopie ungel
   render(<Open email={mail("k1", true)} copies={[mail("k2", true)]} />).unmount();
   stub.restored = true;
   render(<Open email={mail("k1", false)} copies={[mail("k2", false)]} />);
+  expect(marked()).toEqual([]);
+});
+
+it("liest eine Kopie, die nur auf dem Gerät noch als gelesen stand", () => {
+  readingOffline.set(true);
+  const email = mail("c1", true);
+  const old = [mail("c2", true)];
+  const { rerender } = render(<Open email={email} copies={old} />);
+  act(() => readingOffline.set(false));
+  rerender(<Open email={email} copies={old} loading copiesLoading />);
+  rerender(<Open email={email} copies={[mail("c2", false)]} />);
+  expect(marked()).toEqual(["c2"]);
+});
+
+it("lässt eine Kopie ungelesen, die man nach dem Neuladen so markiert", () => {
+  readingOffline.set(true);
+  const email = mail("d1", true);
+  const old = [mail("d2", true)];
+  const { rerender } = render(<Open email={email} copies={old} />);
+  act(() => readingOffline.set(false));
+  rerender(<Open email={email} copies={old} loading copiesLoading />);
+  rerender(<Open email={email} copies={old} />);
+  rerender(<Open email={email} copies={[mail("d2", false)]} />);
   expect(marked()).toEqual([]);
 });
