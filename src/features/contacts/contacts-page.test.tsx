@@ -29,6 +29,9 @@ vi.mock("@/features/tasks/queries", () => ({
   useOnMyBoards: () => () => true,
 }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show: vi.fn() }) }));
+vi.mock("@/features/presence/person-avatar", () => ({
+  PersonAvatar: ({ name }: { name: string }) => <span>{name}</span>,
+}));
 vi.mock("@/features/photos/colleague-avatar", () => ({
   ColleagueAvatar: ({ name }: { name: string }) => <span>{name}</span>,
 }));

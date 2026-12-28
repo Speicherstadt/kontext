@@ -18,10 +18,6 @@ type PhoneData = {
   ringPlan?: RingPlan;
   /** Whether the Firmenverwaltung allows recording calls. */
   recordingEnabled?: boolean;
-  /** Who is on the phone now, and who does not take calls. */
-  busy?: string[];
-  unavailable?: string[];
-  status?: { mode: "available" | "dnd" | "away"; until: string | null };
   calls: PhoneCall[];
 };
 type Ticket = { call: PhoneCall; token: string; url: string | null };
@@ -53,21 +49,11 @@ export const usePhone = () => {
     colleagues: data?.colleagues ?? [],
     ringPlan: data?.ringPlan ?? null,
     recordingEnabled: data?.recordingEnabled ?? false,
-    busy: data?.busy ?? [],
-    unavailable: data?.unavailable ?? [],
-    status: data?.status ?? { mode: "available" as const, until: null },
     calls: data?.calls ?? [],
     isPending,
     noAnswer: gaveNoAnswer(result),
   };
 };
-
-/** Who is on the phone and who does not take calls, as the live connection tells it. */
-export const setPhonePeople = (
-  queryClient: QueryClient,
-  people: { busy: string[]; unavailable: string[] },
-) =>
-  queryClient.setQueryData<PhoneData>(PHONE_KEY, (data) => (data ? { ...data, ...people } : data));
 
 /** Open the door for whoever rang at the intercom (the box sends the code and hangs up). */
 export const openDoor = async (queryClient: QueryClient, callId: string) => {
@@ -80,15 +66,6 @@ export const openDoor = async (queryClient: QueryClient, callId: string) => {
 
 /** The box turns this number away from now on. */
 export const blockNumber = (number: string) => send<unknown>("POST", "/block", { number });
-
-/** Bitte nicht stören, Abwesend bis …, or back. */
-export const setPhoneStatus = async (
-  queryClient: QueryClient,
-  status: { mode: "available" | "dnd" | "away"; until: string | null },
-) => {
-  await send<unknown>("PUT", "/status", status);
-  queryClient.setQueryData<PhoneData>(PHONE_KEY, (data) => (data ? { ...data, status } : data));
-};
 
 /** A call changed, as the live connection tells it: newest first. */
 export const setPhoneCall = (queryClient: QueryClient, call: PhoneCall) => {

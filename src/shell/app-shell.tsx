@@ -1,7 +1,7 @@
 /** The frame of every logged-in page: the app rail on the left (desktop), the page beside it. */
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Compass, Ellipsis, Keyboard, LogOut, Phone, Search, Settings } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { useAuth } from "@/auth/auth";
 import { useSession } from "@/auth/session";
 import {
@@ -30,6 +30,8 @@ import { useDocumentsUrl } from "@/features/documents/queries";
 import { useAppBadges } from "@/features/notifications/app-badges";
 import { OfflineBar } from "@/features/offline/offline-bar";
 import { usePhone } from "@/features/phone/queries";
+import { StatusDialog, StatusItem } from "@/features/presence/status-dialog";
+import { StatusItems } from "@/features/presence/status-items";
 import { GlobalSearch } from "@/features/search/global-search";
 import { restartTour } from "@/features/tour/seen";
 import { Tour } from "@/features/tour/tour";
@@ -80,6 +82,7 @@ const UserMenu = () => {
         <MenuLabel>{name}</MenuLabel>
         <StorageSummary />
         <MenuSeparator />
+        <StatusItems />
         <MenuItem asChild>
           <Link to="/settings" search={{}} className="text-fg no-underline">
             <Settings size={16} /> {m.nav_settings()}
@@ -270,57 +273,64 @@ const MoreMenu = ({ badges }: { badges: AppBadges }) => {
   );
   // An app moved under "Mehr" keeps its badge on the phone: on "Mehr" and on its entry.
   const countOf = (to: string) => badges[to] ?? 0;
+  const [statusOpen, setStatusOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   const count = badgeSum(
     badges,
     moreItems.map(({ to }) => to),
   );
   return (
-    <MenuRoot>
-      <MenuTrigger
-        data-tour={MORE_TARGET}
-        className={cn(
-          "relative flex w-16 flex-col items-center gap-1 text-[11px]",
-          active ? "font-medium text-fg" : "text-muted",
-        )}
-      >
-        <Ellipsis size={24} />
-        <AppName label={m.nav_more()} spoken={badgeLabel(MORE, m.nav_more(), count)} />
-        <UnreadBadge count={count} className="-top-1 left-[calc(50%+4px)]" />
-      </MenuTrigger>
-      <MenuContent side="top" align="end">
-        <MenuLabel>{session?.username ?? ""}</MenuLabel>
-        <StorageSummary />
-        <MenuSeparator />
-        <MenuItem onSelect={openSearch}>
-          <Search size={16} /> {m.search_all_open()}
-        </MenuItem>
-        {moreItems.map(({ to, label, icon: Icon }) => (
-          <MenuItem key={to} asChild>
-            <Link {...targetOf(to)} className="text-fg no-underline">
-              <Icon size={16} />{" "}
-              <AppName label={label()} spoken={badgeLabel(to, label(), countOf(to))} />
-              {countOf(to) > 0 ? (
-                <span aria-hidden="true" className="ml-auto font-mono text-[11px] text-muted">
-                  {countOf(to)}
-                </span>
-              ) : null}
+    <>
+      <MenuRoot>
+        <MenuTrigger
+          ref={trigger}
+          data-tour={MORE_TARGET}
+          className={cn(
+            "relative flex w-16 flex-col items-center gap-1 text-[11px]",
+            active ? "font-medium text-fg" : "text-muted",
+          )}
+        >
+          <Ellipsis size={24} />
+          <AppName label={m.nav_more()} spoken={badgeLabel(MORE, m.nav_more(), count)} />
+          <UnreadBadge count={count} className="-top-1 left-[calc(50%+4px)]" />
+        </MenuTrigger>
+        <MenuContent side="top" align="end">
+          <MenuLabel>{session?.username ?? ""}</MenuLabel>
+          <StorageSummary />
+          <MenuSeparator />
+          <StatusItem onOpen={() => setStatusOpen(true)} />
+          <MenuItem onSelect={openSearch}>
+            <Search size={16} /> {m.search_all_open()}
+          </MenuItem>
+          {moreItems.map(({ to, label, icon: Icon }) => (
+            <MenuItem key={to} asChild>
+              <Link {...targetOf(to)} className="text-fg no-underline">
+                <Icon size={16} />{" "}
+                <AppName label={label()} spoken={badgeLabel(to, label(), countOf(to))} />
+                {countOf(to) > 0 ? (
+                  <span aria-hidden="true" className="ml-auto font-mono text-[11px] text-muted">
+                    {countOf(to)}
+                  </span>
+                ) : null}
+              </Link>
+            </MenuItem>
+          ))}
+          <MenuItem asChild>
+            <Link to="/settings" search={{}} className="text-fg no-underline">
+              <Settings size={16} /> {m.nav_settings()}
             </Link>
           </MenuItem>
-        ))}
-        <MenuItem asChild>
-          <Link to="/settings" search={{}} className="text-fg no-underline">
-            <Settings size={16} /> {m.nav_settings()}
-          </Link>
-        </MenuItem>
-        <TourItem user={session?.username ?? ""} />
-        <MenuSeparator />
-        <MenuItem onSelect={logout}>
-          <LogOut size={16} /> {m.logout()}
-        </MenuItem>
-        <MenuSeparator />
-        <MenuVersion />
-      </MenuContent>
-    </MenuRoot>
+          <TourItem user={session?.username ?? ""} />
+          <MenuSeparator />
+          <MenuItem onSelect={logout}>
+            <LogOut size={16} /> {m.logout()}
+          </MenuItem>
+          <MenuSeparator />
+          <MenuVersion />
+        </MenuContent>
+      </MenuRoot>
+      <StatusDialog open={statusOpen} onOpenChange={setStatusOpen} opener={trigger} />
+    </>
   );
 };
 

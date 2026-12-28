@@ -9,6 +9,7 @@ import { useChatNames } from "@/chat-core/use-chat-names";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { PersonAvatar } from "@/features/presence/person-avatar";
 import { linesOf, type PhoneCall, readableNumber } from "@/lib/phone";
 import { m } from "@/paraglide/messages";
 import { leavePhone } from "./phone-store";
@@ -63,6 +64,7 @@ export const TransferForm = ({ call, onDone }: { call: PhoneCall; onDone: () => 
           <div className="flex flex-wrap gap-1.5">
             {colleagues.map((id) => (
               <Button key={id} size="sm" onClick={() => void hand({ to: id, join })}>
+                <PersonAvatar id={id} name={nameOf(id)} size={20} />
                 {nameOf(id)}
               </Button>
             ))}

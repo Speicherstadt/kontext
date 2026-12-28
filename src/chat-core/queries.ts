@@ -102,7 +102,6 @@ export const useSuggestions = (party: string) =>
 
 export type ChannelsData = {
   channels: ChannelSummary[];
-  online: string[];
   /** How long the company keeps messages, in days; 0: for ever. */
   retentionDays?: number;
 };
@@ -131,7 +130,6 @@ export const useChannels = () => {
   const { data, isPending } = result;
   return {
     channels: data?.channels ?? [],
-    online: data?.online ?? [],
     retentionDays: data?.retentionDays ?? 0,
     isPending,
     noAnswer: gaveNoAnswer(result),

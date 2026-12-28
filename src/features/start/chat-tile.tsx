@@ -2,19 +2,18 @@
 import { Link } from "@tanstack/react-router";
 import { useChatNames } from "@/chat-core/use-chat-names";
 import { FROM_PARENT } from "@/components/use-back";
+import { PersonAvatar } from "@/features/presence/person-avatar";
 import { type ChannelSummary, totalUnread } from "@/lib/chat";
 import { TILE_ROWS } from "@/lib/start-day";
 import { m } from "@/paraglide/messages";
-import { Badge, ChannelIcon, lastLine, PersonIcon, Sealed } from "../chat/channel-parts";
+import { Badge, ChannelIcon, lastLine, Sealed } from "../chat/channel-parts";
 import { ROW, RowIcon, RowText, type SourceState, Tile } from "./tile";
 
 export const ChatTile = ({
   channels,
-  online,
   state,
 }: {
   channels: ChannelSummary[];
-  online: string[];
   state: SourceState;
 }) => {
   const { me, nameOf, titleOf } = useChatNames();
@@ -33,12 +32,7 @@ export const ChatTile = ({
             <Link to="/chat" search={{ channel: channel.id }} state={FROM_PARENT} className={ROW}>
               <RowIcon>
                 {channel.kind === "direct" ? (
-                  <PersonIcon
-                    id={other}
-                    name={nameOf(other)}
-                    online={online.includes(other)}
-                    size={28}
-                  />
+                  <PersonAvatar id={other} name={nameOf(other)} size={28} />
                 ) : (
                   <span className="mt-0.5 text-muted">
                     <ChannelIcon channel={channel} size={16} />

@@ -159,7 +159,7 @@ const StartTileView = ({ id, data }: { id: StartTile; data: StartData }) => {
     case "calls":
       return <CallTile calls={data.calls} now={now} />;
     case "chat":
-      return <ChatTile channels={data.channels} online={data.online} state={states.chat} />;
+      return <ChatTile channels={data.channels} state={states.chat} />;
   }
 };
 

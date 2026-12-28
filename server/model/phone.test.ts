@@ -17,10 +17,10 @@ import {
   roomOfPhoneRoom,
   takeCall,
   takeOffer,
-  unavailableAt,
   withoutUnavailable,
 } from "./phone";
 import { type CallEvent, calendarDay } from "./phone-protocol";
+import { unavailableAt } from "./presence";
 
 const event = (state: CallEvent["state"], extra: Partial<CallEvent> = {}): CallEvent => ({
   type: "event",

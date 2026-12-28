@@ -24,6 +24,7 @@ vi.mock("@tanstack/react-router", () => ({
   }) => <a href={`${to}?section=${search.section}`}>{children}</a>,
 }));
 vi.mock("@/features/photos/colleague-avatar", () => ({ ColleagueAvatar: () => null }));
+vi.mock("@/features/presence/person-avatar", () => ({ EmployeeAvatar: () => null }));
 
 const PASSWORD = "abcd-efgh-ijkm-npqr";
 

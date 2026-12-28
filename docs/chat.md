@@ -20,8 +20,15 @@ info@ – whoever may open the mailbox opens the mail, nothing is copied.
 - **Direct messages** to one or more people, with “Seen”.
 - **Speech bubbles like in a messenger**, on the PC and on the phone: your own on the right in light blue, those of the
   others on the left in gray with their name (on the PC also with a photo).
-- **Live:** messages, “Sandra is typing …” and who is online, without reloading; unread messages on the
+- **Live:** messages and “Sandra is typing …”, without reloading; unread messages on the
   chat and on the app icon.
+- **Who can be reached:** a sign on the picture, in the chat, on the start page, in tasks, in the employee
+  list and when transferring a call: online (green dot), on a call, do not disturb, away, offline
+  (empty ring). A small phone means: the app is not open, but the person gets notifications on
+  their phone. It does not say whether that phone is switched on. An iPad may count as a computer.
+- **Your own status:** click your picture at the bottom left (on the phone: *More*) and choose
+  *Do not disturb* or *Away*, for a while or until you change it. Colleagues see it even when your app
+  is closed. It keeps phone calls from ringing; chat and mail notifications still arrive.
 - **@mentions** with suggestions; a mention or direct message arrives on the phone, even
   when the app is closed.
 - **Formatting text:** select text in the input field and choose bold, italic, list or link above it, or

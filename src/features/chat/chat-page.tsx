@@ -34,7 +34,7 @@ export const ChatPage = ({
   threadId?: string;
 }) => {
   const navigate = useNavigate();
-  const { channels, online, isPending, noAnswer } = useChannels();
+  const { channels, isPending, noAnswer } = useChannels();
   const { me, people } = useChatNames();
   const actions = useChatActions(me);
   const [editing, setEditing] = useState<Editing>(null);
@@ -55,13 +55,12 @@ export const ChatPage = ({
       <div className="hidden h-full w-sidebar shrink-0 flex-col border-r border-border bg-side md:flex">
         <ChannelSidebar
           channels={channels}
-          online={online}
           activeId={channelId === ASSISTANT_ID ? ASSISTANT_ID : open?.id}
           onNew={() => setEditing({})}
         />
       </div>
       <div className={cn("h-full w-full flex-col md:hidden", channelId ? "hidden" : "flex")}>
-        <ChannelScreen channels={channels} online={online} onNew={() => setEditing({})} />
+        <ChannelScreen channels={channels} onNew={() => setEditing({})} />
         <TabBar />
       </div>
       <main className={cn("h-full min-w-0 flex-1 flex-col", channelId ? "flex" : "hidden md:flex")}>
@@ -71,7 +70,6 @@ export const ChatPage = ({
           <Conversation
             key={open.id}
             channel={open}
-            online={online}
             messageId={messageId}
             threadId={threadId}
             onEdit={() => setEditing({ channel: open })}

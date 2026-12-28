@@ -5,6 +5,7 @@
 import { handleApi } from "./api";
 import { handleRequest, sessionOf } from "./jmap";
 import { createPhone, handlePhone } from "./phone";
+import { createDemoPresence, handlePresence } from "./presence";
 import { rawMessage } from "./raw-message";
 import { json } from "./respond";
 import { createScheduled, isScheduledPath } from "./scheduled";
@@ -76,6 +77,7 @@ export const createDemoServer = (store: Store, origin: string) => {
   const snoozes = createSnoozes(store);
   const scheduled = createScheduled(store);
   const phone = createPhone();
+  const statuses = createDemoPresence();
   const listeners: Listeners = new Set();
   const notify = (before: number) => {
     if (store.state === before) return;
@@ -125,6 +127,8 @@ export const createDemoServer = (store: Store, origin: string) => {
       const answer = await handlePhone(store, phone, request, url.pathname);
       if (answer) return answer;
     }
+    const presence = await handlePresence(store, statuses, request, url.pathname);
+    if (presence) return presence;
     if (url.pathname.startsWith("/api/")) return handleApi(store, request, url);
     return null;
   };

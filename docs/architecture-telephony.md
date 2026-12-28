@@ -198,10 +198,10 @@ After the opening hours the box picks up (`kontext-menu`), plays the announcemen
 ### Presence
 
 Whoever is in a phone room or talking on a desk phone is “on a call” – that goes
-out to everyone as `phone-people` (chat shows it on the person). Do not disturb and Away (until a
-time) are stored in `phone_status`; whoever is unavailable drops out of the ring plan
+into the company's [presence](architecture-chat.md#erreichbarkeit), which also keeps Do not disturb and
+Away (with an end or without); whoever is unavailable drops out of the ring plan
 (`withoutUnavailable`, also with “in order”), gets no Web Push, and their desk phone does not ring
-(the box gets a new configuration, also when “Away until” expires: with every configuration the
+(the box gets a new configuration, also when a status ends: with every configuration the
 service sets an alarm for the next end, at most six hours, and after a restart it sends it
 anyway when the box connects).
 

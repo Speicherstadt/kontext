@@ -2,16 +2,17 @@
 import { describe, expect, it, vi } from "vitest";
 import { extensionsConf } from "../../box/agent/dialplan";
 import { createHub, type LiveEvent } from "../live/hub";
-import type { PhoneCall, PhoneStatus } from "../model/phone";
+import type { PhoneCall } from "../model/phone";
 import { type CallEvent, parseMessage, type ToBox, toBoxSchema } from "../model/phone-protocol";
 import type { NewTaskData } from "../model/tasks";
+import { createMemoryPresenceStore } from "../presence/memory-store";
+import { createPresence } from "../presence/service";
 import { createPhoneService, desiredConfig } from "./service";
 import type { PhoneSettings, PhoneStore } from "./store";
 
 /** The store in memory, enough for the service. */
 const memoryStore = (settings: PhoneSettings) => {
   const calls = new Map<string, PhoneCall>();
-  const statuses = new Map<string, PhoneStatus>();
   let current = settings;
   const store = {
     settings: async () => current,
@@ -24,14 +25,9 @@ const memoryStore = (settings: PhoneSettings) => {
       [...calls.values()].find((c) => c.boxId === boxId && c.boxCallId === boxCallId) ?? null,
     callsOfRoom: async (room: string) => [...calls.values()].filter((c) => c.room === room),
     saveCall: async (call: PhoneCall) => void calls.set(call.id, call),
-    statuses: async () => [...statuses.values()],
     setRecording: async (id: string, recording: "running" | "stopped") => {
       const call = calls.get(id);
       if (call) calls.set(id, { ...call, recording });
-    },
-    setStatus: async (status: PhoneStatus) => {
-      if (status.mode === "available") statuses.delete(status.memberId);
-      else statuses.set(status.memberId, status);
     },
     callbacksOf: async (remote: string) =>
       [...calls.values()].filter((c) => c.remote === remote && c.callbackTaskId),
@@ -69,9 +65,12 @@ const setup = (settings: Partial<PhoneSettings> = {}) => {
   const notices: { members: string[]; title: string }[] = [];
   let ids = 0;
   const tasks = { made: [] as NewTaskData[], done: [] as string[] };
+  const now = () => new Date("2026-10-25T09:00:00.000Z");
+  const presence = createPresence({ store: createMemoryPresenceStore(), hub, now });
   const service = createPhoneService({
     store: memoryStore({ ...SETTINGS, ...settings }),
     hub,
+    presence,
     trunkHost: "kontext.firma.de",
     trunkPort: 5060,
     notify: async (members, notice) => void notices.push({ members, title: notice.title }),
@@ -83,8 +82,9 @@ const setup = (settings: Partial<PhoneSettings> = {}) => {
       complete: async (id) => void tasks.done.push(id),
     },
     newId: () => `id-${++ids}`,
-    now: () => new Date("2026-10-25T09:00:00.000Z"),
+    now,
   });
+  presence.connectPhone({ onCall: service.onCall, statusesChanged: () => undefined });
   const toBox: ToBox[] = [];
   const box = service.connect("box-1", (message) => toBox.push(message));
   const phoneEvents = () =>
@@ -92,7 +92,7 @@ const setup = (settings: Partial<PhoneSettings> = {}) => {
       who: string;
       event: { call: PhoneCall };
     }[];
-  return { service, box, toBox, heard, notices, phoneEvents, tasks };
+  return { service, presence, box, toBox, heard, notices, phoneEvents, tasks };
 };
 
 const event = (
@@ -320,17 +320,21 @@ describe("an incoming call", () => {
   });
 
   it("does not ring for who does not take calls, and tells everyone who is on the phone", async () => {
-    const { service, box, notices, heard } = setup();
-    await service.setStatus({ memberId: "jonas", mode: "dnd", until: null });
-    expect(heard.at(-1)!.event).toEqual({ type: "phone-people", busy: [], unavailable: ["jonas"] });
+    const { service, presence, box, notices, heard } = setup();
+    await presence.setStatus({ memberId: "jonas", mode: "dnd", until: null });
     await box.receive(event(1, "ringing"));
     expect(notices).toEqual([{ members: ["anna"], title: "Anruf" }]);
-    await service.setStatus({ memberId: "jonas", mode: "away", until: "2026-10-25T08:00:00.000Z" });
-    // Away until an hour ago: back.
-    expect((await service.people()).unavailable).toEqual([]);
     const taken = (await service.answer("id-1", "anna")) as PhoneCall;
     await service.joinedRoom(taken.room!, "anna");
-    expect(heard.at(-1)!.event).toEqual({ type: "phone-people", busy: ["anna"], unavailable: [] });
+    expect(heard.at(-1)!.event).toMatchObject({ type: "people", onCall: ["anna"] });
+    // Away until an hour ago: back, the next call rings for them again.
+    await presence.setStatus({
+      memberId: "jonas",
+      mode: "away",
+      until: "2026-10-25T08:00:00.000Z",
+    });
+    await box.receive({ ...event(2, "ringing"), call: "1729850000.13" });
+    expect(notices.at(-1)).toEqual({ members: ["jonas", "anna"], title: "Anruf" });
   });
 
   it("rings the people of the menu option the caller chose", async () => {
@@ -733,16 +737,27 @@ describe("found in review", () => {
     vi.useFakeTimers();
     try {
       let clock = new Date("2026-10-23T15:00:00.000Z");
+      const hub = createHub();
+      const presence = createPresence({
+        store: createMemoryPresenceStore(),
+        hub,
+        now: () => clock,
+      });
       const service = createPhoneService({
         store: memoryStore({ ...SETTINGS, deskPhones: [annasDesk] }),
-        hub: createHub(),
+        hub,
+        presence,
         trunkHost: "kontext.firma.de",
         trunkPort: 5060,
         now: () => clock,
       });
+      presence.connectPhone({
+        onCall: service.onCall,
+        statusesChanged: () => void service.statusesChanged(),
+      });
       const toBox: ToBox[] = [];
       service.connect("box-1", (message) => toBox.push(message));
-      await service.setStatus({
+      await presence.setStatus({
         memberId: "anna",
         mode: "away",
         until: "2026-10-26T07:00:00.000Z",
@@ -750,6 +765,7 @@ describe("found in review", () => {
       const lines = () =>
         (toBox.filter((m) => m.type === "config").at(-1) as Extract<ToBox, { type: "config" }>)
           .config.deskPhones[0]!.lines;
+      await vi.advanceTimersByTimeAsync(0);
       expect(lines()).toEqual([]);
       for (let hours = 6; hours <= 72; hours += 6) {
         clock = new Date(Date.parse("2026-10-23T15:00:00.000Z") + hours * 3_600_000);

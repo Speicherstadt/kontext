@@ -255,7 +255,7 @@ Kontext only builds the interface and decides who may join.
 
 Every open app keeps a connection `/api/live` (server-sent events, `server/live/`). The server
 only remembers who is connected (`hub.ts`) and sends each event to those who may see it: new
-messages, “is typing …”, read markers, changed channels, who is online, changed task boards, calls,
+messages, “is typing …”, read markers, changed channels, [who can be reached](#erreichbarkeit), changed task boards, calls,
 phone calls, changed [shared data](#geteilte-daten) and [who is at a shared mail](#wer-ist-an-der-mail). Stalwart still reports mail itself (JMAP Push), except in accounts that are only
 shared ([Deputy](architecture-calendar.md#vertretung)).
 
@@ -270,7 +270,22 @@ shared ([Deputy](architecture-calendar.md#vertretung)).
   wait until the first has its answer.
 - After 15 minutes the server ends the connection, and the browser reopens it right away – with the
   current permissions from the JMAP session. The app also reopens it when its accounts change.
-  After an interruption the app reloads chat, tasks and shared data so that nothing is missing.
+  After an interruption the app reloads chat, presence, tasks and shared data so that nothing is missing.
+
+### Presence { #erreichbarkeit }
+
+`GET /api/presence` (`server/presence/`) answers with four lists: who has a live connection, who gets
+Web Push on a phone (a push subscription whose session has the user agent of an iPhone, iPad or Android
+device), who is on a phone call, and the chosen statuses. After that the live connection sends
+`presence` (who is online) and `people` (the rest). `presenceOf` (`server/model/presence.ts`) makes one
+state of it, the first that applies: on a call, do not disturb or away, online, phone, offline.
+
+- `PUT /api/presence/status` sets your own status, with an end or without (table `phone_status`). When one
+  ends, the server tells everyone (`watch` in `service.ts`).
+- A push subscription only says that the browser once agreed; whether the phone is on, no push
+  service tells. An iPad that calls itself a Mac counts as a computer.
+- There is no “inactive” after a few minutes: an open app counts as online.
+- While the presence is not known (loading, no network) the app shows no sign.
 
 ### Shared data { #geteilte-daten }
 

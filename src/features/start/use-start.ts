@@ -113,7 +113,6 @@ export const useStart = () => {
     assigned,
     calls,
     channels,
-    online: chat.online,
     /** Alles geladen und nirgends etwas: statt sechs leerer Kacheln steht dann ein Satz da. */
     done:
       !callsUnknown &&

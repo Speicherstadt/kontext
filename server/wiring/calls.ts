@@ -18,6 +18,7 @@ import type { Env } from "../env";
 import { createServerJmap } from "../jmap-server";
 import type { Hub } from "../live/hub";
 import { createPhone } from "../phone/setup";
+import type { PresenceService } from "../presence/service";
 import type { Pusher } from "../push/pusher";
 import type { createSessionInfo } from "../session-info";
 import type { SnoozeStore } from "../snooze/store";
@@ -28,6 +29,7 @@ export type CallDeps = {
   db: Db;
   grants: Grants;
   hub: Hub;
+  presence: PresenceService;
   pusher: Pusher;
   session: ReturnType<typeof createSessionInfo>;
   chatStore: ChatStore;
@@ -51,6 +53,7 @@ const mountPhone = async (app: Hono, deps: CallDeps, people: PeopleOf, livekit: 
     db: deps.db,
     sealer: await createSealer(env.BETTER_AUTH_SECRET, "phone"),
     hub: deps.hub,
+    presence: deps.presence,
     livekit,
     publicUrl: env.LIVEKIT_PUBLIC_URL ?? null,
     trunkHost: env.PHONE_SIP_HOST ?? new URL(env.BETTER_AUTH_URL).hostname,

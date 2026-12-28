@@ -12,7 +12,6 @@ import {
   addMessage,
   CHANNELS_KEY,
   CHAT_KEY,
-  type ChannelsData,
   DISCUSSED_KEY,
   messagesKey,
   setRead,
@@ -21,7 +20,8 @@ import {
 import { heardDeclined } from "@/features/calls/call-store";
 import { CALLS_KEY, setCall } from "@/features/calls/queries";
 import { startTyping, stopTyping } from "@/features/chat/typing";
-import { PHONE_KEY, setPhoneCall, setPhonePeople } from "@/features/phone/queries";
+import { PHONE_KEY, setPhoneCall } from "@/features/phone/queries";
+import { PRESENCE_KEY, setPeople } from "@/features/presence/queries";
 import type { Message } from "@/lib/chat";
 import { catchUpReaders, heardReaders } from "@/mail-core/mail-readers";
 import type { LiveEvent } from "../../../server/live/hub";
@@ -109,10 +109,15 @@ export const applyLiveEvent = (queryClient: QueryClient, me: string, event: Live
       fetchAnew(queryClient, { queryKey: CHANNELS_KEY });
       return;
     case "presence":
-      queryClient.setQueryData<ChannelsData>(CHANNELS_KEY, (data) =>
-        data ? { ...data, online: event.online } : data,
-      );
+      setPeople(queryClient, { online: event.online });
+      keepChange(queryClient, PRESENCE_KEY);
       return;
+    case "people": {
+      const { type: _, ...people } = event;
+      setPeople(queryClient, people);
+      keepChange(queryClient, PRESENCE_KEY);
+      return;
+    }
     case "tasks":
       void queryClient.invalidateQueries({ queryKey: TASKS_KEY });
       return;
@@ -139,10 +144,6 @@ export const applyLiveEvent = (queryClient: QueryClient, me: string, event: Live
       setPhoneCall(queryClient, event.call);
       keepChange(queryClient, PHONE_KEY);
       return;
-    case "phone-people":
-      setPhonePeople(queryClient, event);
-      keepChange(queryClient, PHONE_KEY);
-      return;
   }
 };
 
@@ -153,6 +154,7 @@ const EVENT_TYPES: LiveEvent["type"][] = [
   "read",
   "channels",
   "presence",
+  "people",
   "tasks",
   "categories",
   "snippets",
@@ -163,7 +165,6 @@ const EVENT_TYPES: LiveEvent["type"][] = [
   "call",
   "call-declined",
   "phone",
-  "phone-people",
 ];
 
 /** `onMessage` hears every new chat message (for notifications). */
@@ -194,6 +195,7 @@ export const useLive = (me: string, onMessage?: (message: Message) => void) => {
         void queryClient.invalidateQueries({ queryKey: MEMBER_KEYS });
         fetchAnew(queryClient, { queryKey: CALLS_KEY });
         fetchAnew(queryClient, { queryKey: PHONE_KEY });
+        fetchAnew(queryClient, { queryKey: PRESENCE_KEY });
         fetchAnew(queryClient, SHARED_DATA);
         fetchAnew(queryClient, { queryKey: TASKS_KEY });
         void catchUpReaders();

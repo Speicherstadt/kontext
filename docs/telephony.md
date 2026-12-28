@@ -70,8 +70,8 @@ existing phones stay set up on the system.
   a **mobile phone** that rings along after a set time.
 - **Extensions:** further numbers of the line, each rings for its people, who also
   call out with it.
-- **Presence:** “on a call” shows in the chat next to the person; with *Do not disturb* or *Away
-  until …* it rings for the others (your own desk phone stays silent too).
+- **Presence:** “on a call” shows on the person's picture; with *Do not disturb* or *Away*
+  ([your own status](chat.md#kanale-und-nachrichten)) it rings for the others (your own desk phone stays silent too).
 
 ## Devices in the office { #gerate-im-buro }
 

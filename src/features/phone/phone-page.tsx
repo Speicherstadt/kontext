@@ -20,9 +20,9 @@ import { listDate } from "@/lib/format";
 import { outcomeText, type PhoneCall, readableNumber } from "@/lib/phone";
 import { m } from "@/paraglide/messages";
 import { soundLength } from "../../../server/model/phone-sounds";
+import { StatusForm } from "../presence/status-form";
 import { PhoneNote } from "./phone-note";
 import { PhoneStats } from "./phone-stats";
-import { PhoneStatus } from "./phone-status";
 import { usePhoneStore } from "./phone-store";
 import { blockNumber, dialPhone, usePhone } from "./queries";
 import { useCallerName } from "./use-caller";
@@ -239,7 +239,7 @@ export const PhonePage = ({ search }: { search: PhoneSearch }) => {
             </p>
           ) : (
             <>
-              <PhoneStatus />
+              <StatusForm />
               {online ? null : (
                 <p role="status" className="m-0 rounded-lg bg-subtle px-3 py-2 text-[13px]">
                   {m.phone_offline()}

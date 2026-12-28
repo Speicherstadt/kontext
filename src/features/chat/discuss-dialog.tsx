@@ -11,7 +11,7 @@ import { useChatNames } from "@/chat-core/use-chat-names";
 import { Dialog } from "@/components/ui/dialog";
 import { CheckboxField } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
-import { ColleagueAvatar } from "@/features/photos/colleague-avatar";
+import { PersonAvatar } from "@/features/presence/person-avatar";
 import type { EmailDetail, EmailSummary } from "@/jmap/types";
 import type { ChannelSummary, Person } from "@/lib/chat";
 import { mailCard } from "@/lib/chat-cards";
@@ -183,7 +183,7 @@ export const DiscussDialog = ({
                   onChange={() => setChosen(targetKey(option))}
                 />
                 {option.kind === "person" ? (
-                  <ColleagueAvatar id={option.person.id} name={option.person.name} size={22} />
+                  <PersonAvatar id={option.person.id} name={option.person.name} size={22} />
                 ) : option.channel.kind === "mailbox" ? (
                   <AtSign size={16} className="text-muted" aria-hidden="true" />
                 ) : (

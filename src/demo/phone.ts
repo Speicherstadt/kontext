@@ -97,15 +97,10 @@ export const demoCalls = (now = Date.now()): PhoneCall[] => [
   call("p7", 50, now, { direction: "in", remote: "+49722199887", outcome: "closed" }),
 ];
 
-/** Who takes calls; the status each person set, "available" otherwise. */
-type PhoneState = {
-  calls: PhoneCall[];
-  status: Map<string, { mode: string; until: string | null }>;
-};
+type PhoneState = { calls: PhoneCall[] };
 
 export const createPhone = (now = Date.now()): PhoneState => ({
   calls: demoCalls(now),
-  status: new Map(),
 });
 
 const NO_BOX =
@@ -130,19 +125,12 @@ export const handlePhone = async (
       colleagues: PEOPLE.filter((id) => id !== me),
       ringPlan: { mode: "all", stepSeconds: 15, order: PEOPLE },
       recordingEnabled: false,
-      busy: [],
-      unavailable: [...phone.status].filter(([, s]) => s.mode !== "available").map(([id]) => id),
-      status: phone.status.get(me) ?? { mode: "available", until: null },
       calls: mine,
     });
   }
   if (route === "GET /api/phone/stats") {
     const days = Number(new URL(request.url).searchParams.get("days") ?? 30) || 30;
     return json(callStats(mine, new Date(), days));
-  }
-  if (route === "PUT /api/phone/status") {
-    phone.status.set(me, (await request.json()) as { mode: string; until: string | null });
-    return new Response(null, { status: 204 });
   }
   const note = route.match(/^PUT \/api\/phone\/calls\/([^/]+)\/note$/);
   if (note) {

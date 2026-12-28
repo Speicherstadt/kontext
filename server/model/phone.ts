@@ -80,9 +80,7 @@ export type PhoneCall = {
 /** What the telephone tells the open apps through the live connection (live/hub.ts). */
 export type PhoneEvent =
   // A phone call through the telephone box rang, was taken, ended or got a note.
-  | { type: "phone"; call: PhoneCall }
-  /** Who is on the phone now, and who does not take calls (Bitte nicht stören, Abwesend). */
-  | { type: "phone-people"; busy: string[]; unavailable: string[] };
+  { type: "phone"; call: PhoneCall };
 
 /** LiveKit SIP hängt beim Routing pro Zielnummer ein "_" zwischen Präfix und Ziel. */
 export const PHONE_ROOM_PREFIX = "kontext-phone-";
@@ -98,11 +96,8 @@ export const roomOfPhoneRoom = (name: string): string | null => {
 export const phoneCallKey = (room: string) => `phone-${room}`;
 
 export {
-  type PhoneStatus,
   type RingPlan,
   ringingFor,
-  statusSchema,
-  unavailableAt,
   withoutUnavailable,
 } from "./phone-availability";
 

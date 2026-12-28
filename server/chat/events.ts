@@ -17,6 +17,4 @@ export type ChatEvent =
 export type Publisher<E> = {
   /** Sends the event to every connection whose person `to` lets through. */
   publish(event: E, to: (viewer: Viewer) => boolean): void;
-  /** Everyone with at least one open connection. */
-  online(): string[];
 };

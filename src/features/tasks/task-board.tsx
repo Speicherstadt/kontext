@@ -11,7 +11,7 @@ import { Mail, Plus, Repeat } from "lucide-react";
 import { type DragEvent, type FormEvent, useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { usePeople } from "@/directory/queries";
-import { ColleagueAvatar } from "@/features/photos/colleague-avatar";
+import { PersonAvatar } from "@/features/presence/person-avatar";
 import { cn } from "@/lib/cn";
 import { dateKey } from "@/lib/jscalendar";
 import {
@@ -86,7 +86,7 @@ const CardBody = ({
             </span>
           ) : null}
           <span className="flex-1" />
-          {assignee ? <ColleagueAvatar id={task.assigneeId} name={assignee} size={22} /> : null}
+          {assignee ? <PersonAvatar id={task.assigneeId} name={assignee} size={22} /> : null}
         </span>
       ) : null}
     </>

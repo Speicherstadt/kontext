@@ -40,6 +40,7 @@ import {
   mountInvitations,
   mountMailHelpers,
 } from "./wiring/mail";
+import { mountPresence } from "./wiring/presence";
 import { mountPush } from "./wiring/push";
 import { mountSecondStep, mountSecondStepGate } from "./wiring/second-step";
 import { createSharedData } from "./wiring/shared-data";
@@ -201,7 +202,15 @@ export const createApp = async (env: Env) => {
     }),
   );
   mountMailReaders(app, hub, session);
-  const pusher = await mountPush(app, { env, db, grants, gate, infoOf: session.infoOf });
+  const presence = mountPresence(app, { db, hub, gate, session });
+  const pusher = await mountPush(app, {
+    env,
+    db,
+    grants,
+    gate,
+    infoOf: session.infoOf,
+    changed: () => void presence.publish().catch(() => undefined),
+  });
   const chatStore = createChatStore(db, chat.messages);
   const tasks = createTaskStore(db);
   /** A board got tasks the server made (telephony, CalDAV, rules): tell who sees it. */
@@ -212,6 +221,7 @@ export const createApp = async (env: Env) => {
     db,
     grants,
     hub,
+    presence,
     pusher,
     session,
     chatStore,

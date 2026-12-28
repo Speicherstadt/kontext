@@ -20,6 +20,8 @@ export const mountPush = async (
     grants: Grants;
     gate: SecondStepGate;
     infoOf: (request: Request) => Promise<SessionInfo | null>;
+    /** A device was added or removed: who can be reached on a phone may have changed. */
+    changed: () => void;
   },
 ) => {
   const { env, db, grants } = deps;
@@ -37,7 +39,10 @@ export const mountPush = async (
       store,
       publicKey: vapid.publicKey,
       infoOf: deps.infoOf,
-      changed: watchMail,
+      changed: () => {
+        watchMail();
+        deps.changed();
+      },
       anyEndpoint: env.PUSH_ANY_ENDPOINT,
     }),
   );

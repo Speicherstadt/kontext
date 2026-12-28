@@ -64,7 +64,10 @@ export const phoneCalls = sqliteTable(
   ],
 );
 
-/** Whether someone takes phone calls now: "dnd" (Bitte nicht stören) or "away" until a time. */
+/**
+ * The status someone chose (server/presence): "dnd" (Bitte nicht stören) or "away", until a time or
+ * open-ended. Named after telephony, which alone knew it once.
+ */
 export const phoneStatus = sqliteTable("phone_status", {
   memberId: text("member_id").primaryKey(),
   mode: text("mode").notNull(),

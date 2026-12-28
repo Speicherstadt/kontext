@@ -18,10 +18,10 @@ import {
   phoneNotice,
   type RingPlan,
   ringingFor,
-  unavailableAt,
   withoutUnavailable,
 } from "../model/phone";
 import type { CallEvent } from "../model/phone-protocol";
+import { type PersonStatus, unavailableAt } from "../model/presence";
 import type { OneAtATime } from "./call-queue";
 import { choiceOf, deskCall, deskOf, lineOf, ringPlanFor, ringPlanForCall } from "./lines";
 import type { CallbackTasks } from "./service";
@@ -29,6 +29,7 @@ import type { PhoneStore } from "./store";
 
 export type BoxEventContext = {
   store: PhoneStore;
+  statuses: () => Promise<PersonStatus[]>;
   save: (call: PhoneCall) => Promise<void>;
   oneAtATime: OneAtATime;
   /** At most one side left in the room: its lines are hung up. */
@@ -118,7 +119,7 @@ export const createBoxEvents = (ctx: BoxEventContext) => {
       door
         ? { mode: "all", stepSeconds: 15, order: settings.door.members }
         : ringPlanForCall(settings, line, choice),
-      unavailableAt(await store.statuses(), now()),
+      unavailableAt(await ctx.statuses(), now()),
     );
     const call = {
       ...incomingCall(event, { id: newId(), boxId, members: plan.order }),

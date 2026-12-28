@@ -12,6 +12,7 @@ import { useLongPress } from "@/components/use-long-press";
 import { useMediaQuery } from "@/components/use-media-query";
 import { ItemLink } from "@/features/links/item-link";
 import { ColleagueAvatar } from "@/features/photos/colleague-avatar";
+import { PersonAvatar } from "@/features/presence/person-avatar";
 import { useStatusLabel, useTasks } from "@/features/tasks/queries";
 import { firstName, type Message, type MessageRun, type Person } from "@/lib/chat";
 import { tasksOfMessage } from "@/lib/chat-cards";
@@ -266,11 +267,12 @@ export const Run = ({ run, ...rest }: Props) => {
   return (
     <li className={cn("flex gap-3", own && "justify-end")}>
       {own ? null : (
-        <ColleagueAvatar
+        <PersonAvatar
           id={run.authorId}
           name={name}
           size={36}
-          className="hidden md:inline-flex"
+          silent
+          className="hidden self-start md:inline-flex"
         />
       )}
       <div

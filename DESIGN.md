@@ -130,6 +130,11 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
     Zeitraster und im Monat sind so hoch wie ihre Zeit oder Zeile; Links im Fließtext.
   - Eine Ansicht setzt keine eigene Höhe fürs Handy (`h-11 md:h-9`). `src/design-rules.test.ts` prüft die Bausteine und
     diese Regel, `e2e/touch-targets.spec.ts` misst und tippt neben den gezeichneten Rand.
+- **Erreichbarkeit (`src/features/presence/`):** Wo der Avatar für eine Person aus der Firma steht, die man jetzt
+  erreichen will, nimmt die Ansicht `PersonAvatar`. Jeder Zustand hat eine eigene Form, nicht nur eine Farbe: Punkt
+  (online), Hörer (telefoniert), Strich (Bitte nicht stören), Uhr (abwesend), Handy (nur dort benachrichtigt), leerer
+  Ring (offline). Kein Zeichen heißt: nicht bekannt. Der eigene Status steht im Menü am eigenen Bild, am Handy
+  unter „Mehr“ als Bottom-Sheet.
 - **Menüs (`src/components/ui/menu.tsx`) und Popover (`src/components/ui/popover.tsx`):** nicht modal (`MenuRoot`;
   `PopoverRoot` behält den Standard von Radix): Ein modales Menü versteckt die Seite per `aria-hidden`, deren Links aber
   fokussierbar bleiben (axe: `aria-hidden-focus`). `Escape` schließt es und gibt den Fokus an den Knopf zurück. Ein
