@@ -155,6 +155,13 @@ header .right-group {
   margin-top: 1px;
 }
 
+/* Menü und Inhaltsverzeichnis schneiden am Rand ab: der Fokusrahmen liegt innen */
+.sidebar-content :is(a, summary):focus-visible,
+.right-sidebar-panel nav a:focus-visible {
+  outline: 2px solid var(--sl-color-white);
+  outline-offset: -2px;
+}
+
 /* Gruppen der ersten Ebene: ruhige Titel */
 .sidebar-content .top-level > li:has(> details) {
   margin-top: 1.5rem;
@@ -198,7 +205,6 @@ header .right-group {
 }
 
 /* Handy: Menüknopf und „Auf dieser Seite“ so ruhig wie der Kopf */
-:root[data-theme] starlight-menu-button button,
 :root[data-theme] .sidebar > button {
   background: none;
   color: var(--sl-color-white);
@@ -260,6 +266,19 @@ site-search dialog {
 .right-sidebar-panel nav a[aria-current="true"] {
   border-color: var(--dt-accent);
   color: var(--dt-accent);
+}
+
+/* Erzwungene Farben: Ein durchsichtiger Rand würde sichtbar, und die Fläche fiele weg */
+@media (forced-colors: active) {
+  .right-sidebar-panel nav a:not([aria-current="true"]) {
+    border-color: Canvas;
+  }
+
+  .sidebar-content a[aria-current="page"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
 }
 
 /* Fuß: zurück und weiter als Links statt als Kästen */
