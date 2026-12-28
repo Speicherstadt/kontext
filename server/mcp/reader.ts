@@ -17,6 +17,7 @@ import { parseSearch, toEmailFilter } from "@/lib/mail-search";
 import { mailboxPath } from "@/lib/mailboxes";
 import type { EmailSummary } from "@/model/jmap";
 import type { Task, TaskProject } from "../model/tasks";
+import { attachmentText } from "./attachment-text";
 import {
   type AccountNames,
   contactMatches,
@@ -177,6 +178,18 @@ export const createReader = ({ client, taskApi, now = () => new Date() }: Reader
     return mailDetail(email, accountId, namesOf(list), folders, maxChars);
   };
 
+  const readAttachment = async (
+    accountId: string,
+    emailId: string,
+    partId: string,
+    maxChars: number,
+  ) => {
+    pick(await accounts(), "mail", accountId);
+    const email = await getEmail(client, accountId, emailId);
+    if (!email) throw toolError(`Mail nicht gefunden: ${emailId}`);
+    return attachmentText({ client, accountId, email }, partId, maxChars);
+  };
+
   const readThread = async (accountId: string, threadId: string) => {
     const list = await accounts();
     pick(list, "mail", accountId);
@@ -235,6 +248,7 @@ export const createReader = ({ client, taskApi, now = () => new Date() }: Reader
     searchMail,
     mailsWith,
     readMail,
+    readAttachment,
     readThread,
     events,
     taskList,

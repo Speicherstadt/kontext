@@ -329,6 +329,7 @@ of the person who connected it (`server/mcp/`).
   | `customer_overview` | contact, recent emails (all mailboxes), events before and after, tasks            |
   | `search_mail`       | search with the search field's language (`von:`, `nach:`, `in:info@`, `ist:ungelesen` …) |
   | `get_mail`          | one email as text, with folders and attachments (`partId`, name, type, size)      |
+  | `get_attachment`    | the text of one attachment: PDF and text files                                    |
   | `get_thread`        | the emails of a conversation                                                      |
   | `list_events`       | events between two days, series as individual events                              |
   | `list_colleagues`   | the people in the company you can assign tasks to                                 |
@@ -338,6 +339,11 @@ of the person who connected it (`server/mcp/`).
   Europe/Berlin, long texts shortened with a note, plus the ids for follow-up questions. The
   customer overview searches emails by the addresses of the matching contacts (or the entered
   address, also `@firma.de`), events and tasks by participants, names and company.
+
+- **Reading attachments** (`server/mcp/attachment-text.ts`): PDFs (recognised by their first bytes) and
+  text files, at most 10 MB; scans have no text, other formats are refused. A PDF is read by pdf.js in a
+  thread of its own (`pdf-text-worker.mjs`), limited to 200 pages, 20 seconds and 256 MB of heap, since
+  whoever sends a mail chooses the file.
 
 - **Tools for creating and changing** (`server/mcp/write-tools.ts`, `server/mcp/writer.ts`), only
   with the permission “Can create and change”:

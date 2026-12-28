@@ -70,6 +70,7 @@ describe("the MCP endpoint", () => {
       "customer_overview",
       "search_mail",
       "get_mail",
+      "get_attachment",
       "get_thread",
       "list_events",
       "list_colleagues",

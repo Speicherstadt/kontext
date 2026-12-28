@@ -14,7 +14,7 @@ connected it – with exactly their permissions, shared mailboxes and “read on
 ## What an agent can do { #was-ein-agent-kann }
 
 - **Look things up:** “What happened last with Hoffmann?” – contact, latest mails from all
-  mailboxes, appointments before and after, open tasks; search mails with the language of the
+  mailboxes, appointments before and after, open tasks; read PDF and text attachments; search mails with the language of the
   search field (`von:`, `in:info@`, `ist:ungelesen` …), read conversations, list appointments and
   tasks.
 - **Create and change**, if you allow it: drafts (also as a reply with a quote, and with
