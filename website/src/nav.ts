@@ -85,19 +85,60 @@ export const nav: Nav = [
         collapsed: true,
         items: [
           ["installation", "Main path", "Hauptweg"],
-          ["installation-modules", "Optional features", "Zusatzfunktionen"],
-          [
-            "installation-company-admin",
-            "Company admin on the server",
-            "Firmenverwaltung auf dem Server",
-          ],
-          ["installation-enterprise", "Stalwart Enterprise", "Stalwart Enterprise"],
-          ["installation-backups", "Backups", "Sicherungen"],
-          ["installation-updates", "Updates", "Updates"],
-          ["installation-reference", "Reference", "Nachschlagen"],
+          ["installation-stalwart", "Stalwart settings", "Stalwart-Einstellungen"],
+          ["installation-setup-command", "The setup command", "Der Einrichtungsbefehl"],
+          {
+            label: ["Features", "Funktionen"],
+            collapsed: true,
+            items: [
+              [
+                "installation-company-admin",
+                "Company admin on the server",
+                "Firmenverwaltung auf dem Server",
+              ],
+              ["installation-modules", "Optional features", "Zusatzfunktionen"],
+              ["installation-telephony", "Telephony", "Telefonie"],
+              ["installation-enterprise", "Stalwart Enterprise", "Stalwart Enterprise"],
+              ["installation-sso", "Entra ID sign-in", "Anmeldung mit Entra ID"],
+            ],
+          },
+          {
+            label: ["Operation", "Betrieb"],
+            collapsed: true,
+            items: [
+              ["installation-backups", "Backups", "Sicherungen"],
+              ["installation-restore", "Restore", "Wiederherstellen"],
+              ["installation-updates", "Updates", "Updates"],
+              [
+                "installation-stalwart-versions",
+                "Older Stalwart versions",
+                "Ältere Stalwart-Versionen",
+              ],
+              ["installation-stalwart-016", "Stalwart 0.16 to 1.0", "Stalwart 0.16 auf 1.0"],
+              ["installation-troubleshooting", "Troubleshooting", "Fehlersuche"],
+            ],
+          },
+          {
+            label: ["Reference", "Nachschlagen"],
+            collapsed: true,
+            items: [
+              ["installation-reference", "Settings", "Einstellungen"],
+              ["installation-hardening", "Hardening and blocklists", "Härtung und Sperrlisten"],
+              ["installation-reverse-proxy", "Reverse proxy", "Reverse Proxy"],
+            ],
+          },
         ],
       },
-      ["vps", "Setting up a VPS", "VPS einrichten"],
+      {
+        label: ["Setting up a VPS", "VPS einrichten"],
+        collapsed: true,
+        items: [
+          ["vps", "Access and mail ports", "Zugang und Mail-Ports"],
+          ["vps-kontext", "Podman and Kontext", "Podman und Kontext"],
+          ["vps-stalwart", "Stalwart by command line", "Stalwart ohne Oberfläche"],
+          ["vps-go-live", "Backup and go-live", "Backup und Umstellung"],
+        ],
+      },
     ],
   },
   {

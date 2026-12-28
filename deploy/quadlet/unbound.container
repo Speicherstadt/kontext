@@ -3,7 +3,7 @@
 # lookups from the hosting provider's shared resolvers and from public ones (1.1.1.1, 8.8.8.8):
 # they answer 127.255.255.254, which Stalwart's spam filter scores 0 (RBL_SPAMHAUS_BLOCKED_OPENRESOLVER,
 # spam-filter-rules.json), so the filter would run without them and nobody would notice.
-# Asked from the server's own address, they answer (docs/installation-reference.md, Blocklists).
+# Asked from the server's own address, they answer (docs/installation-hardening.md, Blocklists).
 [Unit]
 Description=Unbound DNS resolver for Stalwart (Kontext)
 

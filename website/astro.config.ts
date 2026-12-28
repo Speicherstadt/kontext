@@ -4,6 +4,7 @@ import { docsConfig } from "@speicherstadt/docs";
 import { defineConfig } from "astro/config";
 import { version } from "../package.json";
 import { footer } from "./src/footer.ts";
+import { movedAnchors } from "./src/moved-anchors.ts";
 import { icons, nav } from "./src/nav.ts";
 import { DESCRIPTION, LANGUAGES, REPO, SITE, structuredData } from "./src/site.ts";
 
@@ -20,6 +21,7 @@ export default defineConfig(
     nav,
     icons,
     footer,
+    movedAnchors,
     previewImage: { en: "screenshots/mail.png", de: "screenshots/de/mail.png" },
     structuredData,
     starlight: {

@@ -18,7 +18,7 @@ Users and passwords stay in Stalwart.
 
 - Stalwart 1.0 only accepts clients it knows: Kontext is registered there as OAuth client `kontext`, with the
   scope `full` and the redirect URI `https://kontext.invalid/oauth`, which is never opened
-  ([Installation](installation.md#3-stalwart-einrichten), step 12).
+  ([Installation](installation-stalwart.md#oauth), step 12).
 - Kontext requests `urn:stalwart:oauth:scope:full` and so gets all permissions of the account (including for
   `x:AccountSettings`, `x:AccountPassword` and `x:OAuthGrant` in the settings), not just the scopes `mail`,
   `calendars` …
@@ -248,7 +248,7 @@ sign-in.
 ## Sign-in with a company account { #anmeldung-uber-firmenkonto }
 
 With Stalwart Enterprise, the employees of a domain sign in with the company's provider (Entra ID, Google,
-Keycloak; [Company admin](company.md#sso), [Setup](installation-enterprise.md#sso-entra-id)).
+Keycloak; [Company admin](company.md#sso), [Setup](installation-sso.md#sso-entra-id)).
 
 ### Why Kontext runs the flow itself
 

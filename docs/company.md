@@ -359,7 +359,7 @@ Only with [Stalwart Enterprise](installation-enterprise.md#stalwart-enterprise);
 the entry is missing. Under *Settings → Company → Sign-in with company account (SSO)* the
 employees of a domain sign in with the company's account – Microsoft Entra ID, Google Workspace,
 Keycloak or another OpenID Connect provider – instead of with a password for Kontext. The
-steps for Entra ID are in the [installation guide](installation-enterprise.md#sso-entra-id).
+steps for Entra ID are in the [installation guide](installation-sso.md#sso-entra-id).
 
 - **Provider:** issuer URL, client ID and secret of the app registered with the provider for Kontext
   (with the redirect URL shown), the scopes, the audience of the tokens
