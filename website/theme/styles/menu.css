@@ -146,8 +146,16 @@
 
 /* Am Handy: Suche, Thema und Sprache als Kürzel fest im Kopf */
 @media (max-width: 49.99rem) {
+  /* Bei doppelter Schrift dürfen Ränder und Knöpfe nicht mitwachsen, bis die Sprache unter dem Menüknopf liegt.
+     Bis 100 % gelten die rem-Werte. */
+  :root {
+    --sl-nav-pad-x: min(1rem, 5vw);
+    --sl-nav-gap: min(1rem, 5vw);
+  }
+
   header .header {
     gap: 0;
+    container-type: inline-size;
   }
 
   header .title-wrapper {
@@ -165,18 +173,18 @@
 
   header :is(button[data-open-modal], .dt-theme > summary) {
     justify-content: center;
-    width: 2.5rem;
+    width: min(2.5rem, 12.5vw);
     height: 2.75rem;
     padding: 0;
   }
 
   .dt-language > summary {
     height: 2.75rem;
-    padding: 0 0.375rem;
+    padding: 0 min(0.375rem, 1.875vw);
   }
 
   .dt-language .dt-short {
-    padding: 0.125rem 0.375rem;
+    padding: 0.125rem min(0.375rem, 1.875vw);
     border: 1px solid var(--sl-color-gray-4);
     border-radius: 0.375rem;
     font-size: 0.8125rem;
@@ -198,5 +206,22 @@
 
   .dt-menu .dt-menu-list > :is(a, button) {
     min-height: 2.75rem;
+  }
+
+  .dt-menu-list {
+    max-height: calc(100dvh - var(--sl-nav-height));
+    overflow-y: auto;
+  }
+}
+
+/* Große Schrift im schmalen Fenster: Unter dem Knopf liefe die Liste links hinaus, sie steht am Fensterrand.
+   em wächst mit der Schrift; bei 100 % ist der Kopf am Handy immer breiter als 12em. */
+@container (max-width: 12em) {
+  header .dt-menu {
+    position: static;
+  }
+
+  header .dt-menu-list {
+    inset-inline-end: 0;
   }
 }

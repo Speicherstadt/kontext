@@ -279,6 +279,22 @@ site-search dialog {
   site-search .pagefind-ui__drawer {
     grid-column: 1 / -1;
   }
+  site-search dialog {
+    container-type: inline-size;
+  }
+}
+
+/* Große Schrift: Neben dem Wort bliebe vom Feld nichts, „Abbrechen“ rückt darunter. em wächst mit der Schrift. */
+@container (max-width: 16em) {
+  site-search button[data-close-modal] {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-self: end;
+  }
+
+  site-search .pagefind-ui__form::before,
+  #starlight__search :is(.pagefind-ui__search-input, .pagefind-ui__search-clear) {
+    grid-column-end: -1;
+  }
 }
 
 /* Inhaltsverzeichnis: eine Linie, die Stelle im Text in der Akzentfarbe */
