@@ -3,7 +3,6 @@
  * takes away one's own) and the button with the quick choices, and "+" for any other emoji
  * (emoji-picker.tsx).
  */
-
 import { Plus, SmilePlus } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useEmojiRanking } from "@/chat-core/use-emoji-ranking";

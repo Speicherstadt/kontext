@@ -57,7 +57,7 @@ describe("GET /emojis", () => {
   it("keeps the fixed places all day, even when a use turns eight weeks old", async () => {
     const { store, emojis, use } = setup();
     const { id } = await store.createChannel("lager", [], "jonas");
-    // Eine Benutzung am Rand des Fensters: Sie fällt mittags heraus, nicht um Mitternacht.
+    // Eine Benutzung am Rand des Fensters: Sie würde morgens um sechs herausfallen, nicht um Mitternacht.
     await use(id, "🔧", MIDNIGHT - 56 * DAY + 6 * 3_600_000);
     for (const emoji of ["🔧", "🚀"])
       for (const day of [1, 2, 3])

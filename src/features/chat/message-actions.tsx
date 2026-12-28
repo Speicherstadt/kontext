@@ -5,7 +5,6 @@
  * to the bubbles: a long press opens a sheet with the quick reactions and the actions, as
  * messengers do; "+" there shows every emoji.
  */
-
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
   ChevronLeft,

@@ -39,6 +39,7 @@ it("finds the channels a sender's mails were shared in, the latest first, in SQL
   await share(stock.id, "Hoffmann@Example.de", "2026-03-20T08:00:00Z");
   await share(site.id, "hoffmann@example.de", "2026-03-20T09:00:00Z");
   await share(stock.id, "weber@example.de", "2026-03-20T10:00:00Z");
+  await share(stock.id, "", "2026-03-20T11:00:00Z");
   expect(await messages.channelsOfParty("HOFFMANN@example.de")).toEqual([site.id, stock.id]);
   expect(await messages.channelsOfParty("")).toEqual([]);
 });
