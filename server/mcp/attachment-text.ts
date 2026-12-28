@@ -13,8 +13,13 @@ import { clip, htmlToText } from "./format";
 const MAX_BYTES = 10_000_000;
 const MAX_PAGES = 200;
 const TIMEOUT_MS = 20_000;
-/** The heap of the thread that reads a PDF; a file that needs more is given up. */
-const MAX_HEAP_MB = 256;
+/**
+ * How much the server may grow while a PDF is read: a few hundred KB can unpack to gigabytes.
+ * Watched from outside, since Bun ignores a thread's `resourceLimits` (and they would not count
+ * the buffers pdf.js unpacks into).
+ */
+const MAX_GROWTH_BYTES = 512 * 1024 * 1024;
+const WATCH_MS = 20;
 
 const TEXT_TYPE = /^(text\/|application\/(json|xml|[\w.-]+\+(xml|json))$)/i;
 const TEXT_NAME = /\.(txt|md|csv|tsv|json|xml|html?|ics|vcf|log|eml)$/i;
@@ -30,6 +35,15 @@ const pdfProblem = (error: string): string =>
     ? "Das PDF ist mit einem Passwort geschützt."
     : "Das PDF lässt sich nicht lesen.";
 
+/** Calls `tooMuch` when the process has grown past the limit; returns how to stop watching. */
+const watchMemory = (tooMuch: () => void) => {
+  const before = process.memoryUsage().rss;
+  const timer = setInterval(() => {
+    if (process.memoryUsage().rss - before > MAX_GROWTH_BYTES) tooMuch();
+  }, WATCH_MS);
+  return () => clearInterval(timer);
+};
+
 export const pdfText = (
   data: Uint8Array,
   maxChars: number,
@@ -37,9 +51,12 @@ export const pdfText = (
 ): Promise<PdfText> => {
   const worker = new Worker(new URL("./pdf-text-worker.mjs", import.meta.url), {
     workerData: { data, maxChars, maxPages: MAX_PAGES },
-    resourceLimits: { maxOldGenerationSizeMb: MAX_HEAP_MB },
   });
-  return new Promise<PdfText>((resolve, reject) => {
+  const tooLarge = Promise.withResolvers<never>();
+  const stopWatching = watchMemory(() =>
+    tooLarge.reject(toolError("Das PDF braucht zu viel Speicher zum Lesen.")),
+  );
+  const answer = new Promise<PdfText>((resolve, reject) => {
     const fail = (message: string) => reject(toolError(message));
     AbortSignal.timeout(timeoutMs).addEventListener("abort", () =>
       fail("Das PDF zu lesen dauert zu lange."),
@@ -49,7 +66,9 @@ export const pdfText = (
     );
     worker.once("error", () => fail(pdfProblem("")));
     worker.once("exit", () => fail(pdfProblem("")));
-  }).finally(() => {
+  });
+  return Promise.race([answer, tooLarge.promise]).finally(() => {
+    stopWatching();
     void worker.terminate();
   });
 };
