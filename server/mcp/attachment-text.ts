@@ -8,7 +8,7 @@ import { toolError } from "@speicherstadt/mcp";
 import type { JmapClient } from "@/jmap/client";
 import { charsetOf } from "@/lib/mail-structure";
 import type { EmailDetail } from "@/model/jmap";
-import { clip, htmlToText } from "./format";
+import { clip } from "./format";
 
 const MAX_BYTES = 10_000_000;
 const MAX_PAGES = 200;
@@ -23,11 +23,6 @@ const WATCH_MS = 20;
 
 const TEXT_TYPE = /^(text\/|application\/(json|xml|[\w.-]+\+(xml|json))$)/i;
 const TEXT_NAME = /\.(txt|md|csv|tsv|json|xml|html?|ics|vcf|log|eml)$/i;
-
-/** By its type, or by its name when the mail program sent it as plain bytes. */
-const isHtml = (type: string, name: string) =>
-  /^text\/html$/i.test(type) ||
-  (/^application\/octet-stream$/i.test(type) && /\.html?$/i.test(name));
 
 /** By the first bytes (ISO 32000 §7.5.2): mail programs often send a PDF as octet-stream. */
 const isPdf = (bytes: Uint8Array) => new TextDecoder().decode(bytes.subarray(0, 5)) === "%PDF-";
@@ -121,7 +116,6 @@ export const attachmentText = async (
   if (!TEXT_TYPE.test(part.type) && !TEXT_NAME.test(name)) {
     throw toolError(`„${name}“ (${part.type}) kann nicht gelesen werden: nur PDF und Textdateien.`);
   }
-  const content = decode(bytes, charsetOf(part).charset);
-  const text = isHtml(part.type, name) ? htmlToText(content) : content;
-  return { ...about, text: clip(text, maxChars) };
+  // HTML stays source: the agent reads it, and the server does no work on a stranger's markup.
+  return { ...about, text: clip(decode(bytes, charsetOf(part).charset), maxChars) };
 };

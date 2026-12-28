@@ -67,11 +67,11 @@ describe("the text of an attachment", () => {
     await expect(pdfText(bytes, 1000, 0)).rejects.toThrow("dauert zu lange");
   });
 
-  it("reads text and XML, HTML as its visible text, and cuts long ones", async () => {
+  it("reads text and XML, HTML as its source, and cuts long ones", async () => {
     const xml = read("<Invoice/>", { type: "application/xml", name: "xrechnung.xml" });
     expect(await xml.result).toMatchObject({ text: "<Invoice/>" });
     const html = read("<p>Hallo</p>", { type: "text/html", name: "a.html" });
-    expect(await html.result).toMatchObject({ text: "Hallo" });
+    expect(await html.result).toMatchObject({ text: "<p>Hallo</p>" });
     const long = read("x".repeat(600), { type: "text/plain", name: "a.txt" }, 500);
     expect((await long.result).text).toContain("[gekürzt, 600 Zeichen]");
   });
@@ -81,11 +81,6 @@ describe("the text of an attachment", () => {
     const bytes = new Uint8Array([77, 0xfc, 108, 108, 101, 114, 59, 83, 116, 114, 97, 0xdf, 101]);
     const csv = read(bytes, { type: "text/csv", name: "umsaetze.csv" });
     expect(await csv.result).toMatchObject({ text: "Müller;Straße" });
-  });
-
-  it("reads an HTML file as its visible text, also one sent as octet-stream", async () => {
-    const html = read("<p>Hallo</p>", { type: "application/octet-stream", name: "a.html" });
-    expect(await html.result).toMatchObject({ text: "Hallo" });
   });
 
   it("Angriff: gives up a small PDF that unpacks to hundreds of megabytes", async () => {
