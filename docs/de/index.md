@@ -85,7 +85,7 @@ kommen, und eine Firmensignatur, die bei allen gleich aussieht.
 ## Der Kalender fürs ganze Team { #der-kalender-furs-ganze-team }
 
 Tag, Woche, Monat. Baustellen, Kundentermine und Teambesprechungen an einem Ort, Einladungen mit
-einem Klick beantworten, zu jedem Termin eine Videokonferenz hinzufügen.
+einem Klick beantworten, zu jedem Termin eine Videobesprechung hinzufügen.
 </div>
 <div class="showcase-shot" markdown>
 ![Teamkalender in der Wochenansicht mit Baustellenbesprechung, Wartungstermin und Monatsübersicht](../screenshots/calendar.png#only-light){ .showcase-wide width="1440" height="900" loading="lazy" }
@@ -222,7 +222,7 @@ ohne IT-Kenntnisse. Wer geht, wird gesperrt, nicht gelöscht: Die Mails bleiben 
 
 ## Am Handy wie eine App. Ohne App-Store. { #am-handy-wie-eine-app-ohne-app-store }
 
-Jede Ansicht ist fürs Handy gebaut, mit Tab-Leiste und Mitteilungen – auf dem iPhone, unter Android
+Jede Ansicht ist fürs Handy gebaut, mit Tab-Leiste und Benachrichtigungen – auf dem iPhone, unter Android
 und am PC mit einem Tipp installiert.
 
 <div class="showcase-phones" markdown>

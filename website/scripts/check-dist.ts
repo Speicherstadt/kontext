@@ -128,6 +128,9 @@ const germanProblems = (page: Page, pages: Map<string, Page>) => {
     return [
       ...(page.canonical === path ? [] : [`${page.path}: canonical falsch`]),
       ...(page.alternates.size ? [`${page.path}: hreflang auf einer nicht übersetzten Seite`] : []),
+      ...(page.html.includes("data-pagefind-body")
+        ? [`${page.path}: Ersatzseite steht im Suchindex`]
+        : []),
     ];
   }
   const english = pages.get(path);
@@ -196,6 +199,11 @@ const pageProblems = (page: Page) => {
     [redirect || html.includes('property="og:image"'), "og:image fehlt"],
     [redirect || html.includes("teufel-it.de/de/impressum/"), "Legal notice fehlt"],
     [redirect || html.includes("speicherstadt.org/datenschutz/"), "Privacy fehlt"],
+    // Das Bild oben ist das Größte beim Öffnen; welche Fassung zu sehen ist, entscheidet erst CSS
+    [
+      !/<img(?=[^>]*showcase-cover)(?=[^>]*loading="lazy")/.test(html),
+      "Bild oben lädt erst verzögert",
+    ],
     // Ohne Git-Historie fehlte das Datum, ohne dass der Build scheitert
     [
       hidden || /(Last updated|Zuletzt aktualisiert):.{0,40}<time datetime=/s.test(html),

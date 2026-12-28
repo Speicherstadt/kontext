@@ -31,15 +31,15 @@ Die verlinkten Seiten zu den einzelnen Funktionen gibt es zurzeit nur auf Englis
 | | |
 | --- | --- |
 | [**Mail**](../mail.md) | gemeinsame Postfächer, alle Posteingänge in einer Liste, Kategorien und Regeln für das Team, Suche wie in Gmail, Wiedervorlage, später senden, Textbausteine, Gmail und GMX abrufen und unter dieser Adresse senden, Warnung vor gefälschten Absendern |
-| [**Kalender und Kontakte**](../calendar-contacts.md) | Tag, Woche, Monat, Serientermine, Einladungen, Verfügbarkeit der Kollegen wie in Outlook, Videokonferenz am Termin; Kundenansicht mit den neuesten Mails und Terminen, Gruppen, vCard, gemeinsame Adressbücher |
-| [**Aufgaben**](../tasks.md) | Liste und Kanban-Board je Postfach und Projekt, aus Mails, Chat und Regeln, wiederkehrend, Erinnerungen als Push-Mitteilung, CalDAV für Thunderbird und Handy |
+| [**Kalender und Kontakte**](../calendar-contacts.md) | Tag, Woche, Monat, Serientermine, Einladungen, Verfügbarkeit der Kollegen wie in Outlook, Videobesprechung am Termin; Kundenansicht mit den neuesten Mails und Terminen, Gruppen, vCard, gemeinsame Adressbücher |
+| [**Aufgaben**](../tasks.md) | Liste und Kanban-Board je Postfach und Projekt, aus Mails, Chat und Regeln, wiederkehrend, Erinnerungen als Push-Benachrichtigung, CalDAV für Thunderbird und Handy |
 | [**Team-Chat und Videoanrufe**](../chat.md) | Kanäle je gemeinsamem Postfach, Direktnachrichten, Threads, Mails als Karten, Anrufe, Videoanrufe und Bildschirm teilen über LiveKit |
 | [**Telefonie (CTI)**](../telephony.md) | Anrufe aus Ihrer Telefonanlage (Cloud-Telefonanlage per SIP oder Fritzbox) klingeln in Kontext mit Kontakt, neuester Mail und nächstem Termin; Softphone im Browser, Anrufbeantworter als Mail, Öffnungszeiten, Anrufe weiterleiten, Snom-Tischtelefone, Fax als PDF |
 | [**Dokumente**](../documents.md) | Word, Excel, PowerPoint und PDF im Browser (Schreibzeug), ein Ordner je gemeinsamem Postfach, Anhänge dort ablegen und von dort anhängen |
 | [**Verschlüsselung**](../encryption.md) | OpenPGP und S/MIME im Browser, „Vertraulich senden“ an beliebige Empfänger, Ende-zu-Ende-verschlüsselter Chat |
 | [**KI-Agenten (MCP)**](../agents.md) | Claude & Co. suchen Kunden, Mails, Termine und Aufgaben heraus, legen Entwürfe an und laden Kollegen zu Terminen ein – sie senden nie nach außen und löschen nie |
 | [**Firmenverwaltung und Umzug**](../company.md) | Mitarbeiter, gemeinsame Postfächer mit Berechtigungen, Abwesenheitsnotiz mit Vertretung, ausscheidende Mitarbeiter, Umzug von Microsoft 365, Gmail, Outlook (PST) |
-| [**App, Handy und Konto**](../app.md) | [Startseite der App](../app.md#startseite), installierbar auf PC, Android und iPhone, Mitteilungen auch bei geschlossener App, Handy-Ansichten mit einer Tab-Leiste nach Wahl, hell und dunkel, Anmeldung mit Code |
+| [**App, Handy und Konto**](../app.md) | [Startseite der App](../app.md#startseite), installierbar auf PC, Android und iPhone, Benachrichtigungen auch bei geschlossener App, Handy-Ansichten mit einer Tab-Leiste nach Wahl, hell und dunkel, Anmeldung mit Code |
 | [**Barrierefreiheit**](../accessibility.md) | Ziel WCAG 2.2 AA (EN 301 549, BITV 2.0): Screenreader, Tastatur, Kontrast, reduzierte Bewegung; jede Seite wird automatisch mit axe geprüft |
 
 ## Betrieb { #betrieb }

@@ -82,7 +82,7 @@ export const nav: readonly (Page | Group)[] = [
             "Aufgaben, Dokumente und Agenten",
           ],
           ["architecture-company", "Company admin and migration", "Firmenverwaltung und Umzug"],
-          ["architecture-app", "App and notifications", "App und Mitteilungen"],
+          ["architecture-app", "App and notifications", "App und Benachrichtigungen"],
           ["architecture-sign-in", "Sign-in", "Anmeldung"],
           ["architecture-encryption", "Encryption", "Verschlüsselung"],
         ],

@@ -52,13 +52,19 @@ const optimize = async (img: HTMLRewriterTypes.Element) => {
   img.setAttribute("height", String(Math.round((source.height * width) / source.width)));
 };
 
-/** Alle Bilder außer dem ersten laden erst, wenn sie in Sicht kommen. */
+/**
+ * Alle Bilder außer dem ersten laden erst, wenn sie in Sicht kommen. Das Bild oben nie: Es steht in
+ * drei Fassungen da (hell, dunkel, Handy), und zu sehen ist oft nicht die erste.
+ */
 export const optimizeImages = (html: string) => {
   const seen: string[] = [];
   return new HTMLRewriter()
     .on("img", {
       async element(img) {
-        if (seen.push(img.getAttribute("src") ?? "") > 1) img.setAttribute("loading", "lazy");
+        const cover = img.getAttribute("class")?.includes("showcase-cover");
+        if (seen.push(img.getAttribute("src") ?? "") > 1 && !cover) {
+          img.setAttribute("loading", "lazy");
+        }
         await optimize(img);
       },
     })

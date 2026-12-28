@@ -95,6 +95,15 @@ test("eine Ersatzseite hat kein hreflang", () => {
   ]);
 });
 
+test("eine Ersatzseite steht nicht im Suchindex", () => {
+  const fallback = built("de/b.html", { lang: "de", canonical: "b.html" });
+  const html = fallback.html.replace("<body>", "<body data-pagefind-body>");
+  const indexed = parsePage("de/b.html", html);
+  expect(languageProblems(byPath(built("b.html"), indexed))).toEqual([
+    "de/b.html: Ersatzseite steht im Suchindex",
+  ]);
+});
+
 test("eine deutsche Seite braucht ihr englisches Gegenstück mit gleichen Ankern", () => {
   expect(languageProblems(byPath(german))).toEqual([
     "de/a.html: hreflang nicht wechselseitig mit a.html",

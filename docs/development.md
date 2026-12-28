@@ -429,8 +429,8 @@ restart with `bun run dev --force` (Astro caches the rendered pages).
   shows the English text with a notice, a canonical link to the English page and no search entry.
   The earlier addresses under `/en/` redirect to the page of the same name (`website/src/pages/en/`).
 - **Changing one of those three English pages:** update the German page in the same pull request. A
-  heading carries the English page's anchor (`## Text { #english-anchor }`), so a new, removed or
-  renamed section fails `check:dist`; changed text does not, so that is on you.
+  heading carries the English page's anchor (`## Text { #english-anchor }`), so a new or removed
+  section and a changed anchor fail `check:dist`; changed text does not, so that is on you.
 - **Pages:** the home page is the tour in pictures, `ueberblick.md` the overview. Every page needs a
   `description:` in the front matter, for search engines and the preview when a link is shared, and an
   entry in the sidebar (`website/src/nav.ts`, with its German name), which is also its title unless
