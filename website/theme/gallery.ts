@@ -41,14 +41,18 @@ export const setUpGallery = (dialog: HTMLDialogElement) => {
   if (!images.length || !track || !count) return;
 
   const headings = [...document.querySelectorAll<HTMLElement>("main :is(h2, h3)")];
-  let shown: HTMLImageElement[] = [];
-  let current = 0;
-  /** Wohin Pfeil oder Knopf gerade rollt; Bilder dazwischen zählen nicht */
-  let target: number | undefined;
+  const state: {
+    shown: HTMLImageElement[];
+    current: number;
+    /** Wohin Pfeil oder Knopf gerade rollt; Bilder dazwischen zählen nicht */
+    target?: number | undefined;
+    settling?: ReturnType<typeof setTimeout>;
+  } = { shown: [], current: 0 };
 
   const mark = (index: number) => {
-    current = index;
-    count.textContent = `${index + 1} / ${shown.length}`;
+    const focused = document.activeElement;
+    state.current = index;
+    count.textContent = `${index + 1} / ${state.shown.length}`;
     // Nur das gezeigte Bild für Tastatur und Vorleser
     for (const [position, slide] of [...track.children].entries()) {
       slide.toggleAttribute("inert", position !== index);
@@ -56,25 +60,30 @@ export const setUpGallery = (dialog: HTMLDialogElement) => {
     for (const button of dialog.querySelectorAll<HTMLElement>("[data-step]")) {
       const neighbour = index + Number(button.dataset.step);
       // Nicht `disabled`: Der Knopf verlöre am letzten Bild den Fokus
-      button.ariaDisabled = String(neighbour < 0 || neighbour >= shown.length);
+      button.ariaDisabled = String(neighbour < 0 || neighbour >= state.shown.length);
+    }
+    // Wird das fokussierte Bild unerreichbar oder der Knopf unsichtbar, fiele der Fokus auf die Seite
+    // und die Pfeiltasten wären tot: dann zum gezeigten Bild
+    if (focused?.closest("[inert], [aria-disabled='true']")) {
+      (track.children[index] as HTMLElement | undefined)?.focus({ preventScroll: true });
     }
   };
 
   const goTo = (index: number, behavior: ScrollBehavior = "auto") => {
-    if (index < 0 || index >= shown.length) return;
-    target = behavior === "instant" ? undefined : index;
+    if (index < 0 || index >= state.shown.length) return;
+    state.target = behavior === "instant" ? undefined : index;
     track.scrollTo({ left: index * track.clientWidth, behavior });
     mark(index);
   };
 
   const open = (image: HTMLImageElement) => {
     // Von Hell/Dunkel und Rechner/Handy steht immer nur eine Fassung da
-    shown = images.filter((candidate) => candidate.checkVisibility());
+    state.shown = images.filter((candidate) => candidate.checkVisibility());
     track.replaceChildren(
-      ...shown.map((candidate) => slideOf(candidate, headingOf(candidate, headings))),
+      ...state.shown.map((candidate) => slideOf(candidate, headingOf(candidate, headings))),
     );
     dialog.showModal();
-    goTo(shown.indexOf(image), "instant");
+    goTo(state.shown.indexOf(image), "instant");
   };
 
   for (const image of images) {
@@ -91,37 +100,46 @@ export const setUpGallery = (dialog: HTMLDialogElement) => {
     });
   }
 
-  let settling: ReturnType<typeof setTimeout> | undefined;
   track.addEventListener("scroll", () => {
-    clearTimeout(settling);
-    settling = setTimeout(() => {
+    clearTimeout(state.settling);
+    state.settling = setTimeout(() => {
       const position = Math.round(track.scrollLeft / track.clientWidth);
-      if (!dialog.open || (target !== undefined && target !== position)) return;
-      target = undefined;
-      if (position !== current) mark(position);
+      if (!dialog.open || (state.target !== undefined && state.target !== position)) return;
+      state.target = undefined;
+      if (position !== state.current) mark(position);
     }, 80);
   });
   for (const type of ["pointerdown", "wheel", "touchstart"]) {
-    track.addEventListener(type, () => (target = undefined), { passive: true });
+    track.addEventListener(type, () => (state.target = undefined), { passive: true });
   }
   // Drehen des Handys: beim selben Bild bleiben
-  addEventListener("resize", () => dialog.open && goTo(current, "instant"));
+  addEventListener("resize", () => dialog.open && goTo(state.current, "instant"));
 
   dialog.addEventListener("keydown", (event) => {
     const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-    if (!step) return;
+    // Mit Alt, Strg oder ⌘ gehört die Taste dem Browser, etwa „Zurück“
+    if (!step || event.altKey || event.ctrlKey || event.metaKey) return;
     event.preventDefault();
-    goTo(current + step);
+    goTo(state.current + step);
   });
-  dialog.addEventListener("click", ({ target }) => {
-    if (!(target instanceof Element)) return;
-    const step = target.closest<HTMLElement>("[data-step]")?.dataset.step;
-    if (step) goTo(current + Number(step));
-    else if (!target.closest("figure > *, .dt-gallery-count")) dialog.close();
+  dialog.addEventListener("click", ({ target: clicked }) => {
+    if (!(clicked instanceof Element)) return;
+    const step = clicked.closest<HTMLElement>("[data-step]")?.dataset.step;
+    if (step) goTo(state.current + Number(step));
+    // Wer Text markiert und daneben loslässt, will nicht schließen
+    else if (clicked.closest("button")) dialog.close();
+    else if (!clicked.closest("figure > *, .dt-gallery-count") && !String(getSelection())) {
+      dialog.close();
+    }
   });
   // Zurück auf der Seite steht man bei dem Bild, das zuletzt groß war
   dialog.addEventListener("close", () => {
-    shown[current]?.focus();
+    // Nach Drehen des Handys steht an seiner Stelle die andere Fassung
+    const last = state.shown[state.current];
+    const visible = images.find(
+      (image) => image.parentElement === last?.parentElement && image.checkVisibility(),
+    );
+    (last?.checkVisibility() ? last : visible)?.focus();
     track.replaceChildren();
   });
 };
