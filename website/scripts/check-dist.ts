@@ -60,6 +60,12 @@ export const parsePage = (path: string, html: string): Page => {
         anchors.add(element.getAttribute("id") ?? "");
       },
     })
+    // Das Vorschaubild ist kein Link, muss aber genauso als Datei da sein
+    .on('meta[property="og:image"]', {
+      element(element) {
+        links.push(element.getAttribute("content") ?? "");
+      },
+    })
     .on("*", {
       element(element) {
         const id = element.getAttribute("id");

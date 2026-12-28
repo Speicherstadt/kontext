@@ -52,6 +52,16 @@ test("meldet fehlende Dateien und Anker, nicht Fremdes und die Demo", () => {
   ]);
 });
 
+test("das Vorschaubild (og:image) muss als Datei vorhanden sein", () => {
+  const page = parsePage(
+    "de/a.html",
+    `<meta property="og:image" content="${SITE}/screenshots/de/mail.png">`,
+  );
+  expect(brokenLinks(byPath(page), new Set(["de/a.html"]))).toEqual([
+    `de/a.html: ${SITE}/screenshots/de/mail.png (Datei fehlt)`,
+  ]);
+});
+
 test("erkennt fremde Schriften, auch als @import", () => {
   expect(FOREIGN.test('@import "https://fonts.googleapis.com/css2?family=Inter";')).toBe(true);
   expect(FOREIGN.test("src:url(https://fonts.gstatic.com/a.woff2)")).toBe(true);
