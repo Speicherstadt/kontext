@@ -23,7 +23,9 @@ or order.
 - **Boards for projects:** besides its board, an account has further ones (`task_projects`, id `p-…`,
   at most 50 per account); a task sits on one of them (`project_id`) or, without one, on the
   account's board. Anyone who sees the mailbox sees its projects; anyone who may write to it may create, rename and delete
-  them (`/api/tasks/projects`). A board is named by its
+  them (`/api/tasks/projects`).
+
+  A board is named by its
   key everywhere (`boardKey`: project id, otherwise account id) – in the URL (`?board=`), for the columns
   and under `/dav/`. A project belongs to exactly one account: moved to another account,
   a task lands on that account's board unless a project there is named. When a project is deleted, its
@@ -54,7 +56,9 @@ or order.
 - **On the contact:** the tasks linked to the card or to a mail the
   person sent or received (From, To, Cc, any address on the card), no matter how old and in
   which mailbox – your own or a shared one you can open
-  (`src/lib/task-context.ts`). Instead of searching the mails with the person, the app looks the other way round,
+  (`src/lib/task-context.ts`).
+
+  Instead of searching the mails with the person, the app looks the other way round,
   at the mails tasks point to: one `Email/get` with `from`, `to`, `cc` per account
   (`participants` in `src/jmap/correspondence.ts`), at most 500 per account, those of the most recently
   changed tasks first; all contacts share the result. A mail is identified by account
@@ -128,6 +132,7 @@ Thunderbird and the phone do not ask for a code, so you create a password per ap
 - **Quick entry** (`src/lib/tasks.ts`): a shortcut `!hoch`, `!mittel` or `!niedrig` (or `!high`, `!medium`,
   `!low`) anywhere sets the priority and is removed from the title. A last word “heute”/“today”, “morgen”/“tomorrow”,
   “übermorgen” (the day after tomorrow), a weekday in German or English or a date like “30.10.” becomes the due date.
+
   Words and shortcuts are tables (`DAY_WORDS`, `PRIORITY_SHORTCUTS`) with one lookup, independent of the interface
   language; a new word is an entry. A date that does not exist (“31.4.”,
   “29.2.” outside a leap year) stays part of the title; the server only accepts
@@ -198,7 +203,9 @@ a chosen folder (“Save and open” then opens it in the module); when writing,
 “Attach from Documents” attaches a file. This goes from server to server, never via the browser
 (`server/documents/`): the mail side with the session's Stalwart token (JMAP download and
 upload), the Documents side with a token that Kontext signs for the person with its provider keys
-(valid for 5 minutes, audience `SCHREIBZEUG_URL`). Schreibzeug checks it against
+(valid for 5 minutes, audience `SCHREIBZEUG_URL`).
+
+Schreibzeug checks it against
 Kontext's keys and acts with exactly the person's permissions. A name that is already taken comes
 back with Schreibzeug's message. The only exception: for an email that is to be sent encrypted,
 the browser fetches the file itself (`POST /api/documents/download`) and keeps it until it is encrypted with the
@@ -315,6 +322,7 @@ of the person who connected it (`server/mcp/`).
   gets a fresh server through `@speicherstadt/mcp` (`@modelcontextprotocol/server`, protocol
   2026-07-28 and 2025-11-25 down to 2024-10-07, exact `Origin` check against DNS rebinding, JSON
   answers, internal tool errors hidden; `server/mcp/server.ts`).
+
   The tools use the app's building blocks (`src/jmap/`, `src/lib/`) with the connection's Stalwart token;
   which accounts an agent sees is determined, as in the app, by Stalwart's JMAP session,
   shared mailboxes and “Read only” included. Tasks go through the same routes as
@@ -360,7 +368,9 @@ of the person who connected it (`server/mcp/`).
   **Nothing leaves the house on its own:** There is no deleting and no email to the outside; a
   draft waits until someone sends it in Kontext. An event only invites colleagues: Every
   address must belong to a person in the company (`Principal/get`, like `list_colleagues`), otherwise
-  `create_event` rejects the whole event (`colleagueAddresses`). It is saved as in the
+  `create_event` rejects the whole event (`colleagueAddresses`).
+
+  It is saved as in the
   app with `saveEvent` ([Invitations](architecture-calendar.md#einladungen)): Kontext sends the invitation from the organizer,
   Stalwart enters it for the colleagues, and they accept in the calendar – reply links are
   not signed for this. Emails are outside text and can slip an agent
@@ -372,7 +382,9 @@ of the person who connected it (`server/mcp/`).
   (`fromEmailId` and `partId`, with `fromAccountId` from another mailbox). A draft takes
   at most 20 files, 6 MB together: Stalwart takes 10 MB per request and Base64 is a third larger.
   `/mcp` reads up to 12 MB per request, so that somewhat too large files still get the tool's
-  message instead of a 413. New files count towards [Stalwart's upload quota](architecture-company.md#umzug) of the
+  message instead of a 413.
+
+  New files count towards [Stalwart's upload quota](architecture-company.md#umzug) of the
   draft's account; once it is used up, no draft is created and the message says so. Everything is checked and uploaded (`Blob/upload`) before the draft is
   written, so a refused file leaves no draft. Names lose paths, line breaks and control
   characters, and a file from an email keeps its own name: whoever sends the draft sees only name and
@@ -432,7 +444,9 @@ Tokens and access:
 The same toolbox without a separate agent: `/api/assistant` (`server/assistant/`) lets Claude
 work with `TOOLS` via the Messages API, as the signed-in person – with the Stalwart token
 of their browser session, that is, with their permissions (`createToolContext` in `server/mcp/routes.ts`, as for
-`/mcp`). The loop (`agent.ts`): Claude asks for tools, the server checks the input against the
+`/mcp`).
+
+The loop (`agent.ts`): Claude asks for tools, the server checks the input against the
 schema, runs them (`runTool`) and sends the results back until an answer in text
 comes; at most ten rounds, and tools from an aborted answer (`max_tokens`,
 `refusal`) do not run. Instructions as for `/mcp` (email text is outside text), plus person and

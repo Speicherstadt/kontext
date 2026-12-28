@@ -159,7 +159,9 @@ the company admin ending all sessions of a person), the server first revokes its
 If Stalwart rejects an access token that has not yet expired (401), it no longer knows the grant – for example
 after the migration to a new Stalwart (0.16 to 1.0) or a restore. Kontext then forgets the grant
 (`Grants.forget`) and ends the session: the proxy answers “Anmeldung abgelaufen” (session expired), mail push
-stops for this session (`server/push/mail-watch.ts`). If the proxy only passed the 401 on, the app would keep
+stops for this session (`server/push/mail-watch.ts`).
+
+If the proxy only passed the 401 on, the app would keep
 trying with the same token, and Stalwart would block the person's address after a few failed attempts (it is
 passed along via `X-Forwarded-For`).
 

@@ -275,7 +275,9 @@ every signed-in user (`GET /api/company/idle-logout`), changed only by the compa
   `localStorage`, each tab counts on its own.
 
 **Only in the browser, not on the server:** the server sees no inputs, only requests, and the app also makes requests
-without a human in front of it (live connection, push, updates). An expiry of the Better Auth session after inactivity
+without a human in front of it (live connection, push, updates).
+
+An expiry of the Better Auth session after inactivity
 would need a “someone typed here” message from the browser (the same trust in the browser), a separate count per
 session, and an exemption for the sessions for IMAP, CalDAV and agents. The feature protects against the next person
 at the same computer, not against a stolen cookie. The session itself stays at 90 days.
@@ -342,7 +344,9 @@ readable after the account is gone. Rows are only added; the one thing that dele
   `POST /migrations`.
 - **What counts as done:** a refused change leaves no entry. Routes with several steps call `noted` or `applied`
   (`context.ts`) once Stalwart has taken one; if a later step fails, the entry is still written, with the detail
-  `partly`. It lists what was intended, because Kontext cannot tell how far Stalwart got. If Stalwart's answer to
+  `partly`. It lists what was intended, because Kontext cannot tell how far Stalwart got.
+
+  If Stalwart's answer to
   the first step is lost, there is no entry, although Stalwart may have carried it out. A new SCIM token is `partly`
   although the answer is 200: it carries the only copy of the new token, and `oldKept` says why the old one may
   still work.
@@ -388,7 +392,9 @@ Stalwart counts uploads per account in fixed windows of `uploadTtl`
 `x:Jmap.uploadQuota`; defaults in `crates/registry/src/schema/structs_impl.rs`, counted in
 `crates/common/src/storage/blob.rs`, enforced in `crates/jmap/src/blob/upload.rs`). Refused uploads
 count too, so retrying within the window does not help; there is room again in the next window,
-with the default `uploadTtl` at the latest after an hour. A big first run reaches the quota after some batches; Kontext
+with the default `uploadTtl` at the latest after an hour.
+
+A big first run reaches the quota after some batches; Kontext
 imports the mails Stalwart took and stops there instead of failing the whole batch
 (`server/migration/importer.ts`, `folder-sync.ts`, `upload-quota.ts`), also for a large mail
 uploaded on its own (HTTP 429). A note says so, and:
@@ -495,6 +501,7 @@ Until 1.2.3 the logo was in `x:Enterprise`, and custom HTML templates for both e
 (`x:CalendarAlarm.template`, `x:CalendarScheduling.emailTemplate`). Stalwart 1.2.4 moves the logo
 and deletes the templates on its first start (`server_logo()` and `templates()` in
 `crates/common/src/manager/migrate/v1.rs`); since then the emails are styled only by the branding.
+
 A logo whose stored value is longer than 350,000 characters (a file of about 256 KB as a `data:`
 URI) is not moved but dropped: it fails `Branding::validate`
 (`crates/registry/src/schema/structs_impl.rs`), and `server_logo()` then goes on without it.
@@ -510,7 +517,9 @@ admin says to run the setup command again.
 **Logo** (`src/lib/company-logo.ts`): Stalwart takes a `data:` URI, Base64 or an http(s) address
 (`LogoSource::parse` in `crates/common/src/enterprise/logo.rs`) and checks it when it is saved: at
 most 256 KB, PNG, JPEG, WebP or SVG, an SVG without scripts, event handlers or external references
-(`validate_inline_image`, `validate_svg` in `crates/common/src/enterprise/brand/image.rs`). For the
+(`validate_inline_image`, `validate_svg` in `crates/common/src/enterprise/brand/image.rs`).
+
+For the
 emails it turns SVG and WebP into PNG. Kontext uploads the file as a `data:` URI and checks size and
 type beforehand the way Stalwart does, the type by its content; a refused SVG comes back with
 Stalwart's reason. A domain with its own logo (`x:Domain`, `branding`) keeps it.

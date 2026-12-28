@@ -33,7 +33,9 @@ own account. Kontext nevertheless sends a mail written as info@ in your own mail
 through the group's account (`src/lib/send-route.ts`): `EmailSubmission/set` reads
 identity and mail from the request's account, and `onSuccessUpdateEmail` becomes an
 `Email/set` in the same account (`crates/jmap/src/submission/set.rs`) – only a submission in info@,
-with its identity, reaches info@'s Drafts and Sent. Members are allowed to do that
+with its identity, reaches info@'s Drafts and Sent.
+
+Members are allowed to do that
 (`assert_is_member` in `crates/jmap/src/api/request.rs`). Uploaded files come along, because
 Stalwart checks access to a blob against the signed-in user, not the account
 (`crates/jmap/src/blob/download.rs`). A draft cannot move between accounts: if the
@@ -84,7 +86,9 @@ Kontext reads which own address a mail went to from To and Cc; if none is there,
 `Delivered-To`, which Stalwart sets on delivery (`crates/email/src/message/ingest.rs`,
 `addDeliveredToHeader`, on by default). An alias stays there as it is; Stalwart resolves a plus address
 beforehand to the address before the plus (`rcpt_resolve` in `crates/common/src/network/mta.rs`); in To
-and Cc Kontext cuts off the suffix itself (RFC 5233). For this the list also loads `cc` and
+and Cc Kontext cuts off the suffix itself (RFC 5233).
+
+For this the list also loads `cc` and
 `header:Delivered-To:asText:all` (all, topmost first, RFC 8621 §4.1.3)
 (`SUMMARY_PROPERTIES` in `src/jmap/mail.ts`). Reply and forward start with the
 identity of this address (`startingIdentity` in `src/features/mail/composer-fill.ts`).
@@ -93,7 +97,9 @@ The badge alone also counts, for your own mailbox, the addresses of the
 [other mailboxes](#weitere-postfacher) fetched into it, whatever their state: one whose sign-in
 fails has still brought its mails (`badgeAddresses` in `src/lib/own-addresses.ts`,
 `useBadgeAddresses` in `src/mail-core/own-addresses.ts`). They are no identities in Stalwart, so
-the name in the sidebar, the identity of a reply and “First contact” keep to the own addresses. Until
+the name in the sidebar, the identity of a reply and “First contact” keep to the own addresses.
+
+Until
 the identities of your mailboxes have loaded, the badge has no addresses at all: otherwise the other
 mailbox's address would count as the main one. `Email/import` keeps the fetched message as it is,
 so a mail sent by Bcc carries the badge where the provider wrote `Delivered-To`.
@@ -113,7 +119,9 @@ All members see the value (Email/get with `metadata/kontext.firsttris.github.io`
 evaluates the filters itself (`crates/jmap/src/email/query.rs`): “Assigned to me” is
 `metadataTextEquals` on `assignee` with your own id and not done, “Open” is everything not
 done. The assignment lives with the mail, so also in the backup and when the mailbox is migrated;
-Kontext needs no table of its own for it. In your own mailbox there is neither menu nor filter.
+Kontext needs no table of its own for it.
+
+In your own mailbox there is neither menu nor filter.
 Resurfaced mails are not pinned to the top in these two filters, since they belong to
 someone. Only those whose folder gives them `maySetMetadata` may write the assignment; “Read only”
 does not give it, which is why the menu is missing there.
@@ -144,7 +152,9 @@ Stalwart 1.3.2:
 - **One namespace per note** (`<id>.notes.kontext.firsttris.github.io`). A namespace can only be patched once it
   exists, so with one for all notes the first two written at the same moment overwrote each other, although
   Stalwart had confirmed both (8 of 20 attempts). With one namespace each, no confirmed note was lost,
-  and an assignment and a note do not touch each other. Of several writes to the same mail at the same moment
+  and an assignment and a note do not touch each other.
+
+  Of several writes to the same mail at the same moment
   Stalwart turns some away (`forbidden`, “Another process modified this message”); Kontext repeats those
   (`src/jmap/mail-notes.ts`). As JMAP has no wildcard for namespaces, the app asks for all shared metadata of a mail.
 - **Limits:** 8 KiB per namespace, 128 namespaces and 64 KiB per mail. Kontext allows 2,000 characters per note, so
@@ -160,7 +170,9 @@ Stalwart 1.3.2:
 
 **Who wrote it** is what the app stored, not something Stalwart vouches for: it does not record who set a metadata
 value, and everyone who may write in the mailbox may write all of it. Kontext offers changing and deleting only for
-your own notes, but a member with another JMAP program could change a note or write one under a colleague's name. So a note is
+your own notes, but a member with another JMAP program could change a note or write one under a colleague's name.
+
+So a note is
 as trustworthy as the members of the mailbox, and no proof of who said what. Notes are shown as
 text only, never as HTML. Writing needs `maySetMetadata` in every folder of the mail, as for the assignment.
 
@@ -168,10 +180,13 @@ text only, never as HTML. Writing needs `maySetMetadata` in every folder of the 
 
 The period per mailbox is a company setting (`openDeadlines` in `company_setting`); every signed-in user
 reads it with `GET /api/company/open-deadlines`, only the company admin changes it, and the audit log names the change.
+
 Which mails are overdue is decided in one place for the app's mark and the server's reminder: `src/lib/open-deadline.ts`
 turns “N working days ago” (Europe/Berlin, Monday to Friday, from eight) into a point in time, and
 `overdueIn` in `src/lib/overdue.ts` takes the inbox mails of a conversation that arrived before it, unless they
-or a later mail of the conversation were answered (`$answered`, or a mail in Sent) or done. A mail with `List-Id`,
+or a later mail of the conversation were answered (`$answered`, or a mail in Sent) or done.
+
+A mail with `List-Id`,
 `List-Unsubscribe`, `Precedence: bulk`, `list`, `junk` or `auto_reply`, or `Auto-Submitted` other than `no` does not count.
 So a web form that marks its mails as automatic does not count either.
 
@@ -183,7 +198,9 @@ told, and nobody else is told in their place.
 - **Once per mail:** instead of a list of mails told of, the server keeps one point in time per mailbox
   (`openDeadlinesTold`): every open mail that arrived before it has been told of. That limit only moves forward, so each
   run asks for what lies between the last and the new one. It survives a restart, and a new mail id after merged
-  conversations does not matter. It is saved before the notifications go out: if the server stops in between, one is
+  conversations does not matter.
+
+  It is saved before the notifications go out: if the server stops in between, one is
   missing, but none comes twice. If nobody is signed in or Stalwart does not answer, it does not move, and
   the next run catches up. A mail that gets into the inbox later with an older date (moved, imported, back from Snoozed), is
   reopened or is given to someone else later only has the mark.
@@ -196,7 +213,9 @@ told, and nobody else is told in their place.
 
 “Move to …” shows the folders of all mailboxes, grouped by mailbox, the mail's own
 first (`src/lib/move-targets.ts`); folders without `mayAddItems` are missing. Within one account
-the app changes `mailboxIds` (`Email/set`). Into another account – e.g. from info@ into your own
+the app changes `mailboxIds` (`Email/set`).
+
+Into another account – e.g. from info@ into your own
 folder “Steuerberater” (tax advisor) – it uses `Email/copy` with `onSuccessDestroyOriginal` (RFC 8620 §5.4,
 RFC 8621 §4.7): Stalwart creates the mail there and deletes it here in the same request. The copy
 only takes over keywords and date if you send them along; the app sends `keywords` and
@@ -212,7 +231,9 @@ Folders are reordered through `sortOrder` (RFC 8621 §2, `src/lib/reorder.ts`): 
 siblings and writes only what changed, in one `Mailbox/set`; where a dragged folder may land is
 decided in `src/lib/folder-drop.ts`. Stalwart keeps the value on the folder, not per
 person (`crates/email/src/mailbox/mod.rs`), and asks for `mayRename`; without it on every sibling
-the menu does not offer it. JMAP has no order for accounts, so the order of the other mailboxes is
+the menu does not offer it.
+
+JMAP has no order for accounts, so the order of the other mailboxes is
 stored in Stalwart too, as **private** JMAP Object Metadata on the person's own inbox
 (`mailboxOrder` in the namespace from [Assigning mails](#mails-zuweisen), `src/lib/mailbox-order.ts`):
 only the person who wrote it sees it. It comes with the folders; `useMailAccounts` applies it, so what lists the mailboxes through it follows, such as the sidebar and “Move to”; calendar and
@@ -224,6 +245,7 @@ group icon, and in the sidebar the folders of a shared mailbox unfold under its 
 “Mailboxes”, while your own mailbox's folders stay at the top. Every mailbox is one component,
 `MailboxTree` in `src/features/mail/mailboxes-nav.tsx`, your own like the others; which folders it
 shows and in which order ([Folders](mail-folders.md#sidebar)) is decided in `src/lib/mailbox-folders.ts`.
+
 As in Bulwark
 ([`lib/compact-shared-mailbox.ts`](https://github.com/bulwarkmail/webmail/blob/e7657496eed6cff3e1d0b6a428143932594b0e44/lib/compact-shared-mailbox.ts)),
 plus Snoozed; an empty Scheduled is hidden in your own mailbox too. Each mailbox and “Mailboxes” fold in and
@@ -257,7 +279,9 @@ recipient. So the Kontext server does both:
     - *Which folders*: the provider's inbox; with “Also fetch the other folders” (`all_folders`,
       chosen when connecting) every real folder. Views, spam and trash stay out as in the migration,
       and so do drafts: one carries the Message-ID of the mail later sent from it (`folders.ts`). A
-      folder the provider refuses to open is skipped and named in the account's note. A run takes
+      folder the provider refuses to open is skipped and named in the account's note.
+
+      A run takes
       the folders with the least new mail first (the inbox first among equals): a folder still
       bringing over its old mail would otherwise use up the upload quota run after run, and what was
       sent or arrived elsewhere since would wait behind it.
@@ -270,7 +294,9 @@ recipient. So the Kontext server does both:
     - *Duplicates*: they drop out by Message-ID, and a mail in several folders comes in once, as in
       the migration. The comparison is against the mails from one day before the oldest new one,
       not against the whole account (`Email/query` with `after`; a search by Message-ID would need
-      Stalwart's header index, which is off by default). On a folder's first run (also one created
+      Stalwart's header index, which is off by default).
+
+      On a folder's first run (also one created
       later at the provider) and when the provider has rebuilt a folder (new `UIDVALIDITY`, all
       mails show up again), Kontext compares against the whole account. Drafts are matched
       separately: a draft carries the Message-ID of the mail later sent from it, so that mail comes
@@ -284,10 +310,14 @@ recipient. So the Kontext server does both:
 - **Sending** (`send.ts`): in the “New mail” window the addresses are listed under “From” (identity
   `external:<id>`, with the signature of your own address); when replying, the address the mail
   went to is chosen. The app saves the mail as a draft as usual and calls
-  `POST /api/external-accounts/:id/send`. The server reads it with the session's token,
+  `POST /api/external-accounts/:id/send`.
+
+  The server reads it with the session's token,
   checks that “From” is the account's address, removes the `Bcc` header (RFC 5322 §3.6.3),
   submits it to the provider's SMTP server (465 with TLS or 587 with mandatory STARTTLS via
-  `@speicherstadt/mail`, nodemailer, `smtp.ts`) and then files it under Sent. If the provider rejects some recipients and
+  `@speicherstadt/mail`, nodemailer, `smtp.ts`) and then files it under Sent.
+
+  If the provider rejects some recipients and
   accepts the others, the mail counts as sent (it has reached the others, and sending it a
   second time would arrive there twice); the app names the rejected addresses. Gmail puts a copy in its own
   Sent folder, the others do not.
@@ -295,7 +325,9 @@ recipient. So the Kontext server does both:
   stores the password encrypted (AES-GCM with the server secret). With “Other server”
   only IMAP 993/143 and SMTP 465/587, and only servers on the internet (no address in your own network,
   `server/internet-host.ts`); this also applies to the migration from another server and to every
-  fetch and send. Kontext connects to exactly the checked address (TLS still checks the
+  fetch and send.
+
+  Kontext connects to exactly the checked address (TLS still checks the
   name), so the name cannot point inward between checking and connecting. Wrong
   passwords are counted per person (10 in 15 minutes): otherwise the form could be used against your own
   Stalwart, where Kontext is an allowed address, to guess a colleague's password.
@@ -331,14 +363,19 @@ Each entry says:
 Rows from another mailbox than your own name it, and in the lists by condition every row also
 names its folder; All snoozed is in the order the mails come back, as the single Snoozed folder,
 and All scheduled in the order they go out.
+
 In All sent a mail the server still holds (“Undo”) carries its “Scheduled · …” time, from
 the same query as in the single Sent folder (`heldQuery`, `useHeldMailsOf` in
 `src/features/mail/queries.ts`); a mailbox whose submissions one may not see (shared, not a member) stays without it.
 An opened mail is shown with the toolbar of the folder it lies in
-(`src/features/mail/mail-reader.tsx`, as in search). An address under `/mail/all/` that names no
+(`src/features/mail/mail-reader.tsx`, as in search).
+
+An address under `/mail/all/` that names no
 combined folder (and is not the search) opens All inboxes. Each account loads its pages as in the
 folder view (the same cache, so that read, move and delete arrive the same everywhere); the app merges the already sorted lists in the chosen order
-(`mergeFeeds`, `src/lib/inboxes.ts`) without changing any account's order. As long as an account
+(`mergeFeeds`, `src/lib/inboxes.ts`) without changing any account's order.
+
+As long as an account
 can still load more mails, the list ends where that account's loaded mails end, so that the order
 is right. An opened mail carries its account in the URL (`account`); replies therefore go out from
 the right mailbox.
@@ -379,7 +416,9 @@ into the person's own account. So they work even when nobody is signed in, and o
   server): without rules everything stays with `VacationResponse`; with rules the
   rules script includes it with `include :personal :optional "managed"`, and `VacationResponse` keeps
   the text, the period and whether out of office is on (Stalwart writes a switched-off one as
-  `if false`). As long as the active script includes `managed`, Stalwart keeps it active. Before 1.2
+  `if false`).
+
+  As long as the active script includes `managed`, Stalwart keeps it active. Before 1.2
   the script was called `vacation`; 1.2 does not take it over, it keeps replying as an ordinary script.
   As long as `VacationResponse` is empty, Kontext reads subject, period and text from the old
   script (`server/rules/legacy.ts`, MIME with postal-mime), shows out of office as on while
@@ -463,10 +502,14 @@ for “Wartung”).
 PowerPoint, OpenDocument, EPUB and RTF attachments (`crates/jmap/src/email/query/text.rs`, field
 `Attachment`), so also in mails that Kontext files from additional mailboxes. With every search
 page the app queries `SearchSnippet/get` (RFC 8621 §5, in the same request via a back-reference to
-the ids). Stalwart only highlights subject and text there; a hit for a free word without
+the ids).
+
+Stalwart only highlights subject and text there; a hit for a free word without
 highlighting in a mail with an attachment, where the word also appears in no address (not in Cc or
 Bcc either, which the filter searches too), was in the attachment and gets “in attachment”
-(`src/lib/attachment-hit.ts`). A mail without an attachment never gets it: Stalwart also finds
+(`src/lib/attachment-hit.ts`).
+
+A mail without an attachment never gets it: Stalwart also finds
 word forms the snippet does not highlight (“Haus” in “Häuser”). If Stalwart refuses
 `SearchSnippet/get`, the app queries the page without it and shows the hits without the note.
 Operators like `von:` do not search attachments.
@@ -485,7 +528,9 @@ operators and the recent searches (per device in the browser, until you sign out
 Ctrl+K (`src/features/search/`) has no index and no route of its own. `hits.ts` asks the hooks the areas use
 themselves: `useContacts` and `useTasks` filter what is loaded, `useEventSearch` and `useMailHits` ask Stalwart 250 ms
 after the last letter. `useMailHits` builds the same filter per account as the results page
-(`useSearchSources`), but loads only the newest five and no snippets. Queries are keyed by the text, so a late answer
+(`useSearchSources`), but loads only the newest five and no snippets.
+
+Queries are keyed by the text, so a late answer
 to an earlier text is never shown. A source that fails is named in the status line (`gaveNoAnswer` in
 `src/lib/query-answer.ts`), the others stay. “All results in …” hands the text to the area as `?q=`; calendar, contacts
 and tasks take it into their field and remove it from the address (`src/components/use-search-words.ts`).
@@ -495,7 +540,9 @@ Settings and areas are filtered in the browser, from the list the settings' navi
 
 The start loads the key, the dialog and the field (`global-search.tsx`, `search-panel.tsx`), so nothing typed is lost and
 iOS opens its keyboard; where the results come from (`hit-source.ts`) is its own chunk, loaded when it is first opened.
-Before a result opens, a mail being written is saved as a draft (`flushDrafts`). Ctrl+K is free in the editors: Tiptap's link extension has no key, and the chat uses only
+Before a result opens, a mail being written is saved as a draft (`flushDrafts`).
+
+Ctrl+K is free in the editors: Tiptap's link extension has no key, and the chat uses only
 Ctrl+B and Ctrl+I. Browsers use it for their own search but let the page take it. On Apple devices only Cmd+K
 counts, because Ctrl+K deletes to the end of the line in every text field there. A received mail is shown in a frame of its own;
 `mail-frame.tsx` passes the key on from there.
@@ -508,7 +555,9 @@ searches all time instead of a window and returns a series as one hit; `text` co
 description, location, organizer and participants, names as well as addresses, and `start` is
 allowed as a sort order (`TEXT_FIELDS` and `EventSortKey::Start` in
 `crates/jmap/src/calendar_event/query.rs`, the participants including `CN` from
-`crates/groupware/src/calendar/index.rs`). Each calendar returns at most 50 events, the latest
+`crates/groupware/src/calendar/index.rs`).
+
+Each calendar returns at most 50 events, the latest
 first; `src/lib/event-search.ts` merges them: upcoming ones by start, then past ones, most recent
 first; a series counts with its first event. As in mail, Stalwart finds whole words and word stems,
 not parts of words (“Hoffmann”, not “Hoff”). A hit opens `/calendar?event=…&account=…&date=…`; the

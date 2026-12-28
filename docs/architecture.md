@@ -1,8 +1,7 @@
 ---
 description: >-
-  How Kontext is built: the React app, the Kontext server (Bun, Hono, Better Auth, SQLite),
-  Stalwart via JMAP, Caddy, LiveKit, the phone box and Schreibzeug – and how each feature
-  is built on top of them.
+  How Kontext is built: React app, Kontext server, Stalwart via JMAP, Caddy, LiveKit, phone box and
+  Schreibzeug, and how they work together.
 ---
 
 # Architecture

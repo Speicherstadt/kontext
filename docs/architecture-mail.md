@@ -62,7 +62,9 @@ Drafts, trash and spam do not count; the mail being read always does.
   grouping in `localStorage`). `src/lib/mail-sort.ts` turns it into the `sort` of `Email/query`
   (RFC 8621 §4.4.2) with “newest first” as the second criterion; Stalwart (0.16.27 as well as
   1.0.1) supports `receivedAt`, `size`, `from`, `subject` and the keyword criteria
-  (`crates/jmap/src/email/query.rs`). Unread is `hasKeyword $seen` ascending (without first), “with
+  (`crates/jmap/src/email/query.rs`).
+
+  Unread is `hasKeyword $seen` ascending (without first), “with
   category” one criterion per category of the account in its order. When grouped,
   `someInThreadHaveKeyword` or `allInThreadHaveKeyword` apply, so that the whole conversation
   counts. The server sorts, so the order is also right when loading more; the query key contains
@@ -71,7 +73,9 @@ Drafts, trash and spam do not count; the mail being read always does.
 ## Reading view on wide screens { #leseansicht-auf-breiten-bildschirmen }
 
 The text column stays at most 780 px wide (about 80 characters per line, easy to read) and sits in
-the middle of the reading pane; left-aligned it left an empty half next to it on wide screens. From
+the middle of the reading pane; left-aligned it left an empty half next to it on wide screens.
+
+From
 1536 px (`2xl`) a column on the right fills the space (`src/features/mail/sender-panel.tsx`): the
 person the mail is with – the sender, or for your own mails (also from info@) the first other
 recipient (`src/lib/correspondent.ts`) –, their contact card if there is one, otherwise “Save as
@@ -85,7 +89,9 @@ It adjusts these things for other people's mails:
   the `<head>` (`@media (max-width: 600px)`). `sanitizeMailHtml` keeps these stylesheets with
   `headStyles` (cleaned like those in the body); the quote in the compose window and the printout
   go without them, as their rules would apply to the whole page there (in the printout also to the
-  subject and header above the mail). If the mail is still wider than the frame after that,
+  subject and header above the mail).
+
+  If the mail is still wider than the frame after that,
   `useFittedFrame` (`src/components/use-fitted-frame.ts`) scales it down to the frame's width with
   `zoom`, like Gmail and Apple Mail; otherwise it would be cut off on the right on a phone. The
   frame is as tall as the mail and adjusts when images load or it gets wider.
@@ -96,7 +102,9 @@ It adjusts these things for other people's mails:
 - **Dark theme:** Fixed colors meant for white paper (Outlook: `color:black;background:white`, its
   dark blue `#1F497D`) would be unreadable on a dark background or appear as a white bar.
   `sanitizeMailHtml` inverts them with `dark` (`src/lib/mail-colors.ts`), like Gmail and Outlook on
-  the web: the lightness is inverted, hue and saturation stay. A light background becomes as dark
+  the web: the lightness is inverted, hue and saturation stay.
+
+  A light background becomes as dark
   as the page – also saturated colors whose lightness is in the middle (Outlook's yellow
   highlight) –, dark text becomes light until it stands out on both at 4.5:1. Darker colors (a blue
   button) stay; black text, now white, is readable on them too. This applies to `style`,
@@ -139,7 +147,9 @@ drops out of the selection; another folder or a new search starts with no select
 
 When a mail arrives from the internet (port 25), Stalwart checks the sender and writes the
 result as `Authentication-Results` (RFC 8601) at the top of the mail, plus `X-Spam-Score`
-(`crates/smtp/src/inbound/data.rs`, `crates/spam-filter/src/analysis/score.rs`). The app fetches these
+(`crates/smtp/src/inbound/data.rs`, `crates/spam-filter/src/analysis/score.rs`).
+
+The app fetches these
 headers with `header:…:asText:all` and takes the **topmost** one each time: without `:all` JMAP would return the
 bottommost (RFC 8621 §4.1.3), and everything below Stalwart's header came with the mail and can
 be forged by the sender. Mails without this header did not come from outside (from colleagues via
@@ -270,6 +280,7 @@ are an `Email/set` that takes one folder out of `mailboxIds` and adds one. “Un
 the notice afterwards does the same in reverse
 (`reverseMove` in `src/lib/undo-move.ts`): the mails go back to their folder, keywords that were set
 are removed and removed ones set – so after spam, `$notjunk` as with “Not spam”.
+
 Other folders of a mail stay untouched, and a mail that has since been moved elsewhere
 or permanently deleted stays where it is (`stillMoved`, after an `Email/get` of its
 `mailboxIds` and its assignment, which “Undo” [opens again](architecture-mailboxes.md#mails-zuweisen)). Permanent deletion (in trash and spam) and moving to another
@@ -287,7 +298,9 @@ Images from the internet tell the sender that the mail was opened. The mail show
 only on request (“Load”); “Always from …” remembers the sender on the Kontext server
 (`image_senders`, `/api/image-senders`, per person on all devices). Allowed are addresses,
 whole domains (`@firma.de`) and, on request, all senders from your own contacts
-(`@contacts`), in the settings under “Password and security”. Images load immediately only if
+(`@contacts`), in the settings under “Password and security”.
+
+Images load immediately only if
 the mail really comes from the sender (`src/lib/remote-images.ts`): a mail from outside must be verified for
 the sender's domain (DMARC, or matching SPF/DKIM); one without any check
 (imported, from colleagues) counts, one that failed never does – a forged sender
@@ -416,7 +429,9 @@ attachments that malware usually comes as, and ask once before the download
 (`src/features/mail/risky-attachments.tsx`). The check is a pure function
 (`src/lib/risky-attachment.ts`): the extensions marked BAD in Stalwart's spam filter
 ([file_extensions.txt](https://github.com/stalwartlabs/spam-filter/blob/v3.0.5/lists/file_extensions.txt)),
-grouped into programs, Office with macros, HTML and disk images. Office with macros goes beyond
+grouped into programs, Office with macros, HTML and disk images.
+
+Office with macros goes beyond
 Stalwart: besides `docm`, `xlsm` and `pptm` it counts the other extensions that Microsoft's
 [Security notes for Office solution developers](https://learn.microsoft.com/en-us/office/vba/library-reference/concepts/security-notes-for-microsoft-office-solution-developers)
 name as macro-enabled (`dotm`, `xltm`, `xlam`, `potm`, `ppam`, `ppsm`). Also risky: a BAD extension behind a document
@@ -428,7 +443,9 @@ controls of UAX #9); a declared type that does not fit `pdf` or `txt`, as Stalwa
 
 A name counts as it is saved (`savedNames` in `src/lib/saved-name.ts`): without control characters and line separators,
 without dots, white space and U+180E at the end, without white space in the extension (Firefox), without a version number
-such as `;1` at the end (UnZip), whole and up to a NUL byte (in a ZIP file only up to it), and of a path the last part that remains. This goes for attachments, for the
+such as `;1` at the end (UnZip), whole and up to a NUL byte (in a ZIP file only up to it), and of a path the last part that remains.
+
+This goes for attachments, for the
 entries of a ZIP file and for the names in a `winmail.dat`; a `winmail.dat` itself is recognized the same way.
 
 #### Content
@@ -439,6 +456,7 @@ A generic type (`application/octet-stream`, `application/x-download`, `applicati
 compares type and first bytes only for other types and skips `application/octet-stream`
 (`MIME_GOOD`/`MIME_BAD`,
 [mime.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/spam-filter/src/analysis/mime.rs#L345-L362)).
+
 A Windows program (`MZ` and `PE\0\0` at the offset stored at 0x3c,
 [PE Format](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#ms-dos-stub-image-only))
 or HTML (the patterns of [MIME Sniffing §7.1](https://mimesniff.spec.whatwg.org/#identifying-a-resource-with-an-unknown-mime-type),
@@ -520,7 +538,9 @@ The attachments of encrypted and S/MIME-wrapped mails are decrypted or unwrapped
 `Files` (`src/features/pgp/pgp-mail.tsx`). `loadedFileRisk` checks them by the same rules, with
 the first bytes of a document with a generic type and a ZIP file of any size, as their bytes are
 already there. Whether such a mail is from outside is told by
-the `Authentication-Results` of the outer mail. Stalwart writes it on receipt
+the `Authentication-Results` of the outer mail.
+
+Stalwart writes it on receipt
 ([data.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/smtp/src/inbound/data.rs#L580-L583))
 and encrypts at rest only when it stores the mail
 ([ingest.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/email/src/message/ingest.rs#L683-L695)).
@@ -562,7 +582,9 @@ there (`undoStatus: "canceled"`, RFC 8621 §7). It then takes the recipients fro
 - **Refused:** If Stalwart refuses every recipient already at `RCPT TO` (an address in its own
   domain that does not exist, or its rate limit: by default 25 mails per hour from one sender
   domain to the same address), `EmailSubmission/set` still succeeds: Stalwart queues nothing and
-  reports `undoStatus: "final"` right away. Kontext then reads the `deliveryStatus`. If no
+  reports `undoStatus: "final"` right away. Kontext then reads the `deliveryStatus`.
+
+  If no
   recipient answered with 2xx, the mail goes back to the drafts (if encrypted it is deleted and
   stays in the window), the window stays open, and the message gives Stalwart's answer per
   recipient (“Not sent – …”, `src/jmap/refused.ts`). Without this check the mail would sit under
@@ -584,13 +606,16 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
   time (`server/scheduled/mover.ts`): as long as `EmailSubmission/query` still reports it as `pending`
   (retried after a refusal), it waits; then the mail moves to Sent. It uses the session of whoever
   scheduled it, otherwise that of another member; only members get an answer about submissions.
+
   If nobody suitable is signed in, the mail goes out on time but stays in Scheduled until the next
   sign-in. A time without a mail in the folder expires five minutes after the send time (the app
   stores the time first and files the mail second, and the send time can pass in between).
 - **Stopped but still there:** closing the tab right after “Unsend” or deleting does not leave the mail in
   Scheduled (`cancelSubmissions` in `src/jmap/submissions.ts`). It can stay if another program cancels the
   submission, or if the tab closes where a second call is needed: for your own copy and in a mailbox
-  without Trash. At the send time the server puts the mail among the drafts and the copy into Trash, not
+  without Trash.
+
+  At the send time the server puts the mail among the drafts and the copy into Trash, not
   into Sent: `release` in `server/scheduled/scheduled.ts` tells `final` from `canceled`. Stalwart forgets
   submissions three days after the send time (`expungeSubmissionsAfter`,
   `crates/email/src/message/delete.rs`); if no one is signed in until then, such a mail or copy counts
@@ -611,7 +636,9 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
   those of the submissions.
 - **Deleting** stops the sending and moves the mail to Trash in the same call (`stopSending` in
   `src/jmap/scheduled.ts`), and “Undo” then brings the mail back as a draft and says so. If the sending cannot be stopped, or the mail is
-  already out, it stays. Archive, move, spam and snooze are not offered there: the mail would go out
+  already out, it stays.
+
+  Archive, move, spam and snooze are not offered there: the mail would go out
   from another folder without showing it. `src/mail-core/scheduled-mails.ts` asks the server where the
   mails lie before the app moves, snoozes or deletes them, as a scheduled reply can also be opened from the inbox's
   conversation.
@@ -689,7 +716,9 @@ A mail “out of the way until …”: the button with the alarm clock above the
   “Bring back now” replace or remove the old entry (`server/snooze/store.ts`).
 - **Several at once:** the bar above selected mails offers the alarm clock if every mail is in a
   folder it may leave (not drafts, Scheduled, Sent or a read-only folder; `snoozeTargets` in
-  `src/lib/selection.ts`) – otherwise not at all, rather than snoozing only some. One call per
+  `src/lib/selection.ts`) – otherwise not at all, rather than snoozing only some.
+
+  One call per
   account and folder, each mail into the snooze folder of its account; one “Undo” brings all of
   them back. If one account fails, the other accounts' mails come back right away (all or nothing),
   and the message names the error. In “All inboxes”, mails are distinguished by account and ID:

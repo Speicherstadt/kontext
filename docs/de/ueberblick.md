@@ -1,5 +1,5 @@
 ---
-title: "Mail, Kalender, Chat und Telefonie in einer App: alle Funktionen"
+title: "Alle Funktionen: Mail, Kalender, Chat, Telefonie"
 description: >-
   Alle Funktionen von Kontext: Postfächer fürs Team, Kalender, Kontakte, Aufgaben, Chat,
   Telefonie und Dokumente. Selbst betrieben, Open Source.

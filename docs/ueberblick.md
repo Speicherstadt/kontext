@@ -1,5 +1,5 @@
 ---
-title: "Mail, calendar, chat and phone in one app: all features"
+title: "All features: mail, calendar, chat and phone"
 description: >-
   All features of Kontext: shared mailboxes, team calendar, contacts, tasks, chat, telephony
   and documents – self-hosted and open source.

@@ -1,5 +1,5 @@
 ---
-title: "Kontext gehostet oder mit Partner: E-Mail für Betriebe ohne eigene IT"
+title: "E-Mail ohne eigene IT: gehostet oder mit Partner"
 description: >-
   Kontext ohne eigene IT: auf Anfrage als gehosteter Dienst oder von einem
   IT-Dienstleister aus dem Partnerprogramm eingerichtet und betreut.

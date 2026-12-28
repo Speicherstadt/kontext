@@ -17,7 +17,9 @@ times when everyone is free (like Outlook's Scheduling Assistant). The basis is
 `urn:ietf:params:jmap:principals:availability`): per colleague the busy periods without titles, with
 `busyStatus` (confirmed, tentative, unavailable). Kontext asks about all attendees in one request (up to 16
 calls, Stalwart's `maxCallsInRequest`), for the day shown and the two weeks in which the suggestions search
-(from the day shown, or from today for a past day). Stalwart merges adjacent and overlapping periods into
+(from the day shown, or from today for a past day).
+
+Stalwart merges adjacent and overlapping periods into
 one (the IDs of the events are only available with `showDetails` and read rights on the events). When
 changing an event, the editor therefore cuts its old time out of the period that contains it, for everyone
 it was sent to; an event right before or after it thus stays busy (`withoutEvent` in
@@ -28,7 +30,9 @@ Stalwart only answers from calendars whose availability you may read (`mayReadFr
 (`freeBusyStatus: "free"`, “Show as” in the editor), secret or cancelled ones
 (crates/jmap/src/principal/availability.rs). Calendars with `includeInAvailability: "none"` do not count.
 If you may read the availability of none of the calendars someone can access, their shared mailboxes
-included, Stalwart 1.3.2 answers `forbidden` and the editor shows “No info”. Someone who shares nothing but
+included, Stalwart 1.3.2 answers `forbidden` and the editor shows “No info”.
+
+Someone who shares nothing but
 is in a shared mailbox with you still gets an empty list and looks free, as does everyone who shares nothing
 on older versions; the editor says so. Stalwart 1.2 shows everyone's
 availability without a share via `shareFreeBusy` (in `x:Calendar`, on by default); that defeats
@@ -48,7 +52,9 @@ showing up under “Shared with me”.
   their working hours in Stalwart's singleton `x:CalendarSettings.workingHours` (days, several time blocks
   per day as a `List` object, times as `HH:MM`, time zone). Stalwart reports times outside them in
   `Principal/getAvailability` as `busyStatus: "unavailable"`, and an invitation the person has declined or not answered
-  yet the same way, without saying which it is. Kontext shows both hatched as “Unavailable”, suggests no events there and derives the visible hour range of day and week views from them. If the
+  yet the same way, without saying which it is.
+
+  Kontext shows both hatched as “Unavailable”, suggests no events there and derives the visible hour range of day and week views from them. If the
   default role lacks the permissions `sysCalendarSettingsGet` / `sysCalendarSettingsUpdate` (servers before
   1.2), the card shows a hint about `STALWART_UPDATE_ROLE_PERMISSIONS=true`.
 - **Rooms and equipment** (`server/company/resources.ts`, `src/features/calendar/resource-field.tsx`):
@@ -231,7 +237,9 @@ a series with `recurrenceOverrides`: Stalwart 1.0 rejects both together (`src/jm
   there on drop out of `recurrenceOverrides`. When changing, Kontext creates a new series from the occurrence
   on with the form's details (new `uid`); if the old one ended after a number of occurrences, the new one gets
   what is left of it, so that the total stays the same (skipped and moved occurrences count too, RFC 8984
-  §4.3.3). The new series is created first and the old one is ended only afterward: if creating fails, the
+  §4.3.3).
+
+  The new series is created first and the old one is ended only afterward: if creating fails, the
   old one stays whole. Both go through `saveEvent`: attendees get the changed old series and an invitation to
   the new one, as with Outlook. If the occurrence is the first of the series, this is the same as “All events
   in the series”.
@@ -275,7 +283,9 @@ Closing or reloading the tab asks first; when the sign-in ends on its own, the w
 Each event has at most one reminder, stored as a JSCalendar alert (RFC 8984 §4.5.2, in iCalendar a
 `VALARM`): an offset before the start (`OffsetTrigger`, `relativeTo: "start"`) and `action` “display”
 (notification) or “email” (mail). The form does not offer more than one because Stalwart only triggers the
-first reminder of an event (`next_alarm` in `crates/groupware/src/calendar/alarm.rs`). The choices range
+first reminder of an event (`next_alarm` in `crates/groupware/src/calendar/alarm.rs`).
+
+The choices range
 from “At the start” to “1 week before”; for all-day events from “On the day” to “1 week before”, each at
 9 am (`src/lib/reminders.ts`). Reminders from other programs that the form cannot represent (several, after
 the end, at a fixed time) are shown as “Own” and left unchanged on save. New events with a time remind
@@ -290,7 +300,9 @@ Stalwart triggers both, even when Kontext is closed (`crates/services/src/task_m
 - **Notification:** Stalwart puts a `calendarAlert` into the JMAP event stream
   (`crates/jmap/src/api/event_source.rs`). The Kontext server already listens there for new mail for everyone
   with a push registration (`server/push/mail-watch.ts`, types `Email,CalendarAlert`), fetches the event and
-  sends the push “Reminder: &lt;title>” with day, time and location (`server/push/reminders.ts`). The open app
+  sends the push “Reminder: &lt;title>” with day, time and location (`server/push/reminders.ts`).
+
+  The open app
   shows the same reminder itself (`src/features/notifications/announcements.ts`, not for a canceled event)
   under the same `tag` (`reminder-<Konto>/<Termin>[/<Datum der Serie>]`), so it appears only once. A click
   opens the event; because the views load single occurrences of a series with their own ID, the calendar page
@@ -325,7 +337,9 @@ The “Birthdays” calendar is created in the browser, not in Stalwart: `src/li
 anniversary of kind `birth` (JSContact `anniversaries`, RFC 9553 §2.8.1) from the contacts of all address
 books you can see (your own, shared ones, those of info@ & co.) and turns it into all-day, “free” events for
 the days of the open view. The date is a `PartialDate` with or without a year (a vCard with `BDAY:--0504`
-yields none) or a `Timestamp` whose date counts in UTC. If the year is known, the age the person turns on
+yields none) or a `Timestamp` whose date counts in UTC.
+
+If the year is known, the age the person turns on
 that day follows the name (“Petra Keller (52)”), and nothing appears before the year of birth; without a
 year, just the name. Someone born on 29 February appears on 28 February in years without that day. If the
 same person is in two address books, they appear once (same name on the same day; case and spaces do not
@@ -334,7 +348,9 @@ count).
 Why not a calendar on the server: a created calendar would have to be updated every time a contact changes,
 and would be another pile of events per account. In the browser it is always as current as the contacts,
 needs no storage and cannot get anything wrong; in return it does not reach the phone via CalDAV and does
-not count for availability. The events carry the contact (`contact`); a click opens it
+not count for availability.
+
+The events carry the contact (`contact`); a click opens it
 (`src/features/calendar/event-link.tsx`) instead of an event. Showing and hiding works as for tasks, via the
 hidden calendars in the browser (key `birthdays`, `src/features/calendar/hidden-calendars.ts`).
 
@@ -362,7 +378,9 @@ in the table `calendar_subscription`.
   location, …) to `null`, because Stalwart keeps whatever a patch leaves out. Without invitations
   (`sendSchedulingMessages: false`).
 - **When:** on creation, on “Update now” and every six hours (checked every 15 minutes, one subscription
-  after another; only one run at a time per subscription, otherwise events would be created twice). Errors
+  after another; only one run at a time per subscription, otherwise events would be created twice).
+
+  Errors
   are shown on the subscription; a failing subscription does not hold up the others, and an event Stalwart
   refuses does not hold up the rest of its calendar. If someone deletes the
   calendar like any other, the subscription ends on the next run; “End subscription” deletes the calendar too.
@@ -498,7 +516,9 @@ the account it comes from; changing, moving and deleting go to that account.
 The name and color of a calendar belong to each person (draft-ietf-jmap-calendars, “per-user
 properties”; Stalwart puts them in the person's settings, `crates/jmap/src/calendar/set.rs`), and so does
 the name of an address book (`crates/jmap/src/addressbook/set.rs`). Kontext still only offers renaming and
-the color for your own calendars and address books. Moving a contact to another address book means
+the color for your own calendars and address books.
+
+Moving a contact to another address book means
 replacing its `addressBookIds` with the new one; that only works within one account and only where you may
 write in all the old address books and in the new one (`mayWrite`: “move them to or from this AddressBook”).
 Kontext only offers such targets (`src/lib/contact-selection.ts`, `moveTargets`); Stalwart checks the same
@@ -627,7 +647,9 @@ initials. Two sources:
   to a square, rotates it upright according to EXIF and scales it down to 256 px as JPEG
   (`src/features/photos/make-photo.ts`). Stalwart has no picture field for people (neither `x:Account` nor
   JMAP `Principal`, RFC 9670), so it lives with the Kontext server: `photos/<Konto-ID>.jpg` next to the
-  database (`server/photos/`), at most 200 KB, JPEG only (checked by the first bytes). `GET /api/photos`
+  database (`server/photos/`), at most 200 KB, JPEG only (checked by the first bytes).
+
+  `GET /api/photos`
   lists the photos with their version (the file's modification time) for everyone signed in; the app loads
   `/api/photos/<id>?v=<Version>`, which the browser may keep permanently. Everyone can change and delete only
   their own. It shows up in chat, in calls, on tasks, in the employee list, when sharing and next to mail from
@@ -650,7 +672,9 @@ initials. Two sources:
 A mail itself carries no photo: Gmail shows profile pictures from Google's own accounts, not from the mail.
 Next to a mail, Kontext shows the photo of the colleague or contact with the sender's address, but only if
 the mail may count as theirs (`fromSender`, see
-[sender check](architecture-mail.md#prufung-des-absenders)): a forged “chef@firma.de” from outside gets no face. The mail list
+[sender check](architecture-mail.md#prufung-des-absenders)): a forged “chef@firma.de” from outside gets no face.
+
+The mail list
 shows the same picture on every row (`src/lib/row-face.ts`): for this it loads
 `header:Authentication-Results:asText:all` with every mail (`SUMMARY_PROPERTIES`) and checks like the
 reading view. In “Sent” and “Drafts” it is the first recipient; for a conversation shown as one row, its
@@ -717,6 +741,7 @@ addresses (`emails`, §2.3.1), all numbers (`phones`, §2.3.3) with their kind, 
 postal code, city and country (`addresses`, components `name`, `postcode`, `locality`,
 `country`, §2.5.1), the website (the first link that is neither a document nor a contact link of kind `contact`, §2.6.3), the birthday
 (`anniversaries` of kind `birth`, §2.8.1, which the [birthday calendar](#geburtstage) reads) and the note.
+
 In JSContact the kind of a number is stored in two fields: mobile and fax as `features` (`mobile`, `fax`),
 work and home as `voice` with the context `work` or `private`.
 
@@ -751,7 +776,9 @@ unique there.
 On import, Stalwart reads the file (`ContactCard/parse`, mapping per RFC 9555). The app splits the file into
 individual cards and creates them as blobs with `Blob/upload` (RFC 9404) in the same request, 10 per request
 (Stalwart's `parseLimitContact`), so that every result belongs to its card; Stalwart 1.2 answers with a list
-per blob, older versions with the card itself. Cards that already exist in the
+per blob, older versions with the card itself.
+
+Cards that already exist in the
 address book (same `uid`, or same name and same email address) are skipped; before creating, the app shows
 how many are new. The export writes vCard 4.0 (RFC 6350) from the fields the app edits, including groups with
 `MEMBER`.

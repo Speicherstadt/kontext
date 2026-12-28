@@ -122,6 +122,7 @@ if it has passed, the app signs out instead, and the server learns of it on the 
   In the maskable icon the plane is smaller: Android only shows its inner circle
   (72 of 108 dp), some home screens add a ring on top, and the tip should not touch
   the edge there.
+
   The small notification icon (`badge-96.png`) is a white plane on
   transparency: Android draws it in the status bar and notification only from the alpha channel,
   so an opaque image would become a white square there.
@@ -196,7 +197,9 @@ white strip.
 
 `/start` (`src/features/start/`) shows what other parts of the app already hold: new mails, appointments and
 invitations from the feed of the bell (`useNotificationFeed`), tasks, chats and calls from their own queries, and
-so also their live updates. Only one thing is asked for in addition: the first five mails assigned to me per shared
+so also their live updates.
+
+Only one thing is asked for in addition: the first five mails assigned to me per shared
 mailbox (`assigned.ts`), with the condition of the folder “All assigned to me”, and not when that tile is hidden.
 What a tile shows is worked out in `src/lib/start-day.ts` (pure functions with the time passed in), choice and order
 in `src/lib/start-tiles.ts`.
@@ -225,7 +228,9 @@ before the first load (`src/shell/start-screen.tsx`) follows the same choice.
 The bell in the sidebar (`src/features/notifications/`) shows what follows from the state on the server:
 unread mail from the last three days in all inboxes (your own and shared ones), invitations in your own
 calendar that are still waiting for an answer (the same check as in the calendar, `isInvitation`), and the
-rest of today's events. An event the organizer canceled is in neither list. Push keeps this up to date like
+rest of today's events. An event the organizer canceled is in neither list.
+
+Push keeps this up to date like
 any other view; if you read a mail on your phone, you see it disappear here. Nothing is stored on the
 server: the dot on the bell appears for mail that arrived after you last opened it and for invitations that
 were not there yet back then – the browser remembers both.

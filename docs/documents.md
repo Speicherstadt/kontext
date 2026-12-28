@@ -1,8 +1,7 @@
 ---
 description: >-
-  Documents in Kontext: Word, Excel, PowerPoint and PDF in the browser with Schreibzeug, self-hosted
-  – folders per shared mailbox, filing attachments, sharing files on tasks, appointments,
-  contacts and in the chat, without a second sign-in.
+  Word, Excel, PowerPoint and PDF in the browser with Schreibzeug: self-hosted documents in Kontext,
+  with a folder for each shared mailbox.
 ---
 
 # Documents
