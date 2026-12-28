@@ -11,6 +11,7 @@ import { cn } from "@/lib/cn";
 import { EMOJI_CATEGORIES, type Emoji, emojiName, findEmoji, searchEmojis } from "@/lib/emoji";
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
+import { reactLabel } from "./react-label";
 
 const EmojiButton = ({ emoji, onPick }: { emoji: Emoji; onPick: (emoji: string) => void }) => {
   const name = emojiName(emoji, getLocale());
@@ -18,7 +19,7 @@ const EmojiButton = ({ emoji, onPick }: { emoji: Emoji; onPick: (emoji: string) 
     <Tooltip label={name}>
       <button
         type="button"
-        aria-label={m.chat_react_with({ emoji: `${emoji.emoji} ${name}` })}
+        aria-label={reactLabel(emoji)}
         onClick={() => onPick(emoji.emoji)}
         className="flex size-9 pointer-coarse:h-11 pointer-coarse:w-full items-center justify-center rounded-lg text-[22px] hover:bg-hover focus-visible:bg-hover"
       >

@@ -72,9 +72,9 @@ describe("MessageFiles photo menu", () => {
   it("reacts from the row and marks one's own reaction", async () => {
     const onReact = vi.fn();
     await openMenu(urls, onReact);
-    const own = screen.getByRole("menuitemcheckbox", { name: "Mit 👍 reagieren" });
+    const own = screen.getByRole("menuitemcheckbox", { name: "Mit 👍 daumen hoch reagieren" });
     expect(own.getAttribute("aria-checked")).toBe("true");
-    const party = screen.getByRole("menuitemcheckbox", { name: "Mit 🎉 reagieren" });
+    const party = screen.getByRole("menuitemcheckbox", { name: "Mit 🎉 party reagieren" });
     expect(party.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(party);
     expect(onReact).toHaveBeenCalledWith("🎉");
@@ -83,10 +83,10 @@ describe("MessageFiles photo menu", () => {
 
   it("goes along the row with the arrow keys", async () => {
     await openMenu(urls);
-    const first = screen.getByRole("menuitemcheckbox", { name: "Mit 👍 reagieren" });
+    const first = screen.getByRole("menuitemcheckbox", { name: "Mit 👍 daumen hoch reagieren" });
     first.focus();
     fireEvent.keyDown(first, { key: "ArrowRight" });
-    expect(document.activeElement?.getAttribute("aria-label")).toBe("Mit ❤️ reagieren");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Mit ❤️ herz reagieren");
     fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
     expect(document.activeElement?.textContent).toContain("Bild öffnen");
   });

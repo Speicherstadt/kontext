@@ -5,6 +5,7 @@
  * to the bubbles: a long press opens a sheet with the quick reactions and the actions, as
  * messengers do; "+" there shows every emoji.
  */
+
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
   ChevronLeft,
@@ -23,10 +24,12 @@ import { PopoverAnchor } from "@/components/ui/popover";
 import { useToast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
+import { findEmoji } from "@/lib/emoji";
 import { m } from "@/paraglide/messages";
 import { EmojiPicker } from "./emoji-picker";
 import { useHoverOpen } from "./hover-open";
 import { type MessageActions, MessageItems } from "./message-menu";
+import { reactLabel } from "./react-label";
 import { ReactionPopover, ReactionTrigger, type ShownEmojis } from "./reactions";
 
 const barButton =
@@ -194,7 +197,7 @@ const SheetReactions = ({
         <button
           key={emoji}
           type="button"
-          aria-label={m.chat_react_with({ emoji })}
+          aria-label={reactLabel(findEmoji(emoji))}
           onClick={() => onPick(emoji)}
           className="tap-area flex size-10 items-center justify-center rounded-full bg-subtle text-[22px] active:scale-110"
         >

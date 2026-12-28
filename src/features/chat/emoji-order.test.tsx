@@ -18,10 +18,13 @@ it("shows one's own row in the sheet on the phone, and the frequent ones behind 
   );
   const row = within(screen.getByRole("group"));
   expect(row.getAllByRole("button").map((button) => button.textContent)).toEqual(["🔧", "👍", ""]);
+  expect(row.getByRole("button", { name: "Mit 🔧 schraubenschlüssel reagieren" })).toBeTruthy();
   fireEvent.click(row.getAllByRole("button")[2]!);
   const frequent = within(screen.getByRole("list", { name: /Häufig benutzt|Frequently used/ }));
   const buttons = frequent.getAllByRole("button");
   expect(buttons.map((button) => button.textContent)).toEqual(["🔧", "👍🏽"]);
+  // Mit Hautton steht es nicht in der Liste und hat kein Wort.
+  expect(buttons[1]!.getAttribute("aria-label")).toBe("Mit 👍🏽 reagieren");
   fireEvent.click(buttons[1]!);
   expect(onReact).toHaveBeenCalledWith("👍🏽");
 });

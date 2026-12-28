@@ -68,14 +68,16 @@ test.describe("Rechtsklick im Chat", () => {
 
     await more.click();
     const menu = page.getByRole("menu", { name: "Aktionen zur Nachricht" });
-    await menu.getByRole("menuitemcheckbox", { name: "Mit 👍 reagieren" }).click();
+    await menu.getByRole("menuitemcheckbox", { name: "Mit 👍 daumen hoch reagieren" }).click();
     await expect(message.getByRole("button", { name: /^👍 1/ })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
 
     await message.getByText(text).click(rightAtStart);
-    await expect(menu.getByRole("menuitemcheckbox", { name: "Mit 👍 reagieren" })).toBeChecked();
+    await expect(
+      menu.getByRole("menuitemcheckbox", { name: "Mit 👍 daumen hoch reagieren" }),
+    ).toBeChecked();
     await menu.getByRole("menuitem", { name: "Weitere Emojis" }).click();
     const all = page.getByRole("dialog", { name: "Reagieren" });
     await expect(all.getByRole("searchbox")).toBeFocused();
@@ -154,7 +156,7 @@ test.describe("Rechtsklick im Chat", () => {
 
     await message.hover();
     await react.hover();
-    await quick.getByRole("button", { name: "Mit 🎉 reagieren" }).click();
+    await quick.getByRole("button", { name: "Mit 🎉 party reagieren" }).click();
     await expect(message.getByRole("button", { name: /^🎉 1/ })).toBeVisible();
     await expect(quick).toHaveCount(0);
   });

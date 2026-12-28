@@ -3,6 +3,7 @@
  * takes away one's own) and the button with the quick choices, and "+" for any other emoji
  * (emoji-picker.tsx).
  */
+
 import { Plus, SmilePlus } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useEmojiRanking } from "@/chat-core/use-emoji-ranking";
@@ -11,9 +12,11 @@ import { Tooltip } from "@/components/ui/tooltip";
 import type { Message } from "@/lib/chat";
 import { reactionNames } from "@/lib/chat-threads";
 import { cn } from "@/lib/cn";
+import { findEmoji } from "@/lib/emoji";
 import { m } from "@/paraglide/messages";
 import { EmojiPicker } from "./emoji-picker";
 import type { HoverOpen } from "./hover-open";
+import { reactLabel } from "./react-label";
 
 /** Which emojis show beside a message: the quick ones, every one, or none (null). */
 export type ShownEmojis = "quick" | "all" | null;
@@ -27,7 +30,7 @@ const QuickRow = ({ onPick, onMore }: { onPick: (emoji: string) => void; onMore:
         <button
           key={emoji}
           type="button"
-          aria-label={m.chat_react_with({ emoji })}
+          aria-label={reactLabel(findEmoji(emoji))}
           onClick={() => onPick(emoji)}
           className="tap-area flex size-9 items-center justify-center rounded-full text-[22px] transition-[transform,background-color] hover:bg-hover active:scale-[0.97]"
         >

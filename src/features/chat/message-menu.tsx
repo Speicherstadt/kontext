@@ -19,7 +19,9 @@ import type { KeyboardEvent } from "react";
 import { useEmojiRanking } from "@/chat-core/use-emoji-ranking";
 import { MenuItem, MenuSeparator } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
+import { findEmoji } from "@/lib/emoji";
 import { m } from "@/paraglide/messages";
+import { reactLabel } from "./react-label";
 
 /** What a message offers; a missing handler means the action isn't there. */
 export type MessageActions = {
@@ -84,7 +86,7 @@ const ReactionRow = ({ onReact, reacted = [], onMoreEmojis }: MessageActions) =>
             checked={reacted.includes(emoji)}
             data-on={reacted.includes(emoji) || undefined}
             onCheckedChange={() => onReact(emoji)}
-            aria-label={m.chat_react_with({ emoji })}
+            aria-label={reactLabel(findEmoji(emoji))}
             className={cn(
               emojiItem,
               "text-[18px] leading-none",

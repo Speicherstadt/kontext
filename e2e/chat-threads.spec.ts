@@ -55,7 +55,7 @@ test.describe("Chat: Reaktionen und Antworten", () => {
     await write(page, text);
     await messageIn(page, text).hover();
     await messageIn(page, text).getByRole("button", { name: "Reagieren" }).click();
-    await page.getByRole("button", { name: "Mit 👍 reagieren" }).click();
+    await page.getByRole("button", { name: "Mit 👍 daumen hoch reagieren" }).click();
     await expect(messageIn(page, text).getByRole("button", { name: /^👍 1/ })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -214,7 +214,7 @@ test.describe("Chat: Reaktionen und Antworten", () => {
 
     await longPress(message);
     const sheet = page.getByRole("dialog", { name: "Aktionen zur Nachricht" });
-    await sheet.getByRole("button", { name: "Mit 👍 reagieren" }).click();
+    await sheet.getByRole("button", { name: "Mit 👍 daumen hoch reagieren" }).click();
     await expect(sheet).toHaveCount(0);
     await expect(message.getByRole("button", { name: /^👍 1/ })).toBeVisible();
 
@@ -235,7 +235,7 @@ test.describe("Chat: Reaktionen und Antworten", () => {
     await slowTap(
       page
         .getByRole("dialog", { name: "Aktionen zur Nachricht" })
-        .getByRole("button", { name: "Mit 👍 reagieren" }),
+        .getByRole("button", { name: "Mit 👍 daumen hoch reagieren" }),
     );
     await expect(message.getByRole("button", { name: /^👍 1/ })).toBeVisible();
   });
@@ -326,7 +326,7 @@ test.describe("Chat am Tablet", () => {
     await write(page, text);
     const message = messageIn(page, text);
     await message.getByRole("button", { name: "Reagieren" }).click();
-    await page.getByRole("button", { name: "Mit 👍 reagieren" }).click();
+    await page.getByRole("button", { name: "Mit 👍 daumen hoch reagieren" }).click();
     const thumbs = message.getByRole("button", { name: /^👍 1/ });
     await expect(thumbs).toBeVisible();
     // No sheet on a tablet: the long press keeps the browser's menu (select, copy a link).
