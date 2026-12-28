@@ -4,6 +4,7 @@
  */
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { addMessage, send, type Thread, threadKey } from "@/chat-core/queries";
+import { refreshEmojiRanking, usePreloadEmojiRanking } from "@/chat-core/use-emoji-ranking";
 import { type Message, toggleReaction } from "@/lib/chat";
 
 export const useThread = (parentId: string | undefined) => {
@@ -24,6 +25,7 @@ const patchMessage = (
 
 export const useReact = (me: string) => {
   const queryClient = useQueryClient();
+  usePreloadEmojiRanking();
   const react = useMutation({
     mutationFn: async ({ message, emoji, on }: { message: Message; emoji: string; on: boolean }) =>
       (
@@ -38,7 +40,10 @@ export const useReact = (me: string) => {
         ...current,
         reactions: toggleReaction(current.reactions, emoji, me, on),
       })),
-    onSuccess: (message) => addMessage(queryClient, message),
+    onSuccess: (message) => {
+      addMessage(queryClient, message);
+      void refreshEmojiRanking(queryClient);
+    },
     onError: (_error, { message }) => addMessage(queryClient, message),
   });
   /** Mine already: taken away; else added. */

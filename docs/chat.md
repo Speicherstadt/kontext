@@ -50,6 +50,10 @@ info@ – whoever may open the mailbox opens the mail, nothing is copied.
 
     ![The emoji picker on a message in the channel #baustelle-hoffmann: search, categories, smileys](screenshots/chat-emoji.png)
 
+- **Your emojis first:** the quick reactions follow what you use, on all your devices. An emoji you
+  just used and that isn't in the row takes the last place at once; the others keep their places for
+  the day and are sorted anew the next, by how often and how recently you used them. “Frequently
+  used” on top of all emojis shows more of yours. Without any use it is 👍 ❤️ 😂 🎉 👀 ✅ 🙏.
 - **Also send to channel:** A checkbox below the reply field in the thread also posts the reply
   in the channel, with “Replied to a thread: …” above it; a click on it opens the
   thread. Good for the result of a longer discussion.

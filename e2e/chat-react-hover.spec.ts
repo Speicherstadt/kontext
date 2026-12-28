@@ -132,13 +132,13 @@ test("unter 768 px (Zoom) stehen alle Emojis nach dem Rechtsklick bei der Nachri
 test("in erzwungenen Farben ist die eigene Reaktion im Menü gerahmt", async ({ page }) => {
   const text = await oneMessage(page);
   await hoverReact(page, text);
-  await quick(page).getByRole("button", { name: "Mit 🎉 reagieren" }).click();
+  await quick(page).getByRole("button", { name: "Mit 🎉 party reagieren" }).click();
   await expect(messageIn(page, text).getByRole("button", { name: /^🎉 1/ })).toBeVisible();
   await page.emulateMedia({ forcedColors: "active" });
   await messageIn(page, text)
     .getByText(text)
     .click({ button: "right", position: { x: 4, y: 8 } });
-  const own = page.getByRole("menuitemcheckbox", { name: "Mit 🎉 reagieren" });
+  const own = page.getByRole("menuitemcheckbox", { name: "Mit 🎉 party reagieren" });
   await expect(own).toBeChecked();
   await expect(own).toHaveCSS("outline-style", "solid", { timeout: 1000 });
 });

@@ -2849,6 +2849,7 @@
   "company_trusted": "Vertrauenswürdige Domains",
   "company_trusted_placeholder": "schmitt-bau.de",
   "company_trusted_hint": "Eine Domain pro Zeile. Eine Domain hier (und ihre Subdomains) gilt nicht mehr als Verwechslung einer eigenen oder einer Partner-Domain, wenn der Absender bestätigt ist. Sie bleibt extern, und alle anderen Prüfungen bleiben: nicht bestätigter Absender, abweichende Antwortadresse, „Name passt nicht“, Links, Anhänge, Spamfilter und KI.",
+  "emoji_frequent": "Häufig benutzt",
   "emoji_faces": "Smileys",
   "emoji_people": "Menschen und Gesten",
   "emoji_nature": "Tiere und Natur",

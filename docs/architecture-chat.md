@@ -116,9 +116,9 @@ principal ID); the app fetches the names via the principals, as with tasks.
       edited, without the message's actions.
     - A channel in the sidebar has the same right-click menu as “…” above the conversation (`ChannelItems` in
       `channel-menu.tsx`). Leaving or deleting a channel that is not open leaves the open one where it is.
-- **Reactions:** 👍 ❤️ 😂 🎉 👀 ✅ 🙏 via the smiley on every message (on the phone in the sheet), each
-  emoji once per person (`chat_reactions`); a click on a reaction sets or removes your own, and the tooltip
-  says who. Arrives for everyone immediately, without a notification.
+- **Reactions:** seven quick ones via the smiley on every message (on the phone in the sheet; 👍 ❤️ 😂 🎉 👀
+  ✅ 🙏 until one uses others), each emoji once per person (`chat_reactions`); a click on a reaction sets or
+  removes your own, and the tooltip says who. Arrives for everyone immediately, without a notification.
 - **Any emoji:** “+” after the seven (on the phone in the sheet) opens `emoji-picker.tsx`: a search by German
   and English words (“daumen”, “thumbs”, umlauts also as ae/oe/ue/ss), a row of categories and a good 430
   emojis in a grid.
@@ -129,6 +129,15 @@ principal ID); the app fetches the names via the principals, as with tasks.
       cluster (`Intl.Segmenter`, UAX #29) of emoji characters, with skin tone, ZWJ sequences, flags (two
       regional indicators or England's tag sequence) and keycaps (“1️⃣”); not words, digits or several emojis
       in a row, at most 32 characters.
+- **Order of the emojis:** `GET /api/chat/emojis` gives the quick row and the frequently used ones, for oneself
+  only (`server/chat/emoji-ranking.ts`).
+    - They come from one's own rows in `chat_reactions` since eight weeks before today; there is no counter,
+      so a reaction taken back, deleted or past the retention no longer counts.
+    - Each use is one point that halves every 7 days. The default emojis have at least one point, so a single
+      use does not reorder them; it only takes the last place (below).
+    - All places but the last are computed as of the start of the day (UTC); the last goes to the latest emoji
+      used within a week that is not in the row.
+    - A picker takes both lists from `useEmojiRanking` (`src/chat-core/`), which holds them still while it is open.
 - **Editing and deleting:** only your own messages; an edited one carries “(edited)”,
   a deleted one keeps its place (“Message deleted”), and text, cards, photos and files are
   then really gone. Both arrive for the others immediately.

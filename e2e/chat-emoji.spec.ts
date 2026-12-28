@@ -27,8 +27,47 @@ test.describe("Chat: jedes Emoji, Antworten auch im Kanal", () => {
     await messageIn(page, text).getByRole("button", { name: "Reagieren" }).first().click();
     await page.getByRole("button", { name: "Weitere Emojis" }).click();
     await page.getByRole("button", { name: "Flaggen" }).click();
-    await page.getByRole("button", { name: "Mit 🇩🇪 deutschland reagieren" }).click();
+    // Beim zweiten Versuch steht sie auch unter „Häufig benutzt“.
+    await page
+      .getByRole("list", { name: "Flaggen" })
+      .getByRole("button", { name: "Mit 🇩🇪 deutschland reagieren" })
+      .click();
     await expect(messageIn(page, text).getByRole("button", { name: /^🇩🇪 1/ })).toBeVisible();
+  });
+
+  test("ein eben benutztes Emoji steht beim nächsten Mal in der Schnellreihe", async ({
+    page,
+    browser,
+  }) => {
+    const text = unique("Fliesen sind da");
+    await login(page);
+    const slug = await newChannel(page, ["Sandra Klein"]);
+    await write(page, text);
+    // Sandra reagiert in keinem anderen Test: Ihre Reihe beginnt mit der Vorgabe.
+    const sandra = await colleague(browser, "sandra");
+    await openChannel(sandra, slug);
+    const message = messageIn(sandra, text);
+    const row = sandra.getByRole("dialog", { name: "Reagieren" });
+    const quick = row.getByRole("button", { name: /^Mit .+ reagieren$/ });
+    const open = async () => {
+      await message.hover();
+      await message.getByRole("button", { name: "Reagieren" }).first().click();
+    };
+    await open();
+    await expect(quick.first()).toHaveText("👍");
+    await row.getByRole("button", { name: "Weitere Emojis" }).click();
+    await row.getByRole("searchbox").fill("schraubenschlüssel");
+    const ranked = sandra.waitForResponse((response) => response.url().endsWith("/chat/emojis"));
+    await row.getByRole("button", { name: "Mit 🔧 schraubenschlüssel reagieren" }).click();
+    await ranked;
+
+    await open();
+    await expect(quick).toHaveText(["👍", "❤️", "😂", "🎉", "👀", "✅", "🔧"]);
+    await row.getByRole("button", { name: "Weitere Emojis" }).click();
+    await expect(row.getByRole("list", { name: "Häufig benutzt" }).getByRole("button")).toHaveText([
+      "🔧",
+    ]);
+    await sandra.context().close();
   });
 
   test("Antwort mit „Auch im Kanal zeigen“ steht im Kanal und führt in den Thread", async ({

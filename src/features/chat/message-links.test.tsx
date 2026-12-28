@@ -24,6 +24,9 @@ vi.mock("@/chat-core/queries", async (original) => ({
   useChannels: () => ({ retentionDays: 0 }),
   useMessages: () => ({ messages: useShown(), reads: {}, isPending: false, hasOlder: false }),
 }));
+vi.mock("@/chat-core/use-emoji-ranking", () => ({
+  useEmojiRanking: () => ({ quick: ["👍", "❤️", "🎉"], frequent: [] }),
+}));
 vi.mock("./thread-queries", () => ({
   useReact: () => vi.fn(),
   useThread: () => {

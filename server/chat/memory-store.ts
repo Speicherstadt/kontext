@@ -13,6 +13,7 @@ import {
   toggleReaction,
 } from "./chat";
 import type { ChatFiles, StoredFile } from "./files";
+import { createUses } from "./memory-uses";
 import type { MessageStore } from "./messages";
 import type { ChatStore } from "./store";
 import { messageSummary, plainText } from "./summary";
@@ -87,8 +88,20 @@ const matchesQuery = (m: Message, channelIds: string[], words: string) =>
   !m.deleted &&
   fold(`${plainText(m)} ${m.cards.map((card) => card.label).join(" ")}`).includes(fold(words));
 
+/** Was von einer gelöschten Nachricht bleibt. */
+const emptied = () => ({
+  text: "",
+  mentions: [],
+  cards: [],
+  files: [],
+  reactions: [],
+  call: null,
+  deleted: true,
+});
+
 const createMessages = (files: ChatFiles, now: Clock) => {
   const messages: Message[] = [];
+  const uses = createUses(now);
   /** What the channel itself shows: its own messages and answers shown there too. */
   const inChannel = (m: Message) => !m.parentId || m.alsoInChannel;
   const withReplies = (message: Message): Message => {
@@ -133,8 +146,10 @@ const createMessages = (files: ChatFiles, now: Clock) => {
     react: async (id, memberId, emoji, on) => {
       const message = find(id)!;
       message.reactions = toggleReaction(message.reactions, emoji, memberId, on);
+      uses.set(id, memberId, emoji, on);
       return withReplies(message);
     },
+    emojiUses: uses.of,
     prune: async () => 0,
     post: async ({ fileIds, ...post }) => {
       const id = `m${messages.length + 1}`;
@@ -173,15 +188,8 @@ const createMessages = (files: ChatFiles, now: Clock) => {
     },
     remove: async (id) => {
       const message = find(id)!;
-      Object.assign(message, {
-        text: "",
-        mentions: [],
-        cards: [],
-        files: [],
-        reactions: [],
-        call: null,
-        deleted: true,
-      });
+      Object.assign(message, emptied());
+      uses.forgetMessage(id);
       await files.removeOfMessage(id);
       return withReplies(message);
     },
