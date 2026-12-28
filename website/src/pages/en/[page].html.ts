@@ -1,5 +1,6 @@
+import { redirect } from "@speicherstadt/docs/redirect";
 import type { APIRoute, GetStaticPaths } from "astro";
-import { redirect } from "../../redirect.ts";
+import { SITE } from "../../site.ts";
 
 /** Die Seiten, die unter /en/ lagen, als die Doku zweisprachig war; neue kommen nicht dazu. */
 const MOVED = [
@@ -27,4 +28,8 @@ const MOVED = [
 export const getStaticPaths: GetStaticPaths = () => MOVED.map((page) => ({ params: { page } }));
 
 export const GET: APIRoute = ({ params }) =>
-  redirect(params.page === "index" || params.page === "entdecken" ? "/" : `/${params.page}.html`);
+  redirect({
+    site: SITE,
+    title: "Kontext",
+    target: params.page === "index" || params.page === "entdecken" ? "/" : `/${params.page}.html`,
+  });
