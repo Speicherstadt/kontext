@@ -1,7 +1,7 @@
 /**
  * Where the composer's files live: in Stalwart (uploaded at once, as usual), or – while the mail
  * is to go encrypted – in the browser until they are encrypted with it (lib/held-files.ts,
- * docs/encryption.md). Files and pictures in the text alike.
+ * docs/encryption-send.md). Files and pictures in the text alike.
  */
 import { useRef } from "react";
 import type { JmapClient } from "@/jmap/client";

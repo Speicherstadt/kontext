@@ -14,7 +14,7 @@ import { isPrivateAddress } from "../unsubscribe/private-address";
 import { lockedPrivateKey, publicKeyInfo, wkdHash } from "./keys";
 import type { PgpStore } from "./store";
 
-/** colleague: a member's own key, seen in a confidential chat (docs/encryption.md, building block 5). */
+/** colleague: a member's own key, seen in a confidential chat (docs/encryption-chat.md). */
 const SOURCES = ["autocrypt", "attachment", "import", "keyserver", "wkd", "colleague"] as const;
 const armored = z.string().min(50).max(200_000);
 const email = z.string().trim().toLowerCase().email().max(254);
@@ -113,7 +113,7 @@ export const createPgpRoutes = ({
   });
 
   /**
-   * A third copy per passkey (docs/encryption.md, building block 2): like the others only locked,
+   * A third copy per passkey (docs/encryption-keys.md): like the others only locked,
    * and only of one's own key. The secret that locks it stays in the browser.
    */
   app.put("/me/passkeys", async (c) => {

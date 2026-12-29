@@ -129,7 +129,7 @@ At the top of the list in Spam and Trash you can empty the folder. Kontext asks 
 
 This needs **Stalwart Enterprise**; with the Community Edition the entry does not exist. Stalwart keeps
 such mails for as many days as the company administration sets under *Backup*, none at first
-([Company admin](company.md#server)).
+([Company admin](company-server.md#deleted)).
 
 1. Open *Settings → Deleted items*, or **Deleted for good** in the trash.
 2. Each mail shows subject, sender, deletion date and how long it is still kept.

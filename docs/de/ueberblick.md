@@ -39,7 +39,7 @@ Die verlinkten Seiten zu den einzelnen Funktionen gibt es zurzeit nur auf Englis
 | [**Verschlüsselung**](../encryption.md) | OpenPGP und S/MIME im Browser, „Vertraulich senden“ an beliebige Empfänger, Ende-zu-Ende-verschlüsselter Chat |
 | [**KI-Agenten (MCP)**](../agents.md) | Claude & Co. suchen Kunden, Mails, Termine und Aufgaben heraus, legen Entwürfe an und laden Kollegen zu Terminen ein – sie senden nie nach außen und löschen nie |
 | [**Firmenverwaltung und Umzug**](../company.md) | Mitarbeiter, gemeinsame Postfächer mit Berechtigungen, Abwesenheitsnotiz mit Vertretung, ausscheidende Mitarbeiter, Umzug von Microsoft 365, Gmail, Outlook (PST) |
-| [**App, Handy und Konto**](../app.md) | [Startseite der App](../app.md#startseite), installierbar auf PC, Android und iPhone, Benachrichtigungen auch bei geschlossener App, Handy-Ansichten mit einer Tab-Leiste nach Wahl, hell und dunkel, Anmeldung mit Code |
+| [**App, Handy und Konto**](../app.md) | [Startseite der App](../app-start.md#startseite), installierbar auf PC, Android und iPhone, Benachrichtigungen auch bei geschlossener App, Handy-Ansichten mit einer Tab-Leiste nach Wahl, hell und dunkel, Anmeldung mit Code |
 | [**Barrierefreiheit**](../accessibility.md) | Ziel WCAG 2.2 AA (EN 301 549, BITV 2.0): Screenreader, Tastatur, Kontrast, reduzierte Bewegung; jede Seite wird automatisch mit axe geprüft |
 
 ## Mail nach Aufgabe { #mail }

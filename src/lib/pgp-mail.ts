@@ -1,5 +1,5 @@
 /**
- * PGP in mails (docs/encryption.md, building block 3): whether a mail is encrypted or signed,
+ * PGP in mails (docs/encryption-mail.md): whether a mail is encrypted or signed,
  * reading it – decrypt, check the signature, take the inner MIME apart – and making an encrypted
  * one. OpenPGP.js and postal-mime are loaded only when a mail needs them.
  */

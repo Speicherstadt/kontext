@@ -24,7 +24,7 @@ A domain may only look like your own or a partner's: `weber-haustechnlk.de`, `we
 `weber-haustechnik-de.com`, or with a Cyrillic “е”. The mail then warns above the text.
 
 For the sender, list and mail also show “Lookalike domain” in red instead of “External”. There is nothing to switch on.
-Partner domains from the [company administration](company.md#e-mail-sicherheit) count even while the “External” hint is off.
+Partner domains from the [company administration](company-email-security.md#external) count even while the “External” hint is off.
 
 ![Warning above a mail from weber-haustechnlk.test, “Lookalike domain” in red in the list](screenshots/lookalike-domain.png)
 
@@ -100,7 +100,7 @@ Hovering says “No mails with this address so far”.
 ### Report as phishing { #report }
 
 “Report as phishing” under “More actions” appears once the company has entered an address
-([Company](company.md#e-mail-sicherheit)). The mail goes as an attachment (.eml) to IT and lands in spam.
+([Company](company-email-security.md#phishing)). The mail goes as an attachment (.eml) to IT and lands in spam.
 
 ### AI spam filter verdict { #ai }
 
@@ -183,7 +183,7 @@ Nothing is blocked: a supplier's installer still arrives. Mails from colleagues 
     - A document sent with a generic type counts if its first bytes show a program, HTML or something other than its extension.
     - A `winmail.dat` inside a ZIP counts as an archive.
     - Several winmail.dat in one mail count together; in an opened encrypted mail each counts by itself.
-    - Encrypted and S/MIME-wrapped mails from outside, also those Stalwart [stores encrypted](encryption.md#auf-dem-server-verschlusselt-ablegen), are checked once opened.
+    - Encrypted and S/MIME-wrapped mails from outside, also those Stalwart [stores encrypted](encryption-mail.md#auf-dem-server-verschlusselt-ablegen), are checked once opened.
 
 [How the check works](architecture-mail-attachments.md#riskante-anhange)
 

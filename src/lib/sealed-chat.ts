@@ -1,5 +1,5 @@
 /**
- * What a confidential chat message holds once opened (docs/encryption.md, building block 5): its
+ * What a confidential chat message holds once opened (docs/encryption-chat.md): its
  * text and, when files go along, their real names and types – the server knows them only as
  * "verschlüsselt". Older messages are the bare text. Pure.
  */

@@ -1,5 +1,5 @@
 /**
- * Mails kept encrypted on the server (docs/encryption.md#auf-dem-server-verschlusselt-ablegen,
+ * Mails kept encrypted on the server (docs/encryption-mail.md#auf-dem-server-verschlusselt-ablegen,
  * "Storing encrypted on the server"): Stalwart's per-account `encryptionAtRest` in x:AccountSettings, pointing at one of
  * the account's x:PublicKey objects (crates/registry/src/schema/structs.rs `EncryptionAtRest`,
  * `EncryptionSettings`, `PublicKey`). A user may read and set both for their own account

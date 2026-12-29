@@ -82,6 +82,10 @@ The browser's own menu stays on files (not voice messages), other marked text an
 - **Conversations** can be muted. Your own named channels can be left, and only whoever created one can delete it.
 - **Retention** is set by the company admin: 30 days to 5 years or unlimited.
 
+!!! warning "A shorter retention deletes for good"
+
+    When the company admin shortens it and saves, older messages are deleted at once, with their photos and files ([Team chat retention](company.md#chat-retention)).
+
 ## Mails, tasks, contacts and documents as cards { #mails-aufgaben-kontakte-und-dokumente-als-karten }
 
 - **“Discuss” on a mail** (`b`) sends it as a card to a channel or person; the mail shows where it was discussed.
@@ -110,5 +114,5 @@ The company phone is part of it too: see [Telephony](telephony.md). Setup: [Inst
 Direct messages and channels can be created or continued **confidentially**: end-to-end encrypted with the personal keys,
 photos and files included. The server only sees encrypted data.
 
-How, and with which limits: [Encryption → Building block 5](encryption.md#baustein-5-vertrauliche-unterhaltungen-im-chat).
+How, and with which limits: [Encryption → Building block 5](encryption-chat.md).
 Technical details: [Architecture → Team chat](architecture-chat.md#team-chat) and [Calls](architecture-calls.md#anrufe).

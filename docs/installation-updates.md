@@ -103,7 +103,7 @@ Step 2 is needed because mail rules, junk lists, calendar settings and Exchange 
 
 ## Stalwart 1.1.0 { #stalwart-110 }
 
-Stalwart 1.1.0 brings **passkeys**: under *Settings → Password and security*, everyone creates their passkeys, and “Sign in with a passkey” signs in without a password ([Account](app.md#profil-passwort-und-anmeldung-mit-code)).
+Stalwart 1.1.0 brings **passkeys**: under *Settings → Password and security*, everyone creates their passkeys, and “Sign in with a passkey” signs in without a password ([Account](app-account.md#passkeys)).
 
 Raise `STALWART_VERSION=1.1.0` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.1.0`) together with the new Kontext version. Kontext also keeps running with 1.0.3; then only the passkeys are missing.
 

@@ -1,6 +1,6 @@
 /**
  * Zweite Stufe zurücksetzen, etwa nach einem verlorenen Handy. Was hier als Folge steht, ist am echten
- * Stalwart geprüft (e2e/second-step.spec.ts); docs/company.md nennt die Einzelheiten.
+ * Stalwart geprüft (e2e/second-step.spec.ts); docs/company-second-step.md nennt die Einzelheiten.
  */
 import { useState } from "react";
 import { useAuth } from "@/auth/auth";

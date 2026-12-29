@@ -217,7 +217,7 @@ const fillText = (input: FillInput, html: string, signature: string) => {
 
 /**
  * What was added while loading is in Stalwart already; for a mail now to be encrypted it comes into
- * the browser, as when the lock is switched on by hand (docs/encryption.md).
+ * the browser, as when the lock is switched on by hand (docs/encryption-mail.md).
  */
 const keepInBrowser = async ({ state, pics, held }: FillInput) => {
   const map = await held.pull([...state.attachments, ...pics.images]);
