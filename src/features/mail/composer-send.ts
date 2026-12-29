@@ -135,6 +135,7 @@ const deliver = async (
   return {
     kept: encrypted && !encrypted.held ? null : sent,
     refused,
+    missed: encrypted?.missed ?? [],
     emailId: sent?.emailId ?? null,
   };
 };
@@ -204,11 +205,15 @@ const toastSent = (
   later?: Date,
 ) => {
   const { toast, sendAccountId, undoSeconds, takeBack, drafts } = input;
-  const { kept, refused, externalId, hold } = sent;
+  const { kept, refused, missed, externalId, hold } = sent;
   const back = () =>
     kept && drafts ? takeBack(sendAccountId, kept, drafts.id) : Promise.resolve();
   if (!kept) {
-    if (refused.length) toast.show(m.external_refused({ addresses: refused.join(", ") }), "error");
+    if (missed.length)
+      // The form is gone and nothing else names them: long enough to note the addresses.
+      toast.show(m.secure_missed({ addresses: missed.join(", ") }), "error", { duration: 60_000 });
+    else if (refused.length)
+      toast.show(m.external_refused({ addresses: refused.join(", ") }), "error");
     else toast.show(externalId ? m.mail_sent_toast() : m.secure_sent_toast());
   } else if (later) {
     toast.show(m.mail_scheduled_toast({ when: sendTimeLabel(later) }), "info", {

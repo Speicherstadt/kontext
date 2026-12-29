@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { OutgoingEmail } from "@/jmap/mail";
+import type { Hold, OutgoingEmail } from "@/jmap/mail";
 import { useEncryptedSend } from "./use-encrypted-send";
 
 const fake = vi.hoisted(() => ({
@@ -120,7 +120,7 @@ beforeEach(() => {
     fake.steps.push(`smime gebaut ${id}`);
     return `raw-smime ${id}`;
   });
-  const ids = ["id-1", "id-2", "id-3"];
+  const ids = ["id-1", "id-2", "id-3", "id-4"];
   vi.spyOn(crypto, "randomUUID").mockImplementation(() => ids.shift() as never);
   fake.sendRaw.mockImplementation(async (_client, sent: { raw: string }) => {
     fake.steps.push(`gesendet ${sent.raw}`);
@@ -261,6 +261,116 @@ describe("useEncryptedSend: was send zum Zurückholen meldet", () => {
 
     expect(fake.steps).toEqual(["pgp gebaut id-1"]);
     expect(fake.showCodes).not.toHaveBeenCalled();
+  });
+});
+
+describe("useEncryptedSend: Bcc bleibt auch verschlüsselt verborgen", () => {
+  const EVA = { email: "eva@pgp.test", publicKey: "eva-key" };
+  const PAUL = { email: "paul@pgp.test", publicKey: "paul-key" };
+  const RITA = { ...SMIME, email: "rita@smime.test", certificate: "rita-cert" };
+  const sendBcc = async (to: string[], bcc: string[], how: Hold = hold) => {
+    const { result } = renderHook(() => useEncryptedSend(SELF, [...to, ...bcc]));
+    const mail = { ...mailTo(...to), bcc: bcc.map(address) };
+    return act(() => result.current.send(mail, folders, how));
+  };
+  /** Je Mail: an wen sie zugestellt wird und für welche Schlüssel sie verschlüsselt ist. */
+  const built = (build: typeof fake.encryptMail, keys: string) =>
+    build.mock.calls.map(([made], index) => ({
+      keys: made[keys],
+      to: made.envelope.to.map((a: { email: string }) => a.email),
+      recipients: fake.sendRaw.mock.calls[index]![1].recipients,
+    }));
+
+  beforeEach(() => {
+    fake.keys = [PGP, EVA, PAUL];
+    fake.certs = [SMIME, RITA];
+  });
+
+  it("verschlüsselt mit PGP für jeden in Bcc eine eigene Mail", async () => {
+    await sendBcc([PGP.email], [EVA.email, PAUL.email]);
+
+    expect(built(fake.encryptMail, "recipientKeys")).toEqual([
+      { keys: ["anna-key"], to: [PGP.email], recipients: [PGP.email] },
+      { keys: ["eva-key"], to: [PGP.email], recipients: [EVA.email] },
+      { keys: ["paul-key"], to: [PGP.email], recipients: [PAUL.email] },
+    ]);
+    expect(rawSends().map((sent) => sent.replacesDraft)).toEqual(["draft-1", null, null]);
+    expect(new Set(rawSends().map((sent) => sent.raw)).size).toBe(3);
+  });
+
+  it("verschlüsselt mit S/MIME für jeden in Bcc eine eigene Mail", async () => {
+    await sendBcc([SMIME.email], [RITA.email]);
+
+    expect(built(fake.smimeMail, "recipientCerts")).toEqual([
+      { keys: ["sandra-cert"], to: [SMIME.email], recipients: [SMIME.email] },
+      { keys: ["rita-cert"], to: [SMIME.email], recipients: [RITA.email] },
+    ]);
+  });
+
+  it("verrät auch Bcc-Empfängern untereinander nichts, wenn An leer ist", async () => {
+    await sendBcc([], [EVA.email, PAUL.email]);
+
+    expect(built(fake.encryptMail, "recipientKeys")).toEqual([
+      { keys: ["eva-key"], to: [], recipients: [EVA.email] },
+      { keys: ["paul-key"], to: [], recipients: [PAUL.email] },
+    ]);
+  });
+
+  it("sendet mehrere sofort, ohne Rückgängig, und lehnt Später senden ab", async () => {
+    await expect(sendBcc([PGP.email], [EVA.email])).resolves.toMatchObject({ held: false });
+    expect(rawSends().map((sent) => sent.hold)).toEqual([undefined, undefined]);
+    fake.sendRaw.mockClear();
+
+    await expect(
+      sendBcc([PGP.email], [EVA.email], { until: "2027-01-04T07:00:00Z" }),
+    ).rejects.toThrow("Später senden");
+    expect(fake.sendRaw).not.toHaveBeenCalled();
+  });
+
+  it("sendet an die übrigen weiter, wenn eine Mail scheitert, und nennt, wer keine bekam", async () => {
+    fake.sendRaw.mockImplementation(async (_client, sent: { recipients: string[] }) => {
+      if (sent.recipients.includes(EVA.email)) throw new Error("abgelehnt");
+      return { emailId: sent.recipients[0], submissionId: "s" };
+    });
+
+    await expect(sendBcc([PGP.email], [EVA.email, PAUL.email])).resolves.toMatchObject({
+      emailId: PGP.email,
+      missed: [EVA.email],
+    });
+    expect(rawSends().map((sent) => sent.recipients)).toEqual([
+      [PGP.email],
+      [EVA.email],
+      [PAUL.email],
+    ]);
+  });
+
+  it("bricht ab, wenn schon die erste Mail scheitert", async () => {
+    fake.sendRaw.mockRejectedValueOnce(new Error("abgelehnt"));
+
+    await expect(sendBcc([PGP.email], [EVA.email])).rejects.toThrow("abgelehnt");
+    expect(fake.sendRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it("gibt Bcc dieselbe Message-ID, damit auch deren Antwort zur Mail gehört", async () => {
+    await sendBcc([PGP.email, SMIME.email], [EVA.email]);
+
+    const idsOf = (build: typeof fake.encryptMail) =>
+      build.mock.calls.map(([made]) => made.envelope.messageId);
+    const [shown, hidden] = idsOf(fake.encryptMail);
+    expect(hidden).toBe(shown);
+    // Die S/MIME-Mail nennt andere in An: Sie bleibt in der Unterhaltung eine eigene Karte.
+    expect(idsOf(fake.smimeMail)).not.toContain(shown);
+  });
+
+  it.each([
+    ["sich selbst in Bcc", [PGP.email], [SELF], [PGP.email, SELF]],
+    ["dieselbe Adresse in An und Bcc", [PGP.email], [PGP.email], [PGP.email]],
+    ["nur einem in Bcc", [], [EVA.email], [EVA.email]],
+    ["einem und sich selbst in Bcc", [], [EVA.email, SELF], [EVA.email, SELF]],
+  ])("bleibt es mit %s eine Mail, mit Rückgängig", async (_case, to, bcc, recipients) => {
+    await expect(sendBcc(to, bcc)).resolves.toMatchObject({ held: true });
+
+    expect(rawSends()).toMatchObject([{ recipients, hold }]);
   });
 });
 

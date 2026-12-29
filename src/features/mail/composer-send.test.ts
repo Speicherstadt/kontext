@@ -123,4 +123,20 @@ describe("sendWith: vertraulich", () => {
     ]);
     expect(input.leave).not.toHaveBeenCalled();
   });
+
+  it("schließt nach einem Teilversand und nennt, an wen nichts ging", async () => {
+    const { input, run } = confidential(async () => ({
+      emailId: "mail",
+      submissionId: "abgabe",
+      held: false,
+      missed: ["eva@pgp.test"],
+    }));
+
+    await run(undefined, true);
+
+    expect(input.toast.show.mock.calls).toEqual([
+      [expect.stringContaining("eva@pgp.test"), "error", { duration: 60_000 }],
+    ]);
+    expect(input.leave).toHaveBeenCalled();
+  });
 });

@@ -66,9 +66,38 @@ export const requireReached = (
     throw new Error(message);
 };
 
-/** Undo and "Später senden" only when one mail goes and nothing else at once. */
-export const goesAsOne = ({ viaPgp, viaSmime, viaLink }: SendWays) =>
-  !viaLink.length && !(viaPgp.length && viaSmime.length);
+/** Whether the address is among these, without case. */
+export const includesAddress = (addresses: string[], email: string) =>
+  addresses.some((address) => address.toLowerCase() === email.toLowerCase());
+
+/**
+ * The encrypted mails of one way, each with the addresses it goes to. An encrypted mail names the
+ * keys or certificates it is for, so everyone in Bcc gets a mail of their own. One's own key is
+ * in every mail: one's own address in Bcc goes along with the first.
+ */
+export const copiesFor = (
+  /** To and Cc. */
+  shown: { email: string }[],
+  bcc: { email: string }[],
+  own: string | undefined,
+): string[][] => {
+  const hidden = bcc
+    .map((address) => address.email)
+    .filter(
+      (email, index, all) =>
+        !includesAddress(
+          shown.map((address) => address.email),
+          email,
+        ) && !includesAddress(all.slice(0, index), email),
+    );
+  const isOwn = (email: string) => email.toLowerCase() === own?.toLowerCase();
+  const [first = [], ...others] = [
+    ...(shown.length ? [shown.map((address) => address.email)] : []),
+    ...hidden.filter((email) => !isOwn(email)).map((email) => [email]),
+  ];
+  const together = [...first, ...hidden.filter(isOwn)];
+  return together.length ? [together, ...others] : [];
+};
 
 /** Throws when "Später senden" was chosen and the mail would go at once instead. */
 export const requireHoldable = (alone: boolean, hold: Hold | undefined, message: string) => {

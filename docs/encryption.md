@@ -135,9 +135,11 @@ Limits:
     - Your own address among the recipients is one like any other: it stays in “To” or “Cc”, and the mail arrives in your
       inbox, encrypted to your own key (or your S/MIME certificate, if that belongs to the sender address). If nothing
       would go out to any of the addresses, Kontext says so and the mail stays open.
-    - The server only sees encrypted data. “Undo” and “Schedule send” apply here too, unless
-      the mail goes by PGP to some and by S/MIME to others: then there is no “Undo” period, and “Schedule send” is
-      refused before anything is sent. Drafts are not saved.
+    - The server only sees encrypted data. Drafts are not saved.
+    - Everyone in Bcc gets an encrypted mail of their own, so no one sees who else got it.
+    - “Undo” and “Schedule send” apply here too, unless the mail goes out as several: by PGP to some and by S/MIME to
+      others, or one each for Bcc. Then there is no “Undo” period, and “Schedule send” is refused before anything is
+      sent. If one of the mails fails after the first went out, Kontext names who got none.
 - **Replying and forwarding:** a reply to an encrypted mail is also encrypted, unless only Stalwart encrypted it
   ([below](#auf-dem-server-verschlusselt-ablegen)). If the mail was opened here, its text is quoted, and when
   forwarding, content and attachments go along (never the encrypted parts); otherwise Kontext says you have to open it
