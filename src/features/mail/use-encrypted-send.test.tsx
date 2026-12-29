@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Hold, OutgoingEmail } from "@/jmap/mail";
+import { isRefusedError } from "@/jmap/refused";
 import { useEncryptedSend } from "./use-encrypted-send";
 
 const fake = vi.hoisted(() => ({
@@ -10,6 +11,8 @@ const fake = vi.hoisted(() => ({
   sendEmail: vi.fn(),
   showCodes: vi.fn(),
   api: vi.fn(),
+  /** Aufrufe an Stalwart außerhalb des Versands. */
+  call: vi.fn(),
   /** Womit die verschlüsselten Mails gebaut wurden. */
   encryptMail: vi.fn(),
   smimeMail: vi.fn(),
@@ -22,7 +25,7 @@ const fake = vi.hoisted(() => ({
   ownCert: null as { email: string; certificate: string; p12: string; notAfter: string } | null,
 }));
 
-vi.mock("@/auth/auth", () => ({ useClient: () => ({ download: vi.fn() }) }));
+vi.mock("@/auth/auth", () => ({ useClient: () => ({ download: vi.fn(), call: fake.call }) }));
 vi.mock("@/features/company/legal-footer", () => ({ useLegalFooter: () => "" }));
 vi.mock("@/features/pgp/queries", () => ({
   keepUnlocked: vi.fn(),
@@ -133,6 +136,7 @@ beforeEach(() => {
   fake.sendEmail.mockImplementation(async () => {
     fake.steps.push("link gesendet");
   });
+  fake.call.mockResolvedValue({});
 });
 
 afterEach(() => {
@@ -289,6 +293,25 @@ describe("useEncryptedSend: was send zum Zurückholen meldet", () => {
     await expect(send("max@ohne.test", "eva@ohne.test")).rejects.toThrow("abgelehnt");
     expect(fake.sendEmail).toHaveBeenCalledTimes(1);
     expect(fake.showCodes).not.toHaveBeenCalled();
+  });
+
+  it("lässt keinen Entwurf mit dem Link zurück, wenn der Server den Empfänger ablehnt", async () => {
+    fake.sendEmail.mockRejectedValueOnce(
+      Object.assign(new Error("max@ohne.test: 550 unbekannt"), {
+        type: "recipientsRefused",
+        refused: [],
+        draftId: "link-entwurf",
+      }),
+    );
+
+    const failed = await send("max@ohne.test").catch((error: unknown) => error);
+
+    expect(fake.call.mock.calls).toEqual([
+      ["Email/set", { accountId: "a", destroy: ["link-entwurf"] }],
+    ]);
+    // Kein RefusedError: Sonst hielte das Formular den gelöschten Entwurf für seinen.
+    expect(isRefusedError(failed)).toBe(false);
+    expect((failed as Error).message).toContain("550 unbekannt");
   });
 
   it("baut die S/MIME-Mail nicht mehr, wenn die PGP-Mail scheitert", async () => {

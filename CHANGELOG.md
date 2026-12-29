@@ -8,8 +8,9 @@ Versions without an entry are left out.
 
 ## Unreleased
 
-- Send confidentially with links: if one of several links cannot be sent, the others still go out, their codes are
-  shown, and Kontext names who got none. Before, those codes were lost and sending again reached people twice.
+- Send confidentially with links: if a link fails after the first mail or link went out, the others still go out,
+  their codes are shown, and Kontext names who got none. Before, those codes were lost and sending again reached
+  people twice. A refused link no longer stays behind in Drafts, and a click beside the codes no longer closes them.
 
 ## 0.2.4 – 2026-12-29
 

@@ -20,6 +20,7 @@ import {
   replyToOf,
   sendEmail,
 } from "@/jmap/mail";
+import { isRefusedError } from "@/jmap/refused";
 import { sendRaw } from "@/jmap/send-raw";
 import type { EmailAddress } from "@/jmap/types";
 import { base64ToBytes, bytesToBase64 } from "@/lib/bytes";
@@ -39,6 +40,7 @@ import {
 } from "@/lib/secure";
 import { type OwnSmime, openP12, smimeSignedMail } from "@/lib/smime";
 import { m } from "@/paraglide/messages";
+import { removeDraft } from "./draft-place";
 import { foldHeader, sendCopies } from "./encrypted-copies";
 import { useLinkChoice } from "./link-choice";
 import { copiesFor, requireHoldable, requireReached, sendWays } from "./send-ways";
@@ -237,7 +239,15 @@ export const useEncryptedSend = (
         requestDelivery: false,
       },
       folders,
-    );
+    ).catch(async (error: unknown) => {
+      if (!isRefusedError(error)) throw error;
+      // The refused mail is a draft again, link and key in it; the composer's own draft stays.
+      if (error.draftId)
+        await removeDraft(client, { accountId: mail.accountId, id: error.draftId }).catch(
+          (failed) => console.warn("removeDraft", failed),
+        );
+      throw new Error(m.mail_refused({ reasons: error.message }));
+    });
     return { to: to.email, code };
   };
 

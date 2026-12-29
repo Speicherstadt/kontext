@@ -17,6 +17,8 @@ type DialogProps = {
    * Alert Dialog Pattern: https://www.w3.org/WAI/ARIA/apg/patterns/alertdialog/).
    */
   role?: "dialog" | "alertdialog";
+  /** Stays open on a click beside it, for what is shown only once. */
+  keepOpenOutside?: boolean;
   /** Where focus goes on opening; by default the first field or button. */
   onOpenAutoFocus?: (event: Event) => void;
   /** Where focus goes on closing; by default back to what opened the dialog. */
@@ -64,6 +66,7 @@ export const Dialog = ({
   children,
   className,
   role = "dialog",
+  keepOpenOutside = false,
   onOpenAutoFocus,
   onCloseAutoFocus,
 }: DialogProps) => {
@@ -99,6 +102,7 @@ export const Dialog = ({
           onOpenAutoFocus={onOpenAutoFocus}
           onCloseAutoFocus={returnFocus}
           onEscapeKeyDown={keepOpenForList}
+          onInteractOutside={(event) => keepOpenOutside && event.preventDefault()}
         >
           <div className="flex items-start gap-3">
             {/* Ein langer Dateiname im Titel bricht um, statt „Schließen“ hinauszuschieben. */}
