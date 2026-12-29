@@ -8,6 +8,8 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+## 0.2.4 – 2026-12-29
+
 - Send confidentially: everyone in Bcc now gets an encrypted mail of their own, so no recipient can tell from the mail
   who else got it. If one of these mails fails, the others still go out, and Kontext names who got none.
 - Send confidentially: “Schedule send” no longer sends at once when Kontext cannot hold the mail back, as with a link
