@@ -489,6 +489,19 @@ describe("useEncryptedSend: die eigene Adresse ist Empfänger wie jede andere (#
   });
 });
 
+it("useEncryptedSend: gibt jeder verschlüsselten Mail den Autocrypt-Kopf mit", async () => {
+  const both = [PGP.email, SMIME.email];
+  const { result } = renderHook(() => useEncryptedSend(SELF, both));
+  const mail = { ...mailTo(...both), autocrypt: "addr=jonas@weber.test; keydata=abc" };
+
+  await act(() => result.current.send(mail, folders, hold));
+
+  for (const build of [fake.encryptMail, fake.smimeMail])
+    expect(build.mock.calls[0]![0].envelope.extra).toEqual([
+      expect.stringMatching(/^Autocrypt: addr=jonas@weber\.test/),
+    ]);
+});
+
 describe("useEncryptedSend: der Eintrag zur eigenen Adresse unter den bekannten zählt nicht", () => {
   it("verschlüsselt nicht an einen Schlüssel, der zur eigenen Adresse hinterlegt ist", async () => {
     fake.keys = [PGP, { email: SELF, publicKey: "fremder-key" }];

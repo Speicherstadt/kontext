@@ -28,7 +28,7 @@ import { withLegalFooter } from "@/lib/legal-footer";
 import { LOCALE } from "@/lib/locale";
 import type { MimeAttachment } from "@/lib/mime";
 import { unlockKey } from "@/lib/pgp";
-import { encryptMail, signMail } from "@/lib/pgp-mail";
+import { signMail } from "@/lib/pgp-mail";
 import {
   keyToFragment,
   newSecureKey,
@@ -37,10 +37,11 @@ import {
   secureCode,
   wrapForSender,
 } from "@/lib/secure";
-import { type OwnSmime, openP12, smimeMail, smimeSignedMail } from "@/lib/smime";
+import { type OwnSmime, openP12, smimeSignedMail } from "@/lib/smime";
 import { m } from "@/paraglide/messages";
+import { foldHeader, sendCopies } from "./encrypted-copies";
 import { useLinkChoice } from "./link-choice";
-import { copiesFor, includesAddress, requireHoldable, requireReached, sendWays } from "./send-ways";
+import { copiesFor, requireHoldable, requireReached, sendWays } from "./send-ways";
 
 /** The line under the composer: which way the mail goes, and how a link with a code works. */
 const secureNote = (pgp: number, smime: number, link: number) => {
@@ -57,10 +58,6 @@ const secureNote = (pgp: number, smime: number, link: number) => {
       : m.secure_note_parts({ parts: parts.filter(Boolean).join(", ") });
   return link ? `${ways} ${m.secure_link_explain()}` : ways;
 };
-
-/** Long header lines folded for the raw mail. */
-const foldHeader = (name: string, value: string) =>
-  `${name}: ${value.replace(/(.{76})(?=.)/g, "$1\r\n ")}`;
 
 /** How long a link can be opened: the choices (as the server takes them), and the usual one. */
 export const LINK_DAY_CHOICES = [7, 30, 90] as const;
@@ -266,78 +263,26 @@ export const useEncryptedSend = (
     const cert = viaSmime.length ? await ensureCert() : null;
     const attachments = await filesOf(mail);
     const content = { text: mail.text, html: mail.html, attachments };
-    // Per way one Message-ID, Bcc included: whoever answers, the answer belongs to that mail.
-    const pgpId = crypto.randomUUID();
-    const smimeId = key ? crypto.randomUUID() : pgpId;
-    const envelopeFor = (group: (list: EmailAddress[]) => EmailAddress[], messageId: string) => ({
-      from: { name: mail.identity.name || null, email: mail.identity.email },
-      to: group(mail.to),
-      cc: group(mail.cc),
-      replyTo: replyToOf(mail),
-      subject: mail.subject,
-      date: new Date(),
-      messageId: `${messageId}@${mail.identity.email.split("@")[1]}`,
-      inReplyTo: mail.inReplyTo,
-      references: mail.references,
-      extra: mail.autocrypt ? [foldHeader("Autocrypt", mail.autocrypt)] : [],
+    const { sent, missed } = await sendCopies(client, {
+      mail,
+      folders,
+      content,
+      // With several mails or links going out at once, each one goes at once.
+      hold: alone ? hold : undefined,
+      // One's own key and certificate are added when the mail is built.
+      pgp: key && {
+        own: key,
+        group: keyed,
+        copies: pgpCopies,
+        known: known.filter((entry) => entry.email !== ownAddress),
+      },
+      smime: cert && {
+        own: cert,
+        group: certified,
+        copies: smimeCopies,
+        known: certs.filter((entry) => entry.email !== ownCert?.email),
+      },
     });
-    const sendCopy = (raw: string, recipients: string[], first: boolean) =>
-      sendRaw(client, {
-        accountId: mail.accountId,
-        raw,
-        identityId: mail.identity.id,
-        from: mail.identity.email,
-        recipients,
-        ...folders,
-        // With several mails or links going out at once, each one goes at once.
-        hold: alone ? hold : undefined,
-        // The draft goes with the first mail.
-        replacesDraft: first ? mail.draftId : null,
-      });
-    const sendWithKey = async (ownKey: PrivateKey, copy: string[], first: boolean) => {
-      const id = copy === pgpCopies[0] ? pgpId : crypto.randomUUID();
-      const raw = await encryptMail({
-        envelope: envelopeFor(keyed, pgpId),
-        content,
-        // One's own key and certificate (below) are added when the mail is built.
-        recipientKeys: known
-          .filter((entry) => entry.email !== ownAddress && includesAddress(copy, entry.email))
-          .map((entry) => entry.publicKey),
-        ownKey,
-        id,
-      });
-      return sendCopy(raw, copy, first);
-    };
-    const sendWithCert = async (own: OwnSmime, copy: string[], first: boolean) => {
-      const id = copy === smimeCopies[0] ? smimeId : crypto.randomUUID();
-      const raw = await smimeMail({
-        envelope: envelopeFor(certified, smimeId),
-        content,
-        recipientCerts: certs
-          .filter((entry) => entry.email !== ownCert?.email && includesAddress(copy, entry.email))
-          .map((entry) => entry.certificate),
-        own,
-        id,
-      });
-      return sendCopy(raw, copy, first);
-    };
-    // Nacheinander, PGP vor S/MIME: Jede Mail wird erst gebaut, wenn die davor angenommen ist.
-    const sent: Awaited<ReturnType<typeof sendRaw>>[] = [];
-    const missed: string[] = [];
-    // Is the first one out, the others still go: sending again would reach the first twice.
-    const attempt = async (copy: string[], sending: Promise<(typeof sent)[number]>) => {
-      try {
-        sent.push(await sending);
-      } catch (error) {
-        if (!sent.length) throw error;
-        console.warn("sendRaw", error);
-        missed.push(...copy);
-      }
-    };
-    if (key)
-      for (const copy of pgpCopies) await attempt(copy, sendWithKey(key, copy, !sent.length));
-    if (cert)
-      for (const copy of smimeCopies) await attempt(copy, sendWithCert(cert, copy, !sent.length));
     const linked = everyone.filter((a) => viaLink.includes(a.email.toLowerCase()));
     if (linked.length) {
       const content: SecureContent = {
