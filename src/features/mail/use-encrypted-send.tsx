@@ -11,38 +11,20 @@ import { useClient } from "@/auth/auth";
 import { useLegalFooter } from "@/features/company/legal-footer";
 import { keepUnlocked, useKnownKeys, useOwnKey, useUnlockedKey } from "@/features/pgp/queries";
 import { type Asking, UnlockDialog } from "@/features/pgp/unlock-dialog";
-import { send as api, type SentCode, showCodes } from "@/features/secure/queries";
+import { showCodes } from "@/features/secure/queries";
 import { keepSmimeOpen, useKnownCerts, useOpenSmime, useOwnCert } from "@/features/smime/queries";
-import {
-  type Hold,
-  type OutgoingAttachment,
-  type OutgoingEmail,
-  replyToOf,
-  sendEmail,
-} from "@/jmap/mail";
-import { isRefusedError } from "@/jmap/refused";
+import { type Hold, type OutgoingAttachment, type OutgoingEmail, replyToOf } from "@/jmap/mail";
 import { sendRaw } from "@/jmap/send-raw";
 import type { EmailAddress } from "@/jmap/types";
-import { base64ToBytes, bytesToBase64 } from "@/lib/bytes";
-import { escapeHtml } from "@/lib/html";
-import { withLegalFooter } from "@/lib/legal-footer";
-import { LOCALE } from "@/lib/locale";
+import { base64ToBytes } from "@/lib/bytes";
 import type { MimeAttachment } from "@/lib/mime";
 import { unlockKey } from "@/lib/pgp";
 import { signMail } from "@/lib/pgp-mail";
-import {
-  keyToFragment,
-  newSecureKey,
-  type SecureContent,
-  seal,
-  secureCode,
-  wrapForSender,
-} from "@/lib/secure";
 import { type OwnSmime, openP12, smimeSignedMail } from "@/lib/smime";
 import { m } from "@/paraglide/messages";
-import { removeDraft } from "./draft-place";
 import { foldHeader, sendCopies } from "./encrypted-copies";
 import { useLinkChoice } from "./link-choice";
+import { sendLinks } from "./link-mails";
 import { copiesFor, requireHoldable, requireReached, sendWays } from "./send-ways";
 
 /** The line under the composer: which way the mail goes, and how a link with a code works. */
@@ -65,9 +47,6 @@ const secureNote = (pgp: number, smime: number, link: number) => {
 export const LINK_DAY_CHOICES = [7, 30, 90] as const;
 const LINK_DAYS = 30;
 
-const untilLabel = (date: Date) =>
-  date.toLocaleDateString(LOCALE, { timeZone: "Europe/Berlin", dateStyle: "long" });
-
 /**
  * `heldBlob`: the bytes of a file the composer kept in the browser (features/mail/use-held-files.ts);
  * a file without (a forwarded original's part, a mail as .eml) is fetched from Stalwart.
@@ -86,8 +65,6 @@ export const useEncryptedSend = (
   const openCert = useOpenSmime();
   const [asking, setAsking] = useState<Asking | null>(null);
   const [linkDays, setLinkDays] = useState<number>(LINK_DAYS);
-  // The mail with the link is a business mail of its own: it carries the Pflichtangaben too (the
-  // encrypted content has them already, from the composer).
   const legalFooter = useLegalFooter();
 
   const ownAddress = own?.email;
@@ -190,67 +167,6 @@ export const useEncryptedSend = (
     });
   };
 
-  /** One link per recipient without a key; the mail that brings it; its code. */
-  const sendLink = async (
-    mail: OutgoingEmail,
-    to: EmailAddress,
-    content: SecureContent,
-    folders: { draftsId: string; sentId: string },
-  ): Promise<SentCode> => {
-    const key = newSecureKey();
-    const code = secureCode();
-    const { id } = await api<{ id: string }>("POST", "secure", {
-      to: to.email,
-      fromName: mail.identity.name || mail.identity.email,
-      fromEmail: mail.identity.email,
-      ciphertext: await seal(key, content),
-      senderKey: await wrapForSender(key, own!.publicKey),
-      code,
-      expiresDays: linkDays,
-    });
-    const link = `${window.location.origin}/s/${id}#${keyToFragment(key)}`;
-    const name = mail.identity.name || mail.identity.email;
-    const until = untilLabel(new Date(Date.now() + linkDays * 86_400_000));
-    const text = m.secure_mail_text({ name, link, until });
-    await sendEmail(
-      client,
-      {
-        ...mail,
-        to: [to],
-        cc: [],
-        bcc: [],
-        subject: m.secure_mail_subject({ name }),
-        ...withLegalFooter(
-          {
-            text,
-            html: `<p>${escapeHtml(text)
-              .replace(link, `<a href="${link}">${m.secure_mail_open()}</a>`)
-              .replace(/\n\n/g, "</p><p>")
-              .replace(/\n/g, "<br>")}</p>`,
-          },
-          legalFooter,
-        ),
-        // The link stands for the files and pictures: none of them goes along in plain (and a
-        // picture kept in the browser has no blob in Stalwart, features/mail/use-held-files.ts).
-        attachments: [],
-        images: [],
-        draftId: null,
-        requestReceipt: false,
-        requestDelivery: false,
-      },
-      folders,
-    ).catch(async (error: unknown) => {
-      if (!isRefusedError(error)) throw error;
-      // The refused mail is a draft again, link and key in it; the composer's own draft stays.
-      if (error.draftId)
-        await removeDraft(client, { accountId: mail.accountId, id: error.draftId }).catch(
-          (failed) => console.warn("removeDraft", failed),
-        );
-      throw new Error(m.mail_refused({ reasons: error.message }));
-    });
-    return { to: to.email, code };
-  };
-
   const send = async (
     mail: OutgoingEmail,
     folders: { draftsId: string; sentId: string },
@@ -294,36 +210,23 @@ export const useEncryptedSend = (
       },
     });
     const linked = everyone.filter((a) => viaLink.includes(a.email.toLowerCase()));
-    if (linked.length) {
-      const content: SecureContent = {
-        subject: mail.subject,
-        html: mail.html,
-        text: mail.text,
-        attachments: attachments.map((file) => ({
-          name: file.name,
-          type: file.type,
-          data: bytesToBase64(file.bytes),
-        })),
-        sentAt: new Date().toISOString(),
-      };
-      const codes: SentCode[] = [];
-      for (const to of linked) {
-        try {
-          codes.push(await sendLink(mail, to, content, folders));
-        } catch (error) {
-          // As with the copies: is anything out, the others still go, and the codes are shown.
-          if (!sent.length && !codes.length) throw error;
-          console.warn("sendLink", error);
-          missed.push(to.email);
-        }
-      }
-      if (codes.length) showCodes(codes);
-    }
+    const links = await sendLinks(client, {
+      mail,
+      folders,
+      to: linked,
+      content,
+      days: linkDays,
+      publicKey: own?.publicKey ?? "",
+      legalFooter,
+      anySent: sent.length > 0,
+    });
+    if (links.codes.length) showCodes(links.codes);
+    const missing = [...missed, ...links.missed];
     // Die erste Sendung steht für die ganze Mail. Mehrere und Links sind schon raus.
     const [first] = sent;
     return first && alone
-      ? { ...first, held: true as const, missed }
-      : { emailId: null, ...first, held: false as const, missed };
+      ? { ...first, held: true as const, missed: missing }
+      : { emailId: null, ...first, held: false as const, missed: missing };
   };
 
   const dialog: ReactNode = asking ? (
