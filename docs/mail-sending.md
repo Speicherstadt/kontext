@@ -7,7 +7,7 @@ description: >-
 
 # Send a mail
 
-Press “Send” on the far right of the bar. For a few seconds you can still take it back, unless “Undo send” is off, or the mail goes through Gmail, GMX & co., as a confidential link, or as separate encrypted mails.
+Press “Send” on the far right of the bar. For a few seconds you can still take it back, unless “Undo send” is off, or the mail goes through Gmail, GMX & co. or as a [confidential link or several encrypted mails](encryption-send.md#several).
 
 You can also let the server send a mail later, but not through Gmail, GMX & co.
 
@@ -37,7 +37,7 @@ You can switch it off under *Settings → Appearance*, per device.
 
 ## Recipients outside the company { #external }
 
-The [company administration](company.md#e-mail-sicherheit) can turn on the “External” hint. Internal are the
+The [company administration](company-email-security.md#external) can turn on the “External” hint. Internal are the
 company's own domains and registered partner domains, each with their subdomains.
 
 - **Reading:** outside mails carry a globe in the list and the “External” label.
@@ -64,8 +64,8 @@ Choose “Schedule send”, for example “tomorrow 8 am”. The server sends it
 - **“Unsend”** opens it as a draft again.
 - **Deleting it** there stops the sending, and “Undo” then leaves it as a draft.
 - **On its way** it can no longer be deleted there.
-- **Not possible** through Gmail, GMX & co., as a confidential link or as separate encrypted mails
-  ([Encryption](encryption.md)): Kontext says so and sends nothing.
+- **Not possible** through Gmail, GMX & co., with a [confidential link or as several encrypted
+  mails](encryption-send.md#several): Kontext says so and sends nothing.
 - **Not offered** for scheduled mails: archive, move, snooze and spam.
 
 ## Remind me if nobody replies { #reminder }
@@ -116,7 +116,7 @@ Choose it under “More actions” of a mail, or for several selected mails in t
 
 ## Mandatory company information { #legal }
 
-If the company administration has entered it ([Company admin](company.md#legal-footer)), it appears in gray below your text.
+If the company administration has entered it ([Company admin](company-texts.md#legal-footer)), it appears in gray below your text.
 You see it but cannot edit it.
 
 - **Added when sending,** at the very bottom, also below the quote, in the HTML and text part.

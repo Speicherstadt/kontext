@@ -6,7 +6,7 @@
  * - `POST /save`: a mail's attachment into a folder of Dokumente (the mail stays as it is);
  * - `POST /attach`: a file of Dokumente as a blob for a mail being written;
  * - `POST /download`: a file of Dokumente to the browser, for a mail to be encrypted there (its
- *   bytes must not reach Stalwart unencrypted, docs/encryption.md);
+ *   bytes must not reach Stalwart unencrypted, docs/encryption-send.md);
  * - `GET /folders`: what a folder holds, for choosing where to put something or what to attach;
  * - `POST /share`: lets colleagues open a file that went into a chat, a task, an appointment or a
  *   contact; for a shared mailbox's channel, board or address book, everyone who works in it;

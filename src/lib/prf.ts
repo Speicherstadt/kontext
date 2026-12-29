@@ -1,6 +1,6 @@
 /**
- * Ein Geheimnis aus dem Passkey, um den eigenen PGP-Schlüssel zu entsperren (docs/encryption.md,
- * Baustein 2): die WebAuthn-Erweiterung PRF, W3C WebAuthn Level 3,
+ * Ein Geheimnis aus dem Passkey, um den eigenen PGP-Schlüssel zu entsperren
+ * (docs/encryption-keys.md): die WebAuthn-Erweiterung PRF, W3C WebAuthn Level 3,
  * https://www.w3.org/TR/webauthn-3/#prf-extension (gelesen in w3c/webauthn, index.bs).
  *
  * - `get()` nimmt `extensions.prf.eval.first` (beliebige Bytes) und liefert in

@@ -38,7 +38,7 @@ Choose the address of a shared mailbox under “From”, and you write as in tha
 - **Sender name** is “Jonas Weber (Weber Haustechnik)”; the selection says so in advance (“appears as …”).
 - **Read-only share:** the mail stays in your own account.
 
-Where sent mails are kept is set per mailbox by the company ([Keep sent mails](company.md#gemeinsame-postfacher)):
+Where sent mails are kept is set per mailbox by the company ([Keep sent mails](company-mailboxes.md#sent)):
 
 | Setting | What happens |
 | --- | --- |

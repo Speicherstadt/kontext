@@ -1,5 +1,5 @@
 /**
- * Settings: let Stalwart keep new mails encrypted with one's own public key (docs/encryption.md,
+ * Settings: let Stalwart keep new mails encrypted with one's own public key (docs/encryption-mail.md,
  * "Auf dem Server verschlüsselt ablegen"). Kontext opens them like any PGP mail.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";

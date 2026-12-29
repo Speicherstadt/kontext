@@ -55,9 +55,9 @@ Only if you don't use the setup command. Without the web interface, use the [set
 | --- | --- |
 | `sysAccountGet`, `sysAccountQuery`, `sysAccountCreate`, `sysAccountUpdate`, `sysRoleGet`, `sysRoleCreate`, `sysDomainGet`, `sysAuthenticationGet` | accounts and roles |
 | `impersonate` | work in employees' mailboxes and enter replies to invitations ([details](#impersonate)) |
-| `sysAccountDestroy` | delete [rooms and equipment](company.md#gemeinsame-postfacher) |
+| `sysAccountDestroy` | delete [rooms and equipment](company-mailboxes.md) |
 | `sysIndexQueueStatusGet` | show when Stalwart is building the search index |
-| `sysEncryptionGet`, `sysEncryptionUpdate`, `sysExternalPublicKeyGet`, `sysExternalPublicKeyCreate`, `sysExternalPublicKeyDestroy` | turn on [encryption by Stalwart](encryption.md#verschlusseln-durch-stalwart), manage recipients' keys |
+| `sysEncryptionGet`, `sysEncryptionUpdate`, `sysExternalPublicKeyGet`, `sysExternalPublicKeyCreate`, `sysExternalPublicKeyDestroy` | turn on [encryption by Stalwart](encryption-send.md#verschlusseln-durch-stalwart), manage recipients' keys |
 | `sysExchangeGet`, `sysExchangeUpdate` | Exchange and ActiveSync |
 | `sysActionCreate`, `actionReloadSettings` | have Stalwart reload the settings |
 
@@ -71,10 +71,10 @@ Out of office and read access for shared mailboxes, and entering replies to invi
 | --- | --- |
 | `sysMetricGet`, `sysMetricQuery`, `sysTraceGet`, `sysTraceQuery`, `sysMetricsStoreGet`, `sysTracingStoreGet` | read what [Server health](installation-enterprise.md#serverzustand) shows |
 | `sysEnterpriseGet` | the license |
-| `sysBrandingGet`, `sysBrandingUpdate` | [company logo](company.md#server) in Stalwart's calendar mails |
+| `sysBrandingGet`, `sysBrandingUpdate` | [company logo](company-texts.md#firmenlogo) in Stalwart's calendar mails |
 | `sysArchivedItemGet`, `sysArchivedItemQuery`, `sysArchivedItemUpdate`, `sysArchivedItemDestroy`, `sysDataRetentionGet`, `sysDataRetentionUpdate` | restore deleted items |
 | `sysAiModelGet`, `sysAiModelCreate`, `sysAiModelUpdate`, `sysAiModelDestroy`, `sysSpamAiGet`, `sysSpamAiUpdate` | [AI spam filter](installation-enterprise.md#ki-spamfilter) |
-| `sysTaskGet`, `sysTaskQuery`, `sysTaskDestroy`, `taskDestroyAccount` | delete employees (with `sysAccountDestroy` above) and restore [deleted accounts](company.md#geloschte-konten) |
+| `sysTaskGet`, `sysTaskQuery`, `sysTaskDestroy`, `taskDestroyAccount` | delete employees (with `sysAccountDestroy` above) and restore [deleted accounts](company-employees.md#geloschte-konten) |
 | `sysDirectoryGet`, `sysDirectoryCreate`, `sysDirectoryUpdate`, `sysDirectoryDestroy`, `sysDomainUpdate`, `scimAccess` | [sign-in with company account](installation-sso.md) |
 
 ## Migration { #umzug }
@@ -125,12 +125,12 @@ Employees turn on sign-in with a code themselves under *Settings → Password an
 
 If the phone is lost, the boss resets it:
 
-1. Open *Settings → Company → Employees* and reset the second step for the employee ([what that ends](company.md#zweite-stufe-zurucksetzen)).
+1. Open *Settings → Company → Employees* and reset the second step for the employee ([what that ends](company-second-step.md#zweite-stufe-zurucksetzen)).
 2. The employee signs in with just the password again and sets up the code or a passkey anew.
 
 ## Nobody gets past the required second step { #zweite-stufe-notausgang }
 
-If the company [requires a second step](company.md#zweite-stufe-pflicht) and nobody in Company admin gets in anymore, turn the requirement off on the server.
+If the company [requires a second step](company-second-step.md#zweite-stufe-pflicht) and nobody in Company admin gets in anymore, turn the requirement off on the server.
 
 !!! warning "Turn the requirement off before you remove Kontext"
 
@@ -150,5 +150,5 @@ It applies at once, without a restart; codes and passkeys that are set up stay, 
 - **Needs** `STALWART_ADMIN_KEY` and a running Stalwart.
 - **Stalwart not reachable:** the requirement is off all the same, but it says so and ends with an error. Run it again later; doing so is always safe.
 - **`--show`** only prints the deadline and whose password has expired.
-- **Just one person locked out:** another admin [resets their second step](company.md#zweite-stufe-zurucksetzen) instead.
+- **Just one person locked out:** another admin [resets their second step](company-second-step.md#zweite-stufe-zurucksetzen) instead.
 - **Deadline unreadable:** if Kontext cannot read it from its database, it lets nobody in and says so on the page; the same command helps there too.

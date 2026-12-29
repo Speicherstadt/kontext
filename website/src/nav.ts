@@ -69,11 +69,52 @@ export const nav: Nav = [
         ],
       },
       ["documents", "Documents", "Dokumente"],
-      ["encryption", "Encryption", "Verschlüsselung"],
+      {
+        label: ["Encryption", "Verschlüsselung"],
+        items: [
+          ["encryption", "What is encrypted", "Was verschlüsselt ist"],
+          ["encryption-keys", "Your key", "Dein Schlüssel"],
+          ["encryption-mail", "PGP in mail", "PGP in Mails"],
+          ["encryption-send", "Send confidentially", "Vertraulich senden"],
+          ["encryption-chat", "Confidential chat", "Vertraulicher Chat"],
+        ],
+      },
       ["agents", "AI agents (MCP)", "KI-Agenten (MCP)"],
-      ["company", "Company admin and migration", "Firmenverwaltung und Umzug"],
-      ["app", "App, phone and account", "App, Handy und Konto"],
+    ],
+  },
+  {
+    label: ["Company admin", "Firmenverwaltung"],
+    items: [
+      ["company", "Overview", "Überblick"],
+      {
+        label: ["People and sign-in", "Personen und Anmeldung"],
+        items: [
+          ["company-employees", "Employees", "Mitarbeiter"],
+          ["company-second-step", "Second step", "Zweite Stufe"],
+          ["company-sign-in", "SSO and sign-out", "SSO und Abmelden"],
+        ],
+      },
+      {
+        label: ["Company settings", "Einstellungen der Firma"],
+        items: [
+          ["company-mailboxes", "Shared mailboxes and rooms", "Postfächer und Räume"],
+          ["company-texts", "Signature, footer, logo", "Signatur, Pflichtangaben, Logo"],
+          ["company-email-security", "Email security", "E-Mail-Sicherheit"],
+          ["company-server", "Server, backup, log", "Server, Sicherung, Protokoll"],
+        ],
+      },
+      ["company-migration", "Migration", "Umzug"],
+    ],
+  },
+  {
+    label: ["App and account", "App und Konto"],
+    items: [
+      ["app", "App and phone", "App und Handy"],
+      ["app-start", "Start page and search", "Startseite und Suche"],
+      ["app-notifications", "Notifications", "Benachrichtigungen"],
+      ["app-account", "Your account", "Dein Konto"],
       ["accessibility", "Accessibility", "Barrierefreiheit"],
+      ["accessibility-keyboard", "Keyboard", "Tastatur"],
     ],
   },
   {

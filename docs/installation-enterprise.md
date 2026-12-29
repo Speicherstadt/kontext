@@ -39,17 +39,17 @@ This is optional: without it, Company admin shows only the mailboxes in use. The
 On an existing installation only after the [setup command](installation.md#einrichtungsbefehl) has run once more, which gives the role `Kontext-Server` the rights.
 
 - **Restoring deleted items:** Stalwart keeps mails deleted for good as many days as Company admin sets under *Backup* (`archiveDeletedEmailsFor` in *DataRetention*; nothing at the start).
-- **Who restores:** each person their own and their shared mailboxes' under *Settings → Deleted items*; Company admin those of [every employee](company.md#server).
-- **Deleted accounts:** delete employees, who stay [restorable](company.md#geloschte-konten) for a while.
-- **Company logo:** the [logo](company.md#server) in Stalwart's calendar mails.
-- **Company account:** [sign-in (SSO) and SCIM](company.md#sso); setup for [Entra ID](installation-sso.md).
+- **Who restores:** each person their own and their shared mailboxes' under *Settings → Deleted items*; Company admin those of [every employee](company-server.md#deleted).
+- **Deleted accounts:** delete employees, who stay [restorable](company-employees.md#geloschte-konten) for a while.
+- **Company logo:** the [logo](company-texts.md#firmenlogo) in Stalwart's calendar mails.
+- **Company account:** [sign-in (SSO) and SCIM](company-sign-in.md#sso); setup for [Entra ID](installation-sso.md).
 - **Server health** and **AI spam filter:** below.
 
 Masked addresses ([Mail](mail-addresses.md#maskierte-adressen)) no longer need a license since Stalwart 1.1.1.
 
 ## Server health { #serverzustand }
 
-Company admin gets [*Server health*](company.md#server): received, sent, spam and undeliverable mails, failed sign-ins, queue and storage, and why outgoing mails did not arrive. It reads what Stalwart records itself; Stalwart does that only once it is turned on.
+Company admin gets [*Server health*](company-server.md#health): received, sent, spam and undeliverable mails, failed sign-ins, queue and storage, and why outgoing mails did not arrive. It reads what Stalwart records itself; Stalwart does that only once it is turned on.
 
 1. In Stalwart, set the **metrics store** (`MetricsStore`) and the **tracing store** (`TracingStore`) to *Default*; at the start both are *Disabled*. Without the interface, it is one call ([VPS, step 10](vps-stalwart.md#10-stalwart-ohne-oberflache-einrichten)):
 

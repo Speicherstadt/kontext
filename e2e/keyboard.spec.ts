@@ -4,7 +4,7 @@ import { addMail, inboxSubjects, login, unique } from "./helpers";
 /**
  * Keyboard only, as someone works without a mouse: past the rail to the content, through dialogs
  * and back to where they were, the small month as one stop with the arrow keys, sending with
- * Strg+Enter. docs/accessibility.md.
+ * Strg+Enter. docs/accessibility-keyboard.md.
  */
 test.describe("Mit der Tastatur", () => {
   test.beforeEach(async ({ page }) => login(page));

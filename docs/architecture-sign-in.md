@@ -130,7 +130,7 @@ second list next to Stalwart's accounts, and as soon as mail programs sign in to
   name they could count against.
 - A passkey sign-in also asks for the passkey's PRF secret in the same request; it stays in the browser and
   unlocks one's own PGP key if a copy for that passkey exists
-  ([Encryption](encryption.md#mit-passkey-entsperren)).
+  ([Encryption](encryption-keys.md#mit-passkey-entsperren)).
 
 ### Creating, renaming and deleting
 
@@ -162,7 +162,7 @@ sign-in.
 ## Sign-in with a company account { #anmeldung-uber-firmenkonto }
 
 With Stalwart Enterprise, the employees of a domain sign in with the company's provider (Entra ID, Google,
-Keycloak; [Company admin](company.md#sso), [Setup](installation-sso.md#sso-entra-id)).
+Keycloak; [Company admin](company-sign-in.md#sso), [Setup](installation-sso.md#sso-entra-id)).
 
 ### Why Kontext runs the flow itself
 

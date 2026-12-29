@@ -48,7 +48,7 @@ Rules run on arrival, even when Kontext is closed. They do not apply to
 Anyone who writes to you gets this reply once. It works together with your own rules.
 
 - **Templates:** if the company has created some, “Template” fills in name, end date and deputy. You can change it freely.
-- **For colleagues,** for example when ill, the company administration enters the absence, with a deputy in the reply ([Company admin](company.md)).
+- **For colleagues,** for example when ill, the company administration enters the absence, with a deputy in the reply ([Company admin](company-employees.md#change)).
 
 ## Deputy in one step { #deputy }
 

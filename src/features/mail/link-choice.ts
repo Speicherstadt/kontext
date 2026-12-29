@@ -1,5 +1,5 @@
 /**
- * "Vertraulich senden" to someone without a key (docs/encryption.md, building block 4): the link
+ * "Vertraulich senden" to someone without a key (docs/encryption-send.md): the link
  * with a code goes out only when it was chosen for exactly these recipients; else the composer asks
  * first – find the key, send by link, or send without the lock (#402).
  */

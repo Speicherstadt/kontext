@@ -1,5 +1,5 @@
 /**
- * "Vertraulich senden" from the composer (docs/encryption.md, building blocks 3 and 4): recipients
+ * "Vertraulich senden" from the composer (docs/encryption-mail.md, docs/encryption-send.md): recipients
  * with a known key get the mail encrypted and signed with PGP (built in the browser, sent as it
  * is); those with a known S/MIME certificate (and none) the same with S/MIME; everyone else a link to a page on the own server, where the content waits encrypted with a
  * key that is only in the link, opened with a code passed on another way. Needs one's own key (or,

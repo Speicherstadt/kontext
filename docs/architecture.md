@@ -177,8 +177,10 @@ Each area has its own page.
 
 For developers, on GitHub only:
 [interface details of Mail](https://github.com/Speicherstadt/kontext/blob/main/docs/internals/mail-ui.md),
-[of chat](https://github.com/Speicherstadt/kontext/blob/main/docs/internals/calendar-chat-ui.md) and
-[code paths behind the installation](https://github.com/Speicherstadt/kontext/blob/main/docs/internals/installation.md).
+[of chat](https://github.com/Speicherstadt/kontext/blob/main/docs/internals/calendar-chat-ui.md),
+[code paths behind the installation](https://github.com/Speicherstadt/kontext/blob/main/docs/internals/installation.md),
+[accessibility tests](https://github.com/Speicherstadt/kontext/blob/main/docs/internals/accessibility.md) and
+[names inside Company admin](https://github.com/Speicherstadt/kontext/blob/main/docs/internals/company.md).
 
 ## Code { #code }
 

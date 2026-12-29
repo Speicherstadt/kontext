@@ -70,7 +70,7 @@ integration tests can connect.
 
 The server stores everything that is not in Stalwart in SQLite (default `.dev/server/kontext.db`):
 sessions, the encrypted Stalwart tokens and the second step each session signed in with, company settings, the
-[activity log of Company admin](company.md#protokoll) (kept for one year unless the company chooses otherwise), migrations and
+[activity log of Company admin](company-server.md#protokoll) (kept for one year unless the company chooses otherwise), migrations and
 other mailboxes, categories, tasks, the chat, web push subscriptions, snippets,
 snoozes, the times of scheduled mails, keys and certificates for PGP and S/MIME, confidentially sent mails, the
 telephony, the folders in Documents, and the keys and log of the agents.

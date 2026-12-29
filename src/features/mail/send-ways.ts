@@ -1,6 +1,7 @@
 /**
- * Which way "Vertraulich senden" goes to each recipient (docs/encryption.md, building blocks 3
- * and 4): with a known PGP key, with a known S/MIME certificate, or as a link with a code.
+ * Which way "Vertraulich senden" goes to each recipient (docs/encryption-mail.md,
+ * docs/encryption-send.md): with a known PGP key, with a known S/MIME certificate, or as a link
+ * with a code.
  */
 import type { Hold } from "@/lib/envelope";
 

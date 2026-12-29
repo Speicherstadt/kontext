@@ -44,7 +44,7 @@ Everyone in the mailbox sees the assignment on the mail and in the list, behind 
 ## Mails that stay open too long { #overdue }
 
 The company can set per shared mailbox after how many working days an open mail is overdue
-([Remind of open mails](company.md#gemeinsame-postfacher), [details](architecture-team-mail.md#offene-mails)).
+([Remind of open mails](company-mailboxes.md#open), [details](architecture-team-mail.md#offene-mails)).
 
 - **Mark:** a small hourglass in the list and “Open for more than 2 working days” above the mail.
 - **Clearing it:** “Done” or a reply takes the mark away, also for the earlier mails of the same conversation.

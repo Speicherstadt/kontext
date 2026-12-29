@@ -62,7 +62,7 @@ otherwise the initials. In “Sent” it is the first recipient.
 - **Verified senders only:** a sender that the [check](mail-security.md#forged) does not verify gets no photo.
 - **Source:** photos only come from your own contacts and profiles.
 - **Company logo:** without a photo, mail from a company you know shows its logo as a square; people are round.
-- **Switched on by the company:** “Sender logos” in the [company administration](company.md#e-mail-sicherheit).
+- **Switched on by the company:** “Sender logos” in the [company administration](company-email-security.md#logos).
 
 ??? note "When does a company logo show?"
 

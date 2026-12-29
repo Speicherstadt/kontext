@@ -17,7 +17,7 @@ const EXT = {
 /**
  * The http(s) addresses of the certificate's lists: full names of distribution points without
  * `reasons` or `cRLIssuer` (a partial or indirect list would not say all). LDAP addresses are
- * left out (docs/encryption.md).
+ * left out (docs/encryption-send.md).
  */
 export const crlUrls = (cert: X509Certificate): string[] => {
   const value = extension(cert, OID.crlDistributionPoints);

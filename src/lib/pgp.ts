@@ -1,5 +1,5 @@
 /**
- * One's own OpenPGP key and others' (docs/encryption.md, building block 2): making and locking
+ * One's own OpenPGP key and others' (docs/encryption-keys.md): making and locking
  * it – once with the passphrase, once with a recovery code –, unlocking it, and Autocrypt, the
  * header that carries the public key with every mail. OpenPGP.js is loaded only when needed.
  */

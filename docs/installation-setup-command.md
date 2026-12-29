@@ -60,5 +60,5 @@ That takes minutes to hours; the mail stays readable meanwhile. Later runs see t
 
 - **Too old for this Kontext version:** Stalwart refuses rights it does not know yet and the command says so. First raise `STALWART_VERSION` to the version from `deploy/.env.example` ([Updates](installation-updates.md#6-updates)), then run it again.
 - **Updated from before 1.0.2:** the admin role lacks the rights for encryption (`sysEncryption…`, `sysExternalPublicKey…`). Stalwart lets the admin pass on only rights it has itself.
-- **The command then** sets up everything else and leaves out only the rights for [encryption by Stalwart](encryption.md#verschlusseln-durch-stalwart); a notice says so.
+- **The command then** sets up everything else and leaves out only the rights for [encryption by Stalwart](encryption-send.md#verschlusseln-durch-stalwart); a notice says so.
 - **To use it,** give the admin role these rights as Stalwart's [changelog for 1.0.2](https://github.com/stalwartlabs/stalwart/blob/main/CHANGELOG.md) describes, and run the command again.

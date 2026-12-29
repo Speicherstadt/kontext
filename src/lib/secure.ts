@@ -1,5 +1,5 @@
 /**
- * "Vertraulich senden" in the browser (docs/encryption.md, building block 4): the content is
+ * "Vertraulich senden" in the browser (docs/encryption-send.md): the content is
  * encrypted with a fresh AES-GCM key that lives only in the link after "#" (browsers never send
  * that part to a server); the code is the second key, checked by the server. The sender keeps the
  * key locked with their own OpenPGP key, to read answers later on any device.
