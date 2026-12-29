@@ -8,6 +8,13 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Send confidentially: everyone in Bcc now gets an encrypted mail of their own, so no recipient can tell from the mail
+  who else got it. If one of these mails fails, the others still go out, and Kontext names who got none.
+- Send confidentially: “Schedule send” no longer sends at once when Kontext cannot hold the mail back, as with a link
+  or several encrypted mails. Kontext says so, sends nothing and keeps the form open. “Undo” only appears when the
+  mail can really be taken back.
+- Documentation: long pages are now split into short ones by task. Old links lead to the new places.
+
 ## 0.2.3 – 2026-12-28
 
 - AI agents and the assistant in the chat can read PDF and text attachments of a mail, such as a contract or an
