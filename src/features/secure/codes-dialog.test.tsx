@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Dialog } from "@/components/ui/dialog";
 import { SecureCodesDialog } from "./codes-dialog";
 import { showCodes } from "./queries";
 
@@ -37,5 +38,23 @@ describe("SecureCodesDialog", () => {
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     expect(screen.queryByText("123-456")).toBeNull();
+  });
+
+  it("ist die Ausnahme: Andere Dialoge schließt ein Klick daneben", async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <>
+        <p>daneben</p>
+        <Dialog open onOpenChange={onOpenChange} title="Titel">
+          Inhalt
+        </Dialog>
+      </>,
+    );
+    await act(() => new Promise((resolve) => setTimeout(resolve)));
+
+    fireEvent.pointerDown(screen.getByText("daneben"));
+    fireEvent.click(screen.getByText("daneben"));
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });
