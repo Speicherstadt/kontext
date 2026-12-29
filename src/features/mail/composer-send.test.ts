@@ -63,7 +63,7 @@ const confidential = (send: () => Promise<unknown>) => {
     sendAccountId: "a",
     mode: "new",
     copyTo: null,
-    pgp: { send, viaLink: [] },
+    pgp: { send },
     external: { outside: () => [], ask: vi.fn() },
     askEmpty: async () => true,
     undoSeconds: 10,
@@ -88,7 +88,7 @@ describe("sendWith: vertraulich", () => {
   });
 
   it("meldet die Mail an die eigene Adresse als gesendet, mit Rückgängig", async () => {
-    const held = { emailId: "mail", submissionId: "abgabe" };
+    const held = { emailId: "mail", submissionId: "abgabe", held: true };
     const { input, run } = confidential(async () => held);
 
     await run(undefined, true);
@@ -98,6 +98,45 @@ describe("sendWith: vertraulich", () => {
       "info",
       expect.objectContaining({ undo: expect.any(Function), duration: 10_000 }),
     );
+    expect(input.leave).toHaveBeenCalled();
+  });
+
+  it("bietet kein Rückgängig an, wenn die Mail als mehrere schon raus ist", async () => {
+    const { input, run } = confidential(async () => ({
+      emailId: "mail",
+      submissionId: "abgabe",
+      held: false,
+    }));
+
+    await run(undefined, true);
+
+    expect(input.toast.show.mock.calls).toEqual([["Vertraulich gesendet"]]);
+  });
+
+  it("lässt das Formular offen, wenn Später senden nicht geht", async () => {
+    const { input, run } = confidential(() => Promise.reject(new Error("nicht später")));
+
+    await run(new Date("2999-01-04T07:00:00Z"), true);
+
+    expect(input.toast.show.mock.calls).toEqual([
+      [expect.stringContaining("nicht später"), "error"],
+    ]);
+    expect(input.leave).not.toHaveBeenCalled();
+  });
+
+  it("schließt nach einem Teilversand und nennt, an wen nichts ging", async () => {
+    const { input, run } = confidential(async () => ({
+      emailId: "mail",
+      submissionId: "abgabe",
+      held: false,
+      missed: ["eva@pgp.test"],
+    }));
+
+    await run(undefined, true);
+
+    expect(input.toast.show.mock.calls).toEqual([
+      [expect.stringContaining("eva@pgp.test"), "error", { duration: 60_000 }],
+    ]);
     expect(input.leave).toHaveBeenCalled();
   });
 });

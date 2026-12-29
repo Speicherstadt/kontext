@@ -7,7 +7,7 @@ description: >-
 
 # Send a mail
 
-Press “Send” on the far right of the bar. For a few seconds you can still take it back, unless “Undo send” is off, or the mail goes through Gmail, GMX & co. or as a confidential link.
+Press “Send” on the far right of the bar. For a few seconds you can still take it back, unless “Undo send” is off, or the mail goes through Gmail, GMX & co., as a confidential link, or as separate encrypted mails.
 
 You can also let the server send a mail later, but not through Gmail, GMX & co.
 
@@ -64,6 +64,8 @@ Choose “Schedule send”, for example “tomorrow 8 am”. The server sends it
 - **“Unsend”** opens it as a draft again.
 - **Deleting it** there stops the sending, and “Undo” then leaves it as a draft.
 - **On its way** it can no longer be deleted there.
+- **Not possible** through Gmail, GMX & co., as a confidential link or as separate encrypted mails
+  ([Encryption](encryption.md)): Kontext says so and sends nothing.
 - **Not offered** for scheduled mails: archive, move, snooze and spam.
 
 ## Remind me if nobody replies { #reminder }
