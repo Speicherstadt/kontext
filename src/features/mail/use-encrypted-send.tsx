@@ -297,11 +297,23 @@ export const useEncryptedSend = (
         sentAt: new Date().toISOString(),
       };
       const codes: SentCode[] = [];
-      for (const to of linked) codes.push(await sendLink(mail, to, content, folders));
-      showCodes(codes);
+      for (const to of linked) {
+        try {
+          codes.push(await sendLink(mail, to, content, folders));
+        } catch (error) {
+          // As with the copies: is anything out, the others still go, and the codes are shown.
+          if (!sent.length && !codes.length) throw error;
+          console.warn("sendLink", error);
+          missed.push(to.email);
+        }
+      }
+      if (codes.length) showCodes(codes);
     }
-    // Die erste Sendung steht für die ganze Mail. Mehrere sind schon raus.
-    return sent[0] ? { ...sent[0], held: alone, missed } : null;
+    // Die erste Sendung steht für die ganze Mail. Mehrere und Links sind schon raus.
+    const [first] = sent;
+    return first && alone
+      ? { ...first, held: true as const, missed }
+      : { emailId: null, ...first, held: false as const, missed };
   };
 
   const dialog: ReactNode = asking ? (

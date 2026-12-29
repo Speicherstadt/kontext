@@ -8,6 +8,9 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Send confidentially with links: if one of several links cannot be sent, the others still go out, their codes are
+  shown, and Kontext names who got none. Before, those codes were lost and sending again reached people twice.
+
 ## 0.2.4 – 2026-12-29
 
 - Send confidentially: everyone in Bcc now gets an encrypted mail of their own, so no recipient can tell from the mail

@@ -123,9 +123,9 @@ const deliver = async (
   const mail = state.encrypt || state.sign ? built : await input.released(built);
   const refused = externalId ? await sendExternal(input, externalId, mail, folders) : [];
   const encrypted = !externalId && state.encrypt ? await pgp.send(mail, folders, hold) : null;
-  const sent =
+  const plain =
     externalId || state.encrypt
-      ? encrypted
+      ? null
       : state.sign
         ? await pgp.sendSigned(mail, folders, hold)
         : await sendEmail(input.client, mail, folders, hold);
@@ -133,10 +133,10 @@ const deliver = async (
   if (!externalId) await settleDraft(input, mail.accountId, null);
   // Other mailboxes, links and several encrypted mails go out at once: nothing to take back.
   return {
-    kept: encrypted && !encrypted.held ? null : sent,
+    kept: encrypted?.held ? encrypted : plain,
     refused,
     missed: encrypted?.missed ?? [],
-    emailId: sent?.emailId ?? null,
+    emailId: (encrypted ?? plain)?.emailId ?? null,
   };
 };
 

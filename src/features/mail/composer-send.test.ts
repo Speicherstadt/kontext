@@ -139,4 +139,19 @@ describe("sendWith: vertraulich", () => {
     ]);
     expect(input.leave).toHaveBeenCalled();
   });
+
+  it("nennt nach einem Teilversand nur mit Links, an wen keiner ging", async () => {
+    const { input, run } = confidential(async () => ({
+      emailId: null,
+      held: false,
+      missed: ["eva@ohne.test"],
+    }));
+
+    await run(undefined, true);
+
+    expect(input.toast.show.mock.calls).toEqual([
+      [expect.stringContaining("eva@ohne.test"), "error", { duration: 60_000 }],
+    ]);
+    expect(input.leave).toHaveBeenCalled();
+  });
 });

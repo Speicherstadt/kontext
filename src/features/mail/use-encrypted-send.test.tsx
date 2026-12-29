@@ -225,7 +225,7 @@ describe("useEncryptedSend: was send zum Zurückholen meldet", () => {
   it("meldet nichts, wenn nur ein Link hinausgeht, und zeigt dessen Code", async () => {
     const held = await send("max@ohne.test");
 
-    expect(held).toBeNull();
+    expect(held).toEqual({ emailId: null, held: false, missed: [] });
     expect(fake.sendRaw).not.toHaveBeenCalled();
     expect(fake.steps).toEqual(["link angelegt", "link gesendet"]);
     expect(fake.showCodes.mock.calls).toEqual([[[{ to: "max@ohne.test", code: "123-456" }]]]);
@@ -252,6 +252,43 @@ describe("useEncryptedSend: was send zum Zurückholen meldet", () => {
         replacesDraft: "draft-1",
       },
     ]);
+  });
+
+  it("schickt die übrigen Links, wenn die Mail zu einem scheitert, zeigt deren Codes und nennt, wer keinen bekam", async () => {
+    fake.sendEmail.mockImplementation(async (_client, mail: OutgoingEmail) => {
+      if (mail.to[0]?.email === "eva@ohne.test") throw new Error("abgelehnt");
+    });
+
+    const held = await send("max@ohne.test", "eva@ohne.test", "paul@ohne.test");
+
+    expect(held).toEqual({ emailId: null, held: false, missed: ["eva@ohne.test"] });
+    expect(fake.showCodes.mock.calls).toEqual([
+      [
+        [
+          { to: "max@ohne.test", code: "123-456" },
+          { to: "paul@ohne.test", code: "123-456" },
+        ],
+      ],
+    ]);
+  });
+
+  it("meldet die PGP-Mail und nennt den Link, der danach scheitert", async () => {
+    fake.api.mockRejectedValueOnce(new Error("Server weg"));
+
+    await expect(send("anna@pgp.test", "max@ohne.test")).resolves.toMatchObject({
+      emailId: "mail raw-pgp id-1",
+      held: false,
+      missed: ["max@ohne.test"],
+    });
+    expect(fake.showCodes).not.toHaveBeenCalled();
+  });
+
+  it("bricht ab, wenn schon der erste Link scheitert", async () => {
+    fake.sendEmail.mockRejectedValueOnce(new Error("abgelehnt"));
+
+    await expect(send("max@ohne.test", "eva@ohne.test")).rejects.toThrow("abgelehnt");
+    expect(fake.sendEmail).toHaveBeenCalledTimes(1);
+    expect(fake.showCodes).not.toHaveBeenCalled();
   });
 
   it("baut die S/MIME-Mail nicht mehr, wenn die PGP-Mail scheitert", async () => {

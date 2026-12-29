@@ -40,7 +40,7 @@ Everyone in Bcc gets an encrypted mail of their own, so no one sees who else got
 
     Neither works with a link, or when the mail goes out as several: by PGP to some and by S/MIME to others, or one each for Bcc. Then there is no “Undo” period, and “Schedule send” is refused before anything is sent.
 
-If an encrypted mail fails after the first one went out, Kontext names who got none. Send it to these addresses again.
+If an encrypted mail or a link fails after the first one went out, the others still go, and Kontext names who got none. Send it to these addresses again.
 
 ## Link with code { #link-mit-code }
 
