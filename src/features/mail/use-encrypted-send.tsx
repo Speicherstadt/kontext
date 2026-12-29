@@ -40,7 +40,7 @@ import {
 import { type OwnSmime, openP12, smimeMail, smimeSignedMail } from "@/lib/smime";
 import { m } from "@/paraglide/messages";
 import { useLinkChoice } from "./link-choice";
-import { requireReached, sendWays } from "./send-ways";
+import { goesAsOne, requireHoldable, requireReached, sendWays } from "./send-ways";
 
 /** The line under the composer: which way the mail goes, and how a link with a code works. */
 const secureNote = (pgp: number, smime: number, link: number) => {
@@ -253,6 +253,8 @@ export const useEncryptedSend = (
     if (linkChoice.missing.length) throw new Error(m.secure_choose_first());
     const everyone = [...mail.to, ...mail.cc, ...mail.bcc];
     requireReached(everyone, ways, m.secure_send_no_one());
+    const alone = goesAsOne(ways);
+    requireHoldable(alone, hold, m.secure_no_later());
     const key = viaPgp.length ? await ensureUnlocked() : null;
     const cert = viaSmime.length ? await ensureCert() : null;
     const id = crypto.randomUUID();
@@ -274,8 +276,6 @@ export const useEncryptedSend = (
       references: mail.references,
       extra: mail.autocrypt ? [foldHeader("Autocrypt", mail.autocrypt)] : [],
     });
-    // Undo and later only when one mail goes and nothing else at once.
-    const alone = !viaLink.length && !(key && cert);
     const sendWithKey = async (ownKey: PrivateKey) => {
       const raw = await encryptMail({
         envelope: envelopeFor(keyed, id),
@@ -341,8 +341,9 @@ export const useEncryptedSend = (
       for (const to of linked) codes.push(await sendLink(mail, to, content, folders));
       showCodes(codes);
     }
-    // Die erste Sendung steht für die ganze Mail: PGP vor S/MIME.
-    return viaKey ?? viaCert;
+    // Die erste Sendung steht für die ganze Mail: PGP vor S/MIME. Mehrere sind schon raus.
+    const first = viaKey ?? viaCert;
+    return first && { ...first, held: alone };
   };
 
   const dialog: ReactNode = asking ? (

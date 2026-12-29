@@ -135,7 +135,9 @@ Limits:
     - Your own address among the recipients is one like any other: it stays in “To” or “Cc”, and the mail arrives in your
       inbox, encrypted to your own key (or your S/MIME certificate, if that belongs to the sender address). If nothing
       would go out to any of the addresses, Kontext says so and the mail stays open.
-    - The server only sees encrypted data. “Undo” and “Schedule send” apply here too. Drafts are not saved.
+    - The server only sees encrypted data. “Undo” and “Schedule send” apply here too, unless
+      the mail goes by PGP to some and by S/MIME to others: then there is no “Undo” period, and “Schedule send” is
+      refused before anything is sent. Drafts are not saved.
 - **Replying and forwarding:** a reply to an encrypted mail is also encrypted, unless only Stalwart encrypted it
   ([below](#auf-dem-server-verschlusselt-ablegen)). If the mail was opened here, its text is quoted, and when
   forwarding, content and attachments go along (never the encrypted parts); otherwise Kontext says you have to open it
@@ -236,7 +238,7 @@ Without a key or certificate, the recipient gets a link and needs a code.
   and replies (only after unlocking your key). On first opening and on every reply, a notification comes.
 - Links are valid for 30 days, or 7 or 90 as chosen when sending; then the server deletes the message. You can withdraw
   it at any time.
-- With links there is no “Undo” period.
+- With links there is no “Undo” period, and “Schedule send” is refused before anything is sent.
 
 **The link is never picked silently:** if a recipient has no key and no certificate, the line names them (“No key is
 known for …”) and offers **Find key** (WKD and keys.openpgp.org, as in Settings), **Send via link with code** and

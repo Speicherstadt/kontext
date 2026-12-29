@@ -2490,6 +2490,7 @@
   "secure_choose_link": "Per Link mit Code senden",
   "secure_choose_plain": "Ohne Schloss senden",
   "secure_send_no_one": "Nicht gesendet: Für keine der Adressen geht etwas hinaus. Prüfen Sie die Empfänger.",
+  "secure_no_later": "„Später senden“ geht nicht mit einem Link und nicht, wenn die Mail als mehrere verschlüsselte Mails rausgeht. Es wurde nichts gesendet: Senden Sie sofort oder teilen Sie die Empfänger auf.",
   "secure_choose_first": "Wählen Sie zuerst, wie die Mail an Empfänger ohne Schlüssel geht.",
   "secure_note_link": "Vertraulich: per Link mit Code – keine Rückgängig-Frist.",
   "secure_link_days": "Wie lange der Link gilt",

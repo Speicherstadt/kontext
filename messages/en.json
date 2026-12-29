@@ -2490,6 +2490,7 @@
   "secure_choose_link": "Send via link with code",
   "secure_choose_plain": "Send without the lock",
   "secure_send_no_one": "Not sent: nothing would go out to any of the addresses. Check the recipients.",
+  "secure_no_later": "“Schedule send” isn’t available with a link, or when the email goes out as several encrypted emails. Nothing was sent: send now or split the recipients.",
   "secure_choose_first": "First choose how the email gets to recipients without a key.",
   "secure_note_link": "Confidential: via link with code – no undo period.",
   "secure_link_days": "How long the link is valid",

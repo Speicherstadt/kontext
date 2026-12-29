@@ -144,7 +144,10 @@ describe("useEncryptedSend: was send zum Zurückholen meldet", () => {
   it("meldet die PGP-Mail, wenn nur sie hinausgeht, und hält sie für Rückgängig", async () => {
     const held = await send("anna@pgp.test");
 
-    expect(held).toEqual({ emailId: "mail raw-pgp id-1", submissionId: "abgabe raw-pgp id-1" });
+    expect(held).toMatchObject({
+      emailId: "mail raw-pgp id-1",
+      submissionId: "abgabe raw-pgp id-1",
+    });
     expect(rawSends()).toEqual([
       { raw: "raw-pgp id-1", recipients: ["anna@pgp.test"], hold, replacesDraft: "draft-1" },
     ]);
@@ -153,7 +156,10 @@ describe("useEncryptedSend: was send zum Zurückholen meldet", () => {
   it("meldet die S/MIME-Mail, wenn nur sie hinausgeht, unter der Id der Mail", async () => {
     const held = await send("sandra@smime.test");
 
-    expect(held).toEqual({ emailId: "mail raw-smime id-1", submissionId: "abgabe raw-smime id-1" });
+    expect(held).toMatchObject({
+      emailId: "mail raw-smime id-1",
+      submissionId: "abgabe raw-smime id-1",
+    });
     expect(rawSends()).toEqual([
       { raw: "raw-smime id-1", recipients: ["sandra@smime.test"], hold, replacesDraft: "draft-1" },
     ]);
@@ -168,7 +174,10 @@ describe("useEncryptedSend: was send zum Zurückholen meldet", () => {
       "smime gebaut id-2",
       "gesendet raw-smime id-2",
     ]);
-    expect(held).toEqual({ emailId: "mail raw-pgp id-1", submissionId: "abgabe raw-pgp id-1" });
+    expect(held).toMatchObject({
+      emailId: "mail raw-pgp id-1",
+      submissionId: "abgabe raw-pgp id-1",
+    });
     // Der Entwurf geht mit der ersten Mail; zwei Mails lassen sich nicht gemeinsam zurückholen.
     expect(rawSends()).toEqual([
       {
@@ -231,7 +240,10 @@ describe("useEncryptedSend: was send zum Zurückholen meldet", () => {
       "link angelegt",
       "link gesendet",
     ]);
-    expect(held).toEqual({ emailId: "mail raw-pgp id-1", submissionId: "abgabe raw-pgp id-1" });
+    expect(held).toMatchObject({
+      emailId: "mail raw-pgp id-1",
+      submissionId: "abgabe raw-pgp id-1",
+    });
     expect(rawSends()).toEqual([
       {
         raw: "raw-pgp id-1",
@@ -252,11 +264,46 @@ describe("useEncryptedSend: was send zum Zurückholen meldet", () => {
   });
 });
 
+describe("useEncryptedSend: Später senden und Rückgängig nur bei einer einzigen Mail", () => {
+  const later = { until: "2027-01-04T07:00:00Z" };
+  const sendLater = async (...to: string[]) => {
+    const { result } = renderHook(() => useEncryptedSend(SELF, to));
+    return act(() => result.current.send(mailTo(...to), folders, later));
+  };
+
+  it.each([
+    ["nur ein Link", ["max@ohne.test"]],
+    ["PGP und ein Link", ["anna@pgp.test", "max@ohne.test"]],
+    ["PGP und S/MIME", ["anna@pgp.test", "sandra@smime.test"]],
+  ])("sendet nichts, statt sofort zu senden: %s", async (_ways, to) => {
+    await expect(sendLater(...to)).rejects.toThrow("Später senden");
+
+    expect(fake.steps).toEqual([]);
+    expect(fake.showCodes).not.toHaveBeenCalled();
+  });
+
+  it("hält eine einzelne verschlüsselte Mail bis zur gewählten Zeit", async () => {
+    await expect(sendLater("anna@pgp.test")).resolves.toMatchObject({ held: true });
+
+    expect(rawSends()).toMatchObject([{ hold: later }]);
+  });
+
+  it("meldet mehrere Mails als nicht zurückholbar", async () => {
+    await expect(send("anna@pgp.test", "sandra@smime.test")).resolves.toMatchObject({
+      held: false,
+    });
+    await expect(send("anna@pgp.test")).resolves.toMatchObject({ held: true });
+  });
+});
+
 describe("useEncryptedSend: die eigene Adresse ist Empfänger wie jede andere (#616)", () => {
   it("sendet nur an sich selbst mit dem eigenen PGP-Schlüssel", async () => {
     const held = await send(SELF);
 
-    expect(held).toEqual({ emailId: "mail raw-pgp id-1", submissionId: "abgabe raw-pgp id-1" });
+    expect(held).toMatchObject({
+      emailId: "mail raw-pgp id-1",
+      submissionId: "abgabe raw-pgp id-1",
+    });
     expect(rawSends()).toEqual([
       { raw: "raw-pgp id-1", recipients: [SELF], hold, replacesDraft: "draft-1" },
     ]);

@@ -122,20 +122,20 @@ const deliver = async (
   const built = withLegalFooter(input.outgoing(), input.legalFooter);
   const mail = state.encrypt || state.sign ? built : await input.released(built);
   const refused = externalId ? await sendExternal(input, externalId, mail, folders) : [];
-  const held = externalId
-    ? null
-    : state.encrypt
-      ? await pgp.send(mail, folders, hold)
+  const encrypted = !externalId && state.encrypt ? await pgp.send(mail, folders, hold) : null;
+  const sent =
+    externalId || state.encrypt
+      ? encrypted
       : state.sign
         ? await pgp.sendSigned(mail, folders, hold)
         : await sendEmail(input.client, mail, folders, hold);
   // Sent through a shared mailbox: the draft written in the own account before goes.
   if (!externalId) await settleDraft(input, mail.accountId, null);
-  // Links and other mailboxes go out at once: nothing to take back, nothing held.
+  // Other mailboxes, links and several encrypted mails go out at once: nothing to take back.
   return {
-    kept: held && !(state.encrypt && pgp.viaLink.length) ? held : null,
+    kept: encrypted && !encrypted.held ? null : sent,
     refused,
-    emailId: held?.emailId ?? null,
+    emailId: sent?.emailId ?? null,
   };
 };
 

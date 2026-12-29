@@ -2,6 +2,8 @@
  * Which way "Vertraulich senden" goes to each recipient (docs/encryption.md, building blocks 3
  * and 4): with a known PGP key, with a known S/MIME certificate, or as a link with a code.
  */
+import type { Hold } from "@/lib/envelope";
+
 type Cert = { email: string; notAfter: string };
 
 export type SendWays = { viaPgp: string[]; viaSmime: string[]; viaLink: string[] };
@@ -62,4 +64,13 @@ export const requireReached = (
   const reached = [...viaPgp, ...viaSmime, ...viaLink];
   if (!addresses.some((address) => reached.includes(address.email.toLowerCase())))
     throw new Error(message);
+};
+
+/** Undo and "Später senden" only when one mail goes and nothing else at once. */
+export const goesAsOne = ({ viaPgp, viaSmime, viaLink }: SendWays) =>
+  !viaLink.length && !(viaPgp.length && viaSmime.length);
+
+/** Throws when "Später senden" was chosen and the mail would go at once instead. */
+export const requireHoldable = (alone: boolean, hold: Hold | undefined, message: string) => {
+  if (!alone && hold && "until" in hold) throw new Error(message);
 };
