@@ -4,7 +4,7 @@ Issues and pull requests are welcome. Bugs and ideas through the forms:
 [bug](https://github.com/Speicherstadt/kontext/issues/new?template=bug_report.yml) or
 [feature request](https://github.com/Speicherstadt/kontext/issues/new?template=feature_request.yml). A good bug report
 names the browser or phone, the view, what happened, and the version of Kontext (*Settings → About Kontext →
-App on this device*); a screenshot helps. Security problems go confidentially, see [SECURITY.md](SECURITY.md).
+App on this device*); a screenshot helps. Security problems never go into an issue, see [SECURITY.md](SECURITY.md).
 
 How a contribution comes about (taking on a task, branch, title, checks, review) is described under
 [Contributing](https://kontext.email/mitwirken.html); the setup under

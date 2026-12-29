@@ -227,7 +227,7 @@ We check automatically, and so can you: the code is open. There is no independen
 - **Kept up to date:** Renovate brings dependency updates as pull requests through CI; known vulnerabilities
   (Dependabot alerts and the OSV database) it fixes outside the schedule, see
   [SECURITY.md](SECURITY.md#keeping-dependencies-up-to-date).
-- **Open to everyone:** anyone can read the code and report vulnerabilities, please confidentially as described in
+- **Open to everyone:** anyone can read the code and report or fix vulnerabilities, as described in
   [SECURITY.md](SECURITY.md).
 </details>
 
@@ -272,7 +272,7 @@ releases: [Development](https://kontext.email/development.html).
 ## Contributing
 
 Bugs and ideas are welcome as issues, with the [bug report form](https://github.com/Speicherstadt/kontext/issues/new?template=bug_report.yml).
-Please report security vulnerabilities confidentially, see [SECURITY.md](SECURITY.md). What has to pass
+Please never report security vulnerabilities as an issue, see [SECURITY.md](SECURITY.md). What has to pass
 before a pull request is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Kontext is a German project: issues and pull requests are in German; issues in English are welcome
