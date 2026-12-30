@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   address,
   choose,
@@ -10,7 +10,7 @@ import {
   personalAccountId,
   unique,
 } from "./helpers";
-import { startNewFolder } from "./sidebar";
+import { mailboxHeading, mailboxNav, startNewFolder } from "./sidebar";
 
 /** Max's own folders: made for each test and deleted by it. */
 const USER = "max";
@@ -247,5 +247,49 @@ test.describe("Ordner mit der Maus", () => {
     } finally {
       await removeFolder(folder);
     }
+  });
+});
+
+/** Die rechten Kanten der Zahlen in `scope`, auf ganze Pixel. */
+const countEdges = async (scope: Locator) =>
+  scope
+    .getByText(/^\d+$/)
+    .evaluateAll((counts) =>
+      counts.map((count) => Math.round(count.getBoundingClientRect().right)),
+    );
+
+test.describe("Zahlen an den Ordnern", () => {
+  test("stehen untereinander, mit und ohne „…“ und an der Kopfzeile", async ({ page }) => {
+    await login(page);
+    const nav = mailboxNav(page, "jonas");
+    // „Markiert“ hat kein Menü, der Posteingang schon.
+    await expect(nav.getByRole("link", { name: /^Markiert \d+$/ })).toBeVisible();
+    await expect(nav.getByRole("link", { name: /^Posteingang \d+$/ })).toBeVisible();
+    await expect(mailboxHeading(page, "jonas")).toHaveAccessibleName(/\d$/);
+    await page.mouse.move(0, 0);
+    await expect.poll(async () => new Set(await countEdges(nav)).size).toBe(1);
+
+    // Beim Überfahren macht die Zahl dem Menü Platz, statt darunter zu liegen.
+    const inbox = nav.getByRole("link", { name: /^Posteingang/ });
+    await inbox.hover();
+    const menu = await folderMenu(page, "Posteingang").first().boundingBox();
+    const [edge] = await countEdges(inbox);
+    expect(edge).toBeLessThanOrEqual(menu!.x);
+
+    // Nach einem Klick behält die Kopfzeile den Fokus, aber nicht ihre Knöpfe.
+    const info = mailboxNav(page, "info");
+    await mailboxHeading(page, "info").click();
+    await expect(info.getByRole("link", { name: /^Posteingang \d+$/ })).toBeVisible();
+    await page.mouse.move(0, 0);
+    await expect.poll(async () => new Set(await countEdges(info)).size).toBe(1);
+  });
+
+  test("stehen auch am Handy untereinander, neben „…“ @phone", async ({ page }) => {
+    await loginAt(page, `/mail/${await personalAccountId("jonas")}/inbox?folders=true`);
+    const nav = mailboxNav(page, "jonas");
+    await expect(nav.getByRole("link", { name: /^Markiert \d+$/ })).toBeVisible();
+    await expect(nav.getByRole("link", { name: /^Posteingang \d+$/ })).toBeVisible();
+    const links = nav.getByRole("link");
+    await expect.poll(async () => new Set(await countEdges(links)).size).toBe(1);
   });
 });

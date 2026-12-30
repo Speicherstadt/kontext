@@ -34,7 +34,7 @@ import { sortOrders } from "@/lib/reorder";
 import { m } from "@/paraglide/messages";
 import { useSecureMessages } from "../secure/queries";
 import { type CombinedFolder, FLAGGED, flaggedQuery, matchCount } from "./combined-folders";
-import { FolderRow } from "./folder-menu";
+import { FolderRow, NO_MENU } from "./folder-menu";
 import type { useMailDrop } from "./mail-drag";
 import { useMailAccounts, useUpdateFolders } from "./queries";
 import { DROP_LINE, type DragRow, type Moves, movesIn, useDragRows } from "./reorder";
@@ -127,7 +127,7 @@ export const FilterLink = ({
       params={{ accountId, mailboxId: folder.id }}
       search={{}}
       aria-current={active ? "page" : undefined}
-      className={navClass(active)}
+      className={cn(navClass(active), NO_MENU)}
     >
       <Icon size={16} />
       <span>{folder.title()}</span>
@@ -195,7 +195,7 @@ export const StandardFolders = ({
           <SystemFolder key={box.id} box={box} {...folders} />
         ))}
       {withSecure && secure.length ? (
-        <Link to="/secure" search={{}} className={navClass(false)}>
+        <Link to="/secure" search={{}} className={cn(navClass(false), NO_MENU)}>
           <LockKeyhole size={16} />
           <span>{m.secure_list_link()}</span>
           <Count value={secure.reduce((sum, message) => sum + message.unreadReplies, 0)} />

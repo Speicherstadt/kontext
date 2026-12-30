@@ -14,6 +14,7 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("../secure/queries", () => ({ useSecureMessages: () => [] }));
 vi.mock("./folder-menu", () => ({
+  NO_MENU: "",
   FolderRow: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 

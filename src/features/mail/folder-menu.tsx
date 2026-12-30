@@ -77,6 +77,19 @@ export const MoreMenu = ({
   </MenuRoot>
 );
 
+/**
+ * Mit der Maus liegt „…“ über dem Ende der Zeile, und der Link macht ihm erst Platz, wenn es sich
+ * zeigt: So stehen die Zahlen aller Zeilen und der Kopfzeile untereinander. Bei Touch steht es
+ * immer daneben, damit ein Tippen dicht neben dem Menü den Ordner öffnet.
+ */
+const MENU_OVER_ROW =
+  "md:pointer-fine:absolute md:pointer-fine:right-0 md:pointer-fine:opacity-0 md:pointer-fine:group-hover:opacity-100 focus-visible:opacity-100! data-[state=open]:opacity-100!";
+const ROOM_FOR_MENU =
+  "md:pointer-fine:hover:[&>a]:pr-9 md:pointer-fine:has-[[aria-haspopup=menu]:focus-visible]:[&>a]:pr-9 md:pointer-fine:has-[[aria-haspopup=menu][data-state=open]]:[&>a]:pr-9";
+
+/** Der Platz von „…“ (size-7) an einer Zeile ohne Menü, wo es bei den anderen immer steht. */
+export const NO_MENU = "mr-7 md:pointer-fine:mr-0";
+
 export const FolderRow = ({
   accountId,
   mailbox,
@@ -98,7 +111,7 @@ export const FolderRow = ({
 
   if (!moves && !Object.values(actions).some(Boolean))
     return (
-      <div {...drag} className={cn("relative flex items-center", DROP_INTO)}>
+      <div {...drag} className={cn("relative flex items-center", NO_MENU, DROP_INTO)}>
         {children}
       </div>
     );
@@ -144,12 +157,9 @@ export const FolderRow = ({
   );
   return (
     <ContextMenu label={label} menu={items}>
-      <div {...drag} className={cn("group relative flex items-center", DROP_INTO)}>
+      <div {...drag} className={cn("group relative flex items-center", ROOM_FOR_MENU, DROP_INTO)}>
         {children}
-        <MoreMenu
-          label={label}
-          className="focus-visible:opacity-100 data-[state=open]:opacity-100 md:opacity-0 md:group-hover:opacity-100 pointer-coarse:opacity-100"
-        >
+        <MoreMenu label={label} className={MENU_OVER_ROW}>
           {items}
         </MoreMenu>
         <FolderDialogs

@@ -62,10 +62,11 @@ type TreeProps = Pick<Folders, "dropTarget" | "mailbox" | "mailboxes"> & {
  * Knöpfe an der Kopfzeile: am Desktop nur beim Überfahren oder mit der Tastatur, damit die Adresse
  * Platz behält; am Handy immer, auf Tablets mit Touch auch: Tailwinds hover gilt nur, wo das Gerät
  * hovern kann. Schmal statt versteckt: So bleiben sie fokussierbar, und ein Dialog kann den Fokus
- * beim Schließen zurückgeben (DESIGN.md, „Dialoge“).
+ * beim Schließen zurückgeben (DESIGN.md, „Dialoge“). Nur bei sichtbarem Fokus: Nach einem Mausklick
+ * blieben sie sonst stehen, und die Zahl stünde nicht über denen der Ordner.
  */
 const HEADING_BUTTON =
-  "size-6 md:w-0 md:overflow-hidden md:group-focus-within/section:w-6 md:group-hover/section:w-6 md:data-[state=open]:w-6 pointer-coarse:w-8 pointer-coarse:overflow-visible";
+  "size-6 md:w-0 md:overflow-hidden md:group-has-focus-visible/section:w-6 md:group-hover/section:w-6 md:data-[state=open]:w-6 pointer-coarse:w-8 pointer-coarse:overflow-visible";
 
 /**
  * Ein Postfach, das eigene wie jedes andere: Die Kopfzeile klappt nur auf und zu; zugeklappt ist
