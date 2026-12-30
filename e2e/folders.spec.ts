@@ -293,3 +293,23 @@ test.describe("Zahlen an den Ordnern", () => {
     await expect.poll(async () => new Set(await countEdges(links)).size).toBe(1);
   });
 });
+
+test("ein langer Ordnername wird gekürzt, Symbol und Zahl behalten ihren Platz", async ({
+  page,
+}) => {
+  const folder = unique("Ein sehr langer Ordnername, der nicht in die Seitenleiste passt");
+  await newFolder(folder);
+  try {
+    await unreadMailIn((await byName(folder))!.id, unique("Aufmaß"));
+    await loginAt(page, `/mail/${await personalAccountId(USER)}/inbox`, USER);
+    const link = page.getByRole("link", { name: folder });
+    await expect(link.getByText("1", { exact: true })).toBeVisible();
+    await page.mouse.move(0, 0);
+    const column = (await mailboxNav(page, USER).boundingBox())!;
+    const [edge] = await countEdges(link);
+    expect(edge).toBeLessThanOrEqual(column.x + column.width);
+    expect((await link.locator("svg").boundingBox())!.width).toBe(16);
+  } finally {
+    await removeFolder(folder);
+  }
+});

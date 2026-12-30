@@ -56,6 +56,8 @@ const WAITING = new Set(["drafts", "snoozed", "scheduled"]);
 export const navClass = (active: boolean) =>
   cn(
     "flex h-8 pointer-coarse:h-11 items-center gap-2.5 rounded-lg px-2.5 text-left text-[14px] no-underline hover:bg-hover",
+    // Vor einem langen Namen schrumpfte sonst das Symbol, und die Namen begännen versetzt.
+    "[&>:first-child]:shrink-0",
     // Eine Mail wird darüber gezogen (mail-drag.ts).
     "data-[drop-over]:bg-hover data-[drop-over]:text-fg data-[drop-over]:ring-1 data-[drop-over]:ring-accent",
     active ? "bg-subtle font-medium text-fg" : "text-muted",
@@ -262,7 +264,7 @@ const FolderItem = ({
           params={{ accountId, mailboxId: node.mailbox.id }}
           {...target}
           aria-current={marked ? "true" : undefined}
-          className={cn(navClass(active), "h-8 flex-1", marked && "bg-subtle text-fg")}
+          className={cn(navClass(active), "h-8 min-w-0 flex-1", marked && "bg-subtle text-fg")}
           style={rowPadding(node.depth)}
         >
           {hasChildren ? <span className="size-4 shrink-0" /> : <Folder size={16} />}
