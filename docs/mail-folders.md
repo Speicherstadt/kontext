@@ -9,7 +9,7 @@ description: >-
 
 Your folders live in the sidebar. Here you create and arrange them, and bring mail files in or out.
 
-Jump to: [New folder](#new) · [Import mail files](#import-eml) · [Export a folder](#export)
+Jump to: [On the phone](#phone) · [New folder](#new) · [Import mail files](#import-eml) · [Export a folder](#export)
 
 ## The sidebar { #sidebar }
 
@@ -23,6 +23,15 @@ Every mailbox is built the same, your own included:
 - **“…”** to change the order of mailboxes appears once there are two other mailboxes.
 - **In other mailboxes** Flagged, Drafts, Snoozed, Spam and Trash only show while they hold mails or are open.
 - **[Scheduled](mail-sending.md#schedule)** does so in your own mailbox, too.
+
+### Folders on the phone { #phone }
+
+On the phone the folders are a screen of their own. The button at the top left of the mail list opens it, and the same
+button closes it again.
+
+- **Filter folders:** type part of a name to find a folder in any mailbox, folded ones too, along with the folders over all mailboxes (such as “All inboxes”) and the categories of the open mailbox.
+- **Mailbox or parent folder:** its name after the folder tells folders with the same name apart, and you can type it too, such as “inbox info”.
+- **Back to all folders:** the ✕ in the field.
 
 ### Fold mailboxes and folders { #fold }
 

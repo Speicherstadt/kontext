@@ -114,6 +114,18 @@ test("Alle Seiten halten am Handy WCAG 2.2 AA ein, soweit axe es prüft @phone",
   await checkPages(page);
 });
 
+test("Der Ordner-Bildschirm am Handy hält WCAG 2.2 AA ein, auch gefiltert @phone", async ({
+  page,
+}) => {
+  await login(page);
+  await page.locator('a[href*="folders=true"]').click();
+  await expect(page.getByRole("link", { name: /^Posteingang/ })).toBeVisible();
+  await expectAccessible(page, "Ordner-Bildschirm");
+  await page.getByRole("searchbox", { name: "Ordner filtern" }).fill("e");
+  await expect(page.getByRole("link", { name: /^Erledigt info@/ })).toBeVisible();
+  await expectAccessible(page, "gefilterte Ordner");
+});
+
 /**
  * The right-click menu of a mail with a submenu open, the "…" of the selection bar and the
  * right-click menu of a folder.

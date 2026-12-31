@@ -45,6 +45,25 @@ const useFolderNames = (): string[] => {
   }, [accounts, mailboxes]);
 };
 
+/** Das Feld über einer Liste; am Handy gleich wie „Ordner filtern“ (folder-screen.tsx). */
+export const FIELD_CLASS =
+  "flex h-9 pointer-coarse:h-11 items-center gap-2 rounded-xl bg-subtle px-3 text-muted md:rounded-lg md:border md:border-border md:bg-transparent focus-ring-within";
+export const FIELD_INPUT_CLASS =
+  "peer min-w-0 flex-1 border-0 bg-transparent text-[16px] text-fg outline-none md:text-[14px] [&::-webkit-search-cancel-button]:hidden";
+
+/** Leert das Feld; der Fokus bleibt darin. */
+export const ClearFieldButton = ({ label, onClear }: { label: string; onClear: () => void }) => (
+  <button
+    type="button"
+    aria-label={label}
+    onMouseDown={(e) => e.preventDefault()}
+    onClick={onClear}
+    className="tap-area flex size-6 items-center justify-center rounded-md hover:bg-hover hover:text-fg"
+  >
+    <X size={14} />
+  </button>
+);
+
 export type SearchBoxHandle = { focus: () => void };
 
 /** The text, the suggestions while it has the focus, and searching. */
@@ -167,7 +186,7 @@ export const SearchBox = forwardRef<SearchBoxHandle, { initial?: string }>(({ in
   useImperativeHandle(ref, () => ({ focus: () => input.current?.focus() }));
   return (
     <div className="relative">
-      <label className="flex h-9 pointer-coarse:h-11 items-center gap-2 rounded-xl bg-subtle px-3 text-muted md:rounded-lg md:border md:border-border md:bg-transparent focus-ring-within">
+      <label className={FIELD_CLASS}>
         <Search size={16} />
         <input
           ref={input}
@@ -183,7 +202,7 @@ export const SearchBox = forwardRef<SearchBoxHandle, { initial?: string }>(({ in
           onFocus={() => box.setOpen(true)}
           onBlur={() => setTimeout(() => box.setOpen(false), 120)}
           onKeyDown={keysOf(box, input)}
-          className="peer min-w-0 flex-1 border-0 bg-transparent text-[16px] text-fg outline-none md:text-[14px] [&::-webkit-search-cancel-button]:hidden"
+          className={FIELD_INPUT_CLASS}
         />
         {/* Its key, beside the field rather than in a tooltip; gone while typing. */}
         {box.text ? null : (
@@ -192,18 +211,13 @@ export const SearchBox = forwardRef<SearchBoxHandle, { initial?: string }>(({ in
           </span>
         )}
         {box.text ? (
-          <button
-            type="button"
-            aria-label={m.search_clear()}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
+          <ClearFieldButton
+            label={m.search_clear()}
+            onClear={() => {
               box.setText("");
               input.current?.focus();
             }}
-            className="tap-area flex size-6 items-center justify-center rounded-md hover:bg-hover hover:text-fg"
-          >
-            <X size={14} />
-          </button>
+          />
         ) : null}
       </label>
       {box.suggestions.length > 0 ? <SuggestionList id={listId} box={box} /> : null}

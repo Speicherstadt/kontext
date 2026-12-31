@@ -82,6 +82,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Auto-Zoom (`src/styles.css`). In Mail und Kontakten scrollt der Kopf mit der Liste weg; nur die Auswahl-Leiste
   bleibt oben stehen (`list-frame.tsx`, `contacts-head.tsx`). Auch der Betreff einer geöffneten
   Unterhaltung scrollt mit weg; ab `md` bleibt er stehen (`conversation-view.tsx`).
+  Der Ordner-Bildschirm behält das Gerüst der Mailliste (`folder-screen.tsx`): Knopf links (`☰` wird zu `X`), Suche,
+  „Neue Mail“, Titel, Feld und Tab-Leiste stehen an derselben Stelle und sind gleich groß, der Grund ist `--bg`. Ein
+  Bildschirm, der einen anderen auf- und zuklappt, übernimmt dessen Gerüst; `e2e/phone-folders.spec.ts` misst es.
 - **Scrollbar:** dünn in `--border` (`scrollbar-width: thin`).
 - **Klickzeiger:** Buttons und jedes `label` mit einer aktiven Checkbox oder einem aktiven Radio zeigen ihn über
   `src/styles.css`, beim Label auch über dem Text, der mitschaltet; nie `cursor-pointer` von Hand an solchen

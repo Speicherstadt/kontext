@@ -1,18 +1,24 @@
 /**
  * Linke Spalte: neue Mail, die Sammelordner („Alle Posteingänge“, „Alle mir zugewiesenen“ …), das
  * eigene Postfach, die anderen Postfächer (alle gleich aufgebaut, mailboxes-nav.tsx), Kategorien,
- * Speicher. Der offene Ordner kann in jedem Postfach liegen.
+ * Speicher. Der offene Ordner kann in jedem Postfach liegen. Am Handy ist sie ein eigener Bildschirm
+ * im Gerüst der Mailliste (folder-screen.tsx).
  */
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, SquarePen } from "lucide-react";
-import { useState } from "react";
+import { SquarePen } from "lucide-react";
+import { useEffect, useState } from "react";
+import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Button } from "@/components/ui/button";
+import { useMediaQuery } from "@/components/use-media-query";
 import type { Mailbox } from "@/jmap/types";
 import { newFolderPlaces } from "@/lib/mailboxes";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { m } from "@/paraglide/messages";
 import { CategoryNav } from "../categories/category-nav";
 import { CombinedFolderLinks } from "./combined-folder-links";
+import { combinedFolder } from "./combined-folders";
+import { FolderHits } from "./folder-hits";
+import { FolderScreenHead } from "./folder-screen";
 import { useMailDrop } from "./mail-drag";
 import { navClass } from "./mail-sidebar-nav";
 import { MailboxesNav, MailboxTree } from "./mailboxes-nav";
@@ -24,6 +30,8 @@ type Props = {
   /** Das Postfach des offenen Ordners. */
   accountId: string;
   mailbox: Mailbox | undefined;
+  /** Am Handy gerade der Bildschirm (`?folders=true`), statt der Liste. */
+  open?: boolean;
   /** Eine Liste über alle Postfächer ist offen: ein Sammelordner (seine ID) oder die Suche. */
   view?: string;
   /** „Markiert“ des Postfachs `accountId` ist offen. */
@@ -32,46 +40,36 @@ type Props = {
   query?: string;
 };
 
-const BACK_CLASS =
-  "tap-area flex size-9 items-center justify-center rounded-lg text-muted hover:bg-hover md:hidden";
+/** Der Text im Knopf über der offenen Liste, damit er beim Wechsel gleich bleibt (merged-list.tsx). */
+const useListLabel = ({ accountId, view }: Props) => {
+  const own = useOwnAddresses();
+  const account = useMailAccounts().find((candidate) => candidate.id === accountId);
+  if (view === "search") return m.search_title();
+  if (view) return combinedFolder(view).title();
+  return account ? own.label(account) : "";
+};
 
-/**
- * Am Handy: zurück zur Liste, aus der der Ordner-Bildschirm geöffnet wurde. Eine Liste über alle
- * Postfächer (Sammelordner, Suche) und „Markiert“ ist dieselbe Seite ohne den Ordner-Bildschirm (#561).
- */
-const BackLink = ({
-  accountId,
-  mailbox,
-  unified,
-}: {
-  accountId: string;
-  mailbox: Mailbox | undefined;
-  unified: boolean;
-}) =>
-  unified ? (
+const ComposeButton = ({ accountId, mailbox }: Props) => (
+  <Button
+    asChild
+    variant="primary"
+    className="h-9 w-full shrink-0"
+    title={m.mail_compose()}
+    shortcut="compose"
+  >
     <Link
-      to="."
-      search={(prev) => ({ ...prev, folders: undefined })}
-      activeOptions={{ exact: true }}
-      aria-label={m.mail_back()}
-      className={BACK_CLASS}
-    >
-      <ChevronLeft size={20} />
-    </Link>
-  ) : (
-    <Link
+      data-tour="compose"
       to="/mail/$accountId/$mailboxId"
       params={{ accountId, mailboxId: mailbox?.id ?? "inbox" }}
-      search={{}}
-      activeOptions={{ exact: true }}
-      aria-label={m.mail_back()}
-      className={BACK_CLASS}
+      search={{ compose: "new" }}
     >
-      <ChevronLeft size={20} />
+      <SquarePen size={16} /> {m.mail_compose()}
     </Link>
-  );
+  </Button>
+);
 
-export const MailSidebar = ({ accountId, mailbox, view, flagged = false, query }: Props) => {
+/** Sammelordner, Postfächer mit ihren Bäumen und Kategorien, samt dem Dialog für einen neuen Ordner. */
+const Folders = ({ accountId, mailbox, view, flagged = false, query }: Props) => {
   const unified = view !== undefined;
   const accounts = useMailAccounts();
   const account = accounts.find((candidate) => candidate.id === accountId);
@@ -79,43 +77,12 @@ export const MailSidebar = ({ accountId, mailbox, view, flagged = false, query }
   const ownAccount = accounts.find((candidate) => candidate.isPersonal);
   const ownId = ownAccount?.id ?? accountId;
   const { data: mailboxes = [], isPending } = useMailboxes(ownId);
-  const allMailboxes = useAllMailboxes();
   const own = useOwnAddresses();
   const dropTarget = useMailDrop();
   // Das Postfach, in dem der Dialog einen neuen Ordner anlegt, solange er offen ist.
   const [creatingIn, setCreatingIn] = useState<string | null>(null);
-  const shared = account && !account.isPersonal && !unified;
-  const createIn = creatingIn ?? ownId;
-  // Der Dialog nennt das Postfach: Sein „+“ steht neben einer oft gekürzten Adresse.
-  const createAccount = accounts.find((candidate) => candidate.id === createIn);
-  const places = newFolderPlaces(
-    createIn === ownId ? mailboxes : (allMailboxes[createIn] ?? []),
-    createAccount?.mayCreateTopLevel,
-  );
-  const createTitle = createAccount
-    ? m.mail_new_folder_in({ name: own.label(createAccount) })
-    : m.mail_new_folder();
   return (
-    <div className="flex h-full flex-col gap-5 overflow-y-auto px-3 py-4">
-      <div className="flex items-center gap-2">
-        <BackLink accountId={accountId} mailbox={mailbox} unified={unified || flagged} />
-        <Button
-          asChild
-          variant="primary"
-          className="h-9 flex-1"
-          title={m.mail_compose()}
-          shortcut="compose"
-        >
-          <Link
-            data-tour="compose"
-            to="/mail/$accountId/$mailboxId"
-            params={{ accountId, mailboxId: mailbox?.id ?? "inbox" }}
-            search={{ compose: "new" }}
-          >
-            <SquarePen size={16} /> {m.mail_compose()}
-          </Link>
-        </Button>
-      </div>
+    <>
       {/* Haarlinien zwischen den Blöcken: Sammelordner, eigenes Postfach, Postfächer, Kategorien. */}
       <div className="flex flex-col gap-4 [&>*+*]:border-t [&>*+*]:border-border [&>*+*]:pt-4">
         <CombinedFolderLinks active={view} />
@@ -153,19 +120,78 @@ export const MailSidebar = ({ accountId, mailbox, view, flagged = false, query }
       ) : null}
       <div className="flex-1" />
       {/* The own mailbox's storage is the ring around the avatar (account-avatar.tsx). */}
-      {shared ? <StorageBar accountId={accountId} mailboxLabel={own.label(account)} /> : null}
-      <NewFolderDialog
-        // Je Postfach neu: Ein übergeordneter Ordner aus einem Postfach gilt in keinem anderen.
-        key={createIn}
+      {account && !account.isPersonal && !unified ? (
+        <StorageBar accountId={accountId} mailboxLabel={own.label(account)} />
+      ) : null}
+      <CreateFolder
+        accountId={creatingIn ?? ownId}
         open={creatingIn !== null}
-        onOpenChange={(open) => {
-          if (!open) setCreatingIn(null);
-        }}
-        accountId={createIn}
-        title={createTitle}
-        places={places}
-        defaultParentId={createIn === accountId && mailbox && !mailbox.role ? mailbox.id : null}
+        onClose={() => setCreatingIn(null)}
+        openFolder={{ accountId, mailbox }}
       />
+    </>
+  );
+};
+
+const CreateFolder = ({
+  accountId,
+  open,
+  onClose,
+  openFolder,
+}: {
+  accountId: string;
+  open: boolean;
+  onClose: () => void;
+  openFolder: Pick<Props, "accountId" | "mailbox">;
+}) => {
+  const allMailboxes = useAllMailboxes();
+  const own = useOwnAddresses();
+  // Der Dialog nennt das Postfach: Sein „+“ steht neben einer oft gekürzten Adresse.
+  const account = useMailAccounts().find((candidate) => candidate.id === accountId);
+  const { mailbox } = openFolder;
+  return (
+    <NewFolderDialog
+      // Je Postfach neu: Ein übergeordneter Ordner aus einem Postfach gilt in keinem anderen.
+      key={accountId}
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      accountId={accountId}
+      title={account ? m.mail_new_folder_in({ name: own.label(account) }) : m.mail_new_folder()}
+      places={newFolderPlaces(allMailboxes[accountId] ?? [], account?.mayCreateTopLevel)}
+      defaultParentId={
+        accountId === openFolder.accountId && mailbox && !mailbox.role ? mailbox.id : null
+      }
+    />
+  );
+};
+
+export const MailSidebar = (props: Props) => {
+  const { accountId, mailbox, open = false, view, flagged = false, query } = props;
+  const phone = !useMediaQuery("(min-width: 768px)");
+  const screen = open && phone;
+  const label = useListLabel(props);
+  const [text, setText] = useState("");
+  // Die Spalte bleibt hinter der Liste stehen; beim nächsten Öffnen fängt der Filter leer an.
+  useEffect(() => {
+    if (!open) setText("");
+  }, [open]);
+  return (
+    // -mr-px: Der Rahmen rechts (mail-layout.tsx) trennt nur Spalten; als Bildschirm so breit wie die Liste.
+    <div className="flex h-full flex-col max-md:-mr-px max-md:bg-bg">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        {screen ? <FolderScreenHead accountLabel={label} text={text} onText={setText} /> : null}
+        <div className="flex flex-1 flex-col gap-5 px-3 py-4">
+          {screen ? null : <ComposeButton {...props} />}
+          {screen && text.trim() ? (
+            <FolderHits text={text} open={{ accountId, mailbox, view, flagged, query }} />
+          ) : (
+            <Folders {...props} />
+          )}
+        </div>
+      </div>
+      {screen ? <TabBar /> : null}
     </div>
   );
 };
