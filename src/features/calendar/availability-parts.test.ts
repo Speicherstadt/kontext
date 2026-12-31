@@ -20,6 +20,6 @@ describe("wer zu einer Zeit „unavailable“ ist", () => {
     expect(statusText(row("Anna").status, "2026-12-16")).toBe("Nicht verfügbar");
     expect(clashText([row("Anna")])).toBe("Anna ist nicht verfügbar.");
     expect(clashText([row("Anna"), row("Max")])).toBe("Anna und Max sind nicht verfügbar.");
-    expect(clashText([row("Jonas", true)])).toBe("Sie sind nicht verfügbar.");
+    expect(clashText([row("Jonas", true)])).toBe("Ich: nicht verfügbar.");
   });
 });

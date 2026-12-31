@@ -1600,7 +1600,7 @@ test.describe("Breiter Bildschirm", () => {
     await page.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
     const panel = page.getByRole("complementary", { name: "Zu Erika Test" });
     await panel.getByRole("button", { name: "Als Kontakt speichern" }).click();
-    await expect(page.getByRole("status")).toHaveText("Erika Test ist jetzt in Ihren Kontakten");
+    await expect(page.getByRole("status")).toHaveText("Erika Test ist jetzt in den Kontakten");
     await expect(panel.getByRole("link", { name: "Kontakt öffnen" })).toBeVisible();
   });
 });

@@ -260,5 +260,10 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   öffentlichen Seiten, denn Kunden und Partner lesen sie mit. Eine Aufforderung heißt „Wählen Sie …“ oder steht in der
   Grundform („Datei wählen“), nie „Wähle …“. `src/messages-address.test.ts` meldet einen „du“-Text in
   `messages/de.json`. Was Personen selbst schreiben (Chat, Mails, Fragen an den Assistenten), bleibt, wie es ist.
+- **Eigenes in der Ich-Form, Sätze dazu neutral:** Namen für Eigenes heißen „Mein Postfach“, „Mir zugewiesen“, „Geteilt
+  mit mir“, englisch „My mailbox“, „Assigned to me“. Leertexte, Zahlen und kurze Sätze direkt dazu sprechen niemanden an:
+  „Keine offenen Mails“, „3 seit dem letzten Besuch“. Längere Hinweise und Aufforderungen siezen („Wählen Sie …“). Kein
+  Text mischt beides, außer er nennt eine Beschriftung in Anführungszeichen („Mein Board“). Der Test meldet in beiden
+  Sprachen jede Mischung und jeden Leertext (`*_empty`), der jemanden anspricht.
 - Screenshots (`bun run screenshots`, `e2e/screenshots.spec.ts`) nur mit den ausgedachten Testdaten „Weber
   Haustechnik“ (`dev/seed-data.ts`, `dev/seed-pim.ts`).

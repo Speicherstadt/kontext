@@ -293,15 +293,15 @@ describe("Startseite", () => {
   it("nennt die Zahl seit dem letzten Besuch dieser Person, beim ersten Mal nichts", () => {
     state.current.feed.mails = [mail("1", "Angebot")];
     const { unmount } = render(<StartPage />);
-    expect(screen.queryByText(/seit Ihrem letzten Besuch/)).toBeNull();
+    expect(screen.queryByText(/seit dem letzten Besuch/)).toBeNull();
     unmount();
     localStorage.setItem("kontext.start.visit", `me ${Date.parse("2026-12-15T06:00:00Z")}`);
     const again = render(<StartPage />);
-    screen.getByText("1 seit Ihrem letzten Besuch");
+    screen.getByText("1 seit dem letzten Besuch");
     again.unmount();
     localStorage.setItem("kontext.start.visit", `anna ${Date.parse("2026-12-15T06:00:00Z")}`);
     render(<StartPage />);
-    expect(screen.queryByText(/seit Ihrem letzten Besuch/)).toBeNull();
+    expect(screen.queryByText(/seit dem letzten Besuch/)).toBeNull();
   });
 });
 
@@ -399,7 +399,7 @@ describe("letzter Besuch", () => {
     const { rerender } = render(<StartPage />);
     state.current.me = "me";
     rerender(<StartPage />);
-    screen.getByText("1 seit Ihrem letzten Besuch");
+    screen.getByText("1 seit dem letzten Besuch");
   });
 });
 
