@@ -244,7 +244,7 @@ export const ChannelScreen = ({ channels, online, onNew }: Props) => {
   const { named, direct } = useRows(channels, online);
   const [words, setWords] = useState("");
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="enter-screen flex min-h-0 flex-1 flex-col">
       <header className="flex flex-col gap-3.5 px-[18px] pt-5 pb-2.5">
         <div className="flex items-center justify-between">
           <h1 className="m-0 text-[30px] font-semibold">{m.chat_title()}</h1>

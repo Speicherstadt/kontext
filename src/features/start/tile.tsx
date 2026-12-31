@@ -67,7 +67,7 @@ export const Tile = ({
   const waits = isPending && !noAnswer && !rows;
   const isEmpty = !rows && !noAnswer && (!waits || expected === 0);
   return (
-    <section aria-label={title} className={TILE}>
+    <section aria-label={title} className={cn(TILE, "enter-fade")}>
       <h2 className="m-0 text-[14px] leading-5 font-semibold">
         <Link
           {...all}

@@ -81,7 +81,7 @@ export const ThreadPanel = ({
   return (
     <aside
       aria-label={m.chat_thread()}
-      className="flex h-full min-h-0 w-full flex-col border-border bg-bg lg:w-[400px] lg:shrink-0 lg:border-l"
+      className="enter-screen enter-content flex h-full min-h-0 w-full flex-col border-border bg-bg lg:w-[400px] lg:shrink-0 lg:border-l"
     >
       <header className="flex h-14 shrink-0 items-center gap-1 border-b border-border px-2 md:px-4">
         <button

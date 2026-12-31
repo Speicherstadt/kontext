@@ -166,8 +166,9 @@ export const SettingsPage = ({ section }: { section: Section | undefined }) => {
     <>
       <SettingsNav current={current} hiddenOnPhone={Boolean(section)} />
       <main
+        key={current}
         className={cn(
-          "h-full min-w-0 flex-1 overflow-y-auto",
+          "enter-screen enter-content h-full min-w-0 flex-1 overflow-y-auto",
           section ? "block" : "hidden md:block",
         )}
       >
@@ -175,7 +176,7 @@ export const SettingsPage = ({ section }: { section: Section | undefined }) => {
           <BackLink to="/settings">{m.nav_settings()}</BackLink>
           <h2 className="m-0 text-[22px] font-semibold">{titleOf(current)}</h2>
           <Suspense fallback={<p className="m-0 text-[14px] text-muted">{m.common_loading()}</p>}>
-            <Content key={current} section={current} />
+            <Content section={current} />
           </Suspense>
         </div>
       </main>

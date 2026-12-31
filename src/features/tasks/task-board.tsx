@@ -207,7 +207,7 @@ export const TaskBoard = ({
 
   return (
     <div
-      className="flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto bg-side px-4 py-4 md:grid md:snap-none md:px-6"
+      className="enter-screen flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto bg-side px-4 py-4 md:grid md:snap-none md:px-6"
       style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(220px, 1fr))` }}
     >
       {columns.map((boardColumn, columnIndex) => {

@@ -89,27 +89,29 @@ export const SettingsNav = ({
         hiddenOnPhone ? "hidden md:flex" : "flex",
       )}
     >
-      <h1 className="m-0 px-2.5 text-[30px] leading-tight font-semibold md:text-[18px]">
-        {m.nav_settings()}
-      </h1>
-      {/* Own sections and the Firmenverwaltung are taller than a phone: they scroll, the tab bar stays. */}
-      <div className="-mx-3 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3">
-        {own.map((group) => (
-          <Group key={group.label()} group={group} current={current} />
-        ))}
-        {company.length > 0 ? (
-          <>
-            <div
-              id={companyHeading}
-              className="border-t border-border px-2.5 pt-4 text-[14px] font-semibold"
-            >
-              {m.company_heading()}
-            </div>
-            {company.map((group) => (
-              <Group key={group.label()} group={group} current={current} under={companyHeading} />
-            ))}
-          </>
-        ) : null}
+      <div className="enter-screen flex min-h-0 flex-1 flex-col gap-4">
+        <h1 className="m-0 px-2.5 text-[30px] leading-tight font-semibold md:text-[18px]">
+          {m.nav_settings()}
+        </h1>
+        {/* Own sections and the Firmenverwaltung are taller than a phone: they scroll, the tab bar stays. */}
+        <div className="-mx-3 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3">
+          {own.map((group) => (
+            <Group key={group.label()} group={group} current={current} />
+          ))}
+          {company.length > 0 ? (
+            <>
+              <div
+                id={companyHeading}
+                className="border-t border-border px-2.5 pt-4 text-[14px] font-semibold"
+              >
+                {m.company_heading()}
+              </div>
+              {company.map((group) => (
+                <Group key={group.label()} group={group} current={current} under={companyHeading} />
+              ))}
+            </>
+          ) : null}
+        </div>
       </div>
       <div className="-mx-3 -mb-4">
         <TabBar />
