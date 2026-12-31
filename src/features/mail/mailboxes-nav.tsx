@@ -19,15 +19,10 @@ import { useSetMailboxOrder } from "@/mail-core/mailbox-order";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { m } from "@/paraglide/messages";
 import { MoreMenu } from "./folder-menu";
-import {
-  Count,
-  type Folders,
-  FolderTree,
-  NewFolderButton,
-  StandardFolders,
-} from "./mail-sidebar-nav";
+import { type Folders, FolderTree, NewFolderButton, StandardFolders } from "./mail-sidebar-nav";
 import { useAllMailboxes, useMailAccounts } from "./queries";
 import { DROP_LINE, type Reorder, ReorderItems, useReorder } from "./reorder";
+import { Count } from "./sidebar-count";
 import { SidebarSection } from "./sidebar-section";
 
 /** Die Adressen des eigenen Postfachs, wenn es mehrere hat; sonst nichts. */
@@ -62,10 +57,11 @@ type TreeProps = Pick<Folders, "dropTarget" | "mailbox" | "mailboxes"> & {
  * Knöpfe an der Kopfzeile: am Desktop nur beim Überfahren oder mit der Tastatur, damit die Adresse
  * Platz behält; am Handy immer, auf Tablets mit Touch auch: Tailwinds hover gilt nur, wo das Gerät
  * hovern kann. Schmal statt versteckt: So bleiben sie fokussierbar, und ein Dialog kann den Fokus
- * beim Schließen zurückgeben (DESIGN.md, „Dialoge“).
+ * beim Schließen zurückgeben (DESIGN.md, „Dialoge“). Nur bei sichtbarem Fokus: Nach einem Mausklick
+ * blieben sie sonst stehen, und die Zahl stünde nicht über denen der Ordner.
  */
 const HEADING_BUTTON =
-  "size-6 md:w-0 md:overflow-hidden md:group-focus-within/section:w-6 md:group-hover/section:w-6 md:data-[state=open]:w-6 pointer-coarse:w-8 pointer-coarse:overflow-visible";
+  "size-6 md:w-0 md:overflow-hidden md:group-has-focus-visible/section:w-6 md:group-hover/section:w-6 md:data-[state=open]:w-6 pointer-coarse:w-8 pointer-coarse:overflow-visible";
 
 /**
  * Ein Postfach, das eigene wie jedes andere: Die Kopfzeile klappt nur auf und zu; zugeklappt ist
@@ -91,6 +87,9 @@ export const MailboxTree = ({
     hideEmpty: !account.isPersonal,
     openId: rest.mailbox?.id,
   });
+  const creates = canCreateFolder(newFolderPlaces(rest.mailboxes, account.mayCreateTopLevel));
+  // Steht nur einer da, ist er so breit wie „…“ an den Ordnern: Die Zahl steht dann über ihren.
+  const button = cn(HEADING_BUTTON, !(creates && reorder) && "w-7 pointer-coarse:w-7");
   const hint = account.isPersonal
     ? (ownMailboxHint(own.of(account.id)) ?? label)
     : (mailboxNotice(account) ?? label);
@@ -108,21 +107,21 @@ export const MailboxTree = ({
         // Nicht wie die Adresse: Die trägt am eigenen Postfach schon das Konto-Menü der App-Leiste.
         foldLabel={m.mail_folders_of({ name: label })}
         hint={hint}
-        count={<Count value={inboxUnread(rest.mailboxes)} />}
+        count={<Count value={inboxUnread(rest.mailboxes)} noMenu={!creates && !reorder} />}
         startsOpen={account.isPersonal}
         holdsOpenFolder={openHere}
         reorder={reorder && { ...reorder, menuLabel }}
         actions={
           <>
-            {canCreateFolder(newFolderPlaces(rest.mailboxes, account.mayCreateTopLevel)) ? (
+            {creates ? (
               <NewFolderButton
                 label={m.mail_new_folder_in({ name: label })}
                 onClick={onNewFolder}
-                className={HEADING_BUTTON}
+                className={button}
               />
             ) : null}
             {reorder ? (
-              <MoreMenu label={menuLabel} className={HEADING_BUTTON}>
+              <MoreMenu label={menuLabel} className={button}>
                 <ReorderItems {...reorder.moves} />
               </MoreMenu>
             ) : null}
@@ -184,7 +183,9 @@ export const MailboxesNav = ({
         label={m.mail_mailboxes()}
         startsOpen
         holdsOpenFolder={others.some((account) => account.id === openIn)}
-        folded={<Count value={sum(others.map((account) => inboxUnread(folders[account.id])))} />}
+        folded={
+          <Count value={sum(others.map((account) => inboxUnread(folders[account.id])))} noMenu />
+        }
       >
         <div className="flex flex-col gap-1">
           {others.map((account) => (

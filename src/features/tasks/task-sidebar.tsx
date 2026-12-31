@@ -23,6 +23,8 @@ export const VIEWS: { view: TaskView; label: () => string; icon: typeof User }[]
 const item = (active: boolean) =>
   cn(
     "flex h-8 pointer-coarse:h-11 items-center gap-2.5 rounded-lg px-2.5 text-[14px] no-underline hover:bg-hover",
+    // Vor einem langen Namen schrumpfte sonst das Symbol, und die Namen begännen versetzt.
+    "[&>:first-child]:shrink-0",
     active ? "bg-subtle font-medium text-fg" : "text-muted",
   );
 
