@@ -3,12 +3,19 @@ import { useRef } from "react";
 import { useToast } from "@/components/ui/toast";
 import { usePeople } from "@/directory/queries";
 import { firstName } from "@/lib/chat";
-import { TILE_ROWS } from "@/lib/start-day";
+import { TILE_ROWS } from "@/lib/start-tiles";
 import { boardKey, type Task } from "@/lib/tasks";
 import { m } from "@/paraglide/messages";
 import { useBoards, useTaskActions } from "../tasks/queries";
 import { TaskRow } from "../tasks/task-row";
-import { type SourceState, Tile } from "./tile";
+import { Tile, type TileState } from "./tile";
+
+/**
+ * Ab `md` stehen Titel und Angaben der Zeile aus „Aufgaben“ nebeneinander, die Fälligkeit in jeder
+ * an derselben Stelle. Von außen, denn dort bleibt sie zweizeilig.
+ */
+const ONE_LINE =
+  "md:[&_a]:h-5 md:[&_a]:min-h-0 md:[&_a]:flex-row md:[&_a]:items-baseline md:[&_a]:justify-start md:[&_a]:gap-4 md:[&_a]:pl-1.5 md:[&_a>span]:flex-1 pointer-coarse:md:[&_a]:h-6";
 
 /** Hakt ab, mit „Rückgängig“. */
 const useTickOff = () => {
@@ -35,7 +42,7 @@ export const TaskTile = ({
   tasks: Task[];
   today: string;
   me: string;
-  state: SourceState;
+  state: TileState;
 }) => {
   const people = usePeople();
   const boards = useBoards();
@@ -59,6 +66,7 @@ export const TaskTile = ({
   return (
     <div ref={frame}>
       <Tile
+        id="tasks"
         title={m.nav_tasks()}
         count={tasks.length}
         all={{ to: "/tasks" }}
@@ -66,7 +74,7 @@ export const TaskTile = ({
         empty={m.start_tasks_empty()}
       >
         {tasks.slice(0, TILE_ROWS).map((task) => (
-          <li key={task.id}>
+          <li key={task.id} className={ONE_LINE}>
             <TaskRow
               task={task}
               today={today}

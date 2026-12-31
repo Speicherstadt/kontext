@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ASSIGNMENT_NAMESPACE } from "@/lib/assignment";
 import { NO_TILE_CHOICE } from "@/lib/start-tiles";
-import { tileChoice } from "./settings";
+import { tileChoice, tileRows } from "./settings";
 import { StartPage } from "./start-page";
 
 const fresh = () => ({
@@ -126,6 +126,7 @@ const tile = (name: string) => screen.getByRole("region", { name });
 const tiles = () => screen.queryAllByRole("region").map((region) => region.ariaLabel);
 
 beforeEach(() => {
+  tileRows.set({});
   localStorage.clear();
   tileChoice.set(NO_TILE_CHOICE);
   state.current = fresh();
@@ -388,6 +389,53 @@ describe("wohin ein Eintrag führt", () => {
     state.current.tasks.tasks = [{ ...task("Pumpe", "2026-12-16"), ...given }];
     render(<StartPage />);
     within(tile("Aufgaben")).getByText("Neu von Anna");
+  });
+});
+
+describe("Größe der Kacheln", () => {
+  const ROWS = "kontext.start.rows";
+  const phone = (isPending: boolean) => ({ ...state.current.phone, isPending });
+
+  it("merkt sich die Zeilen erst, wenn alles geladen ist", () => {
+    state.current.feed.mails = [mail("1", "Angebot"), mail("2", "Anfrage")];
+    state.current.tasks.isPending = true;
+    const { rerender } = render(<StartPage />);
+    expect(localStorage.getItem(ROWS)).toBeNull();
+    state.current.tasks.isPending = false;
+    rerender(<StartPage />);
+    expect(JSON.parse(localStorage.getItem(ROWS) ?? "")).toEqual({
+      events: 0,
+      mails: 2,
+      tasks: 0,
+      assigned: 0,
+      chat: 0,
+    });
+  });
+
+  it("hält beim nächsten Laden so viel Platz frei, auch für das Telefon", () => {
+    tileRows.set({ mails: 4, calls: 3 });
+    state.current.phone = phone(true);
+    state.current.feed.mailState.isPending = true;
+    render(<StartPage />);
+    expect(tile("Neue Mails").querySelectorAll("li")).toHaveLength(4);
+    expect(tile("Verpasste Anrufe").querySelectorAll("li")).toHaveLength(3);
+    // Was darin steht, ist noch offen: Kein Satz behauptet, es gäbe nichts.
+    expect(within(tile("Verpasste Anrufe")).queryByText("Keine verpassten Anrufe.")).toBeNull();
+  });
+
+  it("zeigt ohne Telefon beim letzten Mal keine Kachel dafür, solange es lädt", () => {
+    state.current.phone = phone(true);
+    render(<StartPage />);
+    expect(tiles()).not.toContain("Verpasste Anrufe");
+  });
+
+  it("nennt den Tag nicht leer, bevor die Sitzung da ist", () => {
+    state.current.me = "";
+    render(<StartPage />);
+    expect(
+      within(tile("Termine heute")).queryByText("Heute stehen keine Termine mehr an."),
+    ).toBeNull();
+    within(tile("Termine heute")).getByRole("status");
   });
 });
 

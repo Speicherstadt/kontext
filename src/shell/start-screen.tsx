@@ -6,14 +6,11 @@
  */
 import { useListColumn } from "@/components/shell/list-column";
 import { openWith } from "@/components/shell/open-with";
-import {
-  Bar,
-  ListPlaceholder,
-  Loading,
-  PlaceholderNav,
-  PlaceholderRows,
-} from "@/components/ui/placeholder";
+import { Bar, ListPlaceholder, Loading, PlaceholderNav } from "@/components/ui/placeholder";
+import { tileChoice, tileRows } from "@/features/start/settings";
+import { START_PAGE, TilePlaceholder } from "@/features/start/tile-placeholder";
 import { cn } from "@/lib/cn";
+import { expectedTiles } from "@/lib/start-tiles";
 
 /** Pages without the app's frame: the sign-in and what people outside open from a link. */
 const PUBLIC_PAGES = new Set(["login", "rsvp", "s", "meet", "agent-consent", "second-step"]);
@@ -81,24 +78,18 @@ const ListColumn = () => {
   );
 };
 
-/** Überschrift und Kacheln der Startseite, in ihren Spalten (features/start/start-page.tsx). */
+/** Überschrift und Kacheln der Startseite, so groß wie zuletzt (features/start/start-page.tsx). */
 const TilesPlaceholder = () => (
   <div className="flex h-full min-w-0 flex-1 flex-col">
     <Loading className="min-h-0 flex-1 overflow-hidden">
-      <div
-        aria-hidden="true"
-        className="mx-auto flex max-w-[1400px] flex-col gap-6 px-4 pt-4 md:px-8 md:pt-6"
-      >
-        <div className="flex flex-col gap-3 pt-1 pb-2">
+      <div aria-hidden="true" className={cn(START_PAGE, "pb-0")}>
+        <div className="flex h-18 flex-col gap-3 pt-1 md:h-13">
           <Bar className="h-5 w-52 rounded-md" />
           <Bar className="w-72 max-w-full" />
         </div>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 3 }, (_, index) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: fixed tiles without identity
-            <div key={index} className="rounded-xl border border-border p-2">
-              <PlaceholderRows count={4} lines={2} />
-            </div>
+        <div className="flex flex-col gap-4">
+          {expectedTiles(tileChoice.get(), tileRows.get()).map(({ id, rows }) => (
+            <TilePlaceholder key={id} id={id} rows={rows} />
           ))}
         </div>
       </div>

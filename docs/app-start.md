@@ -13,7 +13,7 @@ Jump to: [Start page](#startseite) · [Switching apps](#zwischen-apps-wechseln) 
 
 ## Start page { #startseite }
 
-Kontext opens with “Start”: one page with what is waiting for you, up to five entries per tile.
+Kontext opens with “Start”: one page with what is waiting for you, one tile per area below the other, up to five entries each.
 
 | Tile | What it shows |
 | --- | --- |
@@ -24,6 +24,7 @@ Kontext opens with “Start”: one page with what is waiting for you, up to fiv
 | Missed calls | of the last three days, with [telephony](telephony.md) |
 | Chat | unread conversations, first those that mention you |
 
+- **On a wide screen** an entry shows more: the start of a mail and whether it has an attachment, who else is in an event, a task's date and board beside its title. Encrypted mails show no text.
 - **Invitation to a series:** one entry, at its next open date; your answer covers that date, then the next one shows.
 - **A mail assigned to you** is only under “Assigned to me”.
 - **Tasks** can be ticked right here; “Undo” brings one back.

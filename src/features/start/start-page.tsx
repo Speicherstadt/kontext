@@ -8,13 +8,11 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Button } from "@/components/ui/button";
 import { ShortcutKeys } from "@/components/ui/kbd";
-import { useMediaQuery } from "@/components/use-media-query";
 import { useShortcuts } from "@/components/use-shortcuts";
-import { usePeople } from "@/directory/queries";
 import { firstName } from "@/lib/chat";
 import { LOCALE } from "@/lib/locale";
-import { dayPart, TILE_ROWS } from "@/lib/start-day";
-import { type StartTile, tileColumns } from "@/lib/start-tiles";
+import { dayPart } from "@/lib/start-day";
+import { type StartTile, TILE_ROWS } from "@/lib/start-tiles";
 import { m } from "@/paraglide/messages";
 import { CallTile } from "./call-tile";
 import { ChatTile } from "./chat-tile";
@@ -23,6 +21,7 @@ import { EventTile, NextEvent } from "./event-tile";
 import { MailRows } from "./mail-tile";
 import { TaskTile } from "./task-tile";
 import { Tile } from "./tile";
+import { START_PAGE } from "./tile-placeholder";
 import { type StartData, useStart } from "./use-start";
 
 const longDay = new Intl.DateTimeFormat(LOCALE, {
@@ -49,6 +48,9 @@ const amount = (
   many: (input: { count: number | string }) => string,
 ) => (count === 1 ? one() : many({ count }));
 
+/** Diese Kacheln zählt die Zeile unter der Begrüßung zusammen. */
+const SUMMED: readonly StartTile[] = ["events", "mails", "tasks"];
+
 /** „3 Termine, 7 neue Mails, 1 überfällige Aufgabe“, nur aus Kacheln, die zu sehen sind. */
 const Summary = ({ data }: { data: StartData }) => {
   const { shown, events, mails, mailCount, overdue } = data;
@@ -61,7 +63,13 @@ const Summary = ({ data }: { data: StartData }) => {
       : "",
   ].filter(Boolean);
   const late = shown.includes("tasks") && overdue > 0;
-  if (!facts.length && !late) return null;
+  if (!facts.length && !late)
+    // Am Handy eine eigene Zeile: Sie ist schon da, ehe feststeht, was darin steht.
+    return SUMMED.some((id) => shown.includes(id) && data.stateOf(id).isPending) ? (
+      <span aria-hidden="true" className="block md:hidden">
+        {"\u00a0"}
+      </span>
+    ) : null;
   return (
     <>
       <span aria-hidden="true" className="hidden md:inline">
@@ -81,12 +89,11 @@ const Summary = ({ data }: { data: StartData }) => {
 };
 
 const Header = ({ data, onCustomize }: { data: StartData; onCustomize: () => void }) => {
-  const name = usePeople().find(({ id }) => id === data.me)?.name ?? "";
   return (
     <header className="flex items-start gap-3">
       <div className="min-w-0 flex-1">
         <h1 className="m-0 text-[22px] leading-tight font-semibold">
-          {greeting(data.now, firstName(name))}
+          {greeting(data.now, firstName(data.people.find(({ id }) => id === data.me)?.name ?? ""))}
         </h1>
         <p className="m-0 mt-1 text-[14px] text-muted">
           {longDay.format(data.now)}
@@ -107,20 +114,24 @@ const Header = ({ data, onCustomize }: { data: StartData; onCustomize: () => voi
 };
 
 const StartTileView = ({ id, data }: { id: StartTile; data: StartData }) => {
-  const { now, today, me, states, mails, assigned, newMails } = data;
+  const { now, today, me, stateOf, mails, assigned, newMails } = data;
+  const state = stateOf(id);
   switch (id) {
     case "events":
       return (
         <EventTile
           today={today}
+          me={me}
+          people={data.people}
           events={data.events}
           invitations={data.invitations}
-          state={states.events}
+          state={state}
         />
       );
     case "mails":
       return (
         <Tile
+          id={id}
           title={m.notifications_mails()}
           count={data.mailCount}
           note={newMails ? amount(newMails, m.start_since_one, m.start_since) : null}
@@ -129,7 +140,7 @@ const StartTileView = ({ id, data }: { id: StartTile; data: StartData }) => {
             params: { accountId: "all", mailboxId: "inbox" },
             search: { unread: true },
           }}
-          state={states.mails}
+          state={state}
           empty={m.start_mails_empty()}
         >
           {mails.length ? (
@@ -140,26 +151,27 @@ const StartTileView = ({ id, data }: { id: StartTile; data: StartData }) => {
         </Tile>
       );
     case "tasks":
-      return <TaskTile tasks={data.tasks} today={today} me={me} state={states.tasks} />;
+      return <TaskTile tasks={data.tasks} today={today} me={me} state={state} />;
     case "assigned":
       return (
         <Tile
+          id={id}
           title={m.start_assigned()}
           count={assigned.total}
           all={{
             to: "/mail/$accountId/$mailboxId",
             params: { accountId: "all", mailboxId: "assigned" },
           }}
-          state={states.assigned}
+          state={state}
           empty={m.start_assigned_empty()}
         >
           {assigned.mails.length ? <MailRows mails={assigned.mails} /> : null}
         </Tile>
       );
     case "calls":
-      return <CallTile calls={data.calls} now={now} />;
+      return <CallTile calls={data.calls} now={now} state={state} />;
     case "chat":
-      return <ChatTile channels={data.channels} online={data.online} state={states.chat} />;
+      return <ChatTile channels={data.channels} online={data.online} state={state} />;
   }
 };
 
@@ -184,17 +196,10 @@ const useFocusToDone = () => {
 
 const Tiles = ({ data }: { data: StartData }) => {
   const box = useFocusToDone();
-  const wide = useMediaQuery("(min-width: 1280px)");
-  const medium = useMediaQuery("(min-width: 768px)");
-  const columns = tileColumns(data.shown, wide ? 3 : medium ? 2 : 1);
   return (
-    <div ref={box} className="flex items-start gap-4">
-      {columns.map((tiles) => (
-        <div key={tiles[0]} className="flex min-w-0 flex-1 flex-col gap-4">
-          {tiles.map((id) => (
-            <StartTileView key={id} id={id} data={data} />
-          ))}
-        </div>
+    <div ref={box} className="flex flex-col gap-4">
+      {data.shown.map((id) => (
+        <StartTileView key={id} id={id} data={data} />
       ))}
     </div>
   );
@@ -238,7 +243,7 @@ export const StartPage = () => {
   return (
     <div className="flex h-full min-w-0 flex-1 flex-col">
       <main className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex max-w-[1400px] flex-col gap-6 px-4 pt-4 pb-10 md:px-8 md:pt-6">
+        <div className={START_PAGE}>
           <Header data={data} onCustomize={customize} />
           {data.shown.length === 0 ? (
             <div className="flex flex-col items-start gap-3 border-t border-border pt-8">

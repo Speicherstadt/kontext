@@ -10,6 +10,9 @@ Versions without an entry are left out.
 
 - Short texts beside “Assigned to me”, “My key” and the like no longer address you: “No open mails” instead of “No open
   mails for you”, “since the last visit” instead of “since your last visit”. The labels stay as they were.
+- Start page on the PC: one wide tile per area below the other, as on the phone, with more in each line, such as the
+  start of a mail or who else is in an event. Tiles no longer change places when the window's width changes, and from
+  the second visit on they stay put while something still loads.
 - Send confidentially with links: if a link fails after the first mail or link went out, the others still go out,
   their codes are shown, and Kontext names who got none. Before, those codes were lost and sending again reached
   people twice. A refused link no longer stays behind in Drafts, and a click beside the codes no longer closes them.
