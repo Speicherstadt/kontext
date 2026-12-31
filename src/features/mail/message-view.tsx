@@ -2,8 +2,9 @@ import { useState } from "react";
 import { useLeaveMissing } from "@/components/restored-place";
 import { Button } from "@/components/ui/button";
 import { useMediaQuery } from "@/components/use-media-query";
-import { useShortcuts } from "@/components/use-shortcuts";
+import { ShortcutsPaused, useShortcuts } from "@/components/use-shortcuts";
 import type { Mailbox } from "@/jmap/types";
+import { cn } from "@/lib/cn";
 import { readingOffline } from "@/lib/reading-offline";
 import { useConversationLayout } from "@/mail-core/conversation-settings";
 import { useShownSubject } from "@/mail-core/opened-mails";
@@ -21,12 +22,14 @@ import {
   useMarkRead,
   type View,
 } from "./mail-parts";
+import { MailPlaceholder } from "./mail-placeholder";
 import { MessageDetails } from "./message-details";
 import { Toolbar, useCloseMail } from "./message-toolbar";
 import { useEmail } from "./queries";
 import { useReading } from "./readers";
 import { ReplyButtons } from "./reply-buttons";
 import { SenderPanel } from "./sender-panel";
+import { useNextMail } from "./use-next-mail";
 
 type Props = { accountId: string; mailbox: Mailbox; emailId: string | undefined };
 
@@ -79,10 +82,44 @@ const NotOnDevice = ({ onBack }: { onBack: () => void }) => (
   </>
 );
 
-export const MessageView = ({ accountId, mailbox, emailId }: Props) => {
-  const { data: email, isPending } = useEmail(accountId, emailId);
+/**
+ * Eine offene Mail. Die Leiste bleibt beim Wechsel stehen, der Inhalt darunter kommt neu herein,
+ * auch nach oben gescrollt; eine Änderung an derselben Mail (gelesen, markiert) und eine Antwort in
+ * derselben Unterhaltung lassen ihn stehen. `quick`: beim schnellen Blättern ohne Bewegung.
+ */
+const OpenMail = ({ view, quick }: { view: View; quick: boolean }) => {
+  const { accountId, mailbox, email } = view;
   const cards = useConversationLayout() === "cards";
   const wide = useMediaQuery("(min-width: 1536px)");
+  return (
+    <>
+      <Toolbar accountId={accountId} mailbox={mailbox} email={email} />
+      <div className="flex min-h-0 flex-1">
+        {/*
+          The column stays narrow enough to read (about 80 characters) and stands in the middle:
+          on a wide pane, left-aligned, it left an empty half beside it. scroll-pb: Wer mit Tab
+          einen Link erreicht, sieht ihn über der Statuszeile der Links (link-guard.tsx, über der
+          Safe Area), nicht darunter (WCAG 2.2, SC 2.4.11).
+        */}
+        <article
+          key={cards ? email.threadId : email.id}
+          className={cn(
+            "min-h-0 min-w-0 flex-1 scroll-pb-[calc(48px+env(safe-area-inset-bottom))] overflow-y-auto",
+            quick || "enter-content",
+          )}
+        >
+          {cards ? <ConversationView {...view} /> : <SingleMail {...view} />}
+        </article>
+        {/* Only mounted when there is room (2xl), so smaller screens load nothing for it. */}
+        {wide ? <SenderPanel accountId={accountId} email={email} /> : null}
+      </div>
+    </>
+  );
+};
+
+export const MessageView = ({ accountId, mailbox, emailId }: Props) => {
+  const { data: email, isPending } = useEmail(accountId, emailId);
+  const next = useNextMail(emailId, email && { accountId, mailbox, email }, isPending);
   const close = useCloseMail();
   const reading = readingOffline.use();
   // Here, not in the toolbar: Esc also closes a mail that is still loading (j, k, Esc in a row).
@@ -99,32 +136,19 @@ export const MessageView = ({ accountId, mailbox, emailId }: Props) => {
       </div>
     );
   }
-  if (isPending) return <div className="p-6 text-[14px] text-muted">{m.common_loading()}</div>;
-  if (!email) {
+  if (!next.view && isPending) return <MailPlaceholder shown={next.late} />;
+  if (!next.view) {
     return (
       <div className="p-6 text-[14px] text-muted">
         {reading ? <NotOnDevice onBack={() => void close()} /> : m.mail_pick()}
       </div>
     );
   }
-  const view = { accountId, mailbox, email };
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <Toolbar accountId={accountId} mailbox={mailbox} email={email} />
-      <div className="flex min-h-0 flex-1">
-        {/*
-          The column stays narrow enough to read (about 80 characters) and stands in the middle:
-          on a wide pane, left-aligned, it left an empty half beside it. scroll-pb: Wer mit Tab
-          einen Link erreicht, sieht ihn über der Statuszeile der Links (link-guard.tsx, über der
-          Safe Area), nicht darunter (WCAG 2.2, SC 2.4.11).
-        */}
-        <article className="min-h-0 min-w-0 flex-1 scroll-pb-[calc(48px+env(safe-area-inset-bottom))] overflow-y-auto">
-          {/* Eine neue Unterhaltung beginnt oben, mit eigenen offenen und zugeklappten Karten. */}
-          {cards ? <ConversationView key={email.threadId} {...view} /> : <SingleMail {...view} />}
-        </article>
-        {/* Only mounted when there is room (2xl), so smaller screens load nothing for it. */}
-        {wide ? <SenderPanel accountId={accountId} email={email} /> : null}
+    <ShortcutsPaused value={next.held}>
+      <div inert={next.held} className="flex h-full min-h-0 flex-col">
+        <OpenMail view={next.view} quick={next.quick} />
       </div>
-    </div>
+    </ShortcutsPaused>
   );
 };

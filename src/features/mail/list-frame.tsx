@@ -366,7 +366,8 @@ export const ListFrame = (props: Props) => {
         ref={picks.frameRef}
         data-list-scroller
         className={cn(
-          "relative min-h-0 flex-1 max-md:overflow-y-auto",
+          // Ohne die Tab-Leiste darunter: Sie steht still.
+          "enter-screen relative min-h-0 flex-1 max-md:overflow-y-auto",
           // Was den Fokus bekommt, rückt unter die stehende Leiste statt dahinter.
           showBar && "max-md:scroll-pt-28",
         )}

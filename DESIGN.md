@@ -253,6 +253,30 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   aktiv gelten („Alle“ neben „Ungelesen“), braucht er `activeOptions={{ exact: true }}`.
 - **Bewegung** nur an Farbe, Deckkraft und `transform`, nie an Breite, Höhe oder Position. Pulsieren nur, was gerade
   live ist (Anruf, Aufnahme, Tippen, Laden).
+- **Eintritte:** Was auftaucht, kommt ein Stück aus der Richtung, aus der es stammt. Dauer, Kurve und Weg stehen nur in
+  `src/styles.css`; eine Komponente nimmt eine dieser Klassen, nichts Eigenes (geprüft in `src/design-rules.test.ts`).
+
+  | Klasse | Wofür | Bewegung |
+  | --- | --- | --- |
+  | `enter-screen` | eine Ansicht am Handy (Liste, Mail, Verfasser, Ordner, Kanal, Aufgabe …) | 240 ms, von rechts, zurück von links |
+  | `enter-content` | der Inhalt neben einer Liste ab `md` | 180 ms, 14 px von rechts |
+  | `enter-dialog` | Dialog | am Handy als Sheet 240 ms von unten, sonst 180 ms und 8 px |
+  | `enter-pop` | Menü, Auswahl, Popover, Karte eines Anrufs | 120 ms, 4 px vom Knopf weg |
+  | `enter-notice` | Meldung und Anruf am unteren Rand | 120 ms, 8 px von unten |
+  | `enter-fade` | an Ort und Stelle: Hintergrund eines Dialogs, aufgeklappte Karte, Kalenderansicht, Kachel | 180 ms, nur Deckkraft |
+
+  - **Nur beim Auftauchen.** Eine Änderung am Offenen (gelesen, markiert, neue Antwort) startet nichts neu: Der `key`
+    folgt der Mail, dem Kontakt oder der Aufgabe, nicht ihrem Stand. Schließen ist sofort, damit Fokus und Tasten nicht
+    warten. Schnelles Blättern (j, k) kommt ohne Bewegung.
+  - **Richtung am Handy:** Sie folgt der Tiefe der Ansicht in der Adresse (`src/shell/screen-slide.ts`); eine neue
+    Ansicht über einer Liste trägt sich dort ein. Beim Laden und beim Wechsel der App über die Tab-Leiste gleitet
+    nichts, ebenso wenig, wenn der Browser den Wisch zurück selbst zeigt. Die Klasse steht am Inhalt über der
+    Tab-Leiste, nicht um sie herum: Die Leiste bleibt stehen.
+  - **Kein leeres Bild:** Was eine Ansicht ersetzt, beginnt nie ganz durchsichtig und nie ganz außerhalb, denn die alte
+    ist sofort weg. Lädt der Inhalt noch, bleibt der bisherige 150 ms stehen (nicht bedienbar), danach kommt ein
+    Platzhalter in seiner Form (`components/ui/placeholder.tsx`), nie ein bloßes „Lädt …“.
+  - **Ruhig bleibt**, was beim Tippen oder Überfahren erscheint (Vorschläge, Tooltips), was in einer Liste dazukommt
+    oder geht, und die Auswahlleiste.
 - `prefers-reduced-motion: reduce` schaltet Animationen, Übergänge und Smooth-Scroll sofort ab (`src/styles.css`).
 - Keine Layout-Animationen (`transition-all`) und kein Wachsen bei Hover (`hover:scale*`, geprüft in
   `src/design-rules.test.ts`).

@@ -1,15 +1,12 @@
 import { type ReactNode, useRef } from "react";
 import { ListResizer, useListColumn } from "@/components/shell/list-column";
 import { useWidth } from "@/components/use-width";
-import type { MailSearch } from "@/features/mail/search-params";
+import { type MailSearch, mailScreen } from "@/features/mail/search-params";
 import { cn } from "@/lib/cn";
 import { m } from "@/paraglide/messages";
 import { QuietReceipts } from "./quiet-receipts";
 
-type Screen = "folders" | "compose" | "reader" | "list";
-
-const screenOf = (search: MailSearch): Screen =>
-  search.folders ? "folders" : search.compose ? "compose" : search.email ? "reader" : "list";
+type Screen = ReturnType<typeof mailScreen>;
 
 /** Die Liste mit dem Griff für ihre Breite; eigene Komponente, damit Ziehen nur sie neu zeichnet. */
 const ListColumn = ({ screen, children }: { screen: Screen; children: ReactNode }) => {
@@ -47,13 +44,13 @@ export const MailLayout = ({
   list: ReactNode;
   main: ReactNode;
 }) => {
-  const screen = screenOf(search);
+  const screen = mailScreen(search);
   return (
     <>
       <QuietReceipts />
       <div
         className={cn(
-          "h-full shrink-0 flex-col border-r border-border bg-side",
+          "enter-screen h-full shrink-0 flex-col border-r border-border bg-side",
           screen === "folders" ? "flex w-full md:w-sidebar" : "hidden lg:flex lg:w-sidebar",
         )}
       >
@@ -61,10 +58,13 @@ export const MailLayout = ({
       </div>
       <ListColumn screen={screen}>{list}</ListColumn>
       <main
+        // Vom Leser zum Verfasser wechselt nur der Inhalt; neu gleitet auch er am Handy herein.
+        key={screen === "compose" ? "compose" : "reader"}
         aria-label={m.nav_mail()}
         className={cn(
-          "h-full min-w-0 flex-1 flex-col",
+          "enter-screen h-full min-w-0 flex-1 flex-col",
           screen === "reader" || screen === "compose" ? "flex" : "hidden md:flex",
+          screen === "compose" && "enter-content",
         )}
       >
         {main}

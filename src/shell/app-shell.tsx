@@ -41,6 +41,7 @@ import { AccountAvatar, StorageSummary, storageText, useOwnQuota } from "./accou
 import { AppName, badgeLabel, UnreadBadge } from "./app-name";
 import { useAppTarget, useRememberPlaces } from "./app-places";
 import { MenuVersion } from "./menu-version";
+import { ScreenMotion } from "./screen-motion";
 import { SkipToContent } from "./skip-to-content";
 
 /** "Einführung" in the menus: the tour again, from the inbox where it points at most. */
@@ -244,9 +245,9 @@ const ShellFrame = ({ children, bell, notice }: ShellProps) => {
       {notice}
       <div className="flex min-h-0 flex-1">
         <Rail onHelp={() => setHelp(true)} bell={bell} />
-        <div className="flex min-w-0 flex-1">
+        <ScreenMotion>
           <TabBarProvider tabBar={<ShellTabBar />}>{children}</TabBarProvider>
-        </div>
+        </ScreenMotion>
       </div>
       <ShortcutsDialog open={help} onOpenChange={setHelp} />
       <GlobalSearch />

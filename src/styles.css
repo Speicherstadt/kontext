@@ -408,6 +408,110 @@
     outline-offset: var(--focus-offset);
   }
 }
+/* Bewegung (DESIGN.md, „Barrierefreiheit und Bewegung“): Was auftaucht, kommt ein Stück aus der
+   Richtung, aus der es stammt. Alle Eintritte stehen hier; eine Komponente nimmt nur die Klasse
+   `enter-…`. Die Animation läuft los, sobald das Element erscheint, auch aus `display: none`, und
+   endet ohne `transform`, das sonst `fixed` und `sticky` darin umlenkte. Das Schließen bleibt sofort:
+   Fokus und Tasten sollen nicht warten. Dafür steht `closed` ohne Animation da: Schließt jemand noch
+   im ersten Bild, hielte Radix (react-presence) die Eintrittsanimation für eine zum Verschwinden,
+   und ein Menü finge so lange die Klicks daneben ab. */
+:root {
+  --enter-curve: cubic-bezier(0.25, 0.5, 0.25, 1);
+  --enter-screen-time: 240ms;
+  --enter-content-time: 180ms;
+  --enter-pop-time: 120ms;
+}
+/* Deckend schon vor dem Ende des Wegs: Sonst scheint ein Dialog lange durch, was hinter ihm steht. */
+@keyframes enter {
+  from {
+    opacity: var(--enter-opacity);
+    transform: translate(var(--enter-x), var(--enter-y));
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes enter-fade {
+  from {
+    opacity: 0.3;
+  }
+}
+/* Eine Ansicht am Handy; `data-slide` setzt shell/screen-motion.tsx. Die vorige ist sofort weg: Über
+   die ganze Breite oder ganz durchsichtig begonnen, blitzte dazwischen die leere Fläche auf. */
+@utility enter-screen {
+  @media (width < 48rem) {
+    [data-slide] & {
+      --enter-opacity: 0.4;
+      --enter-x: 30%;
+      --enter-y: 0;
+      animation: enter var(--enter-screen-time) var(--enter-curve);
+    }
+    [data-slide="back"] & {
+      --enter-x: -30%;
+    }
+  }
+}
+/* Der Inhalt neben einer Liste, ab `md`; am Handy gleitet dort die ganze Ansicht. */
+@utility enter-content {
+  @media (width >= 48rem) {
+    --enter-opacity: 0.4;
+    --enter-x: 14px;
+    --enter-y: 0;
+    animation: enter var(--enter-content-time) var(--enter-curve);
+  }
+}
+/* An Ort und Stelle: Hintergrund eines Dialogs, aufgeklappte Karte, Kalenderansicht. */
+@utility enter-fade {
+  animation: enter-fade var(--enter-content-time) ease-out;
+  &[data-state="closed"] {
+    animation: none;
+  }
+}
+/* Am Handy ein Sheet von unten, sonst mit kleinem Weg in der Mitte. Die Mitte setzt Tailwind über
+   `translate`, das `transform` hier nicht berührt. Nicht die ganze Höhe: Beim Öffnen bekommt ein
+   Feld den Fokus, und iOS schöbe die Seite dorthin, wo es noch unter dem Rand läge. */
+@utility enter-dialog {
+  --enter-opacity: 0;
+  --enter-x: 0;
+  --enter-y: 72px;
+  animation: enter var(--enter-screen-time) var(--enter-curve);
+  @media (width >= 48rem) {
+    --enter-y: 8px;
+    animation-duration: var(--enter-content-time);
+  }
+  &[data-state="closed"] {
+    animation: none;
+  }
+}
+/* Menü, Auswahl und Popover, aus der Richtung ihres Knopfs (`data-side` von Radix); ein Anruf oben. */
+@utility enter-pop {
+  --enter-opacity: 0;
+  --enter-x: 0;
+  --enter-y: -4px;
+  animation: enter var(--enter-pop-time) ease-out;
+  &[data-side="top"] {
+    --enter-y: 4px;
+  }
+  &[data-side="left"] {
+    --enter-x: 4px;
+    --enter-y: 0;
+  }
+  &[data-side="right"] {
+    --enter-x: -4px;
+    --enter-y: 0;
+  }
+  &[data-state="closed"] {
+    animation: none;
+  }
+}
+/* Meldung oder laufender Anruf am unteren Rand. */
+@utility enter-notice {
+  --enter-opacity: 0;
+  --enter-x: 0;
+  --enter-y: 8px;
+  animation: enter var(--enter-pop-time) ease-out;
+}
+
 /* Erzwungene Farben (Kontrastdesigns von Windows) nehmen jedem Element Fläche und Schatten, und damit
    das, woran ausgewählte und hervorgehobene Einträge sonst zu erkennen sind. Hier bekommen sie einen
    Rahmen in der Systemfarbe dafür, abgelesen an dem, was auch Screenreader hören. Der Rahmen liegt
