@@ -21,8 +21,9 @@ import { useCategories } from "../categories/queries";
 import { useListedCombined } from "./combined-folder-links";
 import { FLAGGED, flaggedQuery, matchCount } from "./combined-folders";
 import { boxCount, folderIcon } from "./folder-looks";
-import { Count, navClass } from "./mail-sidebar-nav";
+import { navClass } from "./mail-sidebar-nav";
 import { useAllMailboxes, useMailAccounts } from "./queries";
+import { Count } from "./sidebar-count";
 
 export type OpenFolder = {
   accountId: string;

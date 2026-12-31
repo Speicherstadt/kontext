@@ -20,6 +20,9 @@ Versions without an entry are left out.
 - Send confidentially with links: if a link fails after the first mail or link went out, the others still go out,
   their codes are shown, and Kontext names who got none. Before, those codes were lost and sending again reached
   people twice. A refused link no longer stays behind in Drafts, and a click beside the codes no longer closes them.
+- Mail sidebar: the numbers next to the folders line up on the right, with and without “…”. Long folder names are
+  shortened, so their number and “…” stay visible.
+- Tasks: the symbols in front of boards with long names no longer shrink.
 
 ## 0.2.4 – 2026-12-29
 

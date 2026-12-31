@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Mailbox } from "@/jmap/types";
 import type { MailAccount } from "@/lib/mail-accounts";
 import { mailboxFolders } from "@/lib/mailbox-folders";
-import { FolderTree } from "./mail-sidebar-nav";
+import { FolderTree, SystemFolder } from "./mail-sidebar-nav";
 
 const mocks = vi.hoisted(() => ({
   kind: "shared" as string,
@@ -178,4 +178,27 @@ it("nimmt eine Mail auch auf dem Pfeil des Ordners an", () => {
   showTree("ablage", mailboxes, undefined, (target) => ({ onDrop: () => dropped(target) }));
   fireEvent.drop(arrow(), { dataTransfer });
   expect(dropped).toHaveBeenCalledWith({ accountId: "ablage", mailboxId: "Kunden" });
+});
+
+// „…“ liegt mit der Maus unsichtbar über dem Ende der Zeile, dort, wo die Zahl steht.
+it.each([
+  ["nimmt eine Mail auch auf „…“ eines Standardordners an", "archive", 1],
+  ["nimmt auf „…“ der Entwürfe keine Mail an", "drafts", 0],
+])("%s", (_, role, times) => {
+  const dropped = vi.fn();
+  const folder = { ...box("b7"), role, totalEmails: 3 } as Mailbox;
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SystemFolder
+        accountId="acc"
+        box={folder}
+        mailbox={undefined}
+        mailboxes={[folder]}
+        dropTarget={(target) => ({ onDrop: () => dropped(target) }) as never}
+      />
+    </QueryClientProvider>,
+  );
+  fireEvent.drop(screen.getByRole("button", { name: /^Ordnermenü/ }), { dataTransfer });
+  expect(dropped).toHaveBeenCalledTimes(times);
+  if (times) expect(dropped).toHaveBeenCalledWith({ accountId: "acc", mailboxId: "b7" });
 });

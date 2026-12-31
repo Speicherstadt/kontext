@@ -72,6 +72,10 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   wie die Zeilen beim letzten Besuch: Was nachlädt, verschiebt nichts.
 - **Aufklappen in der Seitenleiste:** Abschnitte und Ordner mit Unterordnern tragen den Pfeil links in der
   Symbolspalte. Die Kopfzeile des eigenen Postfachs ist `font-semibold`, die der anderen `font-medium`.
+- **Zahlen in der Seitenleiste:** rechtsbündig untereinander, an der Kopfzeile wie an jeder Zeile, mit und ohne „…“.
+  Mit der Maus macht die Zahl dem Menü erst beim Überfahren Platz. Bei Touch und unter `md` steht „…“ immer da, und
+  in Zeilen ohne Menü rückt die Zahl um seine Breite ein; nur an Kopfzeilen mit „+“ und „…“ steht sie weiter links
+  (`folder-menu.tsx`, `sidebar-count.tsx`).
 - **Spalten:** Modul-Seitenleiste einheitlich `--spacing-sidebar: 236px` ab `lg`, damit beim Modulwechsel nichts
   springt; Liste und Detailansicht nebeneinander ab `md` (768 px).
 - **Mailliste:** 320 px, ab `xl` bis 408 px, damit alle Aktionen der Auswahl nebeneinander passen; am rechten Rand
