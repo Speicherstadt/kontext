@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
+  addMail,
   address,
   choose,
   jmapAs,
@@ -237,20 +238,29 @@ test.describe("Ordner am Tablet", () => {
     }
   });
 
-  test("ein langer Sammelordner bleibt einzeilig, die Zahlen stehen untereinander", async ({
-    page,
-  }) => {
+  test("lange Namen bleiben einzeilig, die Zahlen stehen untereinander", async ({ page }) => {
+    // Eine ungelesene Antwort auf einen Link: Sonst fehlt die Zahl an „Vertraulich gesendet“.
+    const sent = { id: "s", to: "petra@keller-elektro.test", state: "open", openedAt: null };
+    const dates = { createdAt: "2026-01-02T10:00:00Z", expiresAt: "2036-01-02T10:00:00Z" };
+    const secure = { ...sent, ...dates, openCount: 1, replies: 1, unreadReplies: 1 };
+    await page.route("**/api/secure", (route) => route.fulfill({ json: { messages: [secure] } }));
     await login(page);
     const own = mailboxNav(page, "jonas");
     await expect(own.getByRole("link", { name: /^Markiert \d+$/ })).toBeVisible();
+    await expect(own.getByRole("link", { name: "Vertraulich gesendet 1" })).toBeVisible();
+    const height = async (name: string) =>
+      (await page.getByText(name, { exact: true }).boundingBox())!.height;
+    const line = await height("Alle Posteingänge");
+    expect(await height("Alle mir zugewiesenen")).toBe(line);
+    expect(await height("Vertraulich gesendet")).toBe(line);
+
+    // „Postfächer“ zeigt seine Zahl nur zugeklappt.
+    const others = page.getByRole("button", { name: /^Postfächer/ });
+    await others.click();
+    await expect(others).toHaveAccessibleName(/\d$/);
     const inboxes = page.getByRole("link", { name: /^Alle Posteingänge \d+$/ });
-    const text = async (name: string) =>
-      (await page.getByText(name, { exact: true }).boundingBox())!;
-    expect((await text("Alle mir zugewiesenen")).height).toBe(
-      (await text("Alle Posteingänge")).height,
-    );
-    const edges = [...(await countEdges(inboxes)), ...(await countEdges(own.getByRole("link")))];
-    expect(new Set(edges).size).toBe(1);
+    const edges = await Promise.all([inboxes, own, others].map(countEdges));
+    expect(new Set(edges.flat()).size).toBe(1);
   });
 });
 
@@ -292,6 +302,20 @@ test.describe("Zahlen an den Ordnern", () => {
     const [edge] = await countEdges(inbox);
     expect(edge).toBeLessThanOrEqual(menu!.x);
 
+    // Ebenso mit der Tastatur und solange das Menü offen ist.
+    const markers = nav.getByRole("link", { name: /^Markiert/ });
+    await page.mouse.move(0, 0);
+    await inbox.focus();
+    await page.keyboard.press("Tab");
+    await expect(folderMenu(page, "Posteingang").first()).toBeFocused();
+    expect((await countEdges(inbox))[0]).toBeLessThanOrEqual(menu!.x);
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("menu")).toBeVisible();
+    expect((await countEdges(inbox))[0]).toBeLessThanOrEqual(menu!.x);
+    await page.keyboard.press("Escape");
+    await markers.focus();
+    await expect.poll(async () => new Set(await countEdges(nav)).size).toBe(1);
+
     // Nach einem Klick behält die Kopfzeile den Fokus, aber nicht ihre Knöpfe.
     const info = mailboxNav(page, "info");
     await mailboxHeading(page, "info").click();
@@ -305,9 +329,35 @@ test.describe("Zahlen an den Ordnern", () => {
     const nav = mailboxNav(page, "jonas");
     await expect(nav.getByRole("link", { name: /^Markiert \d+$/ })).toBeVisible();
     await expect(nav.getByRole("link", { name: /^Posteingang \d+$/ })).toBeVisible();
-    const links = nav.getByRole("link");
-    await expect.poll(async () => new Set(await countEdges(links)).size).toBe(1);
+    await expect.poll(async () => new Set(await countEdges(nav)).size).toBe(1);
   });
+});
+
+// Dort liegt mit der Maus das noch unsichtbare „…“ über dem Link.
+test("eine Mail, auf die Zahl eines Ordners gezogen, landet darin", async ({ page }) => {
+  const folder = unique("Ziel");
+  const subject = unique("Ziehen");
+  await newFolder(folder);
+  try {
+    await unreadMailIn((await byName(folder))!.id, unique("Schon da"));
+    await addMail(USER, USER, subject);
+    await loginAt(page, `/mail/${await personalAccountId(USER)}/inbox`, USER);
+    const row = page
+      .getByRole("list", { name: "Posteingang" })
+      .getByRole("link", { name: new RegExp(subject) });
+    await expect(row).toBeVisible();
+    const count = page.getByRole("link", { name: folder }).getByText("1", { exact: true });
+    const { x, y, width, height } = (await count.boundingBox())!;
+    await row.hover();
+    await page.mouse.down();
+    await page.mouse.move(x - 5, y + height / 2, { steps: 5 });
+    await page.mouse.move(x + width / 2, y + height / 2, { steps: 3 });
+    await page.mouse.up();
+    await expect(page.getByRole("status")).toContainText(`Nach „${folder}“ verschoben`);
+    await expect.poll(async () => (await mailState(subject)).where).toEqual([folder]);
+  } finally {
+    await removeFolder(folder);
+  }
 });
 
 test("ein langer Ordnername wird gekürzt, Symbol und Zahl behalten ihren Platz", async ({

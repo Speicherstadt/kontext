@@ -104,12 +104,19 @@ export const SystemFolder = ({
   const active = box.id === mailbox?.id;
   // Entwürfe, Wiedervorlage und Geplant: Hier zählt, was wartet, und abgelegt wird nichts.
   const holdsWaiting = WAITING.has(box.role ?? "");
+  const target = holdsWaiting ? {} : dropTarget({ accountId, mailboxId: box.id }, mailboxName(box));
   return (
-    <FolderRow accountId={accountId} mailbox={box} mailboxes={mailboxes} activeId={mailbox?.id}>
+    <FolderRow
+      accountId={accountId}
+      mailbox={box}
+      mailboxes={mailboxes}
+      activeId={mailbox?.id}
+      drop={target}
+    >
       <Link
         to="/mail/$accountId/$mailboxId"
         params={{ accountId, mailboxId: box.id }}
-        {...(holdsWaiting ? {} : dropTarget({ accountId, mailboxId: box.id }, mailboxName(box)))}
+        {...target}
         // Selbst gesetzt: Der Router markiert den Link nicht, wenn die Adresse nur „inbox“ sagt.
         aria-current={active ? "page" : undefined}
         className={cn(navClass(active), "flex-1")}
@@ -212,7 +219,7 @@ export const StandardFolders = ({
       {withSecure && secure.length ? (
         <Link to="/secure" search={{}} className={navClass(false)}>
           <LockKeyhole size={16} />
-          <span>{m.secure_list_link()}</span>
+          <span className="truncate">{m.secure_list_link()}</span>
           <Count value={secure.reduce((sum, message) => sum + message.unreadReplies, 0)} noMenu />
         </Link>
       ) : null}
@@ -259,6 +266,7 @@ const FolderItem = ({
         activeId={mailbox?.id}
         moves={moves}
         drag={drag.row}
+        drop={target}
       >
         {/* Der Pfeil steht in der Symbolspalte, neben dem Link, nicht darin. */}
         {hasChildren ? (

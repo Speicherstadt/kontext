@@ -8,7 +8,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { CheckCheck, Download, Ellipsis, FolderInput, Pencil, Trash2 } from "lucide-react";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type ComponentProps, type FormEvent, type ReactNode, useState } from "react";
 import { useClient } from "@/auth/auth";
 import { Button } from "@/components/ui/button";
 import { ContextMenu } from "@/components/ui/context-menu";
@@ -50,6 +50,8 @@ type Props = {
   moves?: Moves;
   /** Ziehen: die Zeile selbst und was auf ihr landet. */
   drag?: DragRow["row"];
+  /** Ablegen einer Mail, wie am Link: „…“ liegt mit der Maus unsichtbar über seinem Ende. */
+  drop?: ComponentProps<"button">;
   children: ReactNode;
 };
 
@@ -58,13 +60,13 @@ export const MoreMenu = ({
   label,
   className,
   children,
-}: {
+  ...button
+}: ComponentProps<"button"> & {
   label: string;
-  className?: string;
-  children: ReactNode;
 }) => (
   <MenuRoot>
     <MenuTrigger
+      {...button}
       aria-label={label}
       className={cn(
         "tap-area flex size-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg",
@@ -84,8 +86,11 @@ export const MoreMenu = ({
  */
 const MENU_OVER_ROW =
   "md:pointer-fine:absolute md:pointer-fine:right-0 md:pointer-fine:opacity-0 md:pointer-fine:group-hover:opacity-100 focus-visible:opacity-100! data-[state=open]:opacity-100!";
-const ROOM_FOR_MENU =
-  "md:pointer-fine:hover:[&>a]:pr-9 md:pointer-fine:has-[[aria-haspopup=menu]:focus-visible]:[&>a]:pr-9 md:pointer-fine:has-[[aria-haspopup=menu][data-state=open]]:[&>a]:pr-9";
+const ROOM_FOR_MENU = [
+  "md:pointer-fine:hover:[&>a]:pr-9 md:pointer-fine:has-[[aria-haspopup=menu]:focus-visible]:[&>a]:pr-9 md:pointer-fine:has-[[aria-haspopup=menu][data-state=open]]:[&>a]:pr-9",
+  // Der Hintergrund bleibt, wenn die Maus vom Link auf „…“ geht oder sein Menü offen ist.
+  "md:pointer-fine:hover:[&>a]:bg-hover md:pointer-fine:has-[[aria-haspopup=menu][data-state=open]]:[&>a]:bg-hover",
+];
 
 export const FolderRow = ({
   accountId,
@@ -95,6 +100,7 @@ export const FolderRow = ({
   menuName,
   moves,
   drag,
+  drop,
   children,
 }: Props) => {
   const client = useClient();
@@ -156,7 +162,7 @@ export const FolderRow = ({
     <ContextMenu label={label} menu={items}>
       <div {...drag} className={cn("group relative flex items-center", ROOM_FOR_MENU, DROP_INTO)}>
         {children}
-        <MoreMenu label={label} className={MENU_OVER_ROW}>
+        <MoreMenu {...drop} label={label} className={MENU_OVER_ROW}>
           {items}
         </MoreMenu>
         <FolderDialogs

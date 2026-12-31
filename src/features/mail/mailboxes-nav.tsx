@@ -119,7 +119,8 @@ export const MailboxTree = ({
               <NewFolderButton
                 label={m.mail_new_folder_in({ name: label })}
                 onClick={onNewFolder}
-                className={HEADING_BUTTON}
+                // Allein so breit wie „…“ an den Ordnern: Die Zahl steht bei Touch über ihren.
+                className={cn(HEADING_BUTTON, !reorder && "pointer-coarse:w-7")}
               />
             ) : null}
             {reorder ? (
@@ -185,7 +186,9 @@ export const MailboxesNav = ({
         label={m.mail_mailboxes()}
         startsOpen
         holdsOpenFolder={others.some((account) => account.id === openIn)}
-        folded={<Count value={sum(others.map((account) => inboxUnread(folders[account.id])))} />}
+        folded={
+          <Count value={sum(others.map((account) => inboxUnread(folders[account.id])))} noMenu />
+        }
       >
         <div className="flex flex-col gap-1">
           {others.map((account) => (
