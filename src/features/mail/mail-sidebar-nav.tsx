@@ -38,6 +38,7 @@ import { FolderRow } from "./folder-menu";
 import type { useMailDrop } from "./mail-drag";
 import { useMailAccounts, useUpdateFolders } from "./queries";
 import { DROP_LINE, type DragRow, type Moves, movesIn, useDragRows } from "./reorder";
+import { Count } from "./sidebar-count";
 import { FoldButton, setOpen, useFold } from "./sidebar-section";
 
 const ROLE_ICONS: Record<string, LucideIcon> = {
@@ -62,22 +63,6 @@ export const navClass = (active: boolean) =>
     "data-[drop-over]:bg-hover data-[drop-over]:text-fg data-[drop-over]:ring-1 data-[drop-over]:ring-accent",
     active ? "bg-subtle font-medium text-fg" : "text-muted",
   );
-
-/**
- * `noMenu`: Die Zeile hat kein „…“ (size-7). Wo es an den anderen immer steht, rückt die Zahl um
- * seine Breite ein (folder-menu.tsx); nicht die Zeile, sonst fehlte dem Namen der Platz.
- */
-export const Count = ({ value, noMenu }: { value: number; noMenu?: boolean }) =>
-  value > 0 ? (
-    <span
-      className={cn(
-        "ml-auto font-mono text-[12px] text-muted",
-        noMenu && "mr-7 md:pointer-fine:mr-0",
-      )}
-    >
-      {value}
-    </span>
-  ) : null;
 
 export type Folders = {
   accountId: string;

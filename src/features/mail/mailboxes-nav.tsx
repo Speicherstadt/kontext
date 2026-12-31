@@ -19,15 +19,10 @@ import { useSetMailboxOrder } from "@/mail-core/mailbox-order";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { m } from "@/paraglide/messages";
 import { MoreMenu } from "./folder-menu";
-import {
-  Count,
-  type Folders,
-  FolderTree,
-  NewFolderButton,
-  StandardFolders,
-} from "./mail-sidebar-nav";
+import { type Folders, FolderTree, NewFolderButton, StandardFolders } from "./mail-sidebar-nav";
 import { useAllMailboxes, useMailAccounts } from "./queries";
 import { DROP_LINE, type Reorder, ReorderItems, useReorder } from "./reorder";
+import { Count } from "./sidebar-count";
 import { SidebarSection } from "./sidebar-section";
 
 /** Die Adressen des eigenen Postfachs, wenn es mehrere hat; sonst nichts. */
