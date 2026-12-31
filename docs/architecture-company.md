@@ -10,7 +10,7 @@ description: >-
 Accounts, roles and licenses, masked addresses, deleted items and accounts, sign-out after inactivity,
 departure, and Exchange.
 
-Under *Settings → Company* the boss manages employees and shared mailboxes. This does not go through JMAP with the
+Under *Administration* the boss manages employees and shared mailboxes. This does not go through JMAP with the
 session's token, but through the Kontext server (`/api/company`, `server/company/`): it talks to Stalwart's
 management objects (`x:Account`, `x:Role`, `x:Domain`) with its own API key and allows only what the company admin
 needs.

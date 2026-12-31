@@ -91,7 +91,7 @@ test.describe("Telefonie über die Telefonbox", () => {
   });
 
   test("Firmenverwaltung: Cloud-SIP-Anmeldung, wer klingelt, Box koppeln", async ({ page }) => {
-    await loginAt(page, "/settings?section=phone");
+    await loginAt(page, "/admin?section=phone");
     const line = page.getByRole("region", { name: "Anmeldung an der Telefonanlage" });
     await line.getByLabel("Cloud-Telefonanlage").check();
     await line.getByLabel("SIP-Registrar").fill("pbx.easybell.de");
@@ -454,7 +454,7 @@ test.describe("Telefonie über die Telefonbox", () => {
   test("ein Gespräch aufnehmen: erst die Ansage, die Aufnahme steht beim Anruf", async ({
     page,
   }) => {
-    await loginAt(page, "/settings?section=phone");
+    await loginAt(page, "/admin?section=phone");
     const settings = page.getByRole("region", { name: "Gespräche aufnehmen" });
     await settings.getByLabel("Aufnehmen erlauben").check();
     await choose(
@@ -509,7 +509,7 @@ test.describe("Telefonie über die Telefonbox", () => {
     page,
     browser,
   }) => {
-    await loginAt(page, "/settings?section=phone");
+    await loginAt(page, "/admin?section=phone");
     const menu = page.getByRole("region", { name: "Sprachmenü" });
     await menu.getByLabel("Sprachmenü einschalten").check();
     await choose(menu.getByRole("combobox", { name: /^Ansage des Menüs/ }), "Mailbox Büro");
@@ -533,7 +533,7 @@ test.describe("Telefonie über die Telefonbox", () => {
   });
 
   test("eine Durchwahl klingelt nur bei Anna", async ({ page, browser }) => {
-    await loginAt(page, "/settings?section=phone");
+    await loginAt(page, "/admin?section=phone");
     const lines = page.getByRole("region", { name: "Weitere Rufnummern" });
     await lines.getByRole("button", { name: "Rufnummer hinzufügen" }).click();
     const line = lines.getByRole("group", { name: "Neue Rufnummer" });
@@ -558,7 +558,7 @@ test.describe("Telefonie über die Telefonbox", () => {
   });
 
   test("ein Fax auf der Faxnummer kommt als PDF und als Mail", async ({ page }) => {
-    await loginAt(page, "/settings?section=phone");
+    await loginAt(page, "/admin?section=phone");
     const fax = page.getByRole("region", { name: "Fax", exact: true });
     await fax.getByLabel("Faxe empfangen").check();
     await choose(fax.getByRole("combobox", { name: /^Faxnummer/ }), "Durchwahl Anna");
@@ -585,7 +585,7 @@ test.describe("Telefonie über die Telefonbox", () => {
   });
 
   test("ein Tischtelefon an der Box: richtet sich ein und nimmt Anrufe an", async ({ page }) => {
-    await loginAt(page, "/settings?section=phone");
+    await loginAt(page, "/admin?section=phone");
     const desks = page.getByRole("region", { name: "Tischtelefone" });
     await desks.getByRole("button", { name: "Tischtelefon hinzufügen" }).click();
     const desk = desks.getByRole("group", { name: "Neues Tischtelefon" });
@@ -629,7 +629,7 @@ test.describe("Telefonie über die Telefonbox", () => {
   });
 
   test("die Türsprechstelle klingelt bei Anna, sie öffnet die Tür", async ({ page, browser }) => {
-    await loginAt(page, "/settings?section=phone");
+    await loginAt(page, "/admin?section=phone");
     const door = page.getByRole("region", { name: "Türsprechstelle" });
     await door.getByLabel("Türsprechstelle in Kontext klingeln lassen").check();
     await door.getByLabel("Anna Weber").check();
@@ -671,7 +671,7 @@ test.describe("Telefonie über die Telefonbox", () => {
     page,
     browser,
   }) => {
-    await loginAt(page, "/settings?section=phone");
+    await loginAt(page, "/admin?section=phone");
     const ring = page.getByRole("region", { name: "Wer klingelt" });
     await choose(
       ring.getByRole("combobox", { name: /^Klingeln/ }),

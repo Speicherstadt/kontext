@@ -43,7 +43,7 @@ const renewsAtSecondTry = async (page: Page) => {
   await page.route("**/api/company/sso/scim-token", (route) =>
     route.fulfill({ json: answers.shift() }),
   );
-  await page.goto("/settings?section=company-sso");
+  await page.goto("/admin?section=company-sso");
   const card = page.getByRole("region", { name: "Konten über SCIM" });
   const renew = async () => {
     await card.getByRole("button", { name: "Neues Token" }).click();
@@ -81,12 +81,12 @@ const asEnterprise = async (page: Page) => {
 
 test.describe("Anmeldung über Firmenkonto", () => {
   test("bleibt ohne Stalwart Enterprise verborgen", async ({ page }) => {
-    await loginAt(page, "/settings");
+    await loginAt(page, "/admin");
     await expect(page.getByRole("link", { name: "Mitarbeiter" })).toBeVisible();
     await expect(page.getByRole("link", { name: ENTRY })).toHaveCount(0);
-    await page.goto("/settings?section=company-sso");
+    await page.goto("/admin?section=company-sso");
     await expect(page.getByTestId("sso-enterprise-only")).toBeVisible();
-    await page.goto("/settings?section=employees");
+    await page.goto("/admin?section=employees");
     await expect(page.getByText("SCIM", { exact: true })).toHaveCount(0);
   });
 
@@ -94,7 +94,7 @@ test.describe("Anmeldung über Firmenkonto", () => {
     page,
   }) => {
     await asEnterprise(page);
-    await loginAt(page, "/settings");
+    await loginAt(page, "/admin");
     await page.getByRole("link", { name: ENTRY }).click();
     await expect(page.getByTestId("sso-redirect")).toHaveText(view.redirectUri);
     await expect(page.getByLabel("Aussteller-URL (Issuer)")).toHaveValue(view.directory.issuerUrl);
@@ -107,7 +107,7 @@ test.describe("Anmeldung über Firmenkonto", () => {
     await page.getByRole("button", { name: "Token erzeugen" }).click();
     await expect(page.getByTestId("scim-token")).toHaveText("API_scim_einmal");
 
-    await page.goto("/settings?section=employees");
+    await page.goto("/admin?section=employees");
     const list = page.getByRole("list").filter({ hasText: `anna@${DEV_DOMAIN}` });
     await expect(list.getByText("SCIM", { exact: true }).first()).toBeVisible();
     await list.getByText(`anna@${DEV_DOMAIN}`).click();
@@ -146,7 +146,7 @@ test.describe("Anmeldung über Firmenkonto", () => {
 test.describe("Anmeldung über Firmenkonto am Handy @phone", () => {
   test("zeigt Anbieter und SCIM ohne seitliches Scrollen @phone", async ({ page }) => {
     await asEnterprise(page);
-    await loginAt(page, "/settings?section=company-sso");
+    await loginAt(page, "/admin?section=company-sso");
     await expect(page.getByRole("region", { name: "Anbieter" })).toBeVisible();
     await expect(page.getByTestId("scim-url")).toBeVisible();
     await expectNoSidewaysScroll(page);

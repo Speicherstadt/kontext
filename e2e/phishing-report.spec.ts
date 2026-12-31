@@ -45,7 +45,7 @@ test.describe("Als Phishing melden", () => {
       await expect(page.getByRole("menuitem", { name: "Als Phishing melden" })).toHaveCount(0);
       await page.keyboard.press("Escape");
 
-      await page.goto("/settings?section=company-security");
+      await page.goto("/admin?section=company-security");
       await page.getByLabel("Adresse für Meldungen").fill(address("max"));
       await page.getByRole("button", { name: "Speichern" }).click();
       await expect(page.getByRole("status")).toHaveText("Gespeichert");

@@ -7,13 +7,13 @@ description: >-
 
 # Employees and mailboxes { #mitarbeiter-und-postfacher }
 
-Everything about your people is under *Settings → Company → Employees*.
+Everything about your people is under *Administration → Employees*.
 
 Jump to: [Add](#add) · [Change](#change) · [Rules](#rules) · [Someone leaves](#offboarding) · [Delete](#delete) · [Licence](#edition)
 
 ## Add an employee { #add }
 
-1. Open *Settings → Company → Employees* and choose “Add employee”.
+1. Open *Administration → Employees* and choose “Add employee”.
 2. Enter name and address, pick the shared mailboxes and, if needed, give the right for the company admin.
 3. Choose “Create”.
 4. Kontext shows the starting password only now. Give it to the person, then choose “Done”.

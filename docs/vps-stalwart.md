@@ -159,6 +159,6 @@ Kontext creates the role `Firmenverwaltung (Kontext)` the first time the company
   "credentials":{"0":{"@type":"Password","secret":"<startpasswort>"}}}}},"0"]]'
 ```
 
-After that, the boss creates all other employees and shared mailboxes **in Kontext**: Kontext also shares the calendars as “Availability only” with the colleagues. If you create accounts via the API, bypassing Kontext, catch up under *Settings → Company → Employees → Calendar availability → Turn on for everyone*.
+After that, the boss creates all other employees and shared mailboxes **in Kontext**: Kontext also shares the calendars as “Availability only” with the colleagues. If you create accounts via the API, bypassing Kontext, catch up under *Administration → Employees → Calendar availability → Turn on for everyone*.
 
 Next: [backup and mail switchover](vps-go-live.md).

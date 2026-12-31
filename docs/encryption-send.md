@@ -127,7 +127,7 @@ You see name, issuer, validity and fingerprint. Only currently valid certificate
 
 This is not end-to-end encryption: the server receives the mail unencrypted, and your copy in “Sent” stays unencrypted.
 
-The company admin can turn on “Automatically encrypt mail to recipients with a known key” (*Settings → Company → Email security*). Mail to outside then goes out encrypted when Stalwart knows the recipient's key.
+The company admin can turn on “Automatically encrypt mail to recipients with a known key” (*Administration → Email security*). Mail to outside then goes out encrypted when Stalwart knows the recipient's key.
 
 !!! warning "Without a key it goes out unencrypted"
 

@@ -30,16 +30,16 @@ const asEnterprise = async (page: Page) => {
 
 test.describe("Firmenverwaltung: Firmenlogo", () => {
   test("bleibt in Stalwart Community verborgen", async ({ page }) => {
-    await loginAt(page, "/settings?section=employees");
+    await loginAt(page, "/admin?section=employees");
     await expect(page.getByTestId("stalwart-edition")).toHaveText("Community (kostenlos)");
     await expect(page.getByRole("link", { name: ENTRY })).toHaveCount(0);
-    await page.goto("/settings?section=company-branding");
+    await page.goto("/admin?section=company-branding");
     await expect(page.getByText("nur mit einer Lizenz für Stalwart Enterprise")).toBeVisible();
   });
 
   test("zeigt mit Enterprise das Logo und entfernt es", async ({ page }) => {
     const saved = await asEnterprise(page);
-    await loginAt(page, "/settings");
+    await loginAt(page, "/admin");
     await page.getByRole("link", { name: ENTRY }).click();
 
     const logo = page.getByRole("region", { name: "Firmenlogo" });
@@ -57,12 +57,12 @@ test.describe("Firmenlogo am Handy @phone", () => {
   test("verborgen in Community, mit Enterprise ohne seitliches Scrollen @phone", async ({
     page,
   }) => {
-    await loginAt(page, "/settings");
+    await loginAt(page, "/admin");
     await expect(page.getByRole("link", { name: "Mitarbeiter" })).toBeVisible();
     await expect(page.getByRole("link", { name: ENTRY })).toHaveCount(0);
 
     await asEnterprise(page);
-    await page.goto("/settings");
+    await page.goto("/admin");
     await page.getByRole("link", { name: ENTRY }).click();
     await expect(page.getByRole("region", { name: "Firmenlogo" })).toBeVisible();
     const scrolls = await page.evaluate(

@@ -160,6 +160,7 @@ test.describe("Suche über alles", () => {
     await field(page).fill("Mitarbeiter");
     await expect(dialog(page).getByRole("status")).not.toHaveText("Suche läuft …");
     await expect(group(page, "Einstellungen")).toHaveCount(0);
+    await expect(group(page, "Verwaltung")).toHaveCount(0);
   });
 
   test("zeigt die übrigen Treffer mit Hinweis, wenn Mail und Kalender nicht antworten", async ({

@@ -24,7 +24,7 @@ test.describe("Umzug", () => {
     const name = `Uwe ${local}`;
     await login(page, "jonas");
     await newEmployee(page, local, name);
-    await page.goto("/settings?section=migration");
+    await page.goto("/admin?section=migration");
 
     const upload = async (file: string) => {
       await page.getByRole("button", { name: "Datei hochladen" }).click();
@@ -134,7 +134,7 @@ test.describe("Umzug", () => {
     // A name of its own: a first attempt's row from Max's mailbox may still be in the list.
     const target = `Zora Ziel ${stamp_}`;
     await newEmployee(page, local, target);
-    await page.goto("/settings?section=migration");
+    await page.goto("/admin?section=migration");
     await page.getByRole("button", { name: "Postfach verbinden" }).click();
     const dialog = page.getByRole("dialog", { name: "Postfach verbinden" });
     await choose(dialog.getByLabel("Für"), target);
@@ -203,7 +203,7 @@ test.describe("Umzug", () => {
     const local = `google-${stamp()}`;
     await login(page, "jonas");
     await newEmployee(page, local, "Gina Google");
-    await page.goto("/settings?section=migration");
+    await page.goto("/admin?section=migration");
     const upload = async (name: string, text: string, mimeType: string) => {
       await page.getByRole("button", { name: "Datei hochladen" }).click();
       const dialog = page.getByRole("dialog", { name: "Datei hochladen" });
@@ -247,7 +247,7 @@ test.describe("Umzug", () => {
     const local = `petra-${stamp()}`;
     await login(page, "jonas");
     const password = await newEmployee(page, local, "Petra Wechsel");
-    await page.goto("/settings?section=migration");
+    await page.goto("/admin?section=migration");
     await page.getByRole("button", { name: "Postfach verbinden" }).click();
     const dialog = page.getByRole("dialog", { name: "Postfach verbinden" });
     await choose(dialog.getByLabel("Für"), "Petra Wechsel");

@@ -95,7 +95,7 @@ test("legt Gesendetes als info@ auch im eigenen Postfach ab, wenn die Firma das 
   await login(page);
   try {
     // Jonas is in the Firmenverwaltung: info@ keeps its sent mails in both places.
-    await page.goto("/settings?section=mailboxes");
+    await page.goto("/admin?section=mailboxes");
     await page.getByRole("button", { name: /^info@/ }).click();
     const dialog = page.getByRole("dialog", { name: "Postfach bearbeiten" });
     await choose(dialog.getByLabel("Gesendete Mails ablegen"), /Im gemeinsamen Postfach und/);

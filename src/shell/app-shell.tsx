@@ -1,11 +1,22 @@
 /** The frame of every logged-in page: the app rail on the left (desktop), the page beside it. */
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Compass, Ellipsis, Keyboard, LogOut, Phone, Search, Settings } from "lucide-react";
+import {
+  Compass,
+  Ellipsis,
+  Keyboard,
+  LogOut,
+  Phone,
+  Search,
+  Settings,
+  ShieldUser,
+} from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useAuth } from "@/auth/auth";
 import { useSession } from "@/auth/session";
+import { useIsCompanyAdmin } from "@/company-core/queries";
 import {
   NavFactsProvider,
+  useAdminNav,
   useMoreItems,
   useNavItems,
   usePhoneNav,
@@ -113,6 +124,7 @@ const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
   const badges = useAppBadges();
   const targetOf = useAppTarget();
   const phone = usePhoneNav();
+  const admin = useAdminNav();
   const { unsaved } = useFrameState();
   return (
     <nav
@@ -186,6 +198,19 @@ const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
           <Keyboard size={20} />
         </button>
       </Tooltip>
+      {admin ? (
+        <Tooltip label={m.nav_admin()} side="right">
+          <Link
+            to="/admin"
+            search={{}}
+            aria-label={m.nav_admin()}
+            aria-current={pathname.startsWith("/admin") ? "page" : undefined}
+            className={railButton(pathname.startsWith("/admin"))}
+          >
+            <ShieldUser size={20} />
+          </Link>
+        </Tooltip>
+      ) : null}
       <Tooltip label={m.nav_settings()} side="right">
         <Link
           to="/settings"
@@ -210,7 +235,8 @@ type ShellProps = { children: ReactNode; bell?: ReactNode; notice?: ReactNode };
 
 export const AppShell = ({ children, bell, notice }: ShellProps) => {
   const { enabled, allowed } = usePhone();
-  const facts = { documents: Boolean(useDocumentsUrl()), phone: enabled && allowed };
+  const admin = useIsCompanyAdmin();
+  const facts = { documents: Boolean(useDocumentsUrl()), phone: enabled && allowed, admin };
   return (
     <NavFactsProvider facts={facts}>
       <ShellFrame bell={bell} notice={notice}>
@@ -264,8 +290,9 @@ const MoreMenu = ({ badges }: { badges: AppBadges }) => {
   const { data: session } = useSession();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const moreItems = useMoreItems();
+  const admin = useAdminNav();
   const targetOf = useAppTarget();
-  const active = [...moreItems.map((entry) => entry.to), "/settings"].some((to) =>
+  const active = [...moreItems.map((entry) => entry.to), "/settings", "/admin"].some((to) =>
     pathname.startsWith(to),
   );
   // An app moved under "Mehr" keeps its badge on the phone: on "Mehr" and on its entry.
@@ -307,6 +334,13 @@ const MoreMenu = ({ badges }: { badges: AppBadges }) => {
             </Link>
           </MenuItem>
         ))}
+        {admin ? (
+          <MenuItem asChild>
+            <Link to="/admin" search={{}} className="text-fg no-underline">
+              <ShieldUser size={16} /> {m.nav_admin()}
+            </Link>
+          </MenuItem>
+        ) : null}
         <MenuItem asChild>
           <Link to="/settings" search={{}} className="text-fg no-underline">
             <Settings size={16} /> {m.nav_settings()}

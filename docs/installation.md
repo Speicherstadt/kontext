@@ -127,7 +127,7 @@ After the setup command, with `STALWART_ADMIN_KEY` entered and Kontext restarted
 1. In Stalwart's admin interface, create the boss's account.
 2. Sign in to Kontext at `https://kontext.firma.de` with it once and open *Settings*: Kontext then creates the role `Firmenverwaltung (Kontext)`.
 3. In Stalwart, give the account this role **in addition to User**.
-4. Reload Kontext: *Settings → Company* appears. There the boss creates the employees and shared mailboxes, and can pass the role on to further people.
+4. Reload Kontext: *Administration* appears. There the boss creates the employees and shared mailboxes, and can pass the role on to further people.
 
 On a phone, choose “Add to Home Screen” in the browser: Kontext then starts like an app and stays signed in.
 
