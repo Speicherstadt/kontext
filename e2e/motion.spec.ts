@@ -130,6 +130,8 @@ test("Beim Wechsel der Mail gleitet nur der Inhalt, die Leiste bleibt dasselbe E
   const archive = page.getByRole("main").getByRole("button", { name: "Archivieren" });
   const before = await archive.elementHandle();
   await entered(page);
+  // Kürzer als 300 ms nach der vorigen gilt als schnelles Blättern, ohne Bewegung (use-next-mail.ts).
+  await page.waitForTimeout(350);
 
   await inbox(page).getByText(second).click();
   await expect(reader(page, second)).toBeVisible();
