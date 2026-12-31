@@ -1,21 +1,19 @@
 /**
- * The service worker from the app's side: registered once, asked for a new version every hour
- * and whenever Kontext comes back to the front; a new version is offered as "Neu laden", never
- * swapped in by itself. Also says when the device is offline, and opens what a clicked
- * notification is about.
+ * The service worker from the app's side: registered once, asked for a new version now and then
+ * (watch-for-updates.ts); a new version is offered as "Neu laden", never swapped in by itself.
+ * Also says when the device is offline, and opens what a clicked notification is about.
  */
 
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { useNavigate } from "@tanstack/react-router";
 import { RefreshCw, WifiOff } from "lucide-react";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { flushDrafts } from "@/lib/draft-flush";
 import { readingOffline } from "@/lib/reading-offline";
 import { m } from "@/paraglide/messages";
 import { activateUpdate, browserUpdateDeps } from "./activate-update";
-
-const HOUR = 60 * 60 * 1000;
+import { watchForUpdates } from "./watch-for-updates";
 
 const subscribeOnline = (listener: () => void) => {
   window.addEventListener("online", listener);
@@ -28,17 +26,6 @@ const subscribeOnline = (listener: () => void) => {
 
 export const useOnline = (): boolean =>
   useSyncExternalStore(subscribeOnline, () => navigator.onLine);
-
-/** Checks for a new version now and then, and when the app is looked at again. */
-const watchForUpdates = (registration: ServiceWorkerRegistration) => {
-  const check = () => {
-    if (navigator.onLine) void registration.update().catch(() => undefined);
-  };
-  window.setInterval(check, HOUR);
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") check();
-  });
-};
 
 /** The worker asks the app to open a page (a clicked notification). */
 const useWorkerNavigation = () => {
@@ -71,14 +58,14 @@ export const PwaStatus = ({ inApp = true }: { inApp?: boolean }) => {
   // In der App steht es dann oben, mit dem Stand (features/offline/offline-bar.tsx).
   const offline = reading ? !inApp : !online;
   useWorkerNavigation();
+  const [registration, setRegistration] = useState<ServiceWorkerRegistration>();
+  useEffect(() => (registration ? watchForUpdates(registration) : undefined), [registration]);
   const {
     needRefresh: [needRefresh],
   } = useRegisterSW({
     // Only the built app has a worker (devOptions off in vite.config.ts), so dev reloads stay plain.
     immediate: true,
-    onRegisteredSW: (_url, registration) => {
-      if (registration) watchForUpdates(registration);
-    },
+    onRegisteredSW: (_url, registered) => setRegistration(registered),
     // "Neu laden" in another tab loads this one again too (vite-plugin-pwa 2.0.0
     // src/client/build/register.ts, showSkipWaitingPrompt): its open mails are saved first.
     onNeedReload: () => void flushDrafts().finally(() => window.location.reload()),

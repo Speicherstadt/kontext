@@ -14,6 +14,8 @@ Versions without an entry are left out.
 - Mail sidebar: the numbers next to the folders line up on the right, with and without “…”. Long folder names are
   shortened, so their number and “…” stay visible.
 - Tasks: the symbols in front of boards with long names no longer shrink.
+- Updates: an open app now notices a new version within about ten minutes instead of an hour, and shortly after the
+  server restarted. It also looks when you switch back to its window. As before, it only changes after “Reload”.
 
 ## 0.2.4 – 2026-12-29
 

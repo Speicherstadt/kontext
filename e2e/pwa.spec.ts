@@ -6,6 +6,9 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
 import { compressFile } from "../dev/precompress";
+import { login } from "./helpers";
+import { APP } from "./lane";
+import { workerReady } from "./offline-helpers";
 
 const WORKER = "dist/service-worker.js";
 
@@ -176,6 +179,57 @@ test.describe("App (PWA)", () => {
       files: 1,
     });
     expect(kept.keys.some((key) => key.endsWith("/0"))).toBe(true);
+  });
+});
+
+test.describe("App (PWA): neue Version", () => {
+  // Der Server nimmt Anmeldungen nur von seiner öffentlichen Adresse an; Vite liefert dort dist/ aus.
+  test.use({ baseURL: APP });
+
+  test("wird von selbst angeboten, wenn die Live-Verbindung nach einem Abbruch wieder steht", async ({
+    page,
+  }) => {
+    // Lief gerade erst eine Suche, folgt die nächste nach einer Minute (src/pwa/watch-for-updates.ts).
+    test.setTimeout(120_000);
+    // Den Server teilen sich alle Tests: Abbruch und Rückkehr kommen von der Verbindung selbst.
+    await page.addInitScript(() => {
+      const scope = window as unknown as { live: EventSource[] };
+      scope.live = [];
+      window.EventSource = class extends EventSource {
+        constructor(url: string | URL, init?: EventSourceInit) {
+          super(url, init);
+          scope.live.push(this);
+        }
+      };
+    });
+    const live = (event: "error" | "open") =>
+      page.evaluate(
+        (type) =>
+          (window as unknown as { live: EventSource[] }).live
+            .at(-1)
+            ?.dispatchEvent(new Event(type)),
+        event,
+      );
+    await login(page);
+    await workerReady(page);
+    await expect
+      .poll(() =>
+        page.evaluate(() => (window as unknown as { live: EventSource[] }).live.at(-1)?.readyState),
+      )
+      .toBe(1);
+    const original = await readFile(WORKER, "utf8");
+    try {
+      await writeWorker(`${original}\n// new build ${Date.now()}\n`);
+      const banner = page
+        .getByRole("status")
+        .filter({ hasText: "Eine neue Version von Kontext ist da." });
+      await live("error");
+      await expect(banner).toHaveCount(0);
+      await live("open");
+      await expect(banner).toBeVisible({ timeout: 75_000 });
+    } finally {
+      await writeWorker(original);
+    }
   });
 });
 

@@ -1,8 +1,11 @@
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerDraftFlush } from "@/lib/draft-flush";
 
-type Options = { onNeedReload?: () => void };
+type Options = {
+  onNeedReload?: () => void;
+  onRegisteredSW?: (url: string, registration?: { update: () => Promise<void> }) => void;
+};
 const registered: Options[] = [];
 
 vi.mock("virtual:pwa-register/react", () => ({
@@ -43,6 +46,22 @@ describe("PwaStatus", () => {
     } finally {
       unregister();
       Object.defineProperty(window, "location", { configurable: true, value: location });
+    }
+  });
+
+  it("sucht mit dem registrierten Service Worker, bis die Seite geht", () => {
+    const update = vi.fn(async () => undefined);
+    const { unmount } = render(<PwaStatus />);
+    act(() => registered.at(-1)?.onRegisteredSW?.("/service-worker.js", { update }));
+    window.dispatchEvent(new Event("focus"));
+    expect(update).toHaveBeenCalledTimes(1);
+    unmount();
+    vi.useFakeTimers({ now: Date.now() + 60 * 60 * 1000 });
+    try {
+      window.dispatchEvent(new Event("focus"));
+      expect(update).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
     }
   });
 });
