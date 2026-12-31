@@ -1,4 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { applyDeputyPatches, loadDeputyObjects } from "../src/jmap/deputy";
+import { grantPatches } from "../src/lib/deputy";
 import {
   addMail,
   address,
@@ -9,6 +11,8 @@ import {
   longPressMenu,
   mailsWithSubject,
   personalAccountId,
+  removeMails,
+  revokeDeputy,
   unique,
 } from "./helpers";
 import { mailboxHeading, mailboxNav, startNewFolder } from "./sidebar";
@@ -35,14 +39,14 @@ const newFolder = async (name: string) => {
 };
 
 /** An unread mail in the folder, made behind the UI's back. */
-const unreadMailIn = async (folderId: string, subject: string) => {
-  await jmapAs(USER).call("Email/set", {
-    accountId: await personalAccountId(USER),
+const unreadMailIn = async (folderId: string, subject: string, user = USER) => {
+  await jmapAs(user).call("Email/set", {
+    accountId: await personalAccountId(user),
     create: {
       m: {
         mailboxIds: { [folderId]: true },
         from: [{ name: "Petra Keller", email: "petra@keller-elektro.test" }],
-        to: [{ name: null, email: address(USER) }],
+        to: [{ name: null, email: address(user) }],
         subject,
         receivedAt: new Date().toISOString(),
         bodyValues: { b: { value: "Nur für diesen Test." } },
@@ -262,6 +266,39 @@ test.describe("Ordner am Tablet", () => {
     const edges = await Promise.all([inboxes, own, others].map(countEdges));
     expect(new Set(edges.flat()).size).toBe(1);
   });
+
+  // Wer nur mitliest, darf keinen Ordner anlegen: Max sieht an der Kopfzeile keinen Knopf, Jonas
+  // mit seinen anderen Postfächern nur „…“.
+  test("die Zahlen stehen auch in einem Postfach zum Mitlesen untereinander", async ({
+    browser,
+  }) => {
+    const sandra = jmapAs("sandra");
+    const accountId = await personalAccountId("sandra");
+    const subject = unique("Mitlesen");
+    try {
+      const objects = await loadDeputyObjects(sandra, accountId);
+      const { list } = await sandra.call<{ list: Box[] }>("Mailbox/get", {
+        accountId,
+        properties: ["role"],
+      });
+      const inbox = list.find((box) => box.role === "inbox")!;
+      await unreadMailIn(inbox.id, subject, "sandra");
+      for (const reader of ["max", "jonas"]) {
+        const patches = grantPatches(objects, await personalAccountId(reader), "read", ["mailbox"]);
+        await applyDeputyPatches(sandra, accountId, patches);
+        const page = await (await browser.newContext()).newPage();
+        await login(page, reader);
+        const nav = mailboxNav(page, "sandra");
+        await mailboxHeading(page, "sandra").tap();
+        await expect(nav.getByRole("link", { name: /^Posteingang \d+$/ })).toBeVisible();
+        expect(new Set(await countEdges(nav)).size, reader).toBe(1);
+      }
+    } finally {
+      await revokeDeputy("sandra", "max");
+      await revokeDeputy("sandra", "jonas");
+      await removeMails("sandra", "sandra", [subject]);
+    }
+  });
 });
 
 test.describe("Ordner mit der Maus", () => {
@@ -281,6 +318,21 @@ test.describe("Ordner mit der Maus", () => {
     } finally {
       await removeFolder(folder);
     }
+  });
+
+  test("die Zeile behält ihren Hintergrund auf „…“ und bei offenem Menü", async ({ page }) => {
+    await login(page);
+    const link = page.getByRole("link", { name: "Lieferanten" });
+    const background = () => link.evaluate((row) => getComputedStyle(row).backgroundColor);
+    await link.hover();
+    const hovered = await background();
+    expect(hovered).not.toBe("rgba(0, 0, 0, 0)");
+    await folderMenu(page, "Lieferanten").hover();
+    expect(await background()).toBe(hovered);
+    await folderMenu(page, "Lieferanten").click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    await page.mouse.move(0, 0);
+    expect(await background()).toBe(hovered);
   });
 });
 
@@ -322,6 +374,15 @@ test.describe("Zahlen an den Ordnern", () => {
     await expect(info.getByRole("link", { name: /^Posteingang \d+$/ })).toBeVisible();
     await page.mouse.move(0, 0);
     await expect.poll(async () => new Set(await countEdges(info)).size).toBe(1);
+  });
+
+  test("stehen auch im schmalen Fenster mit der Maus untereinander", async ({ page }) => {
+    await page.setViewportSize({ width: 700, height: 900 });
+    await loginAt(page, `/mail/${await personalAccountId("jonas")}/inbox?folders=true`);
+    const nav = mailboxNav(page, "jonas");
+    await expect(nav.getByRole("link", { name: /^Markiert \d+$/ })).toBeVisible();
+    await expect(nav.getByRole("link", { name: /^Posteingang \d+$/ })).toBeVisible();
+    await expect.poll(async () => new Set(await countEdges(nav)).size).toBe(1);
   });
 
   test("stehen auch am Handy untereinander, neben „…“ @phone", async ({ page }) => {

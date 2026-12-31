@@ -92,6 +92,9 @@ export const MailboxTree = ({
     hideEmpty: !account.isPersonal,
     openId: rest.mailbox?.id,
   });
+  const creates = canCreateFolder(newFolderPlaces(rest.mailboxes, account.mayCreateTopLevel));
+  // Steht nur einer da, ist er so breit wie „…“ an den Ordnern: Die Zahl steht dann über ihren.
+  const button = cn(HEADING_BUTTON, !(creates && reorder) && "w-7 pointer-coarse:w-7");
   const hint = account.isPersonal
     ? (ownMailboxHint(own.of(account.id)) ?? label)
     : (mailboxNotice(account) ?? label);
@@ -109,22 +112,21 @@ export const MailboxTree = ({
         // Nicht wie die Adresse: Die trägt am eigenen Postfach schon das Konto-Menü der App-Leiste.
         foldLabel={m.mail_folders_of({ name: label })}
         hint={hint}
-        count={<Count value={inboxUnread(rest.mailboxes)} />}
+        count={<Count value={inboxUnread(rest.mailboxes)} noMenu={!creates && !reorder} />}
         startsOpen={account.isPersonal}
         holdsOpenFolder={openHere}
         reorder={reorder && { ...reorder, menuLabel }}
         actions={
           <>
-            {canCreateFolder(newFolderPlaces(rest.mailboxes, account.mayCreateTopLevel)) ? (
+            {creates ? (
               <NewFolderButton
                 label={m.mail_new_folder_in({ name: label })}
                 onClick={onNewFolder}
-                // Allein so breit wie „…“ an den Ordnern: Die Zahl steht bei Touch über ihren.
-                className={cn(HEADING_BUTTON, !reorder && "pointer-coarse:w-7")}
+                className={button}
               />
             ) : null}
             {reorder ? (
-              <MoreMenu label={menuLabel} className={HEADING_BUTTON}>
+              <MoreMenu label={menuLabel} className={button}>
                 <ReorderItems {...reorder.moves} />
               </MoreMenu>
             ) : null}
