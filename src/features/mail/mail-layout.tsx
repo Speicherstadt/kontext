@@ -50,7 +50,7 @@ export const MailLayout = ({
       <QuietReceipts />
       <div
         className={cn(
-          "enter-screen h-full shrink-0 flex-col border-r border-border bg-side",
+          "h-full shrink-0 flex-col border-border bg-side md:border-r",
           screen === "folders" ? "flex w-full md:w-sidebar" : "hidden lg:flex lg:w-sidebar",
         )}
       >

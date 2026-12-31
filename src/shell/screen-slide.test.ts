@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Place, slideBetween } from "./screen-slide";
+import { keepsHead, type Place, slideBetween } from "./screen-slide";
 
 const at = (path: string): Place => {
   const { pathname, searchParams } = new URL(path, "https://kontext.test");
@@ -46,5 +46,17 @@ describe("slideBetween", () => {
     expect(slide(INBOX, "/calendar")).toBeUndefined();
     expect(slide(`${INBOX}?folders=true`, "/chat")).toBeUndefined();
     expect(slide("/start", INBOX)).toBeUndefined();
+  });
+});
+
+describe("keepsHead", () => {
+  const keeps = (from: string, to: string) => keepsHead(at(from), at(to));
+
+  it("lässt die oberste Zeile nur zwischen Mailliste und Ordnern stehen", () => {
+    expect(keeps(INBOX, `${INBOX}?folders=true`)).toBe(true);
+    expect(keeps(`${INBOX}?folders=true`, "/mail/all/sent")).toBe(true);
+    expect(keeps(`${INBOX}?email=1`, INBOX)).toBe(false);
+    expect(keeps(INBOX, `${INBOX}?compose=new`)).toBe(false);
+    expect(keeps(INBOX, "/start")).toBe(false);
   });
 });

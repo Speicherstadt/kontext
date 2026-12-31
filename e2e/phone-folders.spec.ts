@@ -4,6 +4,7 @@
  */
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { address, login, personalAccountId } from "./helpers";
+import { atRest } from "./motion";
 import { mailboxHeading, mailboxNav } from "./sidebar";
 
 const OPEN = 'a[href*="folders=true"]';
@@ -18,6 +19,7 @@ const boxOf = async (part: Locator) => {
 
 /** Was auf beiden Bildschirmen gleich bleibt; vom Titel nicht die Breite, sein Text ist ein anderer. */
 const frameOf = async (page: Page, pill: Locator, field: Locator) => {
+  await atRest(page);
   const { width: _, ...title } = await boxOf(page.getByRole("heading", { level: 1 }));
   return {
     pill: await boxOf(pill),

@@ -13,6 +13,10 @@ Versions without an entry are left out.
 - Start page on the PC: one wide tile per area below the other, as on the phone, with more in each line, such as the
   start of a mail or who else is in an event. Tiles no longer change places when the window's width changes, and from
   the second visit on they stay put while something still loads.
+- Folders on the phone: they open inside the frame of the mail list, so the top line with its small “New mail” button and
+  the tab bar stay where they are. New: “Filter folders” finds folders of all mailboxes by name.
+- Opening a mail, contact, task or chat now slides it in, on the phone from the side; dialogs and menus appear with a
+  short movement. Nothing moves with “Reduce motion” switched on in the system.
 - Send confidentially with links: if a link fails after the first mail or link went out, the others still go out,
   their codes are shown, and Kontext names who got none. Before, those codes were lost and sending again reached
   people twice. A refused link no longer stays behind in Drafts, and a click beside the codes no longer closes them.

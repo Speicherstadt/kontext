@@ -163,7 +163,7 @@ describe("design rules", () => {
         [...css.matchAll(/@utility (enter-[\w-]+)/g)].map(([, name]) => name),
       );
       const used = allCode().flatMap(({ where, text }) =>
-        [...text.matchAll(/(?<=["'`\s:])(enter-[a-z]+)(?=["'`\s])/g)].map(([, name]) => ({
+        [...text.matchAll(/(?<=["'`\s:])(enter-[a-z-]+)(?=["'`\s])/g)].map(([, name]) => ({
           where: `${where}: ${name}`,
           name,
         })),

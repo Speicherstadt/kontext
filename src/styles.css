@@ -440,13 +440,28 @@
    die ganze Breite oder ganz durchsichtig begonnen, blitzte dazwischen die leere Fläche auf. */
 @utility enter-screen {
   @media (width < 48rem) {
-    [data-slide] & {
+    [data-slide]:not([data-head-stays]) & {
       --enter-opacity: 0.4;
       --enter-x: 30%;
       --enter-y: 0;
       animation: enter var(--enter-screen-time) var(--enter-curve);
     }
-    [data-slide="back"] & {
+    [data-slide="back"]:not([data-head-stays]) & {
+      --enter-x: -30%;
+    }
+  }
+}
+/* Zwischen Mailliste und Ordnern steht die oberste Zeile still (phone-bar.tsx): Dort gleitet statt der
+   Ansicht nur, was unter der Zeile liegt. */
+@utility enter-below-head {
+  @media (width < 48rem) {
+    [data-head-stays] & {
+      --enter-opacity: 0.4;
+      --enter-x: 30%;
+      --enter-y: 0;
+      animation: enter var(--enter-screen-time) var(--enter-curve);
+    }
+    [data-head-stays][data-slide="back"] & {
       --enter-x: -30%;
     }
   }

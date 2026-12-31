@@ -259,6 +259,7 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   | Klasse | Wofür | Bewegung |
   | --- | --- | --- |
   | `enter-screen` | eine Ansicht am Handy (Liste, Mail, Verfasser, Ordner, Kanal, Aufgabe …) | 240 ms, von rechts, zurück von links |
+  | `enter-below-head` | zwischen Mailliste und Ordnern am Handy: alles unter der obersten Zeile, die stehen bleibt | wie `enter-screen` |
   | `enter-content` | der Inhalt neben einer Liste ab `md` | 180 ms, 14 px von rechts |
   | `enter-dialog` | Dialog | am Handy als Sheet 240 ms von unten, sonst 180 ms und 8 px |
   | `enter-pop` | Menü, Auswahl, Popover, Karte eines Anrufs | 120 ms, 4 px vom Knopf weg |

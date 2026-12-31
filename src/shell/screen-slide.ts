@@ -40,3 +40,7 @@ export const slideBetween = (from: Place, to: Place): Slide | undefined => {
   if (appOf(from) !== appOf(to) && Math.max(before, after) <= LIST) return undefined;
   return after > before ? "forward" : "back";
 };
+
+/** Mailliste und Ordner tragen dieselbe oberste Zeile (mail/phone-bar.tsx); dazwischen steht sie still. */
+export const keepsHead = (from: Place, to: Place): boolean =>
+  [from, to].every((place) => appOf(place) === "mail" && depthOf(place) <= LIST);

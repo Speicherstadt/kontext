@@ -29,7 +29,10 @@ const OfferCard = ({
   title: string;
   children: ReactNode;
 }) => (
-  <section aria-label={title} className="mx-4 mb-3 flex gap-3 rounded-xl border border-border p-3">
+  <section
+    aria-label={title}
+    className="enter-below-head mx-4 mb-3 flex gap-3 rounded-xl border border-border p-3"
+  >
     <span className="mt-0.5 shrink-0 text-accent">{icon}</span>
     <div className="flex min-w-0 flex-1 flex-col gap-2">
       <p className="m-0 text-[13px] font-medium">{title}</p>

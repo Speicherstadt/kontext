@@ -5,7 +5,7 @@
  */
 import { useRouterState } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
-import { type Place, type Slide, slideBetween } from "./screen-slide";
+import { keepsHead, type Place, type Slide, slideBetween } from "./screen-slide";
 
 /**
  * Ob der Browser den Schritt im Verlauf schon selbst zeigt (Wisch vom Rand unter iOS und Android):
@@ -37,15 +37,25 @@ export const ScreenMotion = ({ children }: { children: ReactNode }) => {
   const place = useShownPlace();
   const restored = useRouterState({ select: ({ location }) => location.state.restored === true });
   const [browserMoves, setBrowserMoves] = useBrowserMoves();
-  const [shown, setShown] = useState<{ place: Place; slide?: Slide }>({ place });
+  const [shown, setShown] = useState<{ place: Place; slide?: Slide; headStays?: boolean }>({
+    place,
+  });
   // Noch im Zeichnen: Richtung und neue Ansicht müssen zusammen ankommen.
   if (shown.place.pathname !== place.pathname || shown.place.search !== place.search) {
     const still = browserMoves || restored;
-    setShown({ place, slide: still ? undefined : slideBetween(shown.place, place) });
+    setShown({
+      place,
+      slide: still ? undefined : slideBetween(shown.place, place),
+      headStays: !still && keepsHead(shown.place, place),
+    });
     setBrowserMoves(false);
   }
   return (
-    <div data-slide={shown.slide} className="flex min-w-0 flex-1">
+    <div
+      data-slide={shown.slide}
+      data-head-stays={(shown.slide && shown.headStays) || undefined}
+      className="flex min-w-0 flex-1"
+    >
       {children}
     </div>
   );

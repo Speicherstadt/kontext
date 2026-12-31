@@ -154,7 +154,7 @@ const ListHeader = ({ props, picks, showBar, searchRef }: HeaderProps) => {
       {/* Die Leiste liegt über Titel und Suche: Die Zeilen bleiben stehen, der nächste Klick trifft. */}
       <div
         className={cn(
-          "grid *:col-start-1 *:row-start-1",
+          "enter-below-head grid *:col-start-1 *:row-start-1",
           PHONE_PART,
           // 1 px höher: Bei krummer Pixeldichte schiene sonst ein Streifen der Zeilen durch.
           // `scroll-mt` hebt für die Leiste selbst das `scroll-pt` des Rahmens auf: Ein Tipp auf einen
@@ -184,7 +184,7 @@ const ListHeader = ({ props, picks, showBar, searchRef }: HeaderProps) => {
       {/* Leer (`filters` ohne Einträge) nehmen die Zeilen keinen Platz ein. */}
       <div
         className={cn(
-          "flex empty:hidden",
+          "enter-below-head flex empty:hidden",
           listAction ? "items-center justify-between gap-2" : "flex-col",
           PHONE_PART,
         )}
@@ -192,7 +192,9 @@ const ListHeader = ({ props, picks, showBar, searchRef }: HeaderProps) => {
         {chips}
         {listAction}
       </div>
-      <div className={cn("flex flex-col empty:hidden", PHONE_PART)}>{props.folderAction}</div>
+      <div className={cn("enter-below-head flex flex-col empty:hidden", PHONE_PART)}>
+        {props.folderAction}
+      </div>
       {/* Der Abstand nach unten, den am Handy der Kasten nicht trägt. */}
       <div className="h-3 md:hidden" />
     </header>
@@ -300,7 +302,7 @@ const ListBody = ({
     <div
       ref={picks.listRef}
       {...fileDrop}
-      className="flex-1 rounded-lg px-2 pb-3 md:min-h-0 md:overflow-y-auto data-[drop-over]:bg-hover data-[drop-over]:ring-1 data-[drop-over]:ring-accent data-[drop-over]:ring-inset"
+      className="enter-below-head flex-1 rounded-lg px-2 pb-3 md:min-h-0 md:overflow-y-auto data-[drop-over]:bg-hover data-[drop-over]:ring-1 data-[drop-over]:ring-accent data-[drop-over]:ring-inset"
     >
       {props.isPending ? (
         <Loading>
@@ -367,7 +369,7 @@ export const ListFrame = (props: Props) => {
         data-list-scroller
         className={cn(
           // Ohne die Tab-Leiste darunter: Sie steht still.
-          "enter-screen relative min-h-0 flex-1 max-md:overflow-y-auto",
+          "enter-screen relative min-h-0 flex-1 max-md:overflow-x-hidden max-md:overflow-y-auto",
           // Was den Fokus bekommt, rückt unter die stehende Leiste statt dahinter.
           showBar && "max-md:scroll-pt-28",
         )}

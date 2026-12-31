@@ -64,6 +64,36 @@ test.describe("Bewegung am Handy @phone", () => {
     ).toHaveCount(0);
   });
 
+  test("Zwischen Liste und Ordnern stehen oberste Zeile und Tab-Leiste still", async ({ page }) => {
+    await openInbox(page);
+    // Ob etwas, das hereingleitet, den Knopf für eine neue Mail oder die Tab-Leiste mitnimmt.
+    await page.evaluate(() => {
+      const carried: boolean[] = [];
+      Object.assign(window, { carried });
+      document.addEventListener("animationstart", ({ target }) => {
+        const still = [...document.querySelectorAll('[data-tour="compose"], [data-app-bar]')];
+        carried.push(still.some((part) => (target as Element).contains(part)));
+      });
+    });
+    const carried = async () => {
+      await atRest(page);
+      return page.evaluate(() => (window as unknown as { carried: boolean[] }).carried.splice(0));
+    };
+    await page.locator('a[href*="folders=true"]').click();
+    await expect(page.getByRole("heading", { level: 1, name: "Ordner" })).toBeVisible();
+    const opening = await carried();
+    expect(opening.length).toBeGreaterThan(0);
+    expect(opening).not.toContain(true);
+    expect((await entered(page)).every(({ from }) => from === "-30%")).toBe(true);
+
+    await page.getByRole("link", { name: /^Zurück / }).click();
+    await expect(inbox(page)).toBeVisible();
+    const closing = await carried();
+    expect(closing.length).toBeGreaterThan(0);
+    expect(closing).not.toContain(true);
+    expect((await entered(page)).every(({ from }) => from === "30%")).toBe(true);
+  });
+
   test("Beim Wechsel der App über die Tab-Leiste gleitet nichts", async ({ page }) => {
     await openInbox(page);
     const tabs = page.getByRole("navigation", { name: "Apps" });

@@ -53,7 +53,7 @@ export const FolderScreenHead = ({
 }) => (
   <header>
     <PhoneBar accountLabel={accountLabel} open />
-    <div className="flex flex-col gap-3 px-4 pt-3">
+    <div className="enter-below-head flex flex-col gap-3 px-4 pt-3">
       <ListHeading title={m.mail_folder_screen()} unread={0} />
       <FolderFilter {...filter} />
     </div>
