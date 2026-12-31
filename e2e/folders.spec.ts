@@ -365,6 +365,8 @@ test.describe("Zahlen an den Ordnern", () => {
     await expect(page.getByRole("menu")).toBeVisible();
     expect((await countEdges(inbox))[0]).toBeLessThanOrEqual(menu!.x);
     await page.keyboard.press("Escape");
+    // Das Menü gibt den Fokus erst nach dem Schließen zurück.
+    await expect(folderMenu(page, "Posteingang").first()).toBeFocused();
     await markers.focus();
     await expect.poll(async () => new Set(await countEdges(nav)).size).toBe(1);
 
