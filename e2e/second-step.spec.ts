@@ -166,7 +166,7 @@ test.describe("Zweite Stufe am Handy @phone", () => {
     const paul = await createPerson(page, "Paul Handy");
     const phone = await signedIn(browser, paul);
     await addPasskey(phone, "Verlorenes Handy", paul.password);
-    await page.goto("/settings");
+    await page.goto("/admin");
     await page.getByRole("link", { name: "Mitarbeiter" }).click();
     await expect(rowOf(page, paul)).toContainText("Passkey");
     await expectNoSidewaysScroll(page);
