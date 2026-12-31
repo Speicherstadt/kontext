@@ -87,9 +87,6 @@ const MENU_OVER_ROW =
 const ROOM_FOR_MENU =
   "md:pointer-fine:hover:[&>a]:pr-9 md:pointer-fine:has-[[aria-haspopup=menu]:focus-visible]:[&>a]:pr-9 md:pointer-fine:has-[[aria-haspopup=menu][data-state=open]]:[&>a]:pr-9";
 
-/** Der Platz von „…“ (size-7) an einer Zeile ohne Menü, wo es bei den anderen immer steht. */
-export const NO_MENU = "mr-7 md:pointer-fine:mr-0";
-
 export const FolderRow = ({
   accountId,
   mailbox,
@@ -111,7 +108,7 @@ export const FolderRow = ({
 
   if (!moves && !Object.values(actions).some(Boolean))
     return (
-      <div {...drag} className={cn("relative flex items-center", NO_MENU, DROP_INTO)}>
+      <div {...drag} className={cn("relative flex items-center", DROP_INTO)}>
         {children}
       </div>
     );

@@ -206,6 +206,14 @@ const menuOpacities = (page: Page) =>
     .getByRole("button", { name: /^Ordnermenü „/ })
     .evaluateAll((buttons) => buttons.map((button) => getComputedStyle(button).opacity));
 
+/** Die rechten Kanten der Zahlen in `scope`, auf ganze Pixel. */
+const countEdges = async (scope: Locator) =>
+  scope
+    .getByText(/^\d+$/)
+    .evaluateAll((counts) =>
+      counts.map((count) => Math.round(count.getBoundingClientRect().right)),
+    );
+
 test.describe("Ordner am Tablet", () => {
   test.use({ viewport: { width: 1024, height: 1366 }, hasTouch: true, isMobile: true });
 
@@ -228,6 +236,22 @@ test.describe("Ordner am Tablet", () => {
       await removeFolder(folder);
     }
   });
+
+  test("ein langer Sammelordner bleibt einzeilig, die Zahlen stehen untereinander", async ({
+    page,
+  }) => {
+    await login(page);
+    const own = mailboxNav(page, "jonas");
+    await expect(own.getByRole("link", { name: /^Markiert \d+$/ })).toBeVisible();
+    const inboxes = page.getByRole("link", { name: /^Alle Posteingänge \d+$/ });
+    const text = async (name: string) =>
+      (await page.getByText(name, { exact: true }).boundingBox())!;
+    expect((await text("Alle mir zugewiesenen")).height).toBe(
+      (await text("Alle Posteingänge")).height,
+    );
+    const edges = [...(await countEdges(inboxes)), ...(await countEdges(own.getByRole("link")))];
+    expect(new Set(edges).size).toBe(1);
+  });
 });
 
 test.describe("Ordner mit der Maus", () => {
@@ -249,14 +273,6 @@ test.describe("Ordner mit der Maus", () => {
     }
   });
 });
-
-/** Die rechten Kanten der Zahlen in `scope`, auf ganze Pixel. */
-const countEdges = async (scope: Locator) =>
-  scope
-    .getByText(/^\d+$/)
-    .evaluateAll((counts) =>
-      counts.map((count) => Math.round(count.getBoundingClientRect().right)),
-    );
 
 test.describe("Zahlen an den Ordnern", () => {
   test("stehen untereinander, mit und ohne „…“ und an der Kopfzeile", async ({ page }) => {

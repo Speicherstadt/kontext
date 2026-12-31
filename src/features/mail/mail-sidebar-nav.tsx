@@ -34,7 +34,7 @@ import { sortOrders } from "@/lib/reorder";
 import { m } from "@/paraglide/messages";
 import { useSecureMessages } from "../secure/queries";
 import { type CombinedFolder, FLAGGED, flaggedQuery, matchCount } from "./combined-folders";
-import { FolderRow, NO_MENU } from "./folder-menu";
+import { FolderRow } from "./folder-menu";
 import type { useMailDrop } from "./mail-drag";
 import { useMailAccounts, useUpdateFolders } from "./queries";
 import { DROP_LINE, type DragRow, type Moves, movesIn, useDragRows } from "./reorder";
@@ -63,8 +63,21 @@ export const navClass = (active: boolean) =>
     active ? "bg-subtle font-medium text-fg" : "text-muted",
   );
 
-export const Count = ({ value }: { value: number }) =>
-  value > 0 ? <span className="ml-auto font-mono text-[12px] text-muted">{value}</span> : null;
+/**
+ * `noMenu`: Die Zeile hat kein „…“ (size-7). Wo es an den anderen immer steht, rückt die Zahl um
+ * seine Breite ein (folder-menu.tsx); nicht die Zeile, sonst fehlte dem Namen der Platz.
+ */
+export const Count = ({ value, noMenu }: { value: number; noMenu?: boolean }) =>
+  value > 0 ? (
+    <span
+      className={cn(
+        "ml-auto font-mono text-[12px] text-muted",
+        noMenu && "mr-7 md:pointer-fine:mr-0",
+      )}
+    >
+      {value}
+    </span>
+  ) : null;
 
 export type Folders = {
   accountId: string;
@@ -129,11 +142,11 @@ export const FilterLink = ({
       params={{ accountId, mailboxId: folder.id }}
       search={{}}
       aria-current={active ? "page" : undefined}
-      className={cn(navClass(active), NO_MENU)}
+      className={navClass(active)}
     >
       <Icon size={16} />
-      <span>{folder.title()}</span>
-      <Count value={count} />
+      <span className="truncate">{folder.title()}</span>
+      <Count value={count} noMenu />
     </Link>
   );
 };
@@ -197,10 +210,10 @@ export const StandardFolders = ({
           <SystemFolder key={box.id} box={box} {...folders} />
         ))}
       {withSecure && secure.length ? (
-        <Link to="/secure" search={{}} className={cn(navClass(false), NO_MENU)}>
+        <Link to="/secure" search={{}} className={navClass(false)}>
           <LockKeyhole size={16} />
           <span>{m.secure_list_link()}</span>
-          <Count value={secure.reduce((sum, message) => sum + message.unreadReplies, 0)} />
+          <Count value={secure.reduce((sum, message) => sum + message.unreadReplies, 0)} noMenu />
         </Link>
       ) : null}
     </>
