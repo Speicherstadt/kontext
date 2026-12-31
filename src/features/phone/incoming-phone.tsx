@@ -81,7 +81,7 @@ const Ringing = ({
           aria-describedby={undefined}
           onOpenAutoFocus={(event) => event.preventDefault()}
           onInteractOutside={(event) => event.preventDefault()}
-          className="fixed inset-x-3 top-[calc(var(--safe-top)+0.75rem)] z-[70] flex flex-col gap-3 rounded-2xl border border-border bg-bg p-4 shadow-2xl outline-none md:inset-x-auto md:top-4 md:right-4 md:w-[360px]"
+          className="enter-pop fixed inset-x-3 top-[calc(var(--safe-top)+0.75rem)] z-[70] flex flex-col gap-3 rounded-2xl border border-border bg-bg p-4 shadow-2xl outline-none md:inset-x-auto md:top-4 md:right-4 md:w-[360px]"
         >
           <div className="flex items-center gap-3">
             <Avatar name={caller.name} photo={caller.photo} size={44} className="animate-pulse" />

@@ -1,11 +1,13 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { login, loginAt } from "./helpers";
+import { atRest } from "./motion";
 
 /** DESIGN.md, „Tippziele“: Bei Touch trifft man jedes Bedienelement auf mindestens 44 × 44 px. */
 const TARGET = 44;
 
 /** Die Mitte und die Größe des gezeichneten Elements. */
 const drawn = async (target: Locator) => {
+  await atRest(target.page());
   await target.scrollIntoViewIfNeeded();
   const box = (await target.boundingBox())!;
   return { ...box, x: box.x + box.width / 2, y: box.y + box.height / 2, left: box.x, top: box.y };
@@ -16,6 +18,7 @@ const drawn = async (target: Locator) => {
  * oben und unten abgetastet: 44 × 44, wenn ihm kein Nachbar und kein Rand etwas wegnimmt.
  */
 const reach = async (target: Locator) => {
+  await atRest(target.page());
   await target.scrollIntoViewIfNeeded();
   return target.evaluate((element) => {
     const { left, top, width, height } = element.getBoundingClientRect();
@@ -50,6 +53,7 @@ const tapBeside = async (page: Page, target: Locator) => {
  * darf nicht darüberliegen. Wo sie es tut, nennt es den Nachbarn.
  */
 const taken = async (target: Locator) => {
+  await atRest(target.page());
   await target.scrollIntoViewIfNeeded();
   return target.evaluate((element) => {
     const { left, top, width, height } = element.getBoundingClientRect();

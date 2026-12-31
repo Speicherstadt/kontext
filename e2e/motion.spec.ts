@@ -114,20 +114,19 @@ test("Beim Wechsel der Mail gleitet nur der Inhalt, die Leiste bleibt dasselbe E
   expect(await entered(page)).toEqual([]);
 });
 
-test("Ein Menü ist mit Esc sofort zu, auch im ersten Bild, und fängt keinen Klick ab", async ({
-  page,
-}) => {
+test("Ein Menü ist mit Esc sofort zu, auch im ersten Bild", async ({ page }) => {
   await openInbox(page);
-  // Im selben Atemzug geöffnet und geschlossen, wie es der schnellsten Hand gelingt.
-  const left = await page.evaluate(async () => {
-    const button = document.querySelector<HTMLElement>('nav[data-app-bar] [aria-haspopup="menu"]')!;
-    button.focus();
-    button.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-    const menu = () => document.querySelector<HTMLElement>('[role="menu"]');
-    while (!menu()) await new Promise((done) => setTimeout(done));
-    menu()!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    await new Promise((done) => setTimeout(done, 20));
-    return document.querySelectorAll('[role="menu"]').length;
-  });
-  expect(left).toBe(0);
+  // Hält das erste Bild fest: Die Animation steht, und Radix hat ihren Beginn noch nicht gehört.
+  await page.addStyleTag({ content: "[role=menu] { animation-play-state: paused !important }" });
+  await page.evaluate(() =>
+    window.addEventListener("animationstart", (event) => event.stopImmediatePropagation(), true),
+  );
+  await page
+    .getByRole("navigation", { name: "Apps" })
+    .getByRole("button", { name: /jonas/i })
+    .click();
+  const menu = page.getByRole("menu");
+  await expect(menu).toHaveCSS("animation-name", "enter");
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
 });

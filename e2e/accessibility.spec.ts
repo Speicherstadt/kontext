@@ -3,6 +3,7 @@ import { expect, type Page, type Request, test } from "@playwright/test";
 import { messageIn, newChannel, write } from "./chat-helpers";
 import { planMail } from "./held-mail";
 import { addMail, login, loginAt, unique } from "./helpers";
+import { atRest } from "./motion";
 
 /**
  * WCAG 2.2 AA as far as a machine can check it (axe-core): every page in light and dark, on the
@@ -25,6 +26,7 @@ const PAGES = [
 ];
 
 const violations = async (page: Page) => {
+  await atRest(page);
   const { violations } = await new AxeBuilder({ page })
     .withTags(WCAG)
     // Pinch zoom is off on purpose, like in an installed app (index.html, styles.css); text grows

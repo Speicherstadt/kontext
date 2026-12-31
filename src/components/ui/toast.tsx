@@ -171,8 +171,8 @@ const Notice = ({ toast, toasts }: { toast: Toast; toasts: Toasts }) => {
       onBlur={() => toasts.hold(id, { focus: false })}
       className={
         toast.tone === "error"
-          ? "pointer-events-auto rounded-xl border border-danger bg-bg px-4 py-2.5 text-[14px] text-danger shadow-lg"
-          : "pointer-events-auto rounded-xl bg-primary px-4 py-2.5 text-[14px] text-onprimary shadow-lg"
+          ? "enter-notice pointer-events-auto rounded-xl border border-danger bg-bg px-4 py-2.5 text-[14px] text-danger shadow-lg"
+          : "enter-notice pointer-events-auto rounded-xl bg-primary px-4 py-2.5 text-[14px] text-onprimary shadow-lg"
       }
     >
       {keepAddresses(toast.text)}

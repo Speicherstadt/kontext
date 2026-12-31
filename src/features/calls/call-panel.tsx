@@ -198,7 +198,7 @@ export const CallPanel = ({ active, title }: { active: ActiveCall; title: string
       aria-label={m.call_panel({ name: title })}
       role="region"
       className={cn(
-        "fixed z-50 flex flex-col gap-3 border-border bg-bg p-3 shadow-2xl",
+        "enter-notice fixed z-50 flex flex-col gap-3 border-border bg-bg p-3 shadow-2xl",
         "inset-0 safe-top safe-bottom",
         expanded
           ? "md:inset-4 md:rounded-2xl md:border"

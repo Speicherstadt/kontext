@@ -140,6 +140,47 @@ describe("design rules", () => {
     expect(offenders(/transition-all|hover:scale/)).toEqual([]);
   });
 
+  describe("Eintritte (DESIGN.md, „Bewegung“)", () => {
+    const css = readFileSync("src/styles.css", "utf8");
+    const keyframes = [...css.matchAll(/@keyframes ([\w-]+) \{([\s\S]*?)\n\}/g)];
+
+    it("bewegen nur `transform` und `opacity` und enden ohne beides", () => {
+      expect(keyframes.length).toBeGreaterThan(0);
+      for (const [, name, body] of keyframes) {
+        const changed = [...body!.matchAll(/^\s+([\w-]+):/gm)].map(([, property]) => property);
+        expect(
+          changed.filter((property) => property !== "transform" && property !== "opacity"),
+          name,
+        ).toEqual([]);
+        expect(body, name).not.toMatch(/\bto\b|100%/);
+      }
+      // Ein stehen gebliebenes `transform` lenkte `fixed` und `sticky` darin um.
+      expect(css.match(/animation[^;]*\b(?:both|forwards)\b/g)).toBeNull();
+    });
+
+    it("kommen aus den Klassen `enter-…`, daneben gibt es nur Pulsieren und Drehen", () => {
+      const defined = new Set(
+        [...css.matchAll(/@utility (enter-[\w-]+)/g)].map(([, name]) => name),
+      );
+      const used = allCode().flatMap(({ where, text }) =>
+        [...text.matchAll(/(?<=["'`\s:])(enter-[a-z]+)(?=["'`\s])/g)].map(([, name]) => ({
+          where: `${where}: ${name}`,
+          name,
+        })),
+      );
+      expect(new Set(used.map(({ name }) => name))).toEqual(defined);
+      expect(
+        allCode()
+          .filter(({ text }) =>
+            /(?<![\w-])animate-(?!(?:pulse|spin)\b)|@keyframes|\banimation(?:Name)?:|\.animate\(/.test(
+              text,
+            ),
+          )
+          .map(({ where, text }) => `${where}: ${text.trim()}`),
+      ).toEqual([]);
+    });
+  });
+
   it("give a button and a field of the standard size one height and one font size", () => {
     // A form puts them side by side: a 36px button under 40px fields looked lighter than the rest.
     const standard = (file: string, pattern: RegExp) => {
