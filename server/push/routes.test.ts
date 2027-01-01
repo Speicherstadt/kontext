@@ -123,6 +123,14 @@ describe("/api/push", () => {
     expect((await send("DELETE", { endpoint })).status).toBe(200);
   });
 
+  it("ends every subscription it has accepted, however long its endpoint", async () => {
+    const { saved, send } = setup();
+    const endpoint = "https://wns2-par02p.notify.windows.com/w/?token=".padEnd(2000, "a");
+    expect((await send("POST", { endpoint, keys })).status).toBe(201);
+    expect((await send("DELETE", { endpoint })).status).toBe(200);
+    expect(saved).toHaveLength(0);
+  });
+
   it("switches a mailbox only with a clear yes or no", async () => {
     const { app } = setup();
     const put = (body: unknown) =>

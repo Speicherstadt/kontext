@@ -60,6 +60,16 @@ describe("recording a call", () => {
     ]);
   });
 
+  it("answers with the call, or says why it cannot record", async () => {
+    const { record, send } = setup();
+    const started = await send(JSON.stringify({ on: true }));
+    expect(await started.json()).toEqual({ call: { id: "call-1", recording: "running" } });
+    record.mockResolvedValueOnce("not-allowed" as never);
+    const refused = await send(JSON.stringify({ on: true }));
+    expect(refused.status).toBe(403);
+    expect(await refused.json()).toEqual({ error: "Keine Berechtigung" });
+  });
+
   it("refuses anything but a clear on or off, and leaves the recording as it is", async () => {
     const { record, send } = setup();
     for (const body of [undefined, "{", "null", "{}", '{"on":"false"}', '{"on":1}']) {
