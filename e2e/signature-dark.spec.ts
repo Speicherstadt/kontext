@@ -19,8 +19,8 @@ import {
 /** Mit `user-select: text`, das eine Kopie aus einem anderen Programm mitbringen kann. */
 const SIGNATURE =
   '<table><tbody><tr><td style="background-color:#ffffff"><b style="color:#1F497D">Max Becker</b></td>' +
-  '<td><i style="user-select:text">Haustechnik</i> <a href="https://weber-haustechnik.test/">Website</a>' +
-  "<blockquote>Motto</blockquote></td></tr></tbody></table>";
+  '<td><blockquote>Motto</blockquote><i style="user-select:text">Haustechnik</i> ' +
+  '<a href="https://weber-haustechnik.test/">Website</a></td></tr></tbody></table>';
 
 const ownIdentity = async () => {
   const { list } = await jmapAs("max").call<{ list: Identity[] }>(
@@ -85,6 +85,8 @@ const looksLikeRead = async (page: Page) => {
 
   await page.goto("/mail");
   await page.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
+  // Ab einem <blockquote> klappt die Leseansicht ein, was sie für das Zitat hält.
+  await page.getByRole("button", { name: "Zitierten Text anzeigen" }).click();
   const mail = page.frameLocator("iframe").first().locator("body");
   await expect(mail.locator("b")).toBeVisible();
   expect(shown).toEqual(await colorsIn(mail));
