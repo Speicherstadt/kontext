@@ -338,7 +338,7 @@
   "signature_preview": "Preview",
   "signature_preview_empty": "Nothing to show yet",
   "signature_preview_ground": "Show preview in",
-  "signature_preview_dark_hint": "This is how Kontext shows the signature in the dark theme. Other mail programs may show it differently there.",
+  "signature_preview_dark_hint": "This is how Kontext shows the signature in a mail you read in the dark theme. Other mail programs may show it differently there.",
   "signature_to_editor_title": "Switch to the editor?",
   "signature_to_editor_text": "The editor does not know everything in this HTML. The font, colors, spacing or parts of the layout will be lost.",
   "signature_to_editor_action": "Switch anyway",
