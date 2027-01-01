@@ -28,7 +28,6 @@ const trackHidden = () => {
       if (link.ownerDocument.activeElement === link) hideUntil(focused, link, "blur");
     },
     has: (link: Element, underPointer: boolean) => (underPointer ? pointed : focused).has(link),
-    any: () => pointed.size + focused.size > 0,
   };
 };
 
@@ -57,6 +56,8 @@ export const trackHovered = (
   // des Fensters: Beim Scrollen ruht die Maus, aber der Frame unter ihr wandert. `pointed` ist das
   // zuletzt gemeldete Stück.
   let shown: { link: Element; target: LinkTarget; pointer?: Point; pointed?: Box } | null = null;
+  // let: gilt, solange Esc gehalten ist; seine Wiederholungen gehören dem, was der Druck tat.
+  let taken = false;
   const hidden = trackHidden();
   const inWindow = ({ x, y }: Point): Point => {
     const { left, top } = originOf(frame);
@@ -87,13 +88,12 @@ export const trackHovered = (
   };
   const onEscape = (event: KeyboardEvent) => {
     if (shortcutKey(event) !== "esc" || event.isComposing) return;
-    // Gehalten wiederholt sich die Taste; erst das nächste Esc schließt Mail oder Dialog.
-    const held = event.repeat && hidden.any();
-    if ((!shown && !held) || focusInOtherLayer(box)) return;
+    if (!event.repeat) taken = shown !== null && !focusInOtherLayer(box);
+    if (!taken) return;
     // Auch nicht weiter: Ein Suchfeld leerte sich sonst trotzdem.
     event.preventDefault();
     event.stopPropagation();
-    if (!shown) return;
+    if (event.repeat || !shown) return;
     hidden.add(shown.link, Boolean(shown.pointer));
     shown = null;
     report();
