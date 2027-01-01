@@ -9,8 +9,9 @@ Versions without an entry are left out.
 ## Unreleased
 
 - Team chat by keyboard: after editing a message or “Turn into task”, the focus is back on the message's
-  “Message actions” button instead of at the top of the page, whatever the message holds. On the phone, a thread opens with the focus
-  on “Back to conversation” (#780, #674).
+  “Message actions” button instead of at the top of the page. On the phone, a thread opens with the focus on
+  “Back to conversation”. In every area, closing a dialog opened from a “…” menu returns the focus to the menu's
+  button (#780, #674).
 - Mail on the phone: while you write, you see your text above the keyboard again. Addresses and subject scroll away
   with it, “Send” and the attached files stay, and the formatting bar is one row that scrolls sideways. Before, a
   reply could leave no room for the text at all (#849).
