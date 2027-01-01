@@ -34,6 +34,10 @@ const subscriptionSchema = z.object({
   keys: z.object({ p256dh: z.string().min(80).max(120), auth: z.string().min(16).max(40) }),
 });
 
+/** No limits beyond the type: an installed app must always get rid of its subscription. */
+const endSchema = z.object({ endpoint: z.string() });
+const mailboxSchema = z.object({ on: z.boolean() });
+
 export type PushDeps = {
   store: PushStore;
   publicKey: string;
@@ -71,10 +75,12 @@ export const createPushRoutes = ({
     const info = await infoOf(c.req.raw);
     const me = info?.accounts.find((account) => account.isPersonal)?.id;
     if (!info || !me) return c.json({ error: "Nicht angemeldet" }, 401);
-    const body = (await c.req.json().catch(() => null)) as { endpoint?: string } | null;
+    const parsed = endSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: "Angaben unvollständig." }, 400);
+    const { endpoint } = parsed.data;
     const own = await store.targetsOf([me]);
-    if (body?.endpoint && own.some((target) => target.endpoint === body.endpoint)) {
-      await store.remove(body.endpoint);
+    if (own.some((target) => target.endpoint === endpoint)) {
+      await store.remove(endpoint);
       changed();
     }
     return c.json({ ok: true });
@@ -96,9 +102,9 @@ export const createPushRoutes = ({
     if (!info.accounts.some((account) => account.id === accountId)) {
       return c.json({ error: "Unbekanntes Postfach" }, 404);
     }
-    const body = (await c.req.json().catch(() => null)) as { on?: unknown } | null;
-    if (typeof body?.on !== "boolean") return c.json({ error: "Angaben unvollständig." }, 400);
-    await store.setMailbox(me, accountId, body.on);
+    const parsed = mailboxSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: "Angaben unvollständig." }, 400);
+    await store.setMailbox(me, accountId, parsed.data.on);
     return c.json({ off: await store.mailboxesOff(me) });
   });
 

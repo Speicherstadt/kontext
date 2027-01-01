@@ -19,6 +19,7 @@ import {
   noteSchema,
   type PhoneCall,
   phoneRoom,
+  recordSchema,
   statusSchema,
   transferSchema,
 } from "../model/phone";
@@ -247,8 +248,9 @@ export const createPhoneRoutes = (deps: PhoneRouteDeps) => {
   });
 
   app.post("/calls/:id/record", async (c) => {
-    const on = Boolean(((await c.req.json().catch(() => ({}))) as { on?: boolean }).on);
-    const result = await service.record(c.req.param("id"), c.get("viewer").me, on);
+    const parsed = recordSchema.safeParse(await c.req.json().catch(() => ({})));
+    if (!parsed.success) return c.json({ error: "Ungültig" }, 400);
+    const result = await service.record(c.req.param("id"), c.get("viewer").me, parsed.data.on);
     if (problem(result)) return c.json({ error: MESSAGES[result] }, STATUS[result]);
     return c.json({ call: result });
   });
