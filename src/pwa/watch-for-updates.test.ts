@@ -80,6 +80,16 @@ describe("watchForUpdates", () => {
     expect(update).toHaveBeenCalledTimes(2);
   });
 
+  it("holt auch nach drei Neuaufbauten in einer Minute nur eine Suche nach", () => {
+    focus();
+    for (const _ of [1, 2, 3]) {
+      vi.advanceTimersByTime(10 * SECOND);
+      liveReconnected();
+    }
+    vi.advanceTimersByTime(MINUTE);
+    expect(update).toHaveBeenCalledTimes(2);
+  });
+
   it("holt nichts nach, wenn nach dem Ruhezustand schon ein anderer Anlass gesucht hat", () => {
     focus();
     vi.advanceTimersByTime(20 * SECOND);
