@@ -27,13 +27,18 @@ const overviewInGroups = async (page: Page) => {
   expect(outside).toEqual([]);
 };
 
-/** Ohne das Recht: keine leere Übersicht; ein Link auf einen Bereich sagt weiter, was fehlt. */
+/**
+ * Ohne das Recht: keine leere Übersicht, und ein Link auf einen Bereich sagt, was fehlt, statt ein
+ * Formular zu zeigen, das sich nicht speichern lässt.
+ */
 const withoutTheRight = async (page: Page) => {
   await loginAt(page, "/admin", "anna");
   await expect(page).toHaveURL(/\/settings$/);
   await expect(page.getByRole("link", { name: "Profil", exact: true })).toBeVisible();
-  await page.goto("/admin?section=employees");
+  await page.goto("/settings?section=company-legal");
   await expect(page.getByText(/^Die Verwaltung ist nur für/)).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Verwaltung" })).toHaveCount(0);
 };
 
 /** Die Verwaltung ist eine eigene Seite: der Weg dorthin, und alte Links führen weiter. */

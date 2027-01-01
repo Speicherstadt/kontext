@@ -4,6 +4,7 @@
  */
 
 import { lazy, type ReactNode, Suspense } from "react";
+import { useAdminRight } from "@/company-core/queries";
 import { BackLink } from "@/components/back-link";
 import { NeedsNetwork } from "@/components/needs-network";
 import { AgentsSection } from "@/features/agents/agents-section";
@@ -174,8 +175,11 @@ export const SettingsPage = ({
   area: keyof typeof AREAS;
   section: Section | undefined;
 }) => {
-  const { to, title, first } = AREAS[area];
-  const groups = useVisibleGroups()[area];
+  const denied = useAdminRight() === false && area === "company";
+  // Ohne das Recht steht neben dem Hinweis die eigene Übersicht statt einer leeren.
+  const shown = denied ? "own" : area;
+  const { to, title, first } = AREAS[shown];
+  const groups = useVisibleGroups()[shown];
   const current = section ?? first;
   return (
     <>
@@ -194,9 +198,13 @@ export const SettingsPage = ({
         <div className="mx-auto flex max-w-[640px] flex-col gap-6 px-4 pt-3 pb-12 md:px-8 md:pt-9">
           <BackLink to={to}>{title()}</BackLink>
           <h2 className="m-0 text-[22px] font-semibold">{titleOf(current)}</h2>
-          <Suspense fallback={<p className="m-0 text-[14px] text-muted">{m.common_loading()}</p>}>
-            <Content key={current} section={current} />
-          </Suspense>
+          {denied ? (
+            <p className="m-0 text-[14px] text-muted">{m.company_forbidden()}</p>
+          ) : (
+            <Suspense fallback={<p className="m-0 text-[14px] text-muted">{m.common_loading()}</p>}>
+              <Content key={current} section={current} />
+            </Suspense>
+          )}
         </div>
       </main>
     </>

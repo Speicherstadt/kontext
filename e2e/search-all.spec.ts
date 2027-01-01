@@ -163,6 +163,18 @@ test.describe("Suche über alles", () => {
     await expect(group(page, "Verwaltung")).toHaveCount(0);
   });
 
+  test("führt mit dem Recht in die Verwaltung und ihre Bereiche", async ({ page }) => {
+    await loginAt(page, "/contacts", "jonas");
+    await openWithKey(page);
+    await page.keyboard.type("Mitarbeiter");
+    await group(page, "Verwaltung").getByRole("option", { name: "Mitarbeiter" }).first().click();
+    await expect(page).toHaveURL(/\/admin\?section=employees$/);
+    await openWithKey(page);
+    await page.keyboard.type("Verwaltung");
+    await group(page, "Bereiche").getByRole("option", { name: "Verwaltung" }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+  });
+
   test("zeigt die übrigen Treffer mit Hinweis, wenn Mail und Kalender nicht antworten", async ({
     page,
   }) => {

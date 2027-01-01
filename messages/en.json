@@ -2836,7 +2836,7 @@
   "company_external_invalid": "Not a valid domain: {domains}",
   "mail_trust_domain": "Mark as trusted",
   "mail_trust_title": "Mark domain as trusted?",
-  "mail_trust_text": "Mail from this domain and its subdomains then no longer counts as a lookalike of {resembles}, as long as the sender is verified. It stays external, and every other check stays. This applies to the whole company. You can remove it under Settings → External recipients.",
+  "mail_trust_text": "Mail from this domain and its subdomains then no longer counts as a lookalike of {resembles}, as long as the sender is verified. It stays external, and every other check stays. This applies to the whole company. You can remove it under Administration → External recipients.",
   "mail_trust_confirm": "Mark as trusted",
   "mail_trust_done": "{domain} is now trusted",
   "mail_false_alarm": "Report false alarm",

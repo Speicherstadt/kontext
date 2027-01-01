@@ -32,9 +32,9 @@ const PHONE_ITEM = { to: "/phone", label: m.nav_phone, icon: Phone } as const;
 export type NavItem = (typeof NAV_ITEMS)[number] | typeof DOCUMENTS_ITEM | typeof PHONE_ITEM;
 
 /**
- * What the features say about the apps this person has: documents where the server has them, the
- * telephone for whoever may telephone through the box, die Verwaltung mit dem Recht darauf. The app shell (src/shell) provides it, so
- * that the navigation needs no feature and the settings can show it.
+ * Was die Funktionen über die Bereiche dieser Person sagen: Dokumente, wenn der Server sie hat, Telefon,
+ * wer über die Box telefonieren darf, und die Verwaltung mit dem Recht darauf. Die App-Hülle (src/shell)
+ * liefert es, damit die Navigation keine Funktion braucht und die Einstellungen es zeigen können.
  */
 export type NavFacts = { documents: boolean; phone: boolean; admin: boolean };
 

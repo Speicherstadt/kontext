@@ -149,7 +149,7 @@ The `Kontext-Server` role can impersonate every account and change accounts, so 
 
 ## The boss's account { #vps-chef-konto }
 
-Kontext creates the role `Firmenverwaltung (Kontext)` the first time the company admin is opened, only with this name; you can just as well create it beforehand. The account gets *User* (`b`) and this role, plus an alias if wanted (`vorname.nachname@`, delivered to the same mailbox).
+Kontext creates the role `Firmenverwaltung (Kontext)` the first time someone signs in to Kontext, only with this name; you can just as well create it beforehand. The account gets *User* (`b`) and this role, plus an alias if wanted (`vorname.nachname@`, delivered to the same mailbox).
 
 ```bash
 /root/stalwart-api.sh '[["x:Role/set",{"create":{"r":{"description":"Firmenverwaltung (Kontext)"}}},"0"]]'

@@ -13,8 +13,8 @@ export const Route = createFileRoute("/_app/admin")({
 
 function AdminRoute() {
   const { section } = Route.useSearch();
-  const right = useAdminRight();
+  const denied = useAdminRight() === false;
   // Ohne das Recht wäre die Übersicht leer. Ein Link auf einen Bereich sagt dort, was fehlt.
-  if (right === false && !section) return <Navigate to="/settings" search={{}} replace />;
+  if (denied && !section) return <Navigate to="/settings" search={{}} replace />;
   return <SettingsPage area="company" section={section} />;
 }

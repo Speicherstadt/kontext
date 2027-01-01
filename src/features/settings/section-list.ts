@@ -1,6 +1,7 @@
 /**
  * Welche Bereiche der Einstellungen und der Verwaltung jemand sieht: für die Übersichten
- * (settings-page.tsx) und die Suche über alles (features/search). Ohne die Bereiche selbst, damit die Suche sie nicht mitlädt.
+ * (settings-page.tsx) und die Suche über alles (features/search). Ohne die Bereiche selbst, damit die
+ * Suche sie nicht mitlädt.
  */
 import { useStalwartEdition } from "@/company-core/edition";
 import { useIsCompanyAdmin } from "@/company-core/queries";

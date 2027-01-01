@@ -110,10 +110,12 @@ export const unlessDenied = <T>(answer: Promise<T>): Promise<T | null> =>
  * Whether the signed-in user may use the Firmenverwaltung (off on servers without the key). Antwortet
  * der Server gerade nicht, ist es ein Fehler: Dann gilt weiter, was schon bekannt ist.
  */
+/** Ohne STALWART_ADMIN_KEY gibt es die Route nicht; ihr Pfad führt dann auf die Seite der App. */
 export const isCompanyAdmin = async (): Promise<boolean> => {
   const response = await fetch("/api/company/me", { credentials: "same-origin" });
   if (response.status >= 500) throw new Error(String(response.status));
-  if (!response.ok) return false;
+  const json = response.headers.get("content-type")?.includes("application/json");
+  if (!response.ok || !json) return false;
   return Boolean(((await response.json()) as { admin?: boolean }).admin);
 };
 

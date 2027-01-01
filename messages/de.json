@@ -2836,7 +2836,7 @@
   "company_external_invalid": "Keine gültige Domain: {domains}",
   "mail_trust_domain": "Als vertrauenswürdig eintragen",
   "mail_trust_title": "Domain als vertrauenswürdig eintragen?",
-  "mail_trust_text": "Mails von dieser Domain und ihren Subdomains gelten dann nicht mehr als Verwechslung von {resembles}, solange der Absender bestätigt ist. Sie bleiben extern, und alle anderen Prüfungen bleiben. Das gilt für die ganze Firma. Austragen lässt sie sich unter Einstellungen → Externe Empfänger.",
+  "mail_trust_text": "Mails von dieser Domain und ihren Subdomains gelten dann nicht mehr als Verwechslung von {resembles}, solange der Absender bestätigt ist. Sie bleiben extern, und alle anderen Prüfungen bleiben. Das gilt für die ganze Firma. Austragen lässt sie sich unter Verwaltung → Externe Empfänger.",
   "mail_trust_confirm": "Als vertrauenswürdig eintragen",
   "mail_trust_done": "{domain} ist als vertrauenswürdig eingetragen",
   "mail_false_alarm": "Fehlalarm melden",

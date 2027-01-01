@@ -94,7 +94,7 @@ Recognized: the authorities Mozilla lists, the company's own, and those set by t
 
 ### Your company's own authorities { #authorities }
 
-1. Open *Company admin → S/MIME authorities*.
+1. Open *Administration → S/MIME authorities*.
 2. Choose “Add an authority's certificate” and pick the file (.cer, .crt, .pem; PEM or DER), root or intermediate.
 
 You see name, issuer, validity and fingerprint. Only currently valid certificates of an authority (CA), at most 100. An intermediate entered here counts as an anchor: certificates below it are confirmed even if their root is unknown.

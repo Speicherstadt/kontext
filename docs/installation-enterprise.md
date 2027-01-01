@@ -73,7 +73,7 @@ For the mails its spam filter is unsure about, Stalwart additionally asks a lang
 
 This belongs in the privacy notice, along with the provider's data processing agreement (AVV). If you do not want to send any mails outside, use an Ollama server of your own.
 
-Set it up in Company admin under *Email security → AI spam filter*:
+Set it up under *Administration → Email security → AI spam filter*:
 
 1. **Provider:** Anthropic, OpenAI, Google Gemini or an Ollama server of your own.
 2. **Model** (such as `claude-haiku-5-5`) and **API key**; with Ollama, the server's address instead of the key.
