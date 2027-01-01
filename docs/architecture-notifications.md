@@ -190,7 +190,8 @@ help (`?` or the keyboard icon at the bottom of the bar) and the settings show t
 - A checkbox counts as an input field, except for the keys of the calendar, of the contacts (not while editing), of
   the app bar and for `/`, `j` and `k` in the mail list (`onCheckbox` in `src/components/use-shortcuts.ts`): closing
   the context menu of a calendar or a task leaves the focus on its checkbox.
-- The same goes for Esc in mail and contacts: it first clears the selection; the open mail closes only with the next
+- The same goes for Esc in mail and contacts: after a [link's target](architecture-mail-checks.md#zielzeile), if one
+  shows, it first clears the selection; the open mail closes only with the next
   press (`last`), not while the key is held.
 
 `z` and Ctrl+Z belong to the notices, not to a page: `ToastProvider` (`src/components/ui/toast.tsx`) sits above

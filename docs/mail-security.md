@@ -123,7 +123,7 @@ Hover for the reasoning. Ordinary mail, confirmations and newsletters get no hin
 ## Links { #links }
 
 Pointing at a web link, or reaching it with the keyboard, shows its target at the bottom with the domain highlighted.
-`Esc` hides it if it covers something; the next `Esc` closes the mail. It comes back when you point at the link again or at another one.
+`Esc` hides it, for example when it covers text; after that `Esc` works as usual. It comes back when you point at or tab to the link again, or to another one.
 
 A suspicious link is underlined red and dashed and asks “Open link?” with the reason and real domain. “Cancel” is
 preselected. Other links open at once ([how the check works](architecture-mail-checks.md#linkpruefung)).
