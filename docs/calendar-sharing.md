@@ -22,18 +22,25 @@ Right-click it in the sidebar, or use the context-menu key or Shift+F10 on its c
 
 | Menu entry | Offered for |
 | --- | --- |
-| *Show* | every calendar; the only entry on *Tasks due* and *Birthdays* |
-| *Name and color*, *Share* | your own calendars |
+| *Show* | every calendar, *Tasks due* and *Birthdays* |
+| *Name and color* | your own calendars and those a colleague shared with you |
+| *Share* | your own calendars |
 | *Delete calendar* | your own, not the default calendar |
 | *Reminder* | calendars you may edit |
 | *Export as .ics* | every calendar |
+| *Go to tasks* | *Tasks due* |
+| *Go to contacts* | *Birthdays* |
 
 Narrow windows and the phone have no sidebar; there the calendars are in *Manage calendars*.
 
 ## Name and color { #color }
 
-In *Manage calendars*, the pencil next to your own calendar opens its name and color, with seven to choose from
+In *Manage calendars*, the pencil next to a calendar opens its name and color, with seven to choose from
 ([details](architecture-calendar-sharing.md#adressbucher-und-kalender-teilen)).
+
+- **A colleague's calendar,** even a read-only one: the change is only for you. From then on it keeps your name for it,
+  even if the colleague renames theirs.
+- **Calendars of shared mailboxes** have no pencil: other members could see the change.
 
 ## Default reminder per calendar { #reminder-default }
 

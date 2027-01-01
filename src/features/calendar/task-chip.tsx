@@ -5,7 +5,7 @@
  * hidden calendars). A right-click opens the task's menu, as in the tasks app (task-menu.tsx).
  */
 import { Link } from "@tanstack/react-router";
-import { Check } from "lucide-react";
+import { Check, ListChecks } from "lucide-react";
 import { useId } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -48,7 +48,17 @@ export const TasksToggle = ({ menu = false }: { menu?: boolean }) => {
     </label>
   );
   return menu ? (
-    <ShowMenu name={m.calendar_tasks()} shown={shown} onShown={show}>
+    <ShowMenu
+      name={m.calendar_tasks()}
+      shown={shown}
+      onShown={show}
+      color="var(--primary)"
+      link={
+        <Link to="/tasks">
+          <ListChecks size={16} /> {m.calendar_tasks_open()}
+        </Link>
+      }
+    >
       {row}
     </ShowMenu>
   ) : (

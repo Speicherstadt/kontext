@@ -86,9 +86,16 @@ own; this way the app shows exactly what is in the visible address books and cal
 the account it comes from; changing, moving and deleting go to that account.
 
 The name and color of a calendar belong to each person (draft-ietf-jmap-calendars, “per-user
-properties”; Stalwart puts them in the person's settings, `crates/jmap/src/calendar/set.rs`), and so does
-the name of an address book (`crates/jmap/src/addressbook/set.rs`). Kontext still only offers renaming and
-the color for your own calendars and address books.
+properties”; Stalwart puts them in the person's settings, `crates/jmap/src/calendar/set/patch.rs`), and so does
+the name of an address book (`crates/jmap/src/addressbook/set/patch.rs`).
+
+- **A colleague's calendar:** Kontext offers both, read rights are enough. The first change copies the name and
+  color the person saw until then into their settings (`preferences_mut`, `crates/groupware/src/calendar/mod.rs`);
+  later changes by the owner no longer reach them.
+- **Calendars of shared mailboxes:** Kontext offers neither. Members count as owners, and Stalwart 1.4 also stores
+  a member's change for the mailbox itself (`sync_owner_preferences`, same file), where members without settings of
+  their own read it. Kontext recognizes members by `mayShare`, which sharing never grants.
+- **Address books:** only your own can be renamed.
 
 Moving a contact to another address book means
 replacing its `addressBookIds` with the new one; that only works within one account and only where you may

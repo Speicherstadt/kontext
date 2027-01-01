@@ -23,11 +23,17 @@ import type { CalendarRef } from "./queries";
 export type CalendarDialog = "edit" | "share" | "reminder";
 
 /**
- * Own calendars can be renamed, shared and, but for the standard one, deleted; the reminder is
- * for every calendar one may write to; every calendar can be exported.
+ * Own calendars can be shared and, but for the standard one, deleted; the reminder is for every
+ * calendar one may write to; every calendar can be exported.
+ *
+ * Name und Farbe gelten je Person, auch an einem Kalender, den man nur lesen darf. Nicht so bei
+ * gemeinsamen Postfächern: Stalwart 1.4 legt die Änderung eines Mitglieds auch beim Postfach ab
+ * (`sync_owner_preferences`, crates/groupware/src/calendar/mod.rs), und wer noch nichts Eigenes
+ * gesetzt hat, sieht sie dann. Ein Mitglied erkennt man an `mayShare`, das beim Teilen niemand
+ * bekommt (lib/sharing.ts).
  */
 export const calendarActions = (calendar: CalendarRef) => ({
-  edit: calendar.isPersonal,
+  edit: calendar.isPersonal || calendar.calendar.myRights?.mayShare === false,
   share: calendar.isPersonal,
   reminder: calendar.mayWrite,
   remove: calendar.isPersonal && !calendar.calendar.isDefault,
@@ -92,6 +98,7 @@ export const CalendarDialogs = ({
     return (
       <NameDialog
         title={m.calendar_edit_title({ name: calendar.name })}
+        hint={calendar.isPersonal ? undefined : m.calendar_edit_only_you()}
         nameLabel={m.calendar_calendar_name()}
         name={calendar.name}
         color={calendar.color}
