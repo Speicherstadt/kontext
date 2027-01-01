@@ -3,7 +3,8 @@
  * read marks, presence, changed tasks, calls and shared data (categories, snippets, Wiedervorlagen,
  * photos, logos) and who reads or answers a shared mail reach the open views at once. The browser reconnects by itself. After every connect, also
  * the first, everything live is fetched again: something may have happened while there was no connection, or
- * after the page fetched it and before the server listened.
+ * after the page fetched it and before the server listened. After a drop, the app also looks for a new version:
+ * the server may have restarted for an update.
  */
 import { type QueryClient, type QueryFilters, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
@@ -24,6 +25,7 @@ import { startTyping, stopTyping } from "@/features/chat/typing";
 import { PHONE_KEY, setPhoneCall, setPhonePeople } from "@/features/phone/queries";
 import type { Message } from "@/lib/chat";
 import { catchUpReaders, heardReaders } from "@/mail-core/mail-readers";
+import { liveReconnected } from "@/pwa/watch-for-updates";
 import type { LiveEvent } from "../../../server/live/hub";
 
 const TASKS_KEY = ["tasks"];
@@ -171,6 +173,8 @@ export const useLive = (me: string, onMessage?: (message: Message) => void) => {
   const queryClient = useQueryClient();
   const heard = useRef(onMessage);
   heard.current = onMessage;
+  // Über den Wechsel der Konten hinweg: Der baut neu auf, ohne dass die Verbindung abgebrochen ist.
+  const connection = useRef<"new" | "open" | "lost">("new");
   const { data: session } = useSession();
   // The server asks once per connection which mailboxes the person sees (server/live/routes.ts).
   const accounts = Object.keys(session?.accounts ?? {})
@@ -197,8 +201,11 @@ export const useLive = (me: string, onMessage?: (message: Message) => void) => {
         fetchAnew(queryClient, SHARED_DATA);
         fetchAnew(queryClient, { queryKey: TASKS_KEY });
         void catchUpReaders();
+        if (connection.current === "lost") liveReconnected();
+        connection.current = "open";
       };
       source.onerror = () => {
+        if (connection.current === "open") connection.current = "lost";
         // A refused connection is not retried by the browser; a dropped one is.
         if (source?.readyState === EventSource.CLOSED) retry = setTimeout(connect, RETRY_MS);
       };

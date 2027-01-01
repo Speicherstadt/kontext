@@ -6,6 +6,9 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
 import { compressFile } from "../dev/precompress";
+import { login } from "./helpers";
+import { APP } from "./lane";
+import { workerReady } from "./offline-helpers";
 
 const WORKER = "dist/service-worker.js";
 
@@ -151,6 +154,61 @@ test.describe("App (PWA)", () => {
     }
   });
 
+  test("bietet eine neue Version auch nach gescheiterten Installationen an, in jedem Tab", async ({
+    page,
+    context,
+  }) => {
+    await controlled(page);
+    const other = await context.newPage();
+    await controlled(other);
+    const original = await readFile(WORKER, "utf8");
+    // Ein neuer Build, in dem sich index.html geändert hat: Der Worker lädt sie beim Install.
+    const next = original.replace(
+      /"revision":"[^"]*","url":"index\.html"/,
+      `"revision":"neu-${Date.now()}","url":"index.html"`,
+    );
+    expect(next).not.toBe(original);
+    /** Sucht nach der neuen Version und wartet, wie ihr Install ausgeht. */
+    const install = () =>
+      page.evaluate(async () => {
+        const registration = (await navigator.serviceWorker.getRegistration())!;
+        const settled = new Promise<string>((resolve) => {
+          const onFound = () => {
+            const worker = registration.installing!;
+            worker.addEventListener("statechange", () => resolve(worker.state), { once: true });
+          };
+          registration.addEventListener("updatefound", onFound, { once: true });
+        });
+        await registration.update();
+        return settled;
+      });
+    const shell = /\/index\.html$/;
+    try {
+      // Der Server startet gerade neu. Zweimal, weil workbox-window in der ersten Minute erst das
+      // zweite Update für fremd hält und danach nicht mehr zuhört; später reicht ein Fehlschlag.
+      await context.route(shell, (route) => route.fulfill({ status: 502 }));
+      await writeWorker(next);
+      expect(await install()).toBe("redundant");
+      expect(await install()).toBe("redundant");
+      // Der Server steht wieder: Die nächste Suche installiert dieselbe Version.
+      await context.unroute(shell);
+      expect(await install()).toBe("installed");
+      const bannerIn = (tab: Page) =>
+        tab.getByRole("status").filter({ hasText: "Eine neue Version von Kontext ist da." });
+      await expect(bannerIn(page)).toBeVisible();
+      await expect(bannerIn(other)).toBeVisible();
+      // „Neu laden“ in einem Tab lädt auch den anderen neu.
+      const reloaded = Promise.all([page.waitForEvent("load"), other.waitForEvent("load")]);
+      await bannerIn(page).getByRole("button", { name: "Neu laden" }).click();
+      await reloaded;
+      await expect(bannerIn(page)).toHaveCount(0);
+      await expect(bannerIn(other)).toHaveCount(0);
+    } finally {
+      await writeWorker(original);
+      await other.close();
+    }
+  });
+
   test("nimmt geteilte Dateien für eine neue Mail an", async ({ page }) => {
     await controlled(page);
     const kept = await page.evaluate(async () => {
@@ -176,6 +234,57 @@ test.describe("App (PWA)", () => {
       files: 1,
     });
     expect(kept.keys.some((key) => key.endsWith("/0"))).toBe(true);
+  });
+});
+
+test.describe("App (PWA): neue Version", () => {
+  // Der Server nimmt Anmeldungen nur von seiner öffentlichen Adresse an; Vite liefert dort dist/ aus.
+  test.use({ baseURL: APP });
+
+  test("wird von selbst angeboten, wenn die Live-Verbindung nach einem Abbruch wieder steht", async ({
+    page,
+  }) => {
+    // Lief gerade erst eine Suche, folgt die nächste nach einer Minute (src/pwa/watch-for-updates.ts).
+    test.setTimeout(120_000);
+    // Den Server teilen sich alle Tests: Abbruch und Rückkehr kommen von der Verbindung selbst.
+    await page.addInitScript(() => {
+      const scope = window as unknown as { live: EventSource[] };
+      scope.live = [];
+      window.EventSource = class extends EventSource {
+        constructor(url: string | URL, init?: EventSourceInit) {
+          super(url, init);
+          scope.live.push(this);
+        }
+      };
+    });
+    const live = (event: "error" | "open") =>
+      page.evaluate(
+        (type) =>
+          (window as unknown as { live: EventSource[] }).live
+            .at(-1)
+            ?.dispatchEvent(new Event(type)),
+        event,
+      );
+    await login(page);
+    await workerReady(page);
+    await expect
+      .poll(() =>
+        page.evaluate(() => (window as unknown as { live: EventSource[] }).live.at(-1)?.readyState),
+      )
+      .toBe(1);
+    const original = await readFile(WORKER, "utf8");
+    try {
+      await writeWorker(`${original}\n// new build ${Date.now()}\n`);
+      const banner = page
+        .getByRole("status")
+        .filter({ hasText: "Eine neue Version von Kontext ist da." });
+      await live("error");
+      await expect(banner).toHaveCount(0);
+      await live("open");
+      await expect(banner).toBeVisible({ timeout: 75_000 });
+    } finally {
+      await writeWorker(original);
+    }
   });
 });
 
