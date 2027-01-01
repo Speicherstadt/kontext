@@ -21,7 +21,7 @@ export const PersonAvatar = ({
 }) => (
   <span className={cn("relative inline-flex shrink-0", className)}>
     <ColleagueAvatar id={id} name={name} size={size} />
-    <PresenceBadge presence={usePresence(id)} silent={silent} small={size < 28} />
+    <PresenceBadge presence={usePresence(id)} avatar={size} silent={silent} />
   </span>
 );
 
@@ -39,7 +39,7 @@ export const EmployeeAvatar = ({
   return (
     <span className="relative inline-flex shrink-0">
       <ColleagueAvatar email={email} name={name} size={size} />
-      <PresenceBadge presence={usePresence(id)} silent />
+      <PresenceBadge presence={usePresence(id)} avatar={size} silent />
     </span>
   );
 };
