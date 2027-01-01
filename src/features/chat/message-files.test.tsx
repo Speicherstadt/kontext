@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MessageFiles } from "./message-files";
@@ -125,5 +126,31 @@ describe("MessageFiles photo menu", () => {
       clientY: 10,
     });
     expect(shown).toBe(true);
+  });
+});
+
+describe("MessageFiles voice message", () => {
+  it("liest Länge und Wellenform einer vertraulichen Sprachnachricht ohne fetch", async () => {
+    const fetcher = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+    vi.stubGlobal("fetch", fetcher);
+    // 7 s für genau die drei entschlüsselten Bytes, sonst nichts.
+    vi.stubGlobal(
+      "OfflineAudioContext",
+      class {
+        async decodeAudioData(bytes: ArrayBuffer) {
+          if (bytes.byteLength !== 3) throw new Error("falsche Daten");
+          return { duration: 7, getChannelData: () => new Float32Array([0.2, 1]) };
+        }
+      },
+    );
+    const voice = { id: "v1", name: "Sprachnachricht.webm", type: "audio/webm", size: 3 };
+    const blob = new Blob(["ogg"], { type: "audio/webm" });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MessageFiles files={[voice]} opened={{ v1: { url: "blob:voice", blob } }} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("group", { name: "Sprachnachricht, 0:07" })).toBeTruthy();
+    expect(fetcher).not.toHaveBeenCalled();
   });
 });

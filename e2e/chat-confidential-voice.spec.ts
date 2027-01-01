@@ -25,6 +25,16 @@ for (const where of ["", " am Handy @phone"])
     const voice = page.locator(`[data-voice="${id}"]`);
     await expect(voice.locator("audio")).toHaveAttribute("src", /^blob:/);
     await expect.soft(voice).toHaveAccessibleName(/^Sprachnachricht, 0:0[2-3]$/);
+    // Ohne die Daten bleiben alle Balken gleich hoch.
+    await expect
+      .poll(() =>
+        voice
+          .locator("span.bg-border")
+          .evaluateAll(
+            (bars) => new Set(bars.map((bar) => (bar as HTMLElement).style.height)).size,
+          ),
+      )
+      .toBeGreaterThan(1);
     await voice.getByRole("button", { name: "Abspielen" }).click();
     await expect
       .poll(() => voice.locator("audio").evaluate((audio: HTMLAudioElement) => audio.currentTime))
