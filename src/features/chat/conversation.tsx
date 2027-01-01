@@ -54,6 +54,15 @@ const PresenceLine = ({ id }: { id: string }) => {
   return presence ? presenceText(presence, new Date()) : null;
 };
 
+const Subtitle = (props: {
+  channel: ChannelSummary;
+  me: string;
+  nameOf: (id: string) => string;
+}) => {
+  const partner = partnerOf(props.channel, props.me);
+  return partner ? <PresenceLine id={partner} /> : subtitle(props.channel, props.me, props.nameOf);
+};
+
 const typingLine = (names: string[]) =>
   names.length === 1
     ? m.chat_typing_one({ name: names[0]! })
@@ -104,7 +113,6 @@ export const Conversation = ({
   const react = useReact(me);
   const typing = useTyping(channel.id);
   const title = titleOf(channel);
-  const partner = partnerOf(channel, me);
   const desktop = useMediaQuery("(min-width: 768px)");
   const prefix = channel.kind === "direct" ? "" : channel.kind === "mailbox" ? "" : "# ";
 
@@ -213,7 +221,7 @@ export const Conversation = ({
               />
             ) : null}
             <span className="truncate text-[12px] text-muted">
-              {partner ? <PresenceLine id={partner} /> : subtitle(channel, me, nameOf)}
+              <Subtitle channel={channel} me={me} nameOf={nameOf} />
             </span>
           </div>
           <CallButtons channel={channel} />

@@ -7,7 +7,6 @@
 
 import { Hono } from "hono";
 import { version as packageVersion } from "../package.json";
-import { viewerOf } from "./chat/routes";
 import { createChatStore } from "./chat/store";
 import { attachClientIp, createKontextClientIp, remoteAddressOf } from "./client-ip";
 import { createCsrfCheck } from "./csrf";
@@ -21,7 +20,6 @@ import { createJmapProxy } from "./jmap-proxy";
 import { createHub, type Hub } from "./live/hub";
 import { createMailReaderRoutes } from "./live/mail-reader-routes";
 import { createMailReaders } from "./live/mail-readers";
-import { createLiveRoutes } from "./live/routes";
 import { createPhotoRoutes } from "./photos/routes";
 import type { PhotoStore } from "./photos/store";
 import { createPlaceRoutes } from "./places/routes";
@@ -33,6 +31,7 @@ import { mountCalls } from "./wiring/calls";
 import { createChat, mountChat } from "./wiring/chat";
 import { mountCompany } from "./wiring/company";
 import { mountEncryption } from "./wiring/encryption";
+import { mountLive } from "./wiring/live";
 import { createLogos } from "./wiring/logos";
 import {
   mountCategories,
@@ -191,16 +190,7 @@ export const createApp = async (env: Env) => {
   if (company) {
     await mountExternalAccounts(app, { env, db, grants, importer: company.importer, session });
   }
-  app.route(
-    "/api/live",
-    createLiveRoutes({
-      hub,
-      viewerOf: async (request) => {
-        const accounts = await session.accountsOf(request);
-        return accounts && viewerOf(accounts);
-      },
-    }),
-  );
+  mountLive(app, hub, session);
   mountMailReaders(app, hub, session);
   const presence = mountPresence(app, { db, hub, gate, session });
   const pusher = await mountPush(app, {
