@@ -249,12 +249,13 @@ export const Composer = (props: ComposerProps) => {
       <ComposerHeader c={c} mode={props.mode} />
       {answered ? <ReadersNote accountId={props.accountId} email={answered} /> : null}
       {/* Clipped so the text never spills over the footer. Am Handy scrollt alles darin gemeinsam, sonst
-          bliebe neben der Tastatur kein Platz für den Text (#849); ab `md` scrollt nur der Text. Die
-          Anhänge stehen darunter fest, sonst lägen sie hinter dem ganzen Zitat. */}
+          bliebe neben der Tastatur kein Platz für den Text (#849); ab `md` scrollt der Text für sich, der
+          Rahmen nur, wenn das Fenster für die Mindesthöhe des Texts zu niedrig ist. Die Anhänge stehen
+          darunter fest, sonst lägen sie hinter dem ganzen Zitat. */}
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border shadow-sm">
         <div
           ref={frame}
-          className="flex min-h-0 flex-1 flex-col overflow-hidden max-md:scroll-pt-14 max-md:overflow-y-auto"
+          className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto max-md:scroll-pt-14"
         >
           <div ref={above} className="shrink-0">
             <ComposerAddresses c={c} mode={props.mode} />

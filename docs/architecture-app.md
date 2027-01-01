@@ -207,4 +207,5 @@ white strip.
 **Writing a mail** (both): below `md`, addresses, subject and text scroll together in one frame. The formatting bar (one
 row, scrolls sideways), the attached files and the bar with “Send” stay. When the frame gets too short for addresses and
 text side by side and the cursor is in the text, the text moves to the top of it
-(`src/features/mail/use-text-in-view.ts`). From `md` on only the text scrolls.
+(`src/features/mail/use-text-in-view.ts`). From `md` on the text scrolls on its own, and the frame only in a window too
+low for both.

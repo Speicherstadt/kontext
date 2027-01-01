@@ -13,6 +13,7 @@ const editor = {
   off: (_: string, run: () => void) => listeners.delete(run),
 };
 let resized: () => void = () => undefined;
+let phone = true;
 
 const Frame = () => {
   const frame = useRef<HTMLDivElement>(null);
@@ -42,6 +43,8 @@ beforeEach(() => {
       disconnect() {}
     },
   );
+  phone = true;
+  vi.stubGlobal("matchMedia", () => ({ matches: phone }));
   editor.isFocused = true;
   render(<Frame />);
   Object.defineProperty(screen.getByTestId("oben"), "offsetHeight", { value: 210 });
@@ -89,8 +92,8 @@ it("rührt nichts an, solange neben den Adressen Platz ist", () => {
   expect(scrollIntoView).not.toHaveBeenCalled();
 });
 
-it("rührt nichts an, wo der Rahmen nicht scrollt", () => {
-  screen.getByTestId("rahmen").style.overflowY = "hidden";
+it("rührt ab `md` nichts an", () => {
+  phone = false;
   size(240);
   for (const run of listeners) run();
   expect(scrolled()).toBe(0);

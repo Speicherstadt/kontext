@@ -5,7 +5,7 @@
  *
  * Gemessen wird der Rahmen, nicht die Tastatur: iPhone und Android machen ihr auf verschiedene Weise
  * Platz (use-visible-height.ts), und sie kann schon offen sein, bevor es den Rahmen gibt. Ab `md`
- * scrollt der Rahmen nicht (`overflow-hidden`): Dort bekäme man die Adressen nicht zurück.
+ * scrollt der Text für sich, dort bleiben die Adressen stehen.
  */
 import type { Editor } from "@tiptap/core";
 import { type RefObject, useEffect } from "react";
@@ -45,9 +45,7 @@ export const useTextInView = (
     const element = frame.current;
     if (!element || !editor) return;
     const addresses = () => above.current?.offsetHeight ?? 0;
-    const isTight = () =>
-      getComputedStyle(element).overflowY !== "hidden" &&
-      element.clientHeight < addresses() + ROOM_PX;
+    const isTight = () => isPhone() && element.clientHeight < addresses() + ROOM_PX;
     const showText = () => {
       if (!isTight() || !editor.isFocused) return;
       element.scrollTop = Math.max(element.scrollTop, addresses());
