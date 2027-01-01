@@ -153,7 +153,7 @@ const Chips = ({
             // `relative`: über der Tippfläche des × davor, sonst entfernte ein Tipp hier jene Adresse.
             "relative inline-flex h-6 min-w-0 items-center gap-1 rounded-full border pr-1 pl-2.5 text-[13px]",
             // In the line, with room for the field beside it.
-            boxed ? "max-w-full" : "max-w-[calc(100%-24px)]",
+            boxed ? "max-w-full" : "max-w-[calc(100%-24px)] pointer-coarse:max-w-[calc(100%-50px)]",
             external ? "border-warn/40 bg-warn/10" : "border-border",
           )}
         >
@@ -284,8 +284,9 @@ export const RecipientField = ({
           "relative h-7 pointer-coarse:h-10 flex-1 border-0 bg-transparent text-[14px] text-fg outline-none placeholder:text-muted",
           // In the line, the field is no taller than a chip, so all its rows are alike.
           boxed ? "px-1" : "-my-0.5 pointer-coarse:-my-2",
-          // Beside a chip it takes what is left, a row of its own only to type in.
-          !boxed && value.length && !input.text ? "min-w-4 focus:min-w-16" : "min-w-16",
+          // Beside a chip it takes what is left, a row of its own only to type in. Not for the focus
+          // alone: losing it would move everything below, and the tap that took it would miss.
+          !boxed && value.length && !input.text ? "min-w-4 pointer-coarse:min-w-11" : "min-w-16",
         )}
       />
       {open ? <SuggestionList id={listId} boxed={boxed} input={input} outside={outside} /> : null}
