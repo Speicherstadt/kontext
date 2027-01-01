@@ -1,23 +1,32 @@
 import { expect, test } from "@playwright/test";
-import { jmapAs, loginAt, longPress, personalAccountId, unique } from "./helpers";
+import { type Access, rightsFor } from "../src/lib/sharing";
+import { address, jmapAs, loginAt, longPress, personalAccountId, unique } from "./helpers";
 
 const USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"];
 
-/** A new calendar of Jonas's; its id, to look at it and to clean up. */
-const newCalendar = async (name: string) => {
+/** A new calendar of Jonas's, shared as told; its id, to look at it and to clean up. */
+const newCalendar = async (name: string, access: Record<string, Exclude<Access, "none">> = {}) => {
   const accountId = await personalAccountId("jonas");
+  const shares = Object.entries(access).map(async ([user, level]) => [
+    await personalAccountId(user),
+    rightsFor(level, "calendar"),
+  ]);
+  const shareWith = Object.fromEntries(await Promise.all(shares));
   const { created } = await jmapAs("jonas").call<{ created: Record<string, { id: string }> }>(
     "Calendar/set",
-    { accountId, create: { c: { name } } },
+    { accountId, create: { c: { name, color: "#2563eb", shareWith } } },
     USING,
   );
   return { accountId, id: created.c!.id };
 };
 
-const calendarOf = async (accountId: string, id: string) => {
-  const { list } = await jmapAs("jonas").call<{ list: { name: string; isVisible?: boolean }[] }>(
+type Seen = { name: string; color: string; isVisible?: boolean };
+
+/** The calendar as `user` sees it. */
+const calendarOf = async (accountId: string, id: string, user = "jonas") => {
+  const { list } = await jmapAs(user).call<{ list: Seen[] }>(
     "Calendar/get",
-    { accountId, ids: [id], properties: ["name", "isVisible"] },
+    { accountId, ids: [id], properties: ["name", "color", "isVisible"] },
     USING,
   );
   return list[0];
@@ -133,12 +142,82 @@ test.describe("Rechtsklick auf einen Kalender in der Seitenleiste", () => {
     await expect(page).not.toHaveURL(/\/calendar/);
   });
 
-  test("auf „Geburtstage“: nur Anzeigen", async ({ page }) => {
-    await loginAt(page, "/calendar");
-    await page.getByText("Geburtstage", { exact: true }).click({ button: "right" });
-    const menu = page.getByRole("menu", { name: "Kalendermenü „Geburtstage“" });
-    await expect(menu.getByRole("menuitemcheckbox")).toHaveText(["Anzeigen"]);
-    await expect(menu.getByRole("menuitem")).toHaveCount(0);
+  for (const { row, entry, path } of [
+    { row: "Fällige Aufgaben", entry: "Aufgaben öffnen", path: /\/tasks/ },
+    { row: "Geburtstage", entry: "Kontakte öffnen", path: /\/contacts/ },
+  ]) {
+    test(`auf „${row}“: Anzeigen und „${entry}“`, async ({ page }) => {
+      await loginAt(page, "/calendar");
+      await page.getByText(row, { exact: true }).click({ button: "right" });
+      const menu = page.getByRole("menu", { name: `Kalendermenü „${row}“` });
+      await expect(menu.getByRole("menuitemcheckbox")).toHaveText(["Anzeigen"]);
+      await expect(menu.getByRole("menuitem")).toHaveText([entry]);
+      await menu.getByRole("menuitem", { name: entry }).click();
+      await expect(page).toHaveURL(path);
+    });
+  }
+
+  // Anna darf den Kalender nur lesen, Max darf ihn bearbeiten, Sandra hat nichts geändert.
+  for (const [user, access] of [
+    ["anna", "read"],
+    ["max", "edit"],
+  ] as const) {
+    test(`Name und Farbe am geteilten Kalender (${access}) sieht nur ${user}`, async ({ page }) => {
+      const name = unique("Geteilt");
+      const { accountId, id } = await newCalendar(name, { [user]: access, sandra: "read" });
+      try {
+        await loginAt(page, "/calendar", user);
+        await page.getByText(name, { exact: true }).click({ button: "right" });
+        await page
+          .getByRole("menu", { name: `Kalendermenü „${name}“` })
+          .getByRole("menuitem", { name: "Name und Farbe" })
+          .click();
+        const dialog = page.getByRole("dialog", { name: `„${name}“ bearbeiten` });
+        const own = `${name} für mich`;
+        await dialog.getByLabel("Name des Kalenders").fill(own);
+        await dialog.getByRole("button", { name: "Violett" }).click();
+        await dialog.getByRole("button", { name: "Speichern" }).click();
+        await expect(dialog).toHaveCount(0);
+
+        await expect(page.getByText(own, { exact: true })).toBeVisible();
+        expect(await calendarOf(accountId, id, user)).toMatchObject({
+          name: own,
+          color: "#9333ea",
+        });
+        for (const other of ["jonas", "sandra"])
+          expect(await calendarOf(accountId, id, other)).toMatchObject({ name, color: "#2563eb" });
+      } finally {
+        await remove(accountId, id).catch(() => undefined);
+      }
+    });
+  }
+
+  // Mitglieder gelten als Besitzer; ihre Änderung sähen auch andere Mitglieder (calendar-actions.tsx).
+  test("am Kalender eines gemeinsamen Postfachs fehlt „Name und Farbe“", async ({ page }) => {
+    await loginAt(page, "/calendar", "anna");
+    await page.getByLabel(`${address("info")} anzeigen`).click({ button: "right" });
+    const menu = page.getByRole("menu", { name: `Kalendermenü „${address("info")}“` });
+    await expect(menu.getByRole("menuitem")).toHaveText(["Erinnerung", "Als .ics exportieren"]);
+  });
+
+  test("am Handy: Name und Farbe eines geteilten Kalenders in „Kalender verwalten“ @phone", async ({
+    page,
+  }) => {
+    const name = unique("Unterwegs");
+    const { accountId, id } = await newCalendar(name, { anna: "read" });
+    try {
+      await loginAt(page, "/calendar", "anna");
+      await page.getByRole("button", { name: "Kalender verwalten" }).click();
+      await page.getByRole("button", { name: `Name und Farbe: ${name}` }).click();
+      const dialog = page.getByRole("dialog", { name: `„${name}“ bearbeiten` });
+      await dialog.getByRole("button", { name: "Violett" }).click();
+      await dialog.getByRole("button", { name: "Speichern" }).click();
+      await expect(dialog).toHaveCount(0);
+      expect(await calendarOf(accountId, id, "anna")).toMatchObject({ name, color: "#9333ea" });
+      expect(await calendarOf(accountId, id)).toMatchObject({ name, color: "#2563eb" });
+    } finally {
+      await remove(accountId, id).catch(() => undefined);
+    }
   });
 
   test("am Handy: ein langer Druck in „Kalender verwalten“ öffnet kein eigenes Menü @phone", async ({

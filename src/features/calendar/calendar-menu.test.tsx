@@ -29,6 +29,10 @@ vi.mock("@/directory/queries", () => ({
 }));
 vi.mock("@/contacts-core/queries", () => ({ useContacts: () => ({ data: [] }) }));
 vi.mock("../tasks/queries", () => ({ useTaskActions: () => ({}) }));
+// Ein Link ohne Router; wohin er führt, prüft auch die E2E (e2e/calendar-list-menu.spec.ts).
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ to, ...rest }: { to: string }) => <a href={to} {...rest} />,
+}));
 // Der Export holt die Termine und reicht die Datei dem Browser.
 const fetched = vi.hoisted(() => vi.fn(async () => []));
 const downloaded = vi.hoisted(() => vi.fn());
@@ -80,6 +84,28 @@ const readOnly = calendar({
   isOwner: false,
   owner: "Petra Keller",
   mayWrite: false,
+  // Was Kontext beim Teilen vergibt: weiter teilen darf nur der Besitzer (lib/sharing.ts).
+  calendar: {
+    id: "c9",
+    name: "Urlaub",
+    isDefault: false,
+    myRights: { mayReadItems: true, mayShare: false },
+  } as CalendarRef["calendar"],
+});
+/** Der Kalender eines gemeinsamen Postfachs: Dessen Mitglieder haben alle Rechte des Besitzers. */
+const ofMailbox = calendar({
+  id: "c5",
+  name: "Info Termine",
+  accountId: "g",
+  key: "g:c5",
+  isPersonal: false,
+  owner: "info@weber-haustechnik.test",
+  calendar: {
+    id: "c5",
+    name: "Info Termine",
+    isDefault: false,
+    myRights: { mayReadItems: true, mayWriteAll: true, mayShare: true },
+  } as CalendarRef["calendar"],
 });
 
 const openOn = (name: string) => {
@@ -116,24 +142,28 @@ describe("a calendar's menu in the sidebar", () => {
     expect(openOn("Mein Kalender")).not.toContain("Kalender löschen");
   });
 
-  it("offers on a shared calendar that may only be read: show and export", () => {
+  // Name und Farbe gelten nur für einen selbst, auch am Kalender, den man nur lesen darf.
+  it("offers name and colour on a colleague's calendar that may only be read", () => {
     render(<CalendarList onManage={vi.fn()} />);
 
-    expect(openOn("Urlaub")).toEqual(["Anzeigen", "Als .ics exportieren"]);
+    expect(openOn("Urlaub")).toEqual(["Anzeigen", "Name und Farbe", "Als .ics exportieren"]);
   });
 
-  it("offers the reminder on a shared calendar one may write to, as Kalender verwalten does", () => {
-    refs.calendars = [
-      calendar({
-        id: "c5",
-        name: "Info Termine",
-        accountId: "g",
-        key: "g:c5",
-        isPersonal: false,
-        owner: "info@weber-haustechnik.test",
-        mayWrite: true,
-      }),
-    ];
+  it("offers the reminder too on a colleague's calendar one may write to", () => {
+    refs.calendars = [{ ...readOnly, mayWrite: true }];
+    render(<CalendarList onManage={vi.fn()} />);
+
+    expect(openOn("Urlaub")).toEqual([
+      "Anzeigen",
+      "Name und Farbe",
+      "Erinnerung",
+      "Als .ics exportieren",
+    ]);
+  });
+
+  // Stalwart gäbe Name und Farbe eines Mitglieds an die anderen weiter (calendar-actions.tsx).
+  it("offers no name and colour on a shared mailbox's calendar", () => {
+    refs.calendars = [ofMailbox];
     render(<CalendarList onManage={vi.fn()} />);
 
     expect(openOn("Info Termine")).toEqual(["Anzeigen", "Erinnerung", "Als .ics exportieren"]);
@@ -208,13 +238,22 @@ describe("a calendar's menu in the sidebar", () => {
     await waitFor(() => expect(deleted).toHaveBeenCalledWith(own, expect.anything()));
   });
 
-  it("shows or hides tasks and birthdays, the one thing their rows do", () => {
+  it.each([
+    ["Fällige Aufgaben", "Aufgaben öffnen", "/tasks"],
+    ["Geburtstage", "Kontakte öffnen", "/contacts"],
+  ])("offers on „%s“ to show it and „%s“", (row, entry, path) => {
     render(<CalendarList onManage={vi.fn()} />);
 
-    expect(openOn("Fällige Aufgaben")).toEqual(["Anzeigen"]);
+    expect(openOn(row)).toEqual(["Anzeigen", entry]);
+    expect(screen.getByRole("menuitem", { name: entry }).getAttribute("href")).toBe(path);
+  });
+
+  it("hides the tasks from their menu, like their box", () => {
+    render(<CalendarList onManage={vi.fn()} />);
+    openOn("Fällige Aufgaben");
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Anzeigen" }));
+
     expect(localStorage.getItem("kontext.hiddenCalendars")).toContain("tasks");
-    expect(openOn("Geburtstage")).toEqual(["Anzeigen"]);
   });
 });
 

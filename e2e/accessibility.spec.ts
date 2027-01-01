@@ -201,6 +201,11 @@ test("Das Rechtsklick-Menü eines Kalenders hält WCAG 2.2 AA ein", async ({ pag
   await page.getByText("Mein Kalender", { exact: true }).click({ button: "right" });
   await expect(page.getByRole("menu", { name: "Kalendermenü „Mein Kalender“" })).toBeVisible();
   await expectAccessible(page, "Rechtsklick auf einen Kalender");
+
+  await page.keyboard.press("Escape");
+  await page.getByText("Geburtstage", { exact: true }).click({ button: "right" });
+  await expect(page.getByRole("menuitem", { name: "Kontakte öffnen" })).toBeVisible();
+  await expectAccessible(page, "Rechtsklick auf „Geburtstage“");
 });
 
 /** The right-click menu of an appointment in the list, with the submenu of deleting open. */
