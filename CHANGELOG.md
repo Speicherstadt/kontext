@@ -8,6 +8,8 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Installed app: reading offline also works on a server without `STALWART_ADMIN_KEY`. Before, opening the app without
+  a network showed the sign-in page there (#843).
 - Mail on the phone: while you write, you see your text above the keyboard again. Addresses and subject scroll away
   with it, “Send” and the attached files stay, and the formatting bar is one row that scrolls sideways. Before, a
   reply could leave no room for the text at all (#849).
