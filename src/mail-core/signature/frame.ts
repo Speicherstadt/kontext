@@ -14,13 +14,15 @@ const STYLE = `
 `;
 
 /**
- * Grund, Text und Links wie in der Leseansicht (mailDocument in lib/html.ts, `--bg` in styles.css).
+ * Grund, Text, Links und Zitate wie in der Leseansicht (mailDocument in lib/html.ts, `--bg` in styles.css).
  * Nichts davon lässt sich markieren: Kopiert kämen die umgerechneten Farben in eine Signatur.
  */
 const DARK_STYLE = `
   :host { color-scheme: dark; background: #09090b; }
-  signature-paper { color: #fafafa; -webkit-user-select: none; user-select: none; }
+  signature-paper { color: #fafafa; }
+  signature-paper, signature-paper * { -webkit-user-select: none !important; user-select: none !important; }
   a { color: #60a5fa; }
+  blockquote { color: #a1a1aa; }
 `;
 
 const darkened = (html: string) =>
