@@ -152,7 +152,7 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   öffnen dasselbe Menü: Reaktionen als Reihe oben, dann die Aktionen, Bearbeiten und Löschen abgesetzt am Ende. Ein
   Bild hat dort Öffnen, Kopieren und Speichern. Die eigene Reaktion trägt in der Reihe einen Rahmen in `--accent`.
   Nach dem Bearbeiten und nach einem Dialog steht der Fokus auf „Aktionen zur Nachricht“ (`data-message-actions`),
-  egal was die Nachricht enthält.
+  egal was die Nachricht enthält; nach einem Rechtsklick auf ein Foto auf dem Foto.
 - **Dialoge (`src/components/ui/dialog.tsx`):** zentriert auf dem Desktop, Bottom-Sheet über der Tastatur auf dem Handy.
   `DialogActions` setzt die Hauptaktion ganz rechts, Abbrechen links daneben (`ghost`; ist Abbrechen der sichere Ausweg
   einer Warnung wie bei Link-Warnung und riskantem Anhang, ist es selbst die Hauptaktion), zerstörerische Aktionen über
