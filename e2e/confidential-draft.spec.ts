@@ -54,6 +54,13 @@ const holdSave = async (page: Page) => {
   return { reached: reached.promise, release: () => gate.resolve() };
 };
 
+// Der Schlüssel bliebe sonst für die Dateien danach in derselben Spur: Beim Verfassen stehen damit
+// mehr Knöpfe in der Leiste.
+test.afterEach(async ({ page }) => {
+  const response = await page.request.delete("/api/pgp/me");
+  expect(response.ok()).toBe(true);
+});
+
 test("wer „Vertraulich senden“ einschaltet, während gespeichert wird, lässt keinen Entwurf zurück", async ({
   page,
 }) => {

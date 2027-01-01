@@ -7,7 +7,7 @@ description: >-
 
 # Older Stalwart versions
 
-Follow the sections for every version you skip, here and on [Updates](installation-updates.md#stalwart-132) (1.3.2, 1.2.1, 1.1.0). How to update: [Updates](installation-updates.md#6-updates).
+Follow the sections for every version you skip, here and on [Updates](installation-updates.md#stalwart-140) (1.4.0, 1.3.2, 1.2.1, 1.1.0). How to update: [Updates](installation-updates.md#6-updates).
 
 Jump to: [1.3.1](#stalwart-131) · [1.2.4](#stalwart-124) · [1.2.3](#stalwart-123) · [1.2.2](#stalwart-122) · [1.1.1](#stalwart-111) · [1.0.3](#stalwart-103)
 

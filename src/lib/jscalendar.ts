@@ -13,6 +13,8 @@ export type Participant = {
   calendarAddress?: string;
   /** RFC 8984 §4.4.6: "individual", "group", "location" (Raum) oder "resource" (Gerät). */
   kind?: "individual" | "group" | "location" | "resource";
+  /** Stalwart ab 1.4 (draft-ietf-calext-jscalendarbis); vorher `roles.owner` (RFC 8984 §4.4.6). */
+  isOwner?: boolean;
   roles?: Record<string, boolean>;
   participationStatus?: "needs-action" | "accepted" | "declined" | "tentative" | "delegated";
   expectReply?: boolean;
@@ -318,6 +320,10 @@ export const locationName = (event: Pick<CalendarEvent, "locations">): string =>
 
 export const participantEmail = (participant: Participant): string =>
   (participant.calendarAddress ?? participant.email ?? "").replace(/^mailto:/i, "");
+
+/** Ob der Termin dieser Person gehört, in der Form vor und ab Stalwart 1.4. */
+export const ownsEvent = (participant: Participant | undefined): boolean =>
+  Boolean(participant?.isOwner || participant?.roles?.owner);
 
 export const attendees = (event: CalendarEvent): [string, Participant][] =>
   Object.entries(event.participants ?? {});

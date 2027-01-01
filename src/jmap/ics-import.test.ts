@@ -44,6 +44,8 @@ describe("importFileEvents", () => {
       "uid-5": { type: "invalidProperties", properties: ["start"], description: "Kein Beginn" },
       "uid-103": { type: "invalidProperties", properties: ["uid"] },
       "uid-104": { type: "forbidden" },
+      // Stalwart ab 1.4 (EventRejection::DuplicateUid, crates/jmap/src/calendar_event/error.rs).
+      "uid-105": { type: "alreadyExists", existingId: "j", description: "UID exists" },
     };
     const sizes: number[] = [];
     const client = {
@@ -62,8 +64,8 @@ describe("importFileEvents", () => {
     } as unknown as JmapClient;
     const events = Array.from({ length: 150 }, (_, index) => event(`uid-${index}`));
     expect(await importFileEvents(client, "a", "c", events)).toEqual({
-      imported: 146,
-      skipped: 2,
+      imported: 145,
+      skipped: 3,
       failed: ["Kein Beginn", "forbidden"],
     });
     expect(sizes).toEqual([100, 50]);
