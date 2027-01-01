@@ -94,6 +94,43 @@ describe("Esc blendet die Statuszeile aus", () => {
     expect(esc(document.body).taken).toBe(false);
   });
 
+  it("nimmt die Wiederholungen auch bei Tastaturfokus und nach dem Verlassen des Links", () => {
+    const { root, a, moveTo } = notes();
+    act(() => a.focus());
+    expect(esc(a).taken).toBe(true);
+    expect(esc(a, { repeat: true }).taken).toBe(true);
+    act(() => a.blur());
+    moveTo(a);
+    expect(esc(document.body).taken).toBe(true);
+    moveTo(root, a);
+    expect(esc(document.body, { repeat: true }).taken).toBe(true);
+  });
+
+  it("lässt ein gehaltenes Esc, das anderes schloss, die neue Zeile nicht mitnehmen", () => {
+    const { a, host } = notes();
+    expect(esc(document.body).taken).toBe(false);
+    expect(esc(document.body, { repeat: true }).taken).toBe(false);
+    act(() => a.focus());
+    expect(esc(a, { repeat: true }).taken).toBe(false);
+    expect(host()).toBe("a.example");
+  });
+
+  it("blendet beim Halten nur eine Zeile aus, nicht die des nächsten Links", () => {
+    const { a, b, moveTo, host } = notes();
+    moveTo(a);
+    esc(document.body);
+    moveTo(b, a);
+    expect(esc(document.body, { repeat: true }).taken).toBe(true);
+    expect(host()).toBe("b.example");
+  });
+
+  it("lässt das Esc einer Eingabemethode in Ruhe", () => {
+    const { a, moveTo, host } = notes();
+    moveTo(a);
+    expect(esc(document.body, { isComposing: true }).taken).toBe(false);
+    expect(host()).toBe("a.example");
+  });
+
   it("überlässt Esc einem Menü oder einer Rückfrage über dem Link", () => {
     const { a, moveTo, host } = notes();
     moveTo(a);
@@ -156,6 +193,26 @@ describe("Nach Esc", () => {
     expect(host()).toBeUndefined();
     moveTo(a, root);
     expect(host()).toBe("a.example");
+  });
+
+  it("zeigt der Tastaturfokus sie wieder, wenn sie beim Zeigen ausgeblendet war", () => {
+    const { root, a, moveTo, host } = notes();
+    moveTo(a);
+    esc(document.body);
+    moveTo(root, a);
+    act(() => a.focus());
+    expect(host()).toBe("a.example");
+  });
+
+  it("bleibt sie aus, wenn sie für den Fokus stand und der Zeiger auf demselben Link ruht", () => {
+    const { a, moveTo, host } = notes();
+    act(() => a.focus());
+    // jsdom kennt keinen ruhenden Zeiger.
+    const matches = a.matches.bind(a);
+    vi.spyOn(a, "matches").mockImplementation((query) => query === ":hover" || matches(query));
+    esc(a);
+    moveTo(a.querySelector("b")!);
+    expect(host()).toBeUndefined();
   });
 
   it("bleiben Markierung und Rückfrage vor einem auffälligen Link", () => {
