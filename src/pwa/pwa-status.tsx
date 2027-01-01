@@ -14,6 +14,10 @@ import { readingOffline } from "@/lib/reading-offline";
 import { m } from "@/paraglide/messages";
 import { activateUpdate, browserUpdateDeps } from "./activate-update";
 import { watchForUpdates } from "./watch-for-updates";
+import { watchForWaiting } from "./watch-for-waiting";
+
+/** „Neu laden“ in einem anderen Tab lädt auch diesen neu: Seine offenen Mails werden vorher gespeichert. */
+const reloadWithDrafts = () => void flushDrafts().finally(() => window.location.reload());
 
 const subscribeOnline = (listener: () => void) => {
   window.addEventListener("online", listener);
@@ -59,17 +63,28 @@ export const PwaStatus = ({ inApp = true }: { inApp?: boolean }) => {
   const offline = reading ? !inApp : !online;
   useWorkerNavigation();
   const [registration, setRegistration] = useState<ServiceWorkerRegistration>();
-  useEffect(() => (registration ? watchForUpdates(registration) : undefined), [registration]);
   const {
-    needRefresh: [needRefresh],
+    needRefresh: [needRefresh, setNeedRefresh],
   } = useRegisterSW({
     // Only the built app has a worker (devOptions off in vite.config.ts), so dev reloads stay plain.
     immediate: true,
     onRegisteredSW: (_url, registered) => setRegistration(registered),
-    // "Neu laden" in another tab loads this one again too (vite-plugin-pwa 2.0.0
-    // src/client/build/register.ts, showSkipWaitingPrompt): its open mails are saved first.
-    onNeedReload: () => void flushDrafts().finally(() => window.location.reload()),
+    // Das Neuladen übernimmt watchForWaiting, auch für Versionen, die vite-plugin-pwa nicht bemerkt.
+    // Ohne eigene Funktion lüde es hier selbst, ohne zu speichern
+    // (vite-plugin-pwa 2.0.0 src/client/build/register.ts, showSkipWaitingPrompt).
+    onNeedReload: () => undefined,
   });
+  useEffect(() => (registration ? watchForUpdates(registration) : undefined), [registration]);
+  useEffect(
+    () =>
+      registration
+        ? watchForWaiting(registration, navigator.serviceWorker, {
+            onWaiting: () => setNeedRefresh(true),
+            onTakenOver: reloadWithDrafts,
+          })
+        : undefined,
+    [registration, setNeedRefresh],
+  );
 
   return (
     <>

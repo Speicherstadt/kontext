@@ -154,6 +154,61 @@ test.describe("App (PWA)", () => {
     }
   });
 
+  test("bietet eine neue Version auch nach gescheiterten Installationen an, in jedem Tab", async ({
+    page,
+    context,
+  }) => {
+    await controlled(page);
+    const other = await context.newPage();
+    await controlled(other);
+    const original = await readFile(WORKER, "utf8");
+    // Ein neuer Build, in dem sich index.html geändert hat: Der Worker lädt sie beim Install.
+    const next = original.replace(
+      /"revision":"[^"]*","url":"index\.html"/,
+      `"revision":"neu-${Date.now()}","url":"index.html"`,
+    );
+    expect(next).not.toBe(original);
+    /** Sucht nach der neuen Version und wartet, wie ihr Install ausgeht. */
+    const install = () =>
+      page.evaluate(async () => {
+        const registration = (await navigator.serviceWorker.getRegistration())!;
+        const settled = new Promise<string>((resolve) => {
+          const onFound = () => {
+            const worker = registration.installing!;
+            worker.addEventListener("statechange", () => resolve(worker.state), { once: true });
+          };
+          registration.addEventListener("updatefound", onFound, { once: true });
+        });
+        await registration.update();
+        return settled;
+      });
+    const shell = /\/index\.html$/;
+    try {
+      // Der Server startet gerade neu. Zweimal, weil workbox-window in der ersten Minute erst das
+      // zweite Update für fremd hält und danach nicht mehr zuhört; später reicht ein Fehlschlag.
+      await context.route(shell, (route) => route.fulfill({ status: 502 }));
+      await writeWorker(next);
+      expect(await install()).toBe("redundant");
+      expect(await install()).toBe("redundant");
+      // Der Server steht wieder: Die nächste Suche installiert dieselbe Version.
+      await context.unroute(shell);
+      expect(await install()).toBe("installed");
+      const bannerIn = (tab: Page) =>
+        tab.getByRole("status").filter({ hasText: "Eine neue Version von Kontext ist da." });
+      await expect(bannerIn(page)).toBeVisible();
+      await expect(bannerIn(other)).toBeVisible();
+      // „Neu laden“ in einem Tab lädt auch den anderen neu.
+      const reloaded = Promise.all([page.waitForEvent("load"), other.waitForEvent("load")]);
+      await bannerIn(page).getByRole("button", { name: "Neu laden" }).click();
+      await reloaded;
+      await expect(bannerIn(page)).toHaveCount(0);
+      await expect(bannerIn(other)).toHaveCount(0);
+    } finally {
+      await writeWorker(original);
+      await other.close();
+    }
+  });
+
   test("nimmt geteilte Dateien für eine neue Mail an", async ({ page }) => {
     await controlled(page);
     const kept = await page.evaluate(async () => {

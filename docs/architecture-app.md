@@ -32,9 +32,12 @@ the manifest is in `vite.config.ts`, the service worker in `src/sw/service-worke
     - Before reloading, the click saves every open mail as a draft (`flushDrafts`, as on sign-out after inactivity);
       if that fails, the page reloads anyway.
     - Other open tabs, which the new worker also reloads, save their open mails beforehand in the same way
-      (`onNeedReload`).
+      (`reloadWithDrafts` in `src/pwa/pwa-status.tsx`). A tab loaded with Ctrl+Shift+R past the service worker stays as
+      it is and keeps the notice.
     - After the click the page always reloads – even a tab that was loaded with Ctrl+Shift+R past the service worker,
       or when another tab has already taken over the new version (`src/pwa/activate-update.ts`).
+    - If installing a version fails, for example because the server is restarting, every open tab still announces
+      it once a later check installs it, or a newer one (`src/pwa/watch-for-waiting.ts`).
     - If all windows are closed, the new one starts on the next open anyway.
 - **Which version is running:** *Settings → About Kontext* shows the
   version of the loaded app (from `package.json` at build time). The server reports
