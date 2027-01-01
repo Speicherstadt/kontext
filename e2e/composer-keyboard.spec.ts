@@ -165,6 +165,24 @@ test.describe("Antworten mit Tastatur am Handy @phone", () => {
       await removeMails("jonas", "jonas", [subject]);
     }
   });
+
+  test("quer gedreht kommt man zurück zu den Adressen @phone", async ({ page }) => {
+    const subject = unique("Heizung Drehen");
+    try {
+      const { form, text } = await reply(page, subject);
+      await text.click({ position: { x: 40, y: 20 } });
+      await page.setViewportSize(ABOVE_KEYBOARD);
+      const sender = form.getByText("Von", { exact: true });
+      await expect(sender).not.toBeInViewport();
+      // Quer ist es breiter als `md` und gilt als Desktop.
+      await page.setViewportSize({ width: 852, height: 393 });
+      await form.getByRole("toolbar").hover();
+      await page.mouse.wheel(0, -1000);
+      await expect(sender).toBeInViewport({ ratio: 1 });
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
 });
 
 test("am Desktop bleiben die Adressen auch im niedrigen Fenster stehen", async ({ page }) => {
@@ -178,4 +196,31 @@ test("am Desktop bleiben die Adressen auch im niedrigen Fenster stehen", async (
   await page.setViewportSize({ width: 1440, height: 480 });
   await page.keyboard.type("Hallo");
   expect((await sender.boundingBox())!.y).toBe(top);
+});
+
+test("am Desktop kommt man mit vielen Anhängen zurück zu den Adressen", async ({ page }) => {
+  await loginAt(page, "/mail?compose=new");
+  const form = page.getByRole("form", { name: "Neue Mail" });
+  await form.getByRole("button", { name: "Antwort an" }).click();
+  await form.getByRole("button", { name: "Cc / Bcc" }).click();
+  await form
+    .locator("input[type=file][multiple]")
+    .last()
+    .setInputFiles(
+      Array.from({ length: 20 }, (_, index) => ({
+        name: `messprotokoll-heizung-${index + 1}.txt`,
+        mimeType: "text/plain",
+        buffer: Buffer.from(`Messung ${index + 1}`),
+      })),
+    );
+  await expect(form.getByText("messprotokoll-heizung-20.txt", { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 600 });
+  await form.getByRole("textbox", { name: "Ihre Nachricht …" }).click();
+  for (let line = 1; line <= 12; line++) {
+    await page.keyboard.type(`Absatz ${line}`);
+    await page.keyboard.press("Enter");
+  }
+  await form.getByRole("toolbar").hover();
+  await page.mouse.wheel(0, -1000);
+  await expect(form.getByText("Von", { exact: true })).toBeInViewport({ ratio: 1 });
 });
