@@ -16,9 +16,11 @@ import {
   unique,
 } from "./helpers";
 
+/** Mit `user-select: text`, das eine Kopie aus einem anderen Programm mitbringen kann. */
 const SIGNATURE =
   '<table><tbody><tr><td style="background-color:#ffffff"><b style="color:#1F497D">Max Becker</b></td>' +
-  '<td><i>Haustechnik</i> <a href="https://weber-haustechnik.test/">Website</a></td></tr></tbody></table>';
+  '<td><i style="user-select:text">Haustechnik</i> <a href="https://weber-haustechnik.test/">Website</a>' +
+  "<blockquote>Motto</blockquote></td></tr></tbody></table>";
 
 const ownIdentity = async () => {
   const { list } = await jmapAs("max").call<{ list: Identity[] }>(
@@ -38,7 +40,7 @@ const openSource = async (page: Page, source: string) => {
   return field;
 };
 
-/** Die Farben, wie der Browser sie zeigt: fester Text und Grund, Text ohne Farbe, ein Link. */
+/** Die Farben, wie der Browser sie zeigt: fester Text und Grund, Text ohne Farbe, Link und Zitat. */
 const colorsIn = async (root: Locator) => {
   const style = (selector: string, name: "color" | "backgroundColor") =>
     root
@@ -50,6 +52,7 @@ const colorsIn = async (root: Locator) => {
     paper: await style("td", "backgroundColor"),
     text: await style("i", "color"),
     link: await style("a", "color"),
+    quote: await style("blockquote", "color"),
   };
 };
 
@@ -71,6 +74,14 @@ const looksLikeRead = async (page: Page) => {
   await switchTo(page, "Dunkel");
   const shown = await colorsIn(preview(page));
   expect(shown.name).not.toBe("rgb(31, 73, 125)");
+  // `--bg` im dunklen Design (src/styles.css), auf dem auch die gelesene Mail steht.
+  const ground = await preview(page)
+    .locator("signature-paper")
+    .evaluate((paper) => {
+      const { host } = paper.getRootNode() as ShadowRoot;
+      return getComputedStyle(host).backgroundColor;
+    });
+  expect(ground).toBe("rgb(9, 9, 11)");
 
   await page.goto("/mail");
   await page.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
@@ -159,7 +170,11 @@ test.describe("Vorschau der Signatur in Hell und Dunkel", () => {
     await expect(dark).toHaveAttribute("aria-pressed", "true");
     await expect(preview(page)).toContainText("Andere Mailprogramme");
     await page.keyboard.press("Tab");
-    await expect(preview(page).getByRole("button", { name: "Logo einfügen" })).toBeFocused();
+    const gap = preview(page).getByRole("button", { name: "Logo einfügen" });
+    await expect(gap).toBeFocused();
+    // Auf dunklem Grund hell, sonst sähe man weder den Platzhalter noch den Fokus.
+    await expect(gap).toHaveCSS("border-top-color", "rgb(161, 161, 170)");
+    await expect(gap).toHaveCSS("outline-color", "rgb(250, 250, 250)");
     await page.keyboard.press("Enter");
     await expect(page.getByRole("menuitem", { name: "Datei wählen …" })).toBeVisible();
   });
