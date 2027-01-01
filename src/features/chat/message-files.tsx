@@ -19,10 +19,12 @@ import { usePhotoActions } from "./photo-actions";
 import { fileUrl, thumbUrl } from "./upload";
 import { shareFile, useSharedFile } from "./use-shared-file";
 
-type Opened = Partial<Record<string, OpenedFile>> | undefined;
+type OpenedFiles = Partial<Record<string, OpenedFile>> | undefined;
 
-const full = (file: ChatFile, opened: Opened) => (opened ? opened[file.id]?.url : fileUrl(file.id));
-const small = (file: ChatFile, opened: Opened) => (opened ? opened[file.id]?.url : thumbUrl(file));
+const full = (file: ChatFile, opened: OpenedFiles) =>
+  opened ? opened[file.id]?.url : fileUrl(file.id);
+const small = (file: ChatFile, opened: OpenedFiles) =>
+  opened ? opened[file.id]?.url : thumbUrl(file);
 
 const PhotoViewer = ({
   photos,
@@ -32,7 +34,7 @@ const PhotoViewer = ({
 }: {
   photos: ChatFile[];
   start: number;
-  opened: Opened;
+  opened: OpenedFiles;
   onClose: () => void;
 }) => {
   const [index, setIndex] = useState(start);
@@ -120,7 +122,7 @@ export const MessageFiles = ({
   actions,
 }: {
   files: ChatFile[];
-  opened?: Opened;
+  opened?: OpenedFiles;
   /** What the message offers, for the menu of its photos; without it the browser's shows. */
   actions?: MessageActions;
 }) => {

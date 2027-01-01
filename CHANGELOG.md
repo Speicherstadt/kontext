@@ -8,7 +8,7 @@ Versions without an entry are left out.
 
 ## Unreleased
 
-- Confidential conversations: voice messages play again and show their length and waveform, and on iPhone and iPad
+- Confidential conversations: voice messages now play and show their length and waveform, and on iPhone and iPad
   “Download” on a photo opens the share menu. Before, the server's content security policy blocked both. If your own
   proxy sets a policy of its own, add `media-src 'self' blob:` to it.
 - Mail on the phone: while you write, you see your text above the keyboard again. Addresses and subject scroll away
