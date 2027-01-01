@@ -1,6 +1,6 @@
 /** The parts of the composer around the editor: header fields and attachments. */
 import { Paperclip, X } from "lucide-react";
-import { type RefObject, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { optionsOf, Select, type SelectEntry } from "@/components/ui/select";
 import type { OutgoingAttachment } from "@/jmap/mail";
 import type { EmailAddress } from "@/jmap/types";
@@ -161,11 +161,18 @@ export const AttachmentList = ({
   attachments: OutgoingAttachment[];
   uploading: number;
   onRemove: (file: OutgoingAttachment) => void;
-}) =>
-  attachments.length > 0 || uploading > 0 ? (
+}) => {
+  const list = useRef<HTMLUListElement>(null);
+  const newest = attachments.at(-1)?.blobId;
+  // Am Handy ist die Liste in der Höhe begrenzt: Was dazukommt, soll man sehen.
+  useEffect(() => {
+    if (list.current && (newest || uploading)) list.current.scrollTop = list.current.scrollHeight;
+  }, [newest, uploading]);
+  return attachments.length > 0 || uploading > 0 ? (
     <ul
+      ref={list}
       aria-label={m.mail_attachments()}
-      className="m-0 flex list-none flex-wrap gap-2 border-t border-border p-2.5"
+      className="m-0 flex shrink-0 list-none flex-wrap gap-2 border-t border-border p-2.5 max-md:max-h-20 max-md:overflow-y-auto"
     >
       {attachments.map((file) => (
         <li
@@ -190,3 +197,4 @@ export const AttachmentList = ({
       ) : null}
     </ul>
   ) : null;
+};

@@ -7,6 +7,7 @@ import { useToast } from "@/components/ui/toast";
 import { usePrincipals } from "@/directory/queries";
 import { AttachFromDocuments } from "@/features/documents/document-actions";
 import { sameAddress } from "@/lib/addresses";
+import { cn } from "@/lib/cn";
 import { EditorToolbar } from "@/mail-core/editor-toolbar";
 import { InsertImageButton } from "@/mail-core/insert-image";
 import { m } from "@/paraglide/messages";
@@ -117,7 +118,7 @@ const ComposerAddresses = ({ c, mode }: View) => {
   );
 };
 
-/** The text with its toolbar, the Pflichtangaben below it, and the attachments. */
+/** The text with its toolbar and the Pflichtangaben below it. */
 const ComposerText = ({ c }: { c: Composing }) => {
   const { editor, state } = c;
   return (
@@ -126,8 +127,14 @@ const ComposerText = ({ c }: { c: Composing }) => {
         <EditorToolbar
           editor={editor}
           // Am Handy eine Reihe, die zur Seite scrollt und stehen bleibt: Umbrochen nähme sie dem Text
-          // neben der Tastatur die Höhe.
-          className="shrink-0 max-md:sticky max-md:top-0 max-md:z-10 max-md:flex-nowrap max-md:overflow-x-auto max-md:bg-bg"
+          // neben der Tastatur die Höhe. Solange rechts etwas folgt, blendet sie dort aus.
+          className={cn(
+            "shrink-0 max-md:sticky max-md:top-0 max-md:z-10 max-md:flex-nowrap max-md:overflow-x-auto max-md:scroll-px-10 max-md:bg-bg",
+            "max-md:after:pointer-events-none max-md:after:sticky max-md:after:-right-2 max-md:after:h-8 max-md:after:w-10 max-md:after:shrink-0 max-md:after:bg-linear-to-l max-md:after:from-bg max-md:after:to-transparent",
+            // Die Knöpfe stehen in dem Streifen, den `scroll-pt-14` frei hält; ohne Ausgleich
+            // verschöbe jeder Fokus auf einen von ihnen den Text.
+            "max-md:[&_button]:-scroll-mt-14",
+          )}
           extra={
             <>
               <InsertImageButton onFiles={(files) => void c.pics.insert(files)} />
@@ -153,11 +160,6 @@ const ComposerText = ({ c }: { c: Composing }) => {
         className="editor-content min-h-[120px] flex-[1_0_auto] md:min-h-[160px] md:flex-1 md:overflow-y-auto"
       />
       <LegalFooterPreview footer={c.legalFooter} />
-      <AttachmentList
-        attachments={state.attachments}
-        uploading={state.uploading}
-        onRemove={(file) => state.setAttachments((current) => current.filter((a) => a !== file))}
-      />
     </>
   );
 };
@@ -247,15 +249,25 @@ export const Composer = (props: ComposerProps) => {
       <ComposerHeader c={c} mode={props.mode} />
       {answered ? <ReadersNote accountId={props.accountId} email={answered} /> : null}
       {/* Clipped so the text never spills over the footer. Am Handy scrollt alles darin gemeinsam, sonst
-          bliebe neben der Tastatur kein Platz für den Text (#849); ab `md` scrollt nur der Text. */}
-      <div
-        ref={frame}
-        className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border shadow-sm max-md:scroll-pt-14 max-md:overflow-y-auto"
-      >
-        <div ref={above} className="shrink-0">
-          <ComposerAddresses c={c} mode={props.mode} />
+          bliebe neben der Tastatur kein Platz für den Text (#849); ab `md` scrollt nur der Text. Die
+          Anhänge stehen darunter fest, sonst lägen sie hinter dem ganzen Zitat. */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border shadow-sm">
+        <div
+          ref={frame}
+          className="flex min-h-0 flex-1 flex-col overflow-hidden max-md:scroll-pt-14 max-md:overflow-y-auto"
+        >
+          <div ref={above} className="shrink-0">
+            <ComposerAddresses c={c} mode={props.mode} />
+          </div>
+          <ComposerText c={c} />
         </div>
-        <ComposerText c={c} />
+        <AttachmentList
+          attachments={c.state.attachments}
+          uploading={c.state.uploading}
+          onRemove={(file) =>
+            c.state.setAttachments((current) => current.filter((a) => a !== file))
+          }
+        />
       </div>
       <ComposerFooter c={c} />
       {c.pgp.dialog}

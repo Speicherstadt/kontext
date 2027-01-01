@@ -12,6 +12,7 @@ import { SignatureBlock } from "@/mail-core/signature/block";
 import { SignatureText } from "@/mail-core/signature/text";
 import { m } from "@/paraglide/messages";
 import type { ComposerState } from "./composer-state";
+import { caretMargin } from "./use-text-in-view";
 
 const textIn = (html: string) =>
   words(new DOMParser().parseFromString(html, "text/html").body.textContent ?? "");
@@ -52,6 +53,8 @@ export const useComposerEditor = (
       if (state.initialized.current) state.setChanges((n) => n + 1);
     },
     editorProps: {
+      scrollThreshold: caretMargin,
+      scrollMargin: caretMargin,
       // Strg+Enter sendet (composer-keys.ts); Tiptap würde davor noch eine Zeile umbrechen.
       handleKeyDown: (_view, event) => event.key === "Enter" && (event.ctrlKey || event.metaKey),
       // Aus einer gelesenen Mail kopiert, ist eine Signatur gewöhnlicher Text und nicht die des

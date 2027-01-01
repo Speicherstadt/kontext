@@ -1,16 +1,34 @@
 /**
  * Mail schreiben am Handy mit offener Tastatur (#849): Adressen, Betreff und Text scrollen dort
- * gemeinsam im Rahmen. Nimmt die Tastatur ihm Höhe und steht die Schreibmarke im Text, rückt dieser
- * an den Anfang des Rahmens; Hochscrollen holt die Adressen zurück.
+ * gemeinsam im Rahmen. Wird es neben den Adressen zu eng für den Text und steht die Schreibmarke
+ * darin, rückt er an den Anfang des Rahmens; Hochscrollen holt die Adressen zurück.
  *
  * Gemessen wird der Rahmen, nicht die Tastatur: iPhone und Android machen ihr auf verschiedene Weise
- * Platz (use-visible-height.ts). Am Desktop scrollt der Rahmen nicht, dort bleibt alles stehen.
+ * Platz (use-visible-height.ts), und sie kann schon offen sein, bevor es den Rahmen gibt. Ab `md`
+ * scrollt der Rahmen nicht (`overflow-hidden`): Dort bekäme man die Adressen nicht zurück.
  */
 import type { Editor } from "@tiptap/core";
 import { type RefObject, useEffect } from "react";
 
-/** So viel Höhe nimmt nur eine Tastatur, keine zweite Zeile Empfänger. */
-const KEYBOARD_PX = 120;
+/** So viel sollen Formatierung (49 px) und Text neben den Adressen mindestens haben. */
+const ROOM_PX = 250;
+
+/** Abstand, den ProseMirror von sich aus hält, und der unter der stehenden Formatierungsleiste. */
+const MARGIN_PX = 5;
+const UNDER_TOOLBAR_PX = 56;
+
+/**
+ * Für `scrollThreshold` und `scrollMargin` des Editors: ProseMirror scrollt selbst und kennt
+ * `scroll-padding` nicht; ohne das stünde die Schreibmarke am Handy hinter der Leiste.
+ */
+export const caretMargin = {
+  get top() {
+    return window.matchMedia?.("(max-width: 767.98px)").matches ? UNDER_TOOLBAR_PX : MARGIN_PX;
+  },
+  right: MARGIN_PX,
+  bottom: MARGIN_PX,
+  left: MARGIN_PX,
+};
 
 export const useTextInView = (
   frame: RefObject<HTMLElement | null>,
@@ -21,21 +39,21 @@ export const useTextInView = (
   useEffect(() => {
     const element = frame.current;
     if (!element || !editor) return;
-    const size = { width: 0, full: 0, height: 0 };
-    const isShort = () => size.full - size.height > KEYBOARD_PX;
+    const addresses = () => above.current?.offsetHeight ?? 0;
+    const isTight = () =>
+      getComputedStyle(element).overflowY !== "hidden" &&
+      element.clientHeight < addresses() + ROOM_PX;
     const showText = () => {
-      if (!isShort() || !editor.isFocused) return;
-      element.scrollTop = Math.max(element.scrollTop, above.current?.offsetHeight ?? 0);
+      if (!isTight() || !editor.isFocused) return;
+      element.scrollTop = Math.max(element.scrollTop, addresses());
       editor.commands.scrollIntoView();
     };
+    const last = { tight: false };
     const observer = new ResizeObserver(() => {
-      const { clientWidth: width, clientHeight: height } = element;
-      const shrinks = height < size.height;
-      // Gedreht gilt eine neue volle Höhe.
-      size.full = width === size.width ? Math.max(size.full, height) : height;
-      size.width = width;
-      size.height = height;
-      if (shrinks) showText();
+      const tight = isTight();
+      // Nur wenn es eng wird: Wer danach zu den Adressen hochscrollt, bleibt dort.
+      if (tight && !last.tight) showText();
+      last.tight = tight;
     });
     observer.observe(element);
     editor.on("focus", showText);

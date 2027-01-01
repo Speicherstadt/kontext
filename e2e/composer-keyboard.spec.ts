@@ -91,4 +91,75 @@ test.describe("Antworten mit Tastatur am Handy @phone", () => {
       await removeMails("jonas", "jonas", [subject]);
     }
   });
+
+  test("Leiste und Anhang bleiben stehen, die Schreibmarke nie dahinter @phone", async ({
+    page,
+  }) => {
+    const subject = unique("Heizung Angebot");
+    try {
+      const { form, text } = await reply(page, subject);
+      // Ohne Tastatur, unter einem langen Zitat: Man sieht, dass die Datei dranhängt.
+      await form
+        .locator("input[type=file][multiple]")
+        .last()
+        .setInputFiles({
+          name: "angebot.txt",
+          mimeType: "text/plain",
+          buffer: Buffer.from("Angebot"),
+        });
+      const file = form.getByText("angebot.txt", { exact: true });
+      await expect(file).toBeInViewport({ ratio: 1 });
+
+      await text.click({ position: { x: 40, y: 20 } });
+      await page.setViewportSize(ABOVE_KEYBOARD);
+      await expect.poll(() => shownText(page)).toBeGreaterThan(120);
+      await expect(file).toBeInViewport({ ratio: 1 });
+      await page.keyboard.type("Guten Tag");
+
+      const frame = form.locator("div", { has: page.locator(".editor-content") }).last();
+      const scrollTo = (top: number) => frame.evaluate((box, y) => box.scrollTo(0, y), top);
+      const scrolled = () => frame.evaluate((box) => Math.round(box.scrollTop));
+      const bar = form.getByRole("toolbar");
+      await scrollTo(700);
+      const [barBox, frameBox] = [(await bar.boundingBox())!, (await frame.boundingBox())!];
+      expect(Math.abs(barBox.y - frameBox.y)).toBeLessThan(2);
+      expect(barBox.height).toBeLessThan(52);
+
+      // Ein Menü ohne Auswahl schließen verschiebt den Text nicht.
+      const before = await scrolled();
+      await bar.getByRole("button", { name: "Schriftgröße" }).click();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("menu")).toHaveCount(0);
+      await expect(bar.getByRole("button", { name: "Schriftgröße" })).toBeFocused();
+      expect(await scrolled()).toBe(before);
+
+      // Weiter unten etwas ändern holt die Ansicht zurück, und zwar unter die Leiste.
+      await text.evaluate((element) => element.focus({ preventScroll: true }));
+      await scrollTo(700);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect.poll(scrolled).toBeLessThan(600);
+      const caret = () =>
+        page.evaluate(() => {
+          const { focusNode } = getSelection()!;
+          const element = focusNode instanceof Element ? focusNode : focusNode!.parentElement!;
+          return element.getBoundingClientRect().top;
+        });
+      await expect.poll(caret).toBeGreaterThanOrEqual(barBox.y + barBox.height);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+});
+
+test("am Desktop bleiben die Adressen auch im niedrigen Fenster stehen", async ({ page }) => {
+  await loginAt(page, "/mail?compose=new");
+  const form = page.getByRole("form", { name: "Neue Mail" });
+  await form.getByRole("button", { name: "Antwort an" }).click();
+  await form.getByRole("button", { name: "Cc / Bcc" }).click();
+  await form.getByRole("textbox", { name: "Ihre Nachricht …" }).click();
+  const sender = form.getByText("Von", { exact: true });
+  const top = (await sender.boundingBox())!.y;
+  await page.setViewportSize({ width: 1440, height: 480 });
+  await page.keyboard.type("Hallo");
+  expect((await sender.boundingBox())!.y).toBe(top);
 });

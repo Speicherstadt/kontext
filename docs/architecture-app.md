@@ -190,9 +190,6 @@ up.
   page.
 - Toasts (`toast.tsx`), the app banner (`pwa-status.tsx`) and the “New event” button in the calendar move up by
   `--keyboard-height` too.
-- While writing a mail, addresses, subject and text scroll together in one frame below `md`; only the format bar (one
-  row, scrolls sideways) and the bar with “Send” stay. When the keyboard takes height from the frame and the cursor is
-  in the text, the text moves to the top of it (`src/features/mail/use-text-in-view.ts`, on Android too).
 - When zoomed in with two fingers, the page stays as it is.
 
 **Android** (Chrome, Brave, Edge, Samsung Internet, Firefox): `interactive-widget=resizes-content` (in `index.html`)
@@ -202,6 +199,11 @@ a height from script.
 The VirtualKeyboard API (`overlaysContent`, height set by script) was tried and dropped: Chrome reports the final
 height before the keyboard opens and briefly shrinks its view while doing so (`CompositorViewHolder.java`), so the
 input field jumped up ahead of the keyboard and back again, however the heights were held.
+
+**Writing a mail** (both): below `md`, addresses, subject and text scroll together in one frame. The formatting bar (one
+row, scrolls sideways), the attached files and the bar with “Send” stay. When the frame gets too short for addresses and
+text side by side and the cursor is in the text, the text moves to the top of it
+(`src/features/mail/use-text-in-view.ts`). From `md` on only the text scrolls.
 
 What shows under a shrinking page and behind the navigation bar is the app's background: `html` in the browser, and
 in the installed app `background_color` from the manifest, the app's dark tone (`#09090b`, `vite.config.ts`); no

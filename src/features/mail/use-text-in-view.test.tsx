@@ -24,9 +24,8 @@ const Frame = () => {
     </div>
   );
 };
-const size = (width: number, height: number) => {
+const size = (height: number) => {
   const frame = screen.getByTestId("rahmen");
-  Object.defineProperty(frame, "clientWidth", { value: width, configurable: true });
   Object.defineProperty(frame, "clientHeight", { value: height, configurable: true });
   resized();
 };
@@ -46,7 +45,7 @@ beforeEach(() => {
   editor.isFocused = true;
   render(<Frame />);
   Object.defineProperty(screen.getByTestId("oben"), "offsetHeight", { value: 210 });
-  size(370, 620);
+  size(620);
 });
 afterEach(() => {
   cleanup();
@@ -55,25 +54,44 @@ afterEach(() => {
 });
 
 it("holt den Text nach oben, wenn die Tastatur aufgeht", () => {
-  size(370, 240);
+  size(240);
   expect(scrolled()).toBe(210);
   expect(scrollIntoView).toHaveBeenCalledOnce();
 });
 
 it("lässt die Adressen stehen, solange man in einem Feld oben schreibt, bis man in den Text geht", () => {
   editor.isFocused = false;
-  size(370, 240);
+  size(240);
   expect(scrolled()).toBe(0);
   editor.isFocused = true;
   for (const run of listeners) run();
   expect(scrolled()).toBe(210);
 });
 
-it("rührt ohne Tastatur nichts an: kleine Änderung, Drehen, Tastatur wieder zu", () => {
-  size(370, 560);
+it("holt zu den Adressen Hochgescrollte nicht zurück, wenn sich die Höhe noch einmal ändert", () => {
+  size(240);
+  screen.getByTestId("rahmen").scrollTop = 0;
+  size(230);
+  expect(scrolled()).toBe(0);
+});
+
+it("scrollt in einer langen Mail nicht zum Anfang des Texts zurück", () => {
+  size(240);
+  screen.getByTestId("rahmen").scrollTop = 900;
   for (const run of listeners) run();
-  size(800, 250);
-  size(800, 620);
+  expect(scrolled()).toBe(900);
+});
+
+it("rührt nichts an, solange neben den Adressen Platz ist", () => {
+  size(500);
+  for (const run of listeners) run();
   expect(scrolled()).toBe(0);
   expect(scrollIntoView).not.toHaveBeenCalled();
+});
+
+it("rührt nichts an, wo der Rahmen nicht scrollt", () => {
+  screen.getByTestId("rahmen").style.overflowY = "hidden";
+  size(240);
+  for (const run of listeners) run();
+  expect(scrolled()).toBe(0);
 });
