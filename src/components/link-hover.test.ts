@@ -1,0 +1,189 @@
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { LINK_WARNING } from "@/lib/link-check";
+import { useLinkGuard } from "./link-guard";
+
+// WCAG 2.2, SC 1.4.13: Die Statuszeile lässt sich ausblenden, ohne Zeiger oder Fokus zu bewegen.
+
+const pressed = vi.fn();
+
+afterEach(() => {
+  cleanup();
+  document.removeEventListener("keydown", pressed);
+  pressed.mockClear();
+  document.body.innerHTML = "";
+});
+
+const pointer = (type: string, init: MouseEventInit = {}) =>
+  Object.assign(new MouseEvent(type, { bubbles: type !== "pointerleave", ...init }), {
+    pointerType: "mouse",
+  });
+
+const fire = (target: EventTarget, event: Event) => act(() => void target.dispatchEvent(event));
+
+/** Drückt Esc auf `target`; `taken`: Die Statuszeile hat die Taste für sich genommen. */
+const esc = (target: EventTarget, init: KeyboardEventInit = {}) => {
+  const event = new KeyboardEvent("keydown", {
+    key: "Escape",
+    bubbles: true,
+    cancelable: true,
+    ...init,
+  });
+  pressed.mockClear();
+  fire(target, event);
+  return { taken: event.defaultPrevented && pressed.mock.calls.length === 0 };
+};
+
+/** Notizen in einem Dialog, mit zwei Links und Text; `pressed` hört wie die App auf Tasten. */
+const notes = () => {
+  document.body.innerHTML =
+    `<button>Außerhalb</button><div role="dialog"><p>Text ` +
+    `<a id="a" href="https://a.example/">Zum <b>Plan</b></a> ` +
+    `<a id="b" href="https://b.example/login">https://bank.example</a></p></div>`;
+  document.addEventListener("keydown", pressed);
+  const root = document.querySelector("p") as HTMLElement;
+  const ref = { current: root };
+  const { result } = renderHook(() => useLinkGuard(ref, "Notizen", false));
+  const [a, b] = root.querySelectorAll("a");
+  /** Bewegt den Zeiger wie ein Browser: erst fort vom einen, dann auf das andere. */
+  const moveTo = (to: Element, from?: Element) => {
+    if (from) {
+      fire(from, pointer("pointerout", { relatedTarget: to }));
+      fire(from, pointer("pointerleave"));
+    }
+    fire(to, pointer("pointerover"));
+  };
+  return { result, root, a: a!, b: b!, moveTo, host: () => result.current.hovered?.target.host };
+};
+
+describe("Esc blendet die Statuszeile aus", () => {
+  it("beim Zeigen; erst das nächste Esc erreicht die App", () => {
+    const { a, moveTo, host } = notes();
+    moveTo(a);
+    expect(host()).toBe("a.example");
+    expect(esc(document.body).taken).toBe(true);
+    expect(host()).toBeUndefined();
+    expect(esc(document.body).taken).toBe(false);
+  });
+
+  it("bei Tastaturfokus; erneut fokussiert erscheint sie wieder", () => {
+    const { a, host } = notes();
+    act(() => a.focus());
+    expect(host()).toBe("a.example");
+    expect(esc(a).taken).toBe(true);
+    expect(host()).toBeUndefined();
+    act(() => a.blur());
+    act(() => a.focus());
+    expect(host()).toBe("a.example");
+  });
+
+  it("lässt Esc ohne Zeile, mit Strg und andere Tasten in Ruhe", () => {
+    const { a, moveTo, host } = notes();
+    expect(esc(document.body).taken).toBe(false);
+    moveTo(a);
+    expect(esc(document.body, { ctrlKey: true }).taken).toBe(false);
+    expect(esc(document.body, { key: "j" }).taken).toBe(false);
+    expect(host()).toBe("a.example");
+  });
+
+  it("nimmt auch die Wiederholungen eines gehaltenen Esc", () => {
+    const { a, moveTo } = notes();
+    moveTo(a);
+    expect(esc(document.body).taken).toBe(true);
+    expect(esc(document.body, { repeat: true }).taken).toBe(true);
+    expect(esc(document.body).taken).toBe(false);
+  });
+
+  it("überlässt Esc einem Menü oder einer Rückfrage über dem Link", () => {
+    const { a, moveTo, host } = notes();
+    moveTo(a);
+    for (const role of ["menu", "dialog", "alertdialog"]) {
+      const layer = document.body.appendChild(document.createElement("div"));
+      layer.setAttribute("role", role);
+      layer.innerHTML = "<button>Abbrechen</button>";
+      const button = layer.querySelector("button") as HTMLButtonElement;
+      act(() => button.focus());
+      expect(esc(button).taken, role).toBe(false);
+      expect(host(), role).toBe("a.example");
+      layer.remove();
+    }
+  });
+});
+
+describe("Nach Esc", () => {
+  it("holen Scrollen und Mausbewegung auf demselben Link die Zeile nicht zurück", () => {
+    const { a, moveTo, host } = notes();
+    moveTo(a);
+    esc(document.body);
+    fire(window, new Event("scroll"));
+    fire(a, pointer("pointermove", { clientX: 5, clientY: 5 }));
+    // Auf das Fette im selben Link: ein `pointerover`, ohne den Link zu verlassen.
+    moveTo(a.querySelector("b")!);
+    expect(host()).toBeUndefined();
+  });
+
+  it("zeigen ein anderer Link und erneutes Zeigen sie wieder", () => {
+    const { root, a, b, moveTo, host } = notes();
+    moveTo(a);
+    esc(document.body);
+    moveTo(b, a);
+    expect(host()).toBe("b.example");
+    moveTo(a, b);
+    expect(host()).toBe("a.example");
+    esc(document.body);
+    moveTo(root, a);
+    expect(host()).toBeUndefined();
+    moveTo(a, root);
+    expect(host()).toBe("a.example");
+  });
+
+  it("bleibt sie am fokussierten Link aus, auch wenn der Zeiger über andere Links wandert", () => {
+    const { root, a, b, moveTo, host } = notes();
+    act(() => a.focus());
+    esc(a);
+    moveTo(b);
+    expect(host()).toBe("b.example");
+    moveTo(root, b);
+    expect(host()).toBeUndefined();
+  });
+
+  it("bleibt sie aus, wenn der Zeiger den zugleich fokussierten Link verlässt; neu gezeigt kommt sie", () => {
+    const { root, a, moveTo, host } = notes();
+    act(() => a.focus());
+    moveTo(a);
+    esc(a);
+    moveTo(root, a);
+    expect(host()).toBeUndefined();
+    moveTo(a, root);
+    expect(host()).toBe("a.example");
+  });
+
+  it("bleiben Markierung und Rückfrage vor einem auffälligen Link", () => {
+    const { result, b, moveTo } = notes();
+    moveTo(b);
+    esc(document.body);
+    expect(b.hasAttribute(LINK_WARNING)).toBe(true);
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    fire(b, click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(result.current.pending?.href).toBe("https://b.example/login");
+  });
+});
+
+describe("Esc mit dem Fokus im Frame der Mail", () => {
+  it("blendet die Zeile aus, bevor die App die Taste bekommt", () => {
+    const page = document.implementation.createHTMLDocument();
+    page.body.innerHTML = `<a href="https://a.example/">Plan</a>`;
+    Object.defineProperty(page, "URL", { value: "about:srcdoc" });
+    page.addEventListener("keydown", pressed);
+    const frame = document.body.appendChild(document.createElement("iframe"));
+    Object.defineProperty(frame, "contentDocument", { value: page });
+    const ref = { current: frame };
+    const { result } = renderHook(() => useLinkGuard(ref, "<p>Mail</p>", false));
+    fire(page.querySelector("a")!, pointer("pointerover"));
+    expect(result.current.hovered?.target.host).toBe("a.example");
+    expect(esc(page.body).taken).toBe(true);
+    expect(result.current.hovered).toBeNull();
+    expect(esc(page.body).taken).toBe(false);
+  });
+});
