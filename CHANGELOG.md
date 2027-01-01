@@ -15,7 +15,7 @@ Versions without an entry are left out.
   shortened, so their number and “…” stay visible.
 - Tasks: the symbols in front of boards with long names no longer shrink.
 - Updates: an open app now notices a new version within about ten minutes instead of an hour, and shortly after the
-  server restarted. It also looks when you switch back to its window. As before, it only changes after “Reload”.
+  server restarted. It also looks when you switch back to its window.
 
 ## 0.2.4 – 2026-12-29
 

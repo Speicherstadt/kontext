@@ -21,7 +21,8 @@ the manifest is in `vite.config.ts`, the service worker in `src/sw/service-worke
   manifest with `cache-control: no-cache`, and the building blocks under `/assets/` with a hash in the name
   as permanent. Every build is a new worker with a new list of the files and their hashes;
   Workbox only loads what changed and clears out the old cache (`cleanupOutdatedCaches`). The app
-  checks for a new version, at most once a minute and only with a network (`src/pwa/watch-for-updates.ts`):
+  checks for a new version by itself, at most once a minute and only with a network
+  (`src/pwa/watch-for-updates.ts`):
     - every 10 minutes,
     - when it comes back to the foreground or its window gets the focus,
     - when the live connection is back after a drop, because the server may have restarted for an update. If the last
