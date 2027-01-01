@@ -18,8 +18,8 @@ describe("Recht auf die Verwaltung", () => {
     expect(await isCompanyAdmin()).toBe(false);
   });
 
-  it("bleibt offen, wenn der Server nicht antwortet", async () => {
-    answer(new Response("", { status: 502 }));
-    await expect(isCompanyAdmin()).rejects.toThrow("502");
+  it.each([502, 401])("bleibt offen bei %i: Störung oder beendete Sitzung", async (status) => {
+    answer(Response.json({ error: "…" }, { status }));
+    await expect(isCompanyAdmin()).rejects.toThrow(String(status));
   });
 });

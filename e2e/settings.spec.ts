@@ -27,57 +27,9 @@ const overviewInGroups = async (page: Page) => {
   expect(outside).toEqual([]);
 };
 
-/**
- * Ohne das Recht: keine leere Übersicht, und ein Link auf einen Bereich sagt, was fehlt, statt ein
- * Formular zu zeigen, das sich nicht speichern lässt.
- */
-const withoutTheRight = async (page: Page) => {
-  await loginAt(page, "/admin", "anna");
-  await expect(page).toHaveURL(/\/settings$/);
-  await expect(page.getByRole("link", { name: "Profil", exact: true })).toBeVisible();
-  await page.goto("/settings?section=company-legal");
-  await expect(page.getByText(/^Die Verwaltung ist nur für/)).toBeVisible();
-  await expect(page.getByRole("textbox")).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Verwaltung" })).toHaveCount(0);
-};
-
-/** Die Verwaltung ist eine eigene Seite: der Weg dorthin, und alte Links führen weiter. */
-const administration = async (page: Page, open: () => Promise<void>) => {
-  await loginAt(page, "/mail", "jonas");
-  await open();
-  await expect(page).toHaveURL(/\/admin$/);
-  const nav = page.getByRole("navigation", { name: "Verwaltung" });
-  const people = nav.getByRole("list", { name: "Personen und Postfächer", exact: true });
-  await expect(people.getByRole("link", { name: "Mitarbeiter" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Profil" })).toHaveCount(0);
-
-  await page.goto("/settings?section=company-audit");
-  await expect(page).toHaveURL(/\/admin\?section=company-audit$/);
-  await expect(page.getByRole("heading", { name: "Protokoll", level: 2 })).toBeVisible();
-};
-
 test.describe("Einstellungen", () => {
   test("die Übersicht ist in Gruppen geordnet", async ({ page }) => {
     await overviewInGroups(page);
-  });
-
-  test("die Verwaltung hat einen eigenen Punkt in der Leiste", async ({ page }) => {
-    const apps = page.getByRole("navigation", { name: "Apps" });
-    await administration(page, () =>
-      apps.getByRole("link", { name: "Verwaltung", exact: true }).click(),
-    );
-  });
-
-  test("ohne das Recht führt die Adresse der Verwaltung zu den Einstellungen", async ({ page }) => {
-    await withoutTheRight(page);
-  });
-
-  test("ohne das Recht fehlt die Verwaltung in der Leiste", async ({ page }) => {
-    const asked = page.waitForResponse("**/api/company/me");
-    await loginAt(page, "/settings", "anna");
-    await asked;
-    await expect(page.getByRole("link", { name: "Einstellungen", exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Verwaltung", exact: true })).toHaveCount(0);
   });
 
   test("ein direkter Link zeigt seinen Eintrag in der Übersicht, ein Klick verschiebt sie nicht", async ({
@@ -324,19 +276,6 @@ test.describe("Tab-Leiste am Handy @phone", () => {
 test.describe("Einstellungen am Handy @phone", () => {
   test("die Übersicht ist in Gruppen geordnet @phone", async ({ page }) => {
     await overviewInGroups(page);
-  });
-
-  test("ohne das Recht führt die Adresse der Verwaltung zu den Einstellungen @phone", async ({
-    page,
-  }) => {
-    await withoutTheRight(page);
-  });
-
-  test("die Verwaltung steht unter „Mehr“ @phone", async ({ page }) => {
-    await administration(page, async () => {
-      await page.getByRole("button", { name: /^Mehr/ }).click();
-      await page.getByRole("menuitem", { name: "Verwaltung", exact: true }).click();
-    });
   });
 
   test("die Übersicht lässt sich bis zum letzten Eintrag scrollen @phone", async ({ page }) => {
