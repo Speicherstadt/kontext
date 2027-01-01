@@ -12,8 +12,10 @@ afterEach(() => {
 
 const opened = vi.fn();
 const renders = vi.fn();
+/** Ohne Scrollbereich: Mitscrollen prüft week-grid-drag.test.tsx. */
+const NO_SCROLLER = { current: null };
 const Column = () => {
-  const { slot, handlers } = useDragCreate(60);
+  const { slot, handlers } = useDragCreate(60, NO_SCROLLER);
   renders(slot);
   return (
     <div data-testid="column" {...handlers("2026-12-22")}>
