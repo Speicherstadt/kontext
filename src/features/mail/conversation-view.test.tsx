@@ -9,6 +9,9 @@ const stub = vi.hoisted(() => ({
   setSeen: vi.fn(async (_ids: string[], _seen: boolean) => undefined),
   thread: [] as unknown[],
   restored: false,
+  // Lädt noch: Die Mail oder der Thread kommt aus dem Cache und wird gerade neu geholt.
+  emailFetching: false,
+  threadFetching: false,
 }));
 
 vi.mock("@/components/restored-place", () => ({ useRestored: () => stub.restored }));
@@ -28,7 +31,10 @@ vi.mock("./card-actions", () => ({
     </button>
   ),
 }));
-vi.mock("./conversation", () => ({ useThread: () => stub.thread }));
+vi.mock("./conversation", () => ({
+  useThread: () => stub.thread,
+  useThreadQuery: () => ({ data: stub.thread, isFetching: stub.threadFetching }),
+}));
 vi.mock("./mail-parts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./mail-parts")>()),
   listedAttachments: () => [],
@@ -43,6 +49,7 @@ vi.mock("./message-details", () => ({ MessageDetails: stub.none }));
 vi.mock("./queries", () => ({
   useEmail: (_: string, id: string) => ({
     data: stub.thread.find((mail) => (mail as EmailSummary).id === id),
+    isFetching: stub.emailFetching,
   }),
   useMailboxes: () => ({
     data: [
@@ -63,6 +70,8 @@ afterEach(() => {
   cleanup();
   stub.setSeen.mockClear();
   stub.restored = false;
+  stub.emailFetching = false;
+  stub.threadFetching = false;
 });
 
 const mail = (
@@ -112,11 +121,12 @@ describe("ConversationView: zwei Kopien derselben Mail", () => {
 });
 
 /** Dieselbe Ansicht für eine Mail nach der anderen, wie der Lesebereich ohne Karten. */
-const Marking = ({ email }: { email: unknown }) => {
+const Marking = ({ email, accountId = "a" }: { email: unknown; accountId?: string }) => {
   useMarkRead(
-    "a",
+    accountId,
     { id: "inbox", role: "inbox", myRights: { maySetSeen: true } } as unknown as Mailbox,
     email as never,
+    { loading: false },
   );
   return null;
 };
@@ -155,6 +165,24 @@ describe("ConversationView: beim Zurückwechseln wieder aufgegangen", () => {
     stub.restored = true;
     open("c", "d");
     expect(marked()).toEqual([]);
+  });
+
+  it("lässt die offene Mail ungelesen, liest aber ihre neu dazugekommene Kopie", () => {
+    open("h").unmount();
+    stub.setSeen.mockClear();
+    stub.restored = true;
+    const unread = { keywords: {}, messageId: ["h@test"] };
+    stub.thread = [mail("h", 3, { inbox: true }, unread), mail("h2", 3, { sent: true }, unread)];
+    render(
+      <ConversationView
+        accountId="a"
+        mailbox={
+          { id: "inbox", role: "inbox", myRights: { maySetSeen: true } } as unknown as Mailbox
+        }
+        email={stub.thread[0] as never}
+      />,
+    );
+    expect(marked()).toEqual(["h2"]);
   });
 
   it("lässt auch eine Mail ungelesen, die schon beim ersten Öffnen gelesen war", () => {
@@ -324,5 +352,107 @@ describe("ConversationView: in derselben Unterhaltung weiter", () => {
     stub.thread = [...stub.thread, mail("c", 5, { inbox: true }, { keywords: {} })];
     view.rerender(show(stub.thread[0] as EmailSummary));
     expect(["a", "b", "c"].map((id) => isOpen(view, id))).toEqual([true, true, true]);
+  });
+});
+
+describe("ConversationView: als ungelesen markiert, während sie offen ist", () => {
+  const inbox = {
+    id: "inbox",
+    role: "inbox",
+    myRights: { maySetSeen: true },
+  } as unknown as Mailbox;
+  const show = () => (
+    <ConversationView accountId="a" mailbox={inbox} email={stub.thread[0] as never} />
+  );
+  const markedRead = () => stub.setSeen.mock.calls.flatMap(([ids]) => ids);
+  const copy = { messageId: ["a@test"] };
+
+  it("lässt eine schon gelesen geöffnete Mail und ihre Kopie ungelesen", () => {
+    // Jonas öffnet eine gelesene Mail und wählt in der Liste „Als ungelesen markieren“.
+    stub.thread = [mail("a", 3, { inbox: true }), mail("a2", 3, { sent: true }, copy)];
+    const view = render(show());
+    stub.thread = [
+      mail("a", 3, { inbox: true }, { keywords: {} }),
+      mail("a2", 3, { sent: true }, { ...copy, keywords: {} }),
+    ];
+    view.rerender(show());
+    expect(markedRead()).toEqual([]);
+  });
+
+  it("lässt eine ungelesen geöffnete Mail ungelesen, nachdem sie einmal gelesen wurde", () => {
+    stub.thread = [mail("a", 3, { inbox: true }, { keywords: {} })];
+    const view = render(show());
+    expect(markedRead()).toEqual(["a"]);
+    stub.thread = [mail("a", 3, { inbox: true })];
+    view.rerender(show());
+    stub.thread = [mail("a", 3, { inbox: true }, { keywords: {} })];
+    view.rerender(show());
+    expect(markedRead()).toEqual(["a"]);
+  });
+
+  it("liest eine ungelesene Kopie und eine neue Mail, die erst später dazukommen", () => {
+    stub.thread = [mail("a", 3, { inbox: true })];
+    const view = render(show());
+    stub.thread = [
+      mail("a", 3, { inbox: true }, { keywords: {} }),
+      mail("a2", 3, { inbox: true }, { ...copy, keywords: {} }),
+      mail("b", 4, { inbox: true }, { keywords: {} }),
+    ];
+    view.rerender(show());
+    expect(markedRead().sort()).toEqual(["a2", "b"]);
+  });
+
+  it("liest eine Mail, die nur im Cache noch als gelesen stand", () => {
+    // Auf dem Handy als ungelesen markiert, dann hier wieder geöffnet: erst der alte Stand, dann
+    // der vom Server.
+    stub.thread = [mail("a", 3, { inbox: true })];
+    stub.emailFetching = true;
+    const view = render(show());
+    stub.thread = [mail("a", 3, { inbox: true }, { keywords: {} })];
+    stub.emailFetching = false;
+    view.rerender(show());
+    expect(markedRead()).toEqual(["a"]);
+  });
+
+  it("lässt die Mail ungelesen, auch wenn der Thread noch lädt", () => {
+    stub.thread = [mail("a", 3, { inbox: true })];
+    stub.threadFetching = true;
+    const view = render(show());
+    stub.thread = [mail("a", 3, { inbox: true }, { keywords: {} })];
+    view.rerender(show());
+    stub.threadFetching = false;
+    view.rerender(show());
+    expect(markedRead()).toEqual([]);
+  });
+
+  it("liest eine als ungelesen markierte Mail, wenn man sie schließt und wieder öffnet", () => {
+    const unread = mail("a", 3, { inbox: true }, { keywords: {} });
+    const { rerender } = render(<Marking email={unread} />);
+    rerender(<Marking email={mail("a", 3, { inbox: true })} />);
+    rerender(<Marking email={unread} />);
+    expect(markedRead()).toEqual(["a"]);
+    rerender(<Marking email={undefined} />);
+    rerender(<Marking email={unread} />);
+    expect(markedRead()).toEqual(["a", "a"]);
+  });
+
+  it("liest eine Mail mit derselben ID in einem anderen Konto", () => {
+    // IDs gelten nur im eigenen Konto (RFC 8620 §1.2).
+    const { rerender } = render(<Marking email={mail("a", 3, { inbox: true })} />);
+    rerender(<Marking accountId="b" email={mail("a", 3, { inbox: true }, { keywords: {} })} />);
+    expect(markedRead()).toEqual(["a"]);
+  });
+
+  it("liest eine Kopie, die nur im Cache noch als gelesen stand", () => {
+    stub.thread = [mail("a", 3, { inbox: true }), mail("a2", 3, { sent: true }, copy)];
+    stub.threadFetching = true;
+    const view = render(show());
+    stub.thread = [
+      mail("a", 3, { inbox: true }),
+      mail("a2", 3, { sent: true }, { ...copy, keywords: {} }),
+    ];
+    stub.threadFetching = false;
+    view.rerender(show());
+    expect(markedRead()).toEqual(["a2"]);
   });
 });

@@ -88,7 +88,10 @@ export const importFileEvents = async (
     created.push(...Object.keys(result.created ?? {}));
     refused.push(...Object.values(result.notCreated ?? {}));
   }
-  const failed = refused.filter((error) => !error.properties?.includes("uid"));
+  // Eine vergebene UID nennt Stalwart ab 1.4 "alreadyExists", vorher an der Eigenschaft.
+  const failed = refused.filter(
+    (error) => error.type !== "alreadyExists" && !error.properties?.includes("uid"),
+  );
   return {
     imported: created.length,
     skipped: refused.length - failed.length,

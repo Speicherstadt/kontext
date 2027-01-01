@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CHANNELS_KEY, messagesKey, threadKey } from "@/chat-core/queries";
 import { CALLS_KEY } from "@/features/calls/queries";
 import { useCategoryMap, useSaveCategories } from "@/features/categories/queries";
@@ -13,6 +13,9 @@ import type { PhoneCall } from "@/lib/phone";
 import { applyCategoryChanges } from "../../../server/categories/changes";
 import type { LiveEvent } from "../../../server/live/hub";
 import { applyLiveEvent, useLive } from "./use-live";
+
+const liveReconnected = vi.hoisted(() => vi.fn());
+vi.mock("@/pwa/watch-for-updates", () => ({ liveReconnected }));
 
 vi.mock("@/auth/auth", () => ({ useClient: () => ({}) }));
 afterEach(() => vi.unstubAllGlobals());
@@ -355,5 +358,99 @@ describe("useLive", () => {
     // What happened between the two connections.
     act(() => opened[1]!.onopen?.());
     expect(queryClient.getQueryState(["tasks"])?.isInvalidated).toBe(true);
+  });
+
+  describe("meldet die Rückkehr der Verbindung", () => {
+    const connections = () => {
+      type Source = { onopen?: () => void; onerror?: () => void; readyState: number };
+      const opened: Source[] = [];
+      vi.stubGlobal(
+        "EventSource",
+        class {
+          static CLOSED = 2;
+          readyState = 0;
+          constructor() {
+            opened.push(this);
+          }
+          addEventListener() {}
+          close() {}
+        },
+      );
+      const queryClient = new QueryClient();
+      const setAccounts = (...ids: string[]) =>
+        queryClient.setQueryData(["session"], {
+          state: ids.join(),
+          accounts: Object.fromEntries(ids.map((id) => [id, {}])),
+        });
+      setAccounts("anna");
+      const wrapper = ({ children }: { children: ReactNode }) =>
+        createElement(QueryClientProvider, { client: queryClient }, children);
+      renderHook(() => useLive("anna"), { wrapper });
+      return {
+        opened,
+        setAccounts,
+        open: () => act(() => opened.at(-1)!.onopen?.()),
+        /** `refused`: Der Browser gibt auf, statt es selbst neu zu versuchen. */
+        fail: ({ refused = false } = {}) =>
+          act(() => {
+            const source = opened.at(-1)!;
+            source.readyState = refused ? 2 : 0;
+            source.onerror?.();
+          }),
+      };
+    };
+
+    beforeEach(() => liveReconnected.mockClear());
+    afterEach(() => vi.useRealTimers());
+
+    it("nicht beim ersten Verbinden, aber nach einem Abbruch, einmal je Abbruch", () => {
+      const live = connections();
+      live.open();
+      expect(liveReconnected).not.toHaveBeenCalled();
+      live.fail();
+      live.fail();
+      expect(liveReconnected).not.toHaveBeenCalled();
+      live.open();
+      expect(liveReconnected).toHaveBeenCalledTimes(1);
+      live.fail();
+      live.open();
+      expect(liveReconnected).toHaveBeenCalledTimes(2);
+    });
+
+    it("auch, wenn der Server beim Neustart ablehnt und die App es später selbst versucht", () => {
+      vi.useFakeTimers();
+      const live = connections();
+      live.open();
+      live.fail();
+      live.fail({ refused: true });
+      act(() => void vi.advanceTimersByTime(10_000));
+      expect(live.opened).toHaveLength(2);
+      expect(liveReconnected).not.toHaveBeenCalled();
+      live.open();
+      expect(liveReconnected).toHaveBeenCalledTimes(1);
+    });
+
+    it("nicht, wenn erst ein späterer Versuch das erste Mal verbindet", () => {
+      vi.useFakeTimers();
+      const live = connections();
+      live.fail({ refused: true });
+      act(() => void vi.advanceTimersByTime(10_000));
+      live.open();
+      expect(liveReconnected).not.toHaveBeenCalled();
+    });
+
+    it("beim Wechsel der Konten nur, wenn sie davor abgebrochen war", async () => {
+      const live = connections();
+      live.open();
+      act(() => void live.setAccounts("anna", "info"));
+      await vi.waitFor(() => expect(live.opened).toHaveLength(2));
+      live.open();
+      expect(liveReconnected).not.toHaveBeenCalled();
+      live.fail();
+      act(() => void live.setAccounts("anna"));
+      await vi.waitFor(() => expect(live.opened).toHaveLength(3));
+      live.open();
+      expect(liveReconnected).toHaveBeenCalledTimes(1);
+    });
   });
 });

@@ -99,6 +99,13 @@
       automerge: true,
     },
     {
+      // @speicherstadt/mcp pins the exact version of this SDK. Kontext hands it its own McpServer, so
+      // both must load the same copy: with a second one the types clash and /mcp answers clients on
+      // protocol 2026-07-28 with 500. Raise it in package.json together with @speicherstadt/mcp.
+      matchPackageNames: ["@modelcontextprotocol/server"],
+      enabled: false,
+    },
+    {
       // Kontext's own images move with its releases (release.yml), Schreibzeug with its own
       matchPackageNames: ["docker.io/tristanteu/**"],
       enabled: false,

@@ -80,7 +80,7 @@ const NotOnDevice = ({ onBack }: { onBack: () => void }) => (
 );
 
 export const MessageView = ({ accountId, mailbox, emailId }: Props) => {
-  const { data: email, isPending } = useEmail(accountId, emailId);
+  const { data: email, isPending, isFetching } = useEmail(accountId, emailId);
   const cards = useConversationLayout() === "cards";
   const wide = useMediaQuery("(min-width: 1536px)");
   const close = useCloseMail();
@@ -89,7 +89,7 @@ export const MessageView = ({ accountId, mailbox, emailId }: Props) => {
   // Als Letztes: Sind Mails ausgewählt, gilt das erste Esc der Auswahl; danach steht der Fokus oft
   // noch auf dem Kästchen.
   useShortcuts({ esc: emailId ? () => void close() : undefined }, { last: true, onCheckbox: true });
-  useMarkRead(accountId, mailbox, email);
+  useMarkRead(accountId, mailbox, email, { loading: isFetching });
   useLeaveMissing(email === null && !reading, OPEN_MAIL);
   useReading(accountId, email, "open");
   if (!emailId) {

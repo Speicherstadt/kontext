@@ -208,6 +208,7 @@ Set up the nightly backup before people work with the server: [Backups](installa
 
 - [Restore](installation-restore.md){ #wiederherstellen }
 - [Updates](installation-updates.md#6-updates){ #6-updates }
+    - [Stalwart 1.4.0](installation-updates.md#stalwart-140)
     - [Stalwart 1.3.2](installation-updates.md#stalwart-132){ #stalwart-132 }
     - [Stalwart 1.3.1](installation-stalwart-versions.md#stalwart-131){ #stalwart-131 }
     - [Stalwart 1.2.4](installation-stalwart-versions.md#stalwart-124){ #stalwart-124 }
