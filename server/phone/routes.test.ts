@@ -28,3 +28,45 @@ describe("pairing a telephone box", () => {
     expect((await tryCode("RIGHT-CODE", "198.51.100.7")).status).toBe(200);
   });
 });
+
+describe("recording a call", () => {
+  const setup = () => {
+    const record = vi.fn(async (_callId: string, _me: string, on: boolean) => ({
+      id: "call-1",
+      recording: on ? "running" : "stopped",
+    }));
+    const app = createPhoneRoutes({
+      service: { record },
+      boxFiles: new Hono(),
+      upgradeWebSocket: () => async () => new Response(null),
+      viewerOf: async () => ({ me: "max", accountIds: ["max"] }),
+    } as unknown as PhoneRouteDeps);
+    const send = (body?: string) =>
+      app.request("/calls/call-1/record", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body,
+      });
+    return { record, send };
+  };
+
+  it("starts and stops as the app asks, whatever else it sends", async () => {
+    const { record, send } = setup();
+    expect((await send(JSON.stringify({ on: true }))).status).toBe(200);
+    expect((await send(JSON.stringify({ on: false, since: "app" }))).status).toBe(200);
+    expect(record.mock.calls).toEqual([
+      ["call-1", "max", true],
+      ["call-1", "max", false],
+    ]);
+  });
+
+  it("refuses anything but a clear on or off, and leaves the recording as it is", async () => {
+    const { record, send } = setup();
+    for (const body of [undefined, "{", "null", "{}", '{"on":"false"}', '{"on":1}']) {
+      const refused = await send(body);
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toEqual({ error: "Ungültig" });
+    }
+    expect(record).not.toHaveBeenCalled();
+  });
+});

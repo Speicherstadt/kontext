@@ -99,4 +99,44 @@ describe("/api/push", () => {
     expect(await (await app.request("/mailboxes")).json()).toEqual({ off: ["info"] });
     expect(await (await put("info", true)).json()).toEqual({ off: [] });
   });
+
+  it("refuses to end a subscription without its endpoint, and keeps what is there", async () => {
+    const { app, saved, send } = setup();
+    const endpoint = "https://fcm.googleapis.com/fcm/send/max-phone";
+    await send("POST", { endpoint, keys });
+    for (const body of [{}, null, { endpoint: 7 }, [endpoint]]) {
+      const refused = await send("DELETE", body);
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toEqual({ error: "Angaben unvollständig." });
+    }
+    expect((await app.request("/subscriptions", { method: "DELETE" })).status).toBe(400);
+    expect(saved).toHaveLength(1);
+  });
+
+  it("ends a subscription for an app that sends more than the endpoint", async () => {
+    const { saved, send } = setup();
+    const endpoint = "https://fcm.googleapis.com/fcm/send/max-phone";
+    await send("POST", { endpoint, keys });
+    expect((await send("DELETE", { endpoint, expirationTime: null, keys })).status).toBe(200);
+    expect(saved).toHaveLength(0);
+    // Unknown to the server (ended with the session before): still fine.
+    expect((await send("DELETE", { endpoint })).status).toBe(200);
+  });
+
+  it("switches a mailbox only with a clear yes or no", async () => {
+    const { app } = setup();
+    const put = (body: unknown) =>
+      app.request("/mailboxes/info", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    for (const body of [{}, null, { on: "false" }, { on: 0 }]) {
+      const refused = await put(body);
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toEqual({ error: "Angaben unvollständig." });
+    }
+    expect(await (await app.request("/mailboxes")).json()).toEqual({ off: [] });
+    expect((await put({ on: false, accountId: "info" })).status).toBe(200);
+  });
 });
