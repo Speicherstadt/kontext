@@ -50,8 +50,7 @@ export type PasskeyAssertion = {
 };
 
 export type Credentials =
-  | { email: string; password: string; code?: string }
-  | { passkey: PasskeyAssertion };
+  { email: string; password: string; code?: string } | { passkey: PasskeyAssertion };
 
 /** What the browser needs to ask for a passkey (LoginResponse::PasskeyOptions). */
 export type PasskeyOptions = { challenge: string; rpId: string; timeout: number };

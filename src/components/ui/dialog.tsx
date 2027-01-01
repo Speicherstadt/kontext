@@ -1,6 +1,6 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useInsertionEffect, useRef } from "react";
 import { cn } from "@/lib/cn";
 import { m } from "@/paraglide/messages";
 
@@ -72,10 +72,11 @@ export const Dialog = ({
 }: DialogProps) => {
   // What had the focus when the dialog opened. Radix returns the focus there itself, but many
   // dialogs here open from the URL (?event=new): they mount open, and Radix then finds nothing to
-  // return to, so the keyboard's place was lost to the page's top. A layout effect runs before
-  // Radix moves the focus into the dialog (its FocusScope does so in an effect).
+  // return to, so the keyboard's place was lost to the page's top. A layout effect is too late:
+  // since react-portal 1.3 the content mounts in the same commit, and React then focuses a field
+  // with `autoFocus` before this component's layout effects. Insertion effects run before both.
   const opener = useRef<HTMLElement | null>(null);
-  useLayoutEffect(() => {
+  useInsertionEffect(() => {
     if (open && document.activeElement instanceof HTMLElement)
       opener.current = document.activeElement;
   }, [open]);

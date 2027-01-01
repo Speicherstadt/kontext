@@ -14,6 +14,7 @@ import {
   localDiff,
   locationName,
   meetingLink,
+  ownsEvent,
   participantEmail,
   shiftLocal,
   toDuration,
@@ -254,7 +255,7 @@ export const formToEvent = (
             calendarAddress: `mailto:${organizer.email}`,
             roles: { owner: true, attendee: true },
             participationStatus:
-              (organizerBefore?.roles?.owner && organizerBefore.participationStatus) || "accepted",
+              (ownsEvent(organizerBefore) && organizerBefore?.participationStatus) || "accepted",
           },
         ],
         ...invited.map(({ email, isResource, kind }, index) => {

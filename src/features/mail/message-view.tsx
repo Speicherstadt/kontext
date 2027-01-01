@@ -118,7 +118,7 @@ const OpenMail = ({ view, quick }: { view: View; quick: boolean }) => {
 };
 
 export const MessageView = ({ accountId, mailbox, emailId }: Props) => {
-  const { data: email, isPending } = useEmail(accountId, emailId);
+  const { data: email, isPending, isFetching } = useEmail(accountId, emailId);
   const next = useNextMail(emailId, email && { accountId, mailbox, email }, isPending);
   const close = useCloseMail();
   const reading = readingOffline.use();
@@ -126,7 +126,7 @@ export const MessageView = ({ accountId, mailbox, emailId }: Props) => {
   // Als Letztes: Sind Mails ausgewählt, gilt das erste Esc der Auswahl; danach steht der Fokus oft
   // noch auf dem Kästchen.
   useShortcuts({ esc: emailId ? () => void close() : undefined }, { last: true, onCheckbox: true });
-  useMarkRead(accountId, mailbox, email);
+  useMarkRead(accountId, mailbox, email, { loading: isFetching });
   useLeaveMissing(email === null && !reading, OPEN_MAIL);
   useReading(accountId, email, "open");
   if (!emailId) {

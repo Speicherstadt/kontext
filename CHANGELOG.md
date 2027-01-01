@@ -17,12 +17,27 @@ Versions without an entry are left out.
   the tab bar stay where they are. New: “Filter folders” finds folders of all mailboxes by name.
 - Opening a mail, contact, task or chat now slides it in, on the phone from the side; dialogs and menus appear with a
   short movement. Nothing moves with “Reduce motion” switched on in the system.
+- Mail on the phone: while you write, you see your text above the keyboard again. Addresses and subject scroll away
+  with it, “Send” and the attached files stay, and the formatting bar is one row that scrolls sideways. Before, a
+  reply could leave no room for the text at all (#849).
+- **Upgrade** Stalwart 1.4.0: make a backup, then raise `STALWART_VERSION=1.4.0` in `deploy/.env` (Quadlet:
+  `Image=…/stalwart:v1.4.0`) with this release, not before (installation guide, "Stalwart 1.4.0"). Kontext does not
+  need `STALWART_UPDATE_ROLE_PERMISSIONS=true`; once it was used, there is no way back to 1.3.2 without the backup.
+- Calendar: with Stalwart 1.4.0, saving an appointment keeps the organizer's own “tentative” or “declined”, and
+  importing a file counts an appointment that is already there as skipped, not as failed.
+- Mail on the phone: a draft opens at the top and without the keyboard, and the address, its label and “Cc / Bcc” stand
+  in one line again. “Reply to” comes with “Cc / Bcc”. On every screen, a reply reopened from Drafts goes on above the
+  quote, not behind it.
 - Send confidentially with links: if a link fails after the first mail or link went out, the others still go out,
   their codes are shown, and Kontext names who got none. Before, those codes were lost and sending again reached
   people twice. A refused link no longer stays behind in Drafts, and a click beside the codes no longer closes them.
 - Mail sidebar: the numbers next to the folders line up on the right, with and without “…”. Long folder names are
   shortened, so their number and “…” stay visible.
 - Tasks: the symbols in front of boards with long names no longer shrink.
+- Updates: an open app now notices a new version within about ten minutes instead of an hour, and shortly after the
+  server restarted. It also looks when you switch back to its window.
+- Updates: if a new version could not be installed, for example because the server was restarting, an open app still
+  announces it once a later attempt works. Before, the notice could stay away until the app was reloaded.
 
 ## 0.2.4 – 2026-12-29
 

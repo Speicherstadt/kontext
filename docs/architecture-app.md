@@ -21,16 +21,23 @@ the manifest is in `vite.config.ts`, the service worker in `src/sw/service-worke
   manifest with `cache-control: no-cache`, and the building blocks under `/assets/` with a hash in the name
   as permanent. Every build is a new worker with a new list of the files and their hashes;
   Workbox only loads what changed and clears out the old cache (`cleanupOutdatedCaches`). The app
-  checks for a new version every hour and every time it comes back to the foreground
-  (`src/pwa/pwa-status.tsx`).
+  checks for a new version by itself, at most once a minute and only with a network
+  (`src/pwa/watch-for-updates.ts`):
+    - every 10 minutes,
+    - when it comes back to the foreground or its window gets the focus,
+    - when the live connection is back after a drop, because the server may have restarted for an update. If the last
+      check is less than a minute old, this one follows once the minute is over.
 - **Reload on request.** A new version waits and announces itself with “A new version of Kontext is available. –
   Reload”; it only takes over after the click, so a mail you have started is not lost.
     - Before reloading, the click saves every open mail as a draft (`flushDrafts`, as on sign-out after inactivity);
       if that fails, the page reloads anyway.
     - Other open tabs, which the new worker also reloads, save their open mails beforehand in the same way
-      (`onNeedReload`).
+      (`reloadWithDrafts` in `src/pwa/pwa-status.tsx`). A tab loaded with Ctrl+Shift+R past the service worker stays as
+      it is and keeps the notice.
     - After the click the page always reloads – even a tab that was loaded with Ctrl+Shift+R past the service worker,
       or when another tab has already taken over the new version (`src/pwa/activate-update.ts`).
+    - If installing a version fails, for example because the server is restarting, every open tab still announces
+      it once a later check installs it, or a newer one (`src/pwa/watch-for-waiting.ts`).
     - If all windows are closed, the new one starts on the next open anyway.
 - **Which version is running:** *Settings → About Kontext* shows the
   version of the loaded app (from `package.json` at build time). The server reports
@@ -196,3 +203,9 @@ input field jumped up ahead of the keyboard and back again, however the heights 
 What shows under a shrinking page and behind the navigation bar is the app's background: `html` in the browser, and
 in the installed app `background_color` from the manifest, the app's dark tone (`#09090b`, `vite.config.ts`); no
 white strip.
+
+**Writing a mail** (both): below `md`, addresses, subject and text scroll together in one frame. The formatting bar (one
+row, scrolls sideways), the attached files and the bar with “Send” stay. When the frame gets too short for addresses and
+text side by side and the cursor is in the text, the text moves to the top of it
+(`src/features/mail/use-text-in-view.ts`). From `md` on the text scrolls on its own, and the frame only in a window too
+low for both.

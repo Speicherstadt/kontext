@@ -26,9 +26,11 @@ const settle = () => {
  * jeder schwebenden Ebene verwirft dies hier, bevor die Seite ihn sieht. Ein Druck ohne Klick (ein
  * Wischen) lässt nichts zurück: Der nächste Druck oder die nächste Taste räumt auf.
  *
- * Radix schließt ein Menü schon beim Drücken, ein Popover erst beim Klick, und nur, wenn der Klick
- * bis zum Dokument kommt (react-dismissable-layer, `deferPointerDownOutside`). Den verworfenen
- * Klick sieht es nicht; `onClose` schließt das Popover dann selbst.
+ * Radix schließt ein Menü mit der Maus schon beim Drücken, ein Popover erst beim Klick, und nur,
+ * wenn der Klick bis zum Dokument kommt (react-dismissable-layer, `deferPointerDownOutside`). Den
+ * verworfenen Klick sieht es nicht; `onClose` schließt das Popover dann selbst. Ab
+ * react-dismissable-layer 1.3 wartet beim Tippen auch ein Menü auf den Klick; ihm reicht der aus
+ * `settle`.
  */
 export const OnlyClose = ({ onClose }: { onClose?: () => void }) => {
   const close = useRef(onClose);

@@ -125,6 +125,14 @@ const task = (id: string, dueDate: string) => ({
 const tile = (name: string) => screen.getByRole("region", { name });
 const tiles = () => screen.queryAllByRole("region").map((region) => region.ariaLabel);
 
+// Eine Spalte wie am Handy: So stehen die Kacheln auf der Seite in ihrer Reihenfolge. jsdom wertet
+// Media Queries ab 31.1 selbst aus, mit einem Fenster von 1024 px.
+vi.stubGlobal("matchMedia", () => ({
+  matches: false,
+  addEventListener() {},
+  removeEventListener() {},
+}));
+
 beforeEach(() => {
   tileRows.set({});
   localStorage.clear();

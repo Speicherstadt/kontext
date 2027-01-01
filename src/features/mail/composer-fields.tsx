@@ -1,9 +1,10 @@
 /** The parts of the composer around the editor: header fields and attachments. */
 import { Paperclip, X } from "lucide-react";
-import { type RefObject, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { optionsOf, Select, type SelectEntry } from "@/components/ui/select";
 import type { OutgoingAttachment } from "@/jmap/mail";
 import type { EmailAddress } from "@/jmap/types";
+import { cn } from "@/lib/cn";
 import { formatSize } from "@/lib/format";
 import type { Suggestion } from "@/lib/groups";
 import { RecipientField } from "@/mail-core/recipient-field";
@@ -45,9 +46,10 @@ const Sender = ({
     return (
       <output
         aria-label={m.mail_from()}
-        className="flex min-w-0 flex-1 items-center gap-2 px-2.5 text-[14px]"
+        className="flex min-w-0 flex-1 items-center gap-2 text-[14px]"
       >
-        <span className="truncate">{only.label}</span>
+        {/* As in Select: the name keeps its room, a long hint is cut first. */}
+        <span className={cn("truncate", only.hint && "max-w-[70%] shrink-0")}>{only.label}</span>
         {only.hint ? <span className="min-w-0 truncate text-muted">{only.hint}</span> : null}
       </output>
     );
@@ -61,13 +63,13 @@ const Sender = ({
       variant="ghost"
       size="sm"
       showHint
-      className="-ml-0.5 w-auto max-w-full flex-initial text-[14px]"
+      className="-ml-2.5 w-auto max-w-full flex-initial text-[14px]"
     />
   );
 };
 
 const revealClass =
-  "tap-area mt-2 shrink-0 text-[13px] pointer-coarse:mt-3 text-muted hover:text-fg";
+  "tap-area h-7 my-1 shrink-0 text-[13px] pointer-coarse:my-2 text-muted hover:text-fg";
 
 /** To, Cc/Bcc and „Antwort an“, the last two shown when asked for. */
 const Recipients = (props: FieldsProps) => {
@@ -94,7 +96,12 @@ const Recipients = (props: FieldsProps) => {
           </button>
         ) : null}
         {!showReplyTo ? (
-          <button type="button" onClick={reveal("replyTo", onShowReplyTo)} className={revealClass}>
+          <button
+            type="button"
+            onClick={reveal("replyTo", onShowReplyTo)}
+            // On a phone the address needs the room; it comes with „Cc / Bcc“.
+            className={cn(revealClass, !showCopies && "max-md:hidden")}
+          >
             {m.mail_reply_to_field()}
           </button>
         ) : null}
@@ -133,12 +140,12 @@ const Recipients = (props: FieldsProps) => {
 export const ComposerFields = (props: FieldsProps) => (
   <div className="flex flex-col border-b border-border px-3 py-1 text-[13px]">
     <div className="flex h-9 pointer-coarse:h-11 items-center gap-2.5">
-      <span className="w-9 shrink-0 text-muted">{m.mail_from()}</span>
+      <span className="w-12 shrink-0 text-muted">{m.mail_from()}</span>
       <Sender senders={props.senders} identityId={props.identityId} onIdentity={props.onIdentity} />
     </div>
     <Recipients {...props} />
     <label className="flex h-9 pointer-coarse:h-11 items-center gap-2.5 border-t border-border">
-      <span className="w-9 shrink-0 text-muted">{m.mail_subject()}</span>
+      <span className="w-12 shrink-0 text-muted">{m.mail_subject()}</span>
       <input
         ref={props.subjectField}
         value={props.subject}
@@ -161,11 +168,18 @@ export const AttachmentList = ({
   attachments: OutgoingAttachment[];
   uploading: number;
   onRemove: (file: OutgoingAttachment) => void;
-}) =>
-  attachments.length > 0 || uploading > 0 ? (
+}) => {
+  const list = useRef<HTMLUListElement>(null);
+  const newest = attachments.at(-1)?.blobId;
+  // Die Liste ist in der Höhe begrenzt, damit dem Text Platz bleibt: Was dazukommt, soll man sehen.
+  useEffect(() => {
+    if (list.current && (newest || uploading)) list.current.scrollTop = list.current.scrollHeight;
+  }, [newest, uploading]);
+  return attachments.length > 0 || uploading > 0 ? (
     <ul
+      ref={list}
       aria-label={m.mail_attachments()}
-      className="m-0 flex list-none flex-wrap gap-2 border-t border-border p-2.5"
+      className="m-0 flex shrink-0 list-none flex-wrap gap-2 border-t border-border p-2.5 max-h-20 overflow-y-auto md:max-h-40"
     >
       {attachments.map((file) => (
         <li
@@ -190,3 +204,4 @@ export const AttachmentList = ({
       ) : null}
     </ul>
   ) : null;
+};

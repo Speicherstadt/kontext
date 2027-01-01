@@ -4,7 +4,7 @@
  * wählen über `aria-activedescendant`.
  */
 import { Search } from "lucide-react";
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { type KeyboardEvent, useId, useState } from "react";
 import { Highlighted } from "@/components/highlighted";
 import { cn } from "@/lib/cn";
 import { m } from "@/paraglide/messages";
@@ -74,15 +74,11 @@ const KEYS = ["ArrowDown", "ArrowUp", "Enter", "Escape"];
 export const SearchList = (props: Props) => {
   const { text, onText, groups, onPick, onClose } = props;
   const id = useId();
-  const input = useRef<HTMLInputElement>(null);
   const [chosen, setChosen] = useState<string>();
   const hits = groups.flatMap((group) => group.hits);
   // Nach der Kennung, nicht nach der Stelle: Später geladene Gruppen schieben sich darüber.
   const active = hits.find((hit) => hit.id === chosen) ?? hits[0];
   const optionId = (hit: Hit) => `${id}-${hit.id}`;
-
-  // Nicht `autoFocus`: Der Dialog merkt sich erst nach dem Einhängen, was vorher den Fokus hatte.
-  useEffect(() => input.current?.focus(), []);
 
   const step = (by: 1 | -1) => {
     if (!active) return;
@@ -108,7 +104,7 @@ export const SearchList = (props: Props) => {
       <label className="flex h-9 pointer-coarse:h-11 shrink-0 items-center gap-2 rounded-lg border border-border px-3 text-muted focus-ring-within">
         <Search size={16} aria-hidden="true" />
         <input
-          ref={input}
+          autoFocus
           type="text"
           role="combobox"
           aria-label={m.search_all_open()}

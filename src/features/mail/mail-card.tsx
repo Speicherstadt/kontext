@@ -18,6 +18,7 @@ import { readingOffline } from "@/lib/reading-offline";
 import { useOpenedPreview } from "@/mail-core/opened-mails";
 import { m } from "@/paraglide/messages";
 import { CardActions } from "./card-actions";
+import { useThreadQuery } from "./conversation";
 import { listedAttachments, MailContent, MailNotices, SenderLine, useMarkRead } from "./mail-parts";
 import { MessageDetails } from "./message-details";
 import { useEmail, useMailboxes } from "./queries";
@@ -137,12 +138,17 @@ const LoadingCard = (props: Pick<CardProps, "card" | "onToggle">) => (
 
 const OpenCard = (props: CardProps) => {
   const { accountId, mailbox, card, byHand, selected, onToggle, onJump } = props;
-  const { data: email } = useEmail(accountId, card.mail.id);
+  const { data: email, isFetching } = useEmail(accountId, card.mail.id);
+  const thread = useThreadQuery(accountId, card.mail.threadId);
   const cardMailbox = useCardMailbox(accountId, mailbox, card.mail);
   const [showDetails, setShowDetails] = useState(false);
   const reading = readingOffline.use();
   // Offen ist sie gelesen, wie eine allein geöffnete Mail.
-  useMarkRead(accountId, cardMailbox, email, card.copies);
+  useMarkRead(accountId, cardMailbox, email, {
+    loading: isFetching,
+    copies: card.copies,
+    copiesLoading: thread.isFetching,
+  });
   if (!email && reading) {
     return <p className="m-0 px-4 py-3 text-[14px] text-muted">{m.offline_mail_missing()}</p>;
   }
