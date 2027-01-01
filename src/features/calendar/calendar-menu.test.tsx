@@ -58,6 +58,7 @@ const calendar = (more: Partial<CalendarRef> & { id: string; name: string }): Ca
     accountId: "a",
     isPersonal: true,
     isOwner: true,
+    ofColleague: false,
     owner: "",
     ownerEmail: "",
     name,
@@ -82,17 +83,11 @@ const readOnly = calendar({
   key: "b:c9",
   isPersonal: false,
   isOwner: false,
+  ofColleague: true,
   owner: "Petra Keller",
   mayWrite: false,
-  // Was Kontext beim Teilen vergibt: weiter teilen darf nur der Besitzer (lib/sharing.ts).
-  calendar: {
-    id: "c9",
-    name: "Urlaub",
-    isDefault: false,
-    myRights: { mayReadItems: true, mayShare: false },
-  } as CalendarRef["calendar"],
 });
-/** Der Kalender eines gemeinsamen Postfachs: Dessen Mitglieder haben alle Rechte des Besitzers. */
+/** Der Kalender eines gemeinsamen Postfachs, für ein Mitglied. */
 const ofMailbox = calendar({
   id: "c5",
   name: "Info Termine",
@@ -100,12 +95,6 @@ const ofMailbox = calendar({
   key: "g:c5",
   isPersonal: false,
   owner: "info@weber-haustechnik.test",
-  calendar: {
-    id: "c5",
-    name: "Info Termine",
-    isDefault: false,
-    myRights: { mayReadItems: true, mayWriteAll: true, mayShare: true },
-  } as CalendarRef["calendar"],
 });
 
 const openOn = (name: string) => {
@@ -169,6 +158,21 @@ describe("a calendar's menu in the sidebar", () => {
     expect(openOn("Info Termine")).toEqual(["Anzeigen", "Erinnerung", "Als .ics exportieren"]);
   });
 
+  // Wer eingeladen ist und später Mitglied wird, brächte seinen Namen mit; ebenso, solange das
+  // Verzeichnis noch nicht sagt, wem der Kalender gehört.
+  it("offers no name and colour on a shared mailbox's calendar to someone invited to it", () => {
+    const calendarOfInvited = {
+      ...ofMailbox.calendar,
+      myRights: { mayReadItems: true, mayShare: false },
+    };
+    refs.calendars = [
+      { ...ofMailbox, isOwner: false, mayWrite: false, calendar: calendarOfInvited },
+    ];
+    render(<CalendarList onManage={vi.fn()} />);
+
+    expect(openOn("Info Termine")).toEqual(["Anzeigen", "Als .ics exportieren"]);
+  });
+
   // Das Menü verdeckt seine Zeile: der Punkt in der Farbe des Kalenders sagt, wem es gilt.
   it("marks Anzeigen with the calendar's colour", () => {
     render(<CalendarList onManage={vi.fn()} />);
@@ -200,6 +204,21 @@ describe("a calendar's menu in the sidebar", () => {
 
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     expect(await screen.findByRole("dialog", { name: "„Baustellen“ bearbeiten" })).toBeTruthy();
+  });
+
+  it.each([
+    [
+      "Urlaub",
+      "Nur für Sie. Ändert Petra Keller später Name oder Farbe, sehen Sie das dann nicht mehr.",
+    ],
+    ["Baustellen", null],
+  ])("says in the dialog of „%s“ whom the change is for", async (name, hint) => {
+    render(<CalendarList onManage={vi.fn()} />);
+    openOn(name);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Name und Farbe" }));
+    const dialog = await screen.findByRole("dialog", { name: `„${name}“ bearbeiten` });
+
+    expect(within(dialog).queryByText(/^Nur für Sie/)?.textContent ?? null).toBe(hint);
   });
 
   // Die Tastatur erreicht nur die Box: Nach dem Dialog, den das Menü geöffnet hat, steht sie wieder dort.
