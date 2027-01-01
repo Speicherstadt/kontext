@@ -60,7 +60,7 @@ token, without the server's key:
   Stalwart rejects the creation, and that also counts as already there.
 - **Writing:** `CalendarEvent/set` in the account of the target calendar, 100 events at a time, with
   `sendSchedulingMessages: false`. `method` (Google's export carries `METHOD:PUBLISH`) is dropped:
-  Stalwart rejects it on creation as immutable (`crates/jmap/src/calendar_event/set.rs`).
+  Stalwart rejects it on creation as immutable (`crates/jmap/src/calendar_event/set/`).
   Migration uses the same preparation (`prepareEvent`).
 
 ## Sharing address books and calendars { #adressbucher-und-kalender-teilen }
@@ -101,7 +101,7 @@ Moving a contact to another address book means
 replacing its `addressBookIds` with the new one; that only works within one account and only where you may
 write in all the old address books and in the new one (`mayWrite`: “move them to or from this AddressBook”).
 Kontext only offers such targets (`src/lib/contact-selection.ts`, `moveTargets`); Stalwart checks the same
-(`crates/jmap/src/contact/set.rs`).
+(`crates/jmap/src/contact/set/`).
 
 With “Edit” you may change an event in someone else's calendar if you or the calendar's owner organizes it.
 Accepting and declining are only available in your own calendar.

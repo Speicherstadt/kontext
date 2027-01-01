@@ -30,7 +30,7 @@ export type CalendarDialog = "edit" | "share" | "reminder";
  * gemeinsamen Postfächern: Stalwart 1.4 legt die Änderung eines Mitglieds auch beim Postfach ab
  * (`sync_owner_preferences`, crates/groupware/src/calendar/mod.rs), und wer noch nichts Eigenes
  * gesetzt hat, sieht sie dann. Ein Mitglied erkennt man an `mayShare`, das beim Teilen niemand
- * bekommt (lib/sharing.ts).
+ * bekommt (lib/sharing.ts); nicht an `isOwner`, das falsch ist, bis das Verzeichnis geladen ist.
  */
 export const calendarActions = (calendar: CalendarRef) => ({
   edit: calendar.isPersonal || calendar.calendar.myRights?.mayShare === false,

@@ -31,7 +31,8 @@ Right-click it in the sidebar, or use the context-menu key or Shift+F10 on its c
 | *Go to tasks* | *Tasks due* |
 | *Go to contacts* | *Birthdays* |
 
-Narrow windows and the phone have no sidebar; there the calendars are in *Manage calendars*.
+Narrow windows and the phone have no sidebar; there the calendars are in *Manage calendars*, with the same
+actions except the last two.
 
 ## Name and color { #color }
 
