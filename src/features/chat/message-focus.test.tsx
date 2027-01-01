@@ -117,7 +117,7 @@ const VIEWS = {
       parentId="m1"
       onClose={vi.fn()}
       onMakeTask={vi.fn()}
-      onDelete={vi.fn()}
+      title="lager"
     />
   ),
 };
