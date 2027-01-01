@@ -39,6 +39,8 @@ Versions without an entry are left out.
 - Settings: the group names in the overview are larger and darker, and screen readers can jump from one to the next.
 - On tablets and other touch screens, the icons in the bar on the left are larger and easier to hit. In a low window,
   such as a phone held sideways, they keep that size and the bar scrolls.
+- Mail: if you pick one of the suggested times under “Schedule send” and Kontext asks about external recipients, the
+  keyboard focus now stays in the question. Before, it jumped to the button behind it (#880).
 
 ## 0.2.4 – 2026-12-29
 

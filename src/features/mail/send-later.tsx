@@ -3,7 +3,7 @@
  * at eight) or one picked by hand. The server holds the mail until then (FUTURERELEASE).
  */
 import { CalendarClock, ChevronDown } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { MenuContent, MenuItem, MenuRoot, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { sendChoices, sendTimeLabel, validSendTime } from "@/lib/schedule";
@@ -18,10 +18,23 @@ export const SendLater = ({
   onPick: (at: Date) => void;
 }) => {
   const [picking, setPicking] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const chosen = useRef<Date | null>(null);
+  /**
+   * Erst wenn das Menü zu ist und der Knopf den Fokus hat: Dorthin gibt ihn eine Rückfrage vor dem
+   * Senden zurück. Ginge sie vorher auf, wäre der gewählte Eintrag mit dem Menü schon weg.
+   */
+  const pickChosen = () => {
+    const at = chosen.current;
+    if (!at) return;
+    chosen.current = null;
+    trigger.current?.focus();
+    onPick(at);
+  };
   return (
     <>
       <MenuRoot>
-        <MenuTrigger asChild>
+        <MenuTrigger asChild ref={trigger}>
           <Button
             variant="primary"
             size="icon"
@@ -34,9 +47,14 @@ export const SendLater = ({
             <ChevronDown size={16} />
           </Button>
         </MenuTrigger>
-        <MenuContent align="end" side="top">
+        <MenuContent align="end" side="top" onCloseAutoFocus={pickChosen}>
           {sendChoices(new Date()).map((choice) => (
-            <MenuItem key={choice.label} onSelect={() => onPick(choice.at)}>
+            <MenuItem
+              key={choice.label}
+              onSelect={() => {
+                chosen.current = choice.at;
+              }}
+            >
               <CalendarClock size={16} /> {choice.label}
               <span className="ml-auto pl-4 text-[12px] text-muted">
                 {sendTimeLabel(choice.at)}

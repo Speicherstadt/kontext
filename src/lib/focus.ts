@@ -90,7 +90,7 @@ export const standInsFor = (owner: HTMLElement): HTMLElement[] => {
 };
 
 /** Verschwindet ein Element, verwirft der Browser den Fokus; Radix setzt ihn auf den Dialog darum. */
-const isFocusLost = () => {
+export const isFocusLost = () => {
   const active = document.activeElement;
   return !active || active === document.body || active.matches(DIALOG);
 };

@@ -161,4 +161,39 @@ describe("MenuContent", () => {
 
     expect(onOpen).toHaveBeenCalledOnce();
   });
+
+  const renderWithField = (onSelect: (field: HTMLElement) => void) => {
+    render(
+      <>
+        <MenuRoot>
+          <MenuTrigger>Sortieren</MenuTrigger>
+          <MenuContent>
+            <MenuItem onSelect={() => onSelect(screen.getByLabelText("Name"))}>Umbenennen</MenuItem>
+          </MenuContent>
+        </MenuRoot>
+        <input aria-label="Name" />
+      </>,
+    );
+    return { button: screen.getByText("Sortieren"), field: screen.getByLabelText("Name") };
+  };
+
+  it("leaves the focus with what took it after the choice", async () => {
+    const { field } = renderWithField((input) => queueMicrotask(() => input.focus()));
+    await opened();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Umbenennen" }));
+    await tick();
+
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(field);
+  });
+
+  it("gives the focus back to its button when nothing took it", async () => {
+    const { button } = renderWithField(() => undefined);
+    await opened();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Umbenennen" }));
+    await tick();
+
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
 });
