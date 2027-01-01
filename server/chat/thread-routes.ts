@@ -1,6 +1,6 @@
 /**
- * /api/chat answers and reactions: the thread of a message, and emojis on messages. Mounted by
- * routes.ts behind its sign-in check; who sees the channel may read, answer and react.
+ * /api/chat answers and reactions: the thread of a message, emojis on messages, and which emojis
+ * to offer first. Mounted by routes.ts behind its sign-in check; who sees the channel may read, answer and react.
  */
 import { Hono } from "hono";
 import type { SessionAccount } from "../categories/routes";
@@ -12,6 +12,7 @@ import {
   reactionSchema,
   type Viewer,
 } from "./chat";
+import { emojiRanking, rankingSince } from "./emoji-ranking";
 import type { MessageStore } from "./messages";
 import type { ChatStore } from "./store";
 
@@ -53,6 +54,13 @@ export const createThreadRoutes = ({
     );
     publishChanged(hub, found.channel, message);
     return c.json({ message });
+  });
+
+  /** Die eigene Rangfolge, nur für einen selbst; die einzelnen Benutzungen bleiben hier. */
+  app.get("/emojis", async (c) => {
+    const now = new Date();
+    const uses = await messages.emojiUses(c.get("viewer").me, rankingSince(now));
+    return c.json(emojiRanking(uses, now));
   });
 
   return app;

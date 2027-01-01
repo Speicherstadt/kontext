@@ -9,7 +9,7 @@ Regel kommt im selben Pull Request hierher wie die Änderung, die sie braucht.
 - **Betriebsmodus Operate & Read:** Arbeitswerkzeug für Mail, Kalender, Kontakte, Aufgaben, Chat, Telefonie und
   Dokumente. Ruhe, Scanbarkeit und kurze Wege zählen mehr als Dekoration.
 - **Ruhig und dicht:** klare Linien statt Schatten; Schatten nur an schwebenden Elementen (Dialoge, Popovers, Menüs).
-  Keine Verläufe.
+  Keine Verläufe, außer zum Ausblenden einer Leiste, die zur Seite weitergeht.
 - **Eine Hauptaktion je Ansicht** (`primary`); sekundäre Aktionen sind `outline`, `ghost` oder `subtle`, Löschen ist
   `danger`.
 - **Maßstab shadcn/ui (new-york-v4):** Die Höhen der Bausteine (`md` 36 px, `sm` 32 px, Icon-Buttons 36/32 px)
@@ -68,6 +68,10 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   1400 px breit. Eine leere Kachel bleibt klein und sagt es in einem Satz.
 - **Aufklappen in der Seitenleiste:** Abschnitte und Ordner mit Unterordnern tragen den Pfeil links in der
   Symbolspalte. Die Kopfzeile des eigenen Postfachs ist `font-semibold`, die der anderen `font-medium`.
+- **Zahlen in der Seitenleiste:** rechtsbündig untereinander, an der Kopfzeile wie an jeder Zeile, mit und ohne „…“.
+  Mit der Maus macht die Zahl dem Menü erst beim Überfahren Platz. Bei Touch und unter `md` steht „…“ immer da, und
+  in Zeilen ohne Menü rückt die Zahl um seine Breite ein; nur an Kopfzeilen mit „+“ und „…“ steht sie weiter links
+  (`folder-menu.tsx`, `sidebar-count.tsx`).
 - **Spalten:** Modul-Seitenleiste einheitlich `--spacing-sidebar: 236px` ab `lg`, damit beim Modulwechsel nichts
   springt; Liste und Detailansicht nebeneinander ab `md` (768 px).
 - **Mailliste:** 320 px, ab `xl` bis 408 px, damit alle Aktionen der Auswahl nebeneinander passen; am rechten Rand
@@ -166,6 +170,15 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   in die Zeile, stehen sie darüber (`order-first`), kommen mit Tab aber weiter nach den Schaltern: So ist die Reihenfolge
   in jeder Breite gleich. Die Zeile darüber nennt, wofür die Zeit ist („Erinnerung:“), sonst liest sie sich wie „Später
   senden“. „Senden“ bleibt ab etwa 350 px Fensterbreite (normale Schriftgröße) in der Zeile der übrigen Knöpfe.
+- **Mail schreiben am Handy (`src/features/mail/composer.tsx`):** Unter `md` scrollen Adressen, Betreff und Text gemeinsam
+  im Rahmen. Stehen bleiben die Formatierungsleiste, die Anhänge (höchstens 80 px, darin scrollbar) und die Leiste mit
+  „Senden“. Die Formatierungsleiste ist dort eine Reihe, die zur Seite scrollt; solange rechts etwas folgt, blendet sie
+  dort aus, denn die Knöpfe enden je nach Breite genau am Rand und sähen sonst vollständig aus. Wird es mit der Tastatur
+  eng und steht die Schreibmarke im Text, rückt der Text an den Anfang (`use-text-in-view.ts`).
+- **Entwurf öffnen (`src/features/mail/composer-fill.ts`):** Bei Touch geht der Fokus auf das Formular statt in den Text,
+  sonst verdeckte die Tastatur, was man zuerst lesen will. Eine Antwort geht über dem Zitat weiter, nicht dahinter.
+- **Kopf der Mail am Handy (`src/features/mail/composer-fields.tsx`):** Der Platz gehört dem Text, „Antwort an“ kommt
+  erst mit „Cc / Bcc“.
 - **Mail verlassen (`src/features/mail/composer-draft.ts`):** Nach Senden, Verwerfen, Schließen und „Als Entwurf
   speichern“ geht der Fokus in die Mail, die dann offen ist (nach Antwort oder Weiterleitung), sonst in die Nachrichtenliste,
   nie auf `body`. „Verwerfen“ fragt nur, wenn etwas verloren ginge (Geschriebenes oder ein geöffneter Entwurf). Von einer

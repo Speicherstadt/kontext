@@ -14,6 +14,9 @@ afterEach(cleanup);
 
 const mouse = { pointerType: "mouse", button: 0 };
 
+/** Radix hört erst ab der nächsten Task auf das, was neben einer Ebene geschieht. */
+const tick = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
 const Folders = ({ onPick }: { onPick: () => void }) => (
   <MenuRoot>
     <MenuTrigger>Weitere Aktionen</MenuTrigger>
@@ -49,11 +52,12 @@ describe("MenuSub", () => {
     expect(onPick).toHaveBeenCalledOnce();
   });
 
-  it("closes the submenu when the mouse goes to another item of the menu", () => {
+  it("closes the submenu when the mouse goes to another item of the menu", async () => {
     render(<Folders onPick={vi.fn()} />);
     fireEvent.pointerDown(screen.getByText("Weitere Aktionen"), mouse);
     fireEvent.click(screen.getByRole("menuitem", { name: "Verschieben nach …" }));
     expect(screen.queryByRole("menu", { name: "Verschieben nach …" })).not.toBeNull();
+    await tick();
 
     fireEvent.pointerMove(screen.getByRole("menuitem", { name: "Antworten" }), mouse);
 
@@ -75,10 +79,9 @@ const MailList = ({ onOpen, onPick }: { onOpen: () => void; onPick?: () => void 
   </>
 );
 
-/** Radix hört erst ab der nächsten Task auf einen Druck daneben. */
 const opened = async () => {
   fireEvent.pointerDown(screen.getByText("Sortieren"), mouse);
-  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  await tick();
   expect(screen.queryByRole("menu")).not.toBeNull();
 };
 
@@ -91,6 +94,7 @@ describe("MenuContent", () => {
 
     fireEvent.pointerDown(mail, { pointerType: "touch", button: 0 });
     fireEvent.click(mail);
+    await tick();
 
     expect(screen.queryByRole("menu")).toBeNull();
     expect(onOpen).not.toHaveBeenCalled();

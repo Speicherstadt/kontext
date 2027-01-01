@@ -90,7 +90,7 @@ const confidential = async (page: Page) => {
   // Escape gives the focus back to "More actions", whose hint shows on keyboard focus.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await expect(form.getByRole("status").filter({ hasText: ui("secure_note_link") })).toBeVisible();
-  // No hint over the picture (docs/development.md: hints are role "tooltip").
+  // No hint over the picture (docs/development-e2e.md: hints are role "tooltip").
   await expect(page.getByRole("tooltip")).toHaveCount(0);
   await shot(page, "phone-confidential");
   // No draft left behind for the pictures after this one.

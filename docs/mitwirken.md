@@ -1,8 +1,8 @@
 ---
 title: "Contributing"
 description: >-
-  How a contribution to Kontext comes about: taking on a task, branches, titles and commits, working with AI agents,
-  automatic checks, issues, accepting contributions and review.
+  How to contribute to Kontext: taking on a task, branches and commits, working with AI agents,
+  automatic checks, issues and review.
 ---
 
 # Contributing
@@ -132,7 +132,7 @@ There is no red test for Markdown: a finding needs a quote and the evidence agai
 | --- | --- |
 | Everything after review with green CI | by squash, by the maintainer or, with their consent, by a collaborator |
 | Sensitive (`heikel` in `.github/werkbank.json`) | only after an “OK” from the maintainer on a short summary with a source |
-| Without an issue, a fundamental decision, declining | the maintainer decides first |
+| Without an issue (except a fix for a vulnerability), a fundamental decision, declining | the maintainer decides first |
 | Release | only after an explicit “OK” from the maintainer (skill `release`) |
 | Repair of a red `main` | directly on `main`, by the maintainer or on their instruction: only what makes the check green again, no test weakened |
 | Red CI caused by the pull request, code without TDD review, Markdown without docs check | not |

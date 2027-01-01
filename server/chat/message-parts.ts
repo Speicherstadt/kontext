@@ -2,10 +2,25 @@
  * What hangs on chat messages besides their cards and files: reactions, the answers in their
  * thread, the folded text for the search; and taking out what is older than the company keeps.
  */
-import { and, asc, count, eq, inArray, isNotNull, isNull, lt, max, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  max,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
 import { type Card, fold, isSealed, type Message, type Reaction, type Replies } from "./chat";
+import type { EmojiUse } from "./emoji-ranking";
 import type { ChatFiles } from "./files";
 import { plainText } from "./summary";
 
@@ -65,6 +80,19 @@ export const setReaction = async (
     );
 };
 
+/**
+ * Die eigenen Reaktionen seit `since`, für die Rangfolge der Emojis. Einen eigenen Zähler gibt es
+ * nicht: Was zurückgenommen, gelöscht oder nach der Aufbewahrungsfrist weg ist, zählt nicht mehr.
+ */
+export const emojiUses = (db: Db, memberId: string, since: Date): Promise<EmojiUse[]> =>
+  db
+    .select({ emoji: schema.chatReactions.emoji, at: schema.chatReactions.createdAt })
+    .from(schema.chatReactions)
+    .where(
+      and(eq(schema.chatReactions.memberId, memberId), gte(schema.chatReactions.createdAt, since)),
+    )
+    .orderBy(asc(schema.chatReactions.createdAt));
+
 /** How many answers each message has, when the last came, and who wrote them. */
 export const repliesOf = async (db: Db, ids: string[]) => {
   const byMessage = new Map<string, Replies>();
@@ -107,6 +135,22 @@ export const threadPeople = async (db: Db, parentId: string): Promise<string[]> 
     .from(schema.chatMessages)
     .where(or(eq(schema.chatMessages.id, parentId), eq(schema.chatMessages.parentId, parentId)));
   return rows.map((row) => row.authorId);
+};
+
+/** Channels where mails of this sender were shared, the latest first. */
+export const channelsOfParty = async (db: Db, party: string): Promise<string[]> => {
+  if (!party) return [];
+  const rows = await db
+    .select({
+      channelId: schema.chatCards.channelId,
+      latest: sql<number>`max(${schema.chatMessages.createdAt})`,
+    })
+    .from(schema.chatCards)
+    .innerJoin(schema.chatMessages, eq(schema.chatMessages.id, schema.chatCards.messageId))
+    .where(eq(sql`lower(${schema.chatCards.party})`, party.toLowerCase()))
+    .groupBy(schema.chatCards.channelId)
+    .orderBy(desc(sql`max(${schema.chatMessages.createdAt})`));
+  return rows.map((row) => row.channelId);
 };
 
 /** Fills in the search text of messages from before it was kept (once, at start). */

@@ -1,5 +1,5 @@
 ---
-title: "Mail, Kalender, Chat und Telefonie in einer App: alle Funktionen"
+title: "Alle Funktionen: Mail, Kalender, Chat, Telefonie"
 description: >-
   Alle Funktionen von Kontext: Postfächer fürs Team, Kalender, Kontakte, Aufgaben, Chat,
   Telefonie und Dokumente. Selbst betrieben, Open Source.
@@ -39,8 +39,23 @@ Die verlinkten Seiten zu den einzelnen Funktionen gibt es zurzeit nur auf Englis
 | [**Verschlüsselung**](../encryption.md) | OpenPGP und S/MIME im Browser, „Vertraulich senden“ an beliebige Empfänger, Ende-zu-Ende-verschlüsselter Chat |
 | [**KI-Agenten (MCP)**](../agents.md) | Claude & Co. suchen Kunden, Mails, Termine und Aufgaben heraus, legen Entwürfe an und laden Kollegen zu Terminen ein – sie senden nie nach außen und löschen nie |
 | [**Firmenverwaltung und Umzug**](../company.md) | Mitarbeiter, gemeinsame Postfächer mit Berechtigungen, Abwesenheitsnotiz mit Vertretung, ausscheidende Mitarbeiter, Umzug von Microsoft 365, Gmail, Outlook (PST) |
-| [**App, Handy und Konto**](../app.md) | [Startseite der App](../app.md#startseite), installierbar auf PC, Android und iPhone, Benachrichtigungen auch bei geschlossener App, Handy-Ansichten mit einer Tab-Leiste nach Wahl, hell und dunkel, Anmeldung mit Code |
+| [**App, Handy und Konto**](../app.md) | [Startseite der App](../app-start.md#startseite), installierbar auf PC, Android und iPhone, Benachrichtigungen auch bei geschlossener App, Handy-Ansichten mit einer Tab-Leiste nach Wahl, hell und dunkel, Anmeldung mit Code |
 | [**Barrierefreiheit**](../accessibility.md) | Ziel WCAG 2.2 AA (EN 301 549, BITV 2.0): Screenreader, Tastatur, Kontrast, reduzierte Bewegung; jede Seite wird automatisch mit axe geprüft |
+
+## Mail nach Aufgabe { #mail }
+
+| Ich will … | Seite (Englisch) |
+| --- | --- |
+| Mails und Anhänge lesen, drucken | [Lesen](../mail-reading.md) |
+| suchen, sortieren, zurückstellen, löschen | [Ordnen, suchen, löschen](../mail-organize.md) |
+| Ordner anlegen, Mail-Dateien importieren | [Ordner](../mail-folders.md) |
+| eine Mail schreiben | [Schreiben](../mail-writing.md) |
+| später senden, Bestätigungen anfordern | [Senden](../mail-sending.md) |
+| info@ im Team bearbeiten | [Gemeinsame Postfächer](../mail-team.md) |
+| Regeln, Abwesenheit, Vertretung einrichten | [Regeln und Abwesenheit](../mail-rules.md) |
+| Signaturen und Textbausteine einrichten | [Signaturen und Textbausteine](../mail-signatures.md) |
+| Aliase, Gmail, GMX, maskierte Adressen nutzen | [Weitere Adressen](../mail-addresses.md) |
+| eine Warnung verstehen | [Sicherheit](../mail-security.md) |
 
 ## Betrieb { #betrieb }
 

@@ -5,6 +5,8 @@
  * Pure functions.
  */
 
+import { replaceTags } from "../../html-text";
+
 export type GraphContact = {
   displayName?: string | null;
   givenName?: string | null;
@@ -178,9 +180,8 @@ const textOf = (event: GraphEvent): string => {
   const body = event.body;
   if (!body?.content) return event.bodyPreview ?? "";
   if (body.contentType?.toLowerCase() !== "html") return body.content.trim();
-  return body.content
-    .replace(/<(br|\/p|\/div)[^>]*>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
+  const lines = replaceTags(body.content, /<(br|\/p|\/div)[^>]*>/gi, "\n");
+  return replaceTags(lines, /<[^>]+>/g, "")
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")

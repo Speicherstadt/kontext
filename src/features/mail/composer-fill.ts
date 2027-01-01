@@ -160,6 +160,8 @@ export type FillInput = {
   serverEncrypted: { done: boolean; value: boolean };
   held: HeldFiles;
   pics: ReturnType<typeof useComposerImages>;
+  /** Whether focusing the text opens an on-screen keyboard. */
+  finger: boolean;
   onClosedForward: () => void;
 };
 
@@ -180,6 +182,9 @@ const fillFields = (
   state.setSubject((current) => current || prefill?.subject || start.subject);
   state.setThreading({ inReplyTo: start.inReplyTo, references: start.references });
 };
+
+/** Whether a saved draft still has the mail it answers or forwards below its own text. */
+const hasOriginal = (html: string) => html.includes("<blockquote") || html.includes(FORWARD_MARKER);
 
 /**
  * The text: the prefill, the sender's signature, the quote. What was typed while they loaded stays
@@ -208,16 +213,22 @@ const fillText = (input: FillInput, html: string, signature: string) => {
   editor.commands.setContent(content);
   // The caret, also for whoever comes later: left alone it would have the signature's block
   // selected, and the first letter would replace it.
-  editor.commands.setTextSelection(mode === "draft" ? editor.state.doc.content.size : 0);
+  // An answer goes on above its quote, also when reopened as a draft; any other draft, and an answer
+  // whose quote was deleted, at its end.
+  const atEnd = mode === "draft" && !(input.state.answers.current && hasOriginal(html));
+  editor.commands.setTextSelection(atEnd ? editor.state.doc.content.size : 0);
   // Into the text – unless one is already typing elsewhere (e.g. the recipient).
   const active = document.activeElement;
   const typing = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement;
-  if (!typing) editor.commands.focus();
+  if (typing) return;
+  // A draft is read first: on a phone the keyboard would cover it, so it waits for a tap.
+  if (mode === "draft" && input.finger) editor.view.dom.closest("form")?.focus();
+  else editor.commands.focus();
 };
 
 /**
  * What was added while loading is in Stalwart already; for a mail now to be encrypted it comes into
- * the browser, as when the lock is switched on by hand (docs/encryption.md).
+ * the browser, as when the lock is switched on by hand (docs/encryption-mail.md).
  */
 const keepInBrowser = async ({ state, pics, held }: FillInput) => {
   const map = await held.pull([...state.attachments, ...pics.images]);

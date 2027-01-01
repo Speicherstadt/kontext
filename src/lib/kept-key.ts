@@ -1,5 +1,5 @@
 /**
- * Den entsperrten eigenen Schlüssel auf diesem Gerät behalten, wenn man es wählt (docs/encryption.md):
+ * Den entsperrten eigenen Schlüssel auf diesem Gerät behalten, wenn man es wählt (docs/encryption-keys.md):
  * Der Browser erzeugt einen nicht exportierbaren AES-GCM-Schlüssel, verschlüsselt damit den offenen
  * Schlüssel und legt beides mit einer Frist ab. Der Speicher wird übergeben (IndexedDB im Browser,
  * kept-key-store.ts; im Test ein Fake).
@@ -11,7 +11,7 @@
  * (exportKey wird verweigert), die Platte schützt das aber nicht: Der Browser darf das
  * Schlüsselmaterial unverschlüsselt im Profil ablegen, auch nach dem Löschen noch eine Weile (Web
  * Cryptography API, „Security considerations“). Wer an das Profil kommt oder Script in diesem
- * Origin ausführt, kann den offenen Schlüssel während der Frist also lesen (docs/encryption.md).
+ * Origin ausführt, kann den offenen Schlüssel während der Frist also lesen (docs/encryption-keys.md).
  */
 
 /** Wie lange der Schlüssel offen bleibt: bis zum Neuladen (Standard), 8 Stunden, bis zur Abmeldung. */

@@ -3,15 +3,7 @@
  * first: it is the most common; the German ones because small businesses often started there.
  */
 export type ProviderId =
-  | "gmail"
-  | "m365"
-  | "gmx"
-  | "webde"
-  | "t-online"
-  | "ionos"
-  | "strato"
-  | "1und1"
-  | "other";
+  "gmail" | "m365" | "gmx" | "webde" | "t-online" | "ionos" | "strato" | "1und1" | "other";
 
 export type Provider = { id: ProviderId; name: string; host: string; port: number };
 

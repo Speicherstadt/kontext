@@ -5,6 +5,7 @@
 import { Link } from "@tanstack/react-router";
 import { Pencil } from "lucide-react";
 import { useState } from "react";
+import { COLOR_DOT } from "@/components/ui/color-choice";
 import { Tooltip } from "@/components/ui/tooltip";
 import { type Category, COLOR_STYLES, categorySearch } from "@/lib/categories";
 import { cn } from "@/lib/cn";
@@ -66,7 +67,7 @@ export const CategoryNav = ({
         >
           <span
             aria-hidden="true"
-            className={cn("ml-[3px] size-2.5 rounded-full", COLOR_STYLES[category.color].dot)}
+            className={cn("ml-[3px] size-2.5", COLOR_DOT, COLOR_STYLES[category.color].dot)}
           />
           <span className="truncate">{category.name}</span>
         </Link>

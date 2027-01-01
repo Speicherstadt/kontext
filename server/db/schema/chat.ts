@@ -17,7 +17,7 @@ export const chatChannels = sqliteTable(
     accountId: text("account_id").unique(),
     /** The sorted members of a direct channel: the same people find the same conversation. */
     directKey: text("direct_key").unique(),
-    /** End-to-end encrypted (docs/encryption.md, building block 5): the server holds only cipher text. */
+    /** End-to-end encrypted (docs/encryption-chat.md): the server holds only cipher text. */
     confidential: integer("confidential", { mode: "boolean" }).notNull().default(false),
     createdBy: text("created_by").notNull(),
     lastMessageAt: integer("last_message_at", { mode: "timestamp_ms" }),
@@ -86,7 +86,11 @@ export const chatReactions = sqliteTable(
     emoji: text("emoji").notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   },
-  (table) => [primaryKey({ columns: [table.messageId, table.memberId, table.emoji] })],
+  (table) => [
+    primaryKey({ columns: [table.messageId, table.memberId, table.emoji] }),
+    // Für die Rangfolge der eigenen Emojis (message-parts.ts, emojiUses).
+    index("chat_reactions_member").on(table.memberId, table.createdAt),
+  ],
 );
 
 /** One person's settings for a channel: muted ones count no unread and send no notification. */

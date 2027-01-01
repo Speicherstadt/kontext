@@ -5,17 +5,50 @@
  */
 import { Plus, SmilePlus } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useEmojiRanking } from "@/chat-core/use-emoji-ranking";
 import { PopoverContent, PopoverRoot, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { Message } from "@/lib/chat";
-import { QUICK_REACTIONS, reactionNames } from "@/lib/chat-threads";
+import { reactionNames } from "@/lib/chat-threads";
 import { cn } from "@/lib/cn";
+import { findEmoji } from "@/lib/emoji";
 import { m } from "@/paraglide/messages";
 import { EmojiPicker } from "./emoji-picker";
 import type { HoverOpen } from "./hover-open";
+import { reactLabel } from "./react-label";
 
 /** Which emojis show beside a message: the quick ones, every one, or none (null). */
 export type ShownEmojis = "quick" | "all" | null;
+
+/** Ein eigenes Bauteil, das mit den Emojis aufgeht: So lange bleibt ihre Reihenfolge stehen. */
+const QuickRow = ({ onPick, onMore }: { onPick: (emoji: string) => void; onMore: () => void }) => {
+  const { quick } = useEmojiRanking();
+  return (
+    <>
+      {quick.map((emoji) => (
+        <button
+          key={emoji}
+          type="button"
+          aria-label={reactLabel(findEmoji(emoji))}
+          onClick={() => onPick(emoji)}
+          className="tap-area flex size-9 items-center justify-center rounded-full text-[22px] transition-[transform,background-color] hover:bg-hover active:scale-[0.97]"
+        >
+          {emoji}
+        </button>
+      ))}
+      <Tooltip label={m.emoji_more()} side="top">
+        <button
+          type="button"
+          aria-label={m.emoji_more()}
+          onClick={onMore}
+          className="tap-area flex size-9 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-fg"
+        >
+          <Plus size={20} />
+        </button>
+      </Tooltip>
+    </>
+  );
+};
 
 /**
  * The emojis to choose from, beside `children`, which hold what they hang on (`ReactionTrigger`,
@@ -87,32 +120,13 @@ export const ReactionPopover = ({
         {shown === "all" ? (
           <EmojiPicker onPick={pick} className="h-full" />
         ) : (
-          <>
-            {QUICK_REACTIONS.map((emoji) => (
-              <button
-                key={emoji}
-                type="button"
-                aria-label={m.chat_react_with({ emoji })}
-                onClick={() => pick(emoji)}
-                className="tap-area flex size-9 items-center justify-center rounded-full text-[22px] transition-[transform,background-color] hover:bg-hover active:scale-[0.97]"
-              >
-                {emoji}
-              </button>
-            ))}
-            <Tooltip label={m.emoji_more()} side="top">
-              <button
-                type="button"
-                aria-label={m.emoji_more()}
-                onClick={() => {
-                  hover?.keep();
-                  onShown("all");
-                }}
-                className="tap-area flex size-9 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-fg"
-              >
-                <Plus size={20} />
-              </button>
-            </Tooltip>
-          </>
+          <QuickRow
+            onPick={pick}
+            onMore={() => {
+              hover?.keep();
+              onShown("all");
+            }}
+          />
         )}
       </PopoverContent>
     </PopoverRoot>

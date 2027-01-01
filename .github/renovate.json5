@@ -68,6 +68,14 @@
       enabled: false,
     },
     {
+      // Held back, and pinned in package.json for the lock file maintenance: Vitest (5.1.2 and
+      // 5.2.0-beta.3) reads the bytes of a Blob through jsdom/lib/generated/idl/utils.js, which
+      // jsdom 31.3 no longer has, so URL.createObjectURL throws in the tests. Remove both once
+      // Vitest finds its way around that.
+      matchPackageNames: ["jsdom"],
+      allowedVersions: "<31.3.0",
+    },
+    {
       // The images of docker/ and box/, ci.yml, the bun-version of the workflows and the types in
       // one PR, so the Bun Kontext is built, tested and shipped with cannot drift apart
       matchPackageNames: ["docker.io/oven/bun", "oven-sh/bun", "@types/bun"],
@@ -89,6 +97,13 @@
       groupName: "Wolfi",
       schedule: ["* 0-5 * * 1"],
       automerge: true,
+    },
+    {
+      // @speicherstadt/mcp pins the exact version of this SDK. Kontext hands it its own McpServer, so
+      // both must load the same copy: with a second one the types clash and /mcp answers clients on
+      // protocol 2026-07-28 with 500. Raise it in package.json together with @speicherstadt/mcp.
+      matchPackageNames: ["@modelcontextprotocol/server"],
+      enabled: false,
     },
     {
       // Kontext's own images move with its releases (release.yml), Schreibzeug with its own
@@ -127,7 +142,7 @@
       groupName: "Caddy",
       sourceUrl: "https://github.com/caddyserver/caddy",
       prBodyNotes: [
-        "Before merging: verify the new release's `checksums.txt` with `cosign verify-blob` and update the four SHA-512 hashes in `deploy/caddy-binary.ts` (see `docs/development.md`, “New versions of Stalwart, LiveKit & co.”); `deploy/caddy-binary.test.ts` stays red until then.",
+        "Before merging: verify the new release's `checksums.txt` with `cosign verify-blob` and update the four SHA-512 hashes in `deploy/caddy-binary.ts` (see `docs/development-ci.md`, “Dependency updates”); `deploy/caddy-binary.test.ts` stays red until then.",
       ],
       automerge: false,
     },

@@ -95,6 +95,22 @@ describe("events", () => {
     expect(durationBetween("2026-11-05T08:00:00", "2026-11-05T08:00:00", false)).toBe("PT0S");
   });
 
+  it.each([
+    ["offene Klammern", "<".repeat(400_000)],
+    ["ein Ende nur für den ersten Umbruch", `${"<".repeat(400_000)}<br>`],
+  ])(
+    "Angriff: ein Termin, dessen Text aus %s besteht, hält den Server nicht fest",
+    (_, content) => {
+      const at = { dateTime: "2026-11-05T08:00:00" };
+      const begin = performance.now();
+      eventToJSCalendar(
+        { subject: "Einladung", body: { contentType: "html", content }, start: at, end: at },
+        "Europe/Berlin",
+      );
+      expect(performance.now() - begin).toBeLessThan(2000);
+    },
+  );
+
   it("turns an appointment into JSCalendar in German time", () => {
     expect(
       eventToJSCalendar(

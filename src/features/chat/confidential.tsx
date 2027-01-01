@@ -1,5 +1,5 @@
 /**
- * Confidential channels (docs/encryption.md, building block 5): the app encrypts each message to
+ * Confidential channels (docs/encryption-chat.md): the app encrypts each message to
  * the members' own OpenPGP keys and signs it with one's own; the server keeps only the cipher text.
  * Opened here with one's unlocked key (src/features/pgp/queries.ts), the signature checked against
  * the author's key.

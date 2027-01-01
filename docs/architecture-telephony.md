@@ -106,7 +106,9 @@ The box opens a WebSocket connection to Kontext (`/api/phone/box`) and keeps it 
 In the company administration under Telephony there is a code (valid for 30
 minutes). The box exchanges it once for a token (`POST /api/phone/box/pair`); both are stored in
 the database only as SHA-256. After 10 wrong codes in 15 minutes Kontext accepts none from the
-same IP address for a while. You give the box the code on its first start or on its status page
+same IP address for a while.
+
+You give the box the code on its first start or on its status page
 (`http://<box>:8089`), which otherwise only shows whether it is connected and registered with the
 phone system (once paired it reloads every 5 seconds). The company administration likewise checks
 every 3 seconds while a box is waiting, offline or not registered.
@@ -198,8 +200,9 @@ After the opening hours the box picks up (`kontext-menu`), plays the announcemen
 ### Presence
 
 Whoever is in a phone room or talking on a desk phone is “on a call” – that goes
-into the company's [presence](architecture-chat.md#erreichbarkeit), which also keeps Do not disturb and
-Away (with an end or without); whoever is unavailable drops out of the ring plan
+into the company's [presence](architecture-calls.md#erreichbarkeit).
+
+Presence also keeps Do not disturb and Away, with an end or without; whoever is unavailable drops out of the ring plan
 (`withoutUnavailable`, also with “in order”), gets no Web Push, and their desk phone does not ring
 (the box gets a new configuration, also when a status ends: with every configuration the
 service sets an alarm for the next end, at most six hours, and after a restart it sends it

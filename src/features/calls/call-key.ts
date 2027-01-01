@@ -1,5 +1,5 @@
 /**
- * The key of a call in a confidential channel (docs/encryption.md, building block 5): LiveKit
+ * The key of a call in a confidential channel (docs/encryption-chat.md): LiveKit
  * encrypts sound and picture with it end to end. Whoever joins first makes it and seals it to
  * every member's own OpenPGP key, signed; the others open it and check that a member signed it –
  * so the server, which passes it on, can neither read nor swap it.

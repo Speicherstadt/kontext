@@ -167,6 +167,14 @@ test.describe("Aufgaben", () => {
   });
 });
 
+test("die Symbole der Boards bleiben auch vor langen Adressen gleich breit", async ({ page }) => {
+  await loginAt(page, "/tasks");
+  const boards = page.getByRole("navigation", { name: "Boards" });
+  const icon = boards.getByRole("link", { name: /^rechnung@/ }).locator("svg");
+  await expect(icon).toBeVisible();
+  expect((await icon.boundingBox())!.width).toBe(16);
+});
+
 test.describe("Aufgaben am Handy @phone", () => {
   test("Schnelleingabe mit Priorität @phone", async ({ page }) => {
     await login(page, "max");

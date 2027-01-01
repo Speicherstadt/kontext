@@ -24,7 +24,7 @@ export type Channel = {
   /** The members of a named or direct channel; empty for team and mailbox channels. */
   members: string[];
   /**
-   * End-to-end encrypted with the members' own keys (docs/encryption.md, building block 5): the
+   * End-to-end encrypted with the members' own keys (docs/encryption-chat.md): the
    * text of every message is an OpenPGP message only they can open.
    */
   confidential: boolean;

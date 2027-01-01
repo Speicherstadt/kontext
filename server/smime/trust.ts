@@ -1,5 +1,5 @@
 /**
- * Whether an S/MIME certificate can be trusted (docs/encryption.md, building block 4): a chain
+ * Whether an S/MIME certificate can be trusted (docs/encryption-send.md): a chain
  * up to an authority one trusts – those that come with Bun/Node (Mozilla's list), the company's
  * own (`SMIME_ROOTS`) and those the Firmenverwaltung added (authorities.ts) –, valid now, meant
  * for mail, and not revoked (OCSP, the answer's signature checked; else the revocation lists,

@@ -6,11 +6,14 @@ import { Clock, Minus, Phone, Smartphone } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { type Presence, presenceText } from "@/lib/presence";
 
-const ICONS = {
+/** All the same size (12 px) and in the same place; only the phone has no disc. */
+const SIGNS = {
+  online: { Icon: null, tone: "bg-success forced-colors:bg-[CanvasText]" },
+  offline: { Icon: null, tone: "border-2 border-muted" },
   call: { Icon: Phone, tone: "bg-danger text-bg" },
   dnd: { Icon: Minus, tone: "bg-danger text-bg" },
   away: { Icon: Clock, tone: "bg-warn text-bg" },
-  mobile: { Icon: Smartphone, tone: "bg-bg text-muted" },
+  mobile: { Icon: Smartphone, tone: "text-muted" },
 } as const;
 
 export const PresenceBadge = ({
@@ -29,31 +32,18 @@ export const PresenceBadge = ({
   const label = silent
     ? ({ "aria-hidden": true, title: text } as const)
     : ({ role: "img", "aria-label": text, title: text } as const);
-  if (presence.kind === "online" || presence.kind === "offline") {
-    return (
-      <span {...label} className="absolute -right-0.5 -bottom-0.5 rounded-full bg-bg p-0.5">
-        <span
-          className={cn(
-            "block size-2 rounded-full",
-            presence.kind === "online"
-              ? "bg-success forced-colors:bg-[CanvasText]"
-              : "border-2 border-muted",
-          )}
-        />
-      </span>
-    );
-  }
-  const { Icon, tone } = ICONS[presence.kind];
+  const { Icon, tone } = SIGNS[presence.kind];
   return (
     <span
       {...label}
       className={cn(
-        "absolute flex items-center justify-center rounded-full border-bg",
+        "absolute flex items-center justify-center rounded-full border-bg bg-bg",
         small ? "-right-1.5 -bottom-1.5 size-3.5 border" : "-right-1 -bottom-1 size-4 border-2",
-        tone,
       )}
     >
-      <Icon size={10} aria-hidden="true" />
+      <span className={cn("flex size-full items-center justify-center rounded-full", tone)}>
+        {Icon ? <Icon size={10} aria-hidden="true" /> : null}
+      </span>
     </span>
   );
 };

@@ -1,21 +1,23 @@
 /**
- * The service worker from the app's side: registered once, asked for a new version every hour
- * and whenever Kontext comes back to the front; a new version is offered as "Neu laden", never
- * swapped in by itself. Also says when the device is offline, and opens what a clicked
- * notification is about.
+ * The service worker from the app's side: registered once, asked for a new version now and then
+ * (watch-for-updates.ts); a new version is offered as "Neu laden", never swapped in by itself.
+ * Also says when the device is offline, and opens what a clicked notification is about.
  */
 
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { useNavigate } from "@tanstack/react-router";
 import { RefreshCw, WifiOff } from "lucide-react";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { flushDrafts } from "@/lib/draft-flush";
 import { readingOffline } from "@/lib/reading-offline";
 import { m } from "@/paraglide/messages";
 import { activateUpdate, browserUpdateDeps } from "./activate-update";
+import { watchForUpdates } from "./watch-for-updates";
+import { watchForWaiting } from "./watch-for-waiting";
 
-const HOUR = 60 * 60 * 1000;
+/** „Neu laden“ in einem anderen Tab lädt auch diesen neu: Seine offenen Mails werden vorher gespeichert. */
+const reloadWithDrafts = () => void flushDrafts().finally(() => window.location.reload());
 
 const subscribeOnline = (listener: () => void) => {
   window.addEventListener("online", listener);
@@ -28,17 +30,6 @@ const subscribeOnline = (listener: () => void) => {
 
 export const useOnline = (): boolean =>
   useSyncExternalStore(subscribeOnline, () => navigator.onLine);
-
-/** Checks for a new version now and then, and when the app is looked at again. */
-const watchForUpdates = (registration: ServiceWorkerRegistration) => {
-  const check = () => {
-    if (navigator.onLine) void registration.update().catch(() => undefined);
-  };
-  window.setInterval(check, HOUR);
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") check();
-  });
-};
 
 /** The worker asks the app to open a page (a clicked notification). */
 const useWorkerNavigation = () => {
@@ -71,18 +62,29 @@ export const PwaStatus = ({ inApp = true }: { inApp?: boolean }) => {
   // In der App steht es dann oben, mit dem Stand (features/offline/offline-bar.tsx).
   const offline = reading ? !inApp : !online;
   useWorkerNavigation();
+  const [registration, setRegistration] = useState<ServiceWorkerRegistration>();
   const {
-    needRefresh: [needRefresh],
+    needRefresh: [needRefresh, setNeedRefresh],
   } = useRegisterSW({
     // Only the built app has a worker (devOptions off in vite.config.ts), so dev reloads stay plain.
     immediate: true,
-    onRegisteredSW: (_url, registration) => {
-      if (registration) watchForUpdates(registration);
-    },
-    // "Neu laden" in another tab loads this one again too (vite-plugin-pwa 2.0.0
-    // src/client/build/register.ts, showSkipWaitingPrompt): its open mails are saved first.
-    onNeedReload: () => void flushDrafts().finally(() => window.location.reload()),
+    onRegisteredSW: (_url, registered) => setRegistration(registered),
+    // Das Neuladen übernimmt watchForWaiting, auch für Versionen, die vite-plugin-pwa nicht bemerkt.
+    // Ohne eigene Funktion lüde es hier selbst, ohne zu speichern
+    // (vite-plugin-pwa 2.0.0 src/client/build/register.ts, showSkipWaitingPrompt).
+    onNeedReload: () => undefined,
   });
+  useEffect(() => (registration ? watchForUpdates(registration) : undefined), [registration]);
+  useEffect(
+    () =>
+      registration
+        ? watchForWaiting(registration, navigator.serviceWorker, {
+            onWaiting: () => setNeedRefresh(true),
+            onTakenOver: reloadWithDrafts,
+          })
+        : undefined,
+    [registration, setNeedRefresh],
+  );
 
   return (
     <>

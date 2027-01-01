@@ -1,5 +1,5 @@
 ---
-title: "Mail, calendar, chat and phone in one app: all features"
+title: "All features: mail, calendar, chat and phone"
 description: >-
   All features of Kontext: shared mailboxes, team calendar, contacts, tasks, chat, telephony
   and documents – self-hosted and open source.
@@ -37,8 +37,23 @@ A tour in pictures, made to forward to customers and colleagues, is the
 | [**Encryption**](encryption.md) | OpenPGP and S/MIME in the browser, “Send confidentially” to any recipient, end-to-end encrypted chat |
 | [**AI agents (MCP)**](agents.md) | Claude & co. look up customers, mails, appointments and tasks, create drafts and invite colleagues to appointments – never send outside or delete |
 | [**Company admin and migration**](company.md) | employees, shared mailboxes with permissions, out of office with a deputy, leaving employees, migration from Microsoft 365, Gmail, Outlook (PST) |
-| [**App, phone and account**](app.md) | [start page](app.md#startseite), installable on PC, Android and iPhone, notifications even when the app is closed, phone views with a tab bar of your choice, light and dark, sign-in with a code |
+| [**App, phone and account**](app.md) | [start page](app-start.md#startseite), installable on PC, Android and iPhone, notifications even when the app is closed, phone views with a tab bar of your choice, light and dark, sign-in with a code |
 | [**Accessibility**](accessibility.md) | target WCAG 2.2 AA (EN 301 549, BITV 2.0): screen readers, keyboard, contrast, reduced motion; every page checked automatically with axe |
+
+## Mail, task by task { #mail }
+
+| I want to … | Page |
+| --- | --- |
+| read mails and attachments, print | [Read mail](mail-reading.md) |
+| search, sort, snooze, delete | [Sort, search and delete](mail-organize.md) |
+| arrange folders, import mail files | [Folders](mail-folders.md) |
+| write a mail | [Write a mail](mail-writing.md) |
+| send later, request receipts | [Send a mail](mail-sending.md) |
+| work through info@ as a team | [Shared mailboxes](mail-team.md) |
+| set rules, out of office, a deputy | [Rules and out of office](mail-rules.md) |
+| set up signatures and snippets | [Signatures and snippets](mail-signatures.md) |
+| use aliases, Gmail, GMX, masked addresses | [Other addresses](mail-addresses.md) |
+| understand a warning | [Security](mail-security.md) |
 
 ## Running it { #betrieb }
 

@@ -8,6 +8,7 @@ import { type CalendarEvent, eventTimes, locationName, participantEmail } from "
 import { type ContactCard, company, fullName, note } from "@/lib/jscontact";
 import { lookup } from "@/lib/lookup";
 import type { EmailAddress, EmailDetail, EmailSummary } from "@/model/jmap";
+import { replaceTags, withoutHidden } from "../html-text";
 import { boardKey, type Task } from "../model/tasks";
 
 const ZONE = "Europe/Berlin";
@@ -45,18 +46,18 @@ const character = (code: number) =>
   code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : "\uFFFD";
 
 /** The visible text of a mail's HTML, without a DOM: blocks become lines, scripts and styles go. */
-export const htmlToText = (html: string): string =>
-  html
-    .replace(/<(script|style|head)[\s\S]*?<\/\1>/gi, "")
+export const htmlToText = (html: string): string => {
+  const lines = withoutHidden(html)
     .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(p|div|li|tr|h[1-6]|blockquote)>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
+    .replace(/<\/(p|div|li|tr|h[1-6]|blockquote)>/gi, "\n");
+  return replaceTags(lines, /<[^>]+>/g, "")
     .replace(/&#(\d+);/g, (_, code: string) => character(Number(code)))
     .replace(/&#x([0-9a-f]+);/gi, (_, code: string) => character(Number.parseInt(code, 16)))
     .replace(/&([a-z]+);/gi, (entity, name: string) => lookup(ENTITIES, name) ?? entity)
-    .replace(/[ \t]+\n/g, "\n")
+    .replace(/(?<![ \t])[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+};
 
 /** The mail's text: its text parts, else its HTML as text. */
 export const bodyText = (email: Pick<EmailDetail, "textBody" | "htmlBody" | "bodyValues">) => {

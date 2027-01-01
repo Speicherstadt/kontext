@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MessageContent } from "./message-content";
 
@@ -18,7 +18,7 @@ const message = {
 afterEach(cleanup);
 
 describe("Nachricht, die gerade bearbeitet wird", () => {
-  it("lässt auch am Foto das Menü des Browsers", () => {
+  it("zeigt am Foto dessen eigenes Menü, ohne die Aktionen der Nachricht", () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MessageContent
@@ -26,7 +26,7 @@ describe("Nachricht, die gerade bearbeitet wird", () => {
           own
           me="u1"
           people={[]}
-          actions={{ onDelete: vi.fn() }}
+          actions={{ onReact: vi.fn(), onReply: vi.fn(), onDelete: vi.fn() }}
           editing
           onEdited={vi.fn()}
           emojis={null}
@@ -36,11 +36,18 @@ describe("Nachricht, die gerade bearbeitet wird", () => {
         />
       </QueryClientProvider>,
     );
-    const shown = fireEvent.contextMenu(screen.getByRole("button", { name: /IMG_3639/ }), {
+    fireEvent.contextMenu(screen.getByRole("button", { name: /IMG_3639/ }), {
       button: 2,
       clientX: 20,
       clientY: 10,
     });
-    expect(shown).toBe(true);
+    const menu = screen.getByRole("menu", { name: "Aktionen zum Bild IMG_3639.jpg" });
+    const items = within(menu).getAllByRole("menuitem");
+    expect(items.map((item) => item.textContent?.trim())).toEqual([
+      "Bild öffnen",
+      "Bild speichern",
+    ]);
+    expect(within(menu).queryByRole("menuitemcheckbox")).toBeNull();
+    expect(within(menu).queryByRole("separator")).toBeNull();
   });
 });

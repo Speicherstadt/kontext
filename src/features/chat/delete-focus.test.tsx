@@ -148,6 +148,7 @@ const startServer = (names = ["ausbau", "bad", "carport"], direct: string[] = []
   };
   vi.stubGlobal("fetch", async (path: string, { method }: RequestInit) => {
     await new Promise((resolve) => setTimeout(resolve, 20));
+    if (path.endsWith("/emojis")) return Response.json({ quick: ["👍"], frequent: [] });
     return Response.json(answer(method ?? "GET", path));
   });
 };

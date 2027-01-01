@@ -4,7 +4,7 @@ import { addMail, findMail, login, personalAccountId, unique } from "./helpers";
 
 /**
  * „Rückgängig“ ohne Maus (#682): überall in der App, solange die Meldung es anbietet, auch nach dem
- * Wechsel in einen anderen Bereich. docs/accessibility.md.
+ * Wechsel in einen anderen Bereich. docs/accessibility-keyboard.md.
  */
 const notice = (page: Page, text: string) => page.getByRole("status").filter({ hasText: text });
 

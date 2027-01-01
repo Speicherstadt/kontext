@@ -1,5 +1,5 @@
 /**
- * "Vertraulich senden" (docs/encryption.md, building block 4): what a confidential message is and
+ * "Vertraulich senden" (docs/encryption-send.md): what a confidential message is and
  * how its code is checked. The code is the second key: the link alone opens nothing. Pure, apart
  * from scrypt for the code.
  */

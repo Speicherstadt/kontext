@@ -7,8 +7,7 @@ export type { AppPasswordInfo };
 export type NewAppPassword = { name: string; password: string; code?: string };
 
 export type NewAppPasswordResult =
-  | { status: "ok"; password: string; info: AppPasswordInfo }
-  | { status: "mfa" };
+  { status: "ok"; password: string; info: AppPasswordInfo } | { status: "mfa" };
 
 const send = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
   const response = await fetch(`/api/app-passwords${path}`, {

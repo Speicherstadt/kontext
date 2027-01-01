@@ -563,6 +563,30 @@ describe("who invites", () => {
   });
 });
 
+// Ein Termin aus der Zeit vor Stalwart 1.4, wie 1.4.0 ihn zurückgibt (am echten Server gesehen).
+it("behält die eigene Antwort des Organisators, den Stalwart 1.4 mit isOwner nennt", () => {
+  const me = { email: "jonas@weber.test" };
+  const existing: CalendarEvent = {
+    id: "j",
+    calendarIds: { c: true },
+    start: "2027-02-01T10:00:00",
+    timeZone: "Europe/Berlin",
+    duration: "PT1H",
+    organizerCalendarAddress: "mailto:jonas@weber.test",
+    participants: {
+      organizer: {
+        calendarAddress: "mailto:jonas@weber.test",
+        isOwner: true,
+        roles: { attendee: true },
+        participationStatus: "tentative",
+      },
+      a0: { calendarAddress: "mailto:anna@weber.test", roles: { attendee: true } },
+    },
+  };
+  const written = formToEvent(eventToForm(existing, [me.email]), me, existing);
+  expect(written.participants).toMatchObject({ organizer: { participationStatus: "tentative" } });
+});
+
 // Notes in HTML, such as a Teams invitation from Outlook (#575): the form shows their text; saved
 // unchanged they stay HTML, changed they become text.
 describe("notes in HTML", () => {

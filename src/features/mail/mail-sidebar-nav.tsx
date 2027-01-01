@@ -38,6 +38,7 @@ import { FolderRow } from "./folder-menu";
 import type { useMailDrop } from "./mail-drag";
 import { useMailAccounts, useUpdateFolders } from "./queries";
 import { DROP_LINE, type DragRow, type Moves, movesIn, useDragRows } from "./reorder";
+import { Count } from "./sidebar-count";
 import { FoldButton, setOpen, useFold } from "./sidebar-section";
 
 const ROLE_ICONS: Record<string, LucideIcon> = {
@@ -56,13 +57,12 @@ const WAITING = new Set(["drafts", "snoozed", "scheduled"]);
 export const navClass = (active: boolean) =>
   cn(
     "flex h-8 pointer-coarse:h-11 items-center gap-2.5 rounded-lg px-2.5 text-left text-[14px] no-underline hover:bg-hover",
+    // Vor einem langen Namen schrumpfte sonst das Symbol, und die Namen begännen versetzt.
+    "[&>:first-child]:shrink-0",
     // Eine Mail wird darüber gezogen (mail-drag.ts).
     "data-[drop-over]:bg-hover data-[drop-over]:text-fg data-[drop-over]:ring-1 data-[drop-over]:ring-accent",
     active ? "bg-subtle font-medium text-fg" : "text-muted",
   );
-
-export const Count = ({ value }: { value: number }) =>
-  value > 0 ? <span className="ml-auto font-mono text-[12px] text-muted">{value}</span> : null;
 
 export type Folders = {
   accountId: string;
@@ -89,12 +89,19 @@ export const SystemFolder = ({
   const active = box.id === mailbox?.id;
   // Entwürfe, Wiedervorlage und Geplant: Hier zählt, was wartet, und abgelegt wird nichts.
   const holdsWaiting = WAITING.has(box.role ?? "");
+  const target = holdsWaiting ? {} : dropTarget({ accountId, mailboxId: box.id }, mailboxName(box));
   return (
-    <FolderRow accountId={accountId} mailbox={box} mailboxes={mailboxes} activeId={mailbox?.id}>
+    <FolderRow
+      accountId={accountId}
+      mailbox={box}
+      mailboxes={mailboxes}
+      activeId={mailbox?.id}
+      drop={target}
+    >
       <Link
         to="/mail/$accountId/$mailboxId"
         params={{ accountId, mailboxId: box.id }}
-        {...(holdsWaiting ? {} : dropTarget({ accountId, mailboxId: box.id }, mailboxName(box)))}
+        {...target}
         // Selbst gesetzt: Der Router markiert den Link nicht, wenn die Adresse nur „inbox“ sagt.
         aria-current={active ? "page" : undefined}
         className={cn(navClass(active), "flex-1")}
@@ -130,8 +137,8 @@ export const FilterLink = ({
       className={navClass(active)}
     >
       <Icon size={16} />
-      <span>{folder.title()}</span>
-      <Count value={count} />
+      <span className="truncate">{folder.title()}</span>
+      <Count value={count} noMenu />
     </Link>
   );
 };
@@ -197,8 +204,8 @@ export const StandardFolders = ({
       {withSecure && secure.length ? (
         <Link to="/secure" search={{}} className={navClass(false)}>
           <LockKeyhole size={16} />
-          <span>{m.secure_list_link()}</span>
-          <Count value={secure.reduce((sum, message) => sum + message.unreadReplies, 0)} />
+          <span className="truncate">{m.secure_list_link()}</span>
+          <Count value={secure.reduce((sum, message) => sum + message.unreadReplies, 0)} noMenu />
         </Link>
       ) : null}
     </>
@@ -244,6 +251,7 @@ const FolderItem = ({
         activeId={mailbox?.id}
         moves={moves}
         drag={drag.row}
+        drop={target}
       >
         {/* Der Pfeil steht in der Symbolspalte, neben dem Link, nicht darin. */}
         {hasChildren ? (
@@ -262,7 +270,7 @@ const FolderItem = ({
           params={{ accountId, mailboxId: node.mailbox.id }}
           {...target}
           aria-current={marked ? "true" : undefined}
-          className={cn(navClass(active), "h-8 flex-1", marked && "bg-subtle text-fg")}
+          className={cn(navClass(active), "h-8 min-w-0 flex-1", marked && "bg-subtle text-fg")}
           style={rowPadding(node.depth)}
         >
           {hasChildren ? <span className="size-4 shrink-0" /> : <Folder size={16} />}

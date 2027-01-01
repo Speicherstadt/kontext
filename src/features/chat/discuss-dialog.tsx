@@ -23,8 +23,7 @@ import { MessageCard } from "./message-card";
 import { MessageInput } from "./message-input";
 
 type Target =
-  | { kind: "channel"; channel: ChannelSummary; why?: string }
-  | { kind: "person"; person: Person };
+  { kind: "channel"; channel: ChannelSummary; why?: string } | { kind: "person"; person: Person };
 
 const targetKey = (target: Target) =>
   target.kind === "channel" ? target.channel.id : `person-${target.person.id}`;

@@ -275,6 +275,18 @@ for (const colorScheme of ["light", "dark"] as const)
       expect(await background(entry.locator(":scope > span.rounded-full").last())).not.toBe(ground);
     });
 
+    test("behalten die Punkte der Kategorien neben ihrem Namen ihre Farbe", async ({ page }) => {
+      await page.goto("/mail");
+      const dots = page
+        .getByRole("navigation", { name: "Kategorien" })
+        .getByRole("link")
+        .locator("span[aria-hidden]");
+      await expect(dots).toHaveCount(3);
+      const ground = await background(page.locator("body"));
+      const shown = await Promise.all((await dots.all()).map(background));
+      expect(new Set([ground, ...shown]).size).toBe(4);
+    });
+
     test("zeigt die Farbauswahl einer Kategorie ihre Farben und die gewählte", async ({ page }) => {
       await page.goto("/mail");
       await page

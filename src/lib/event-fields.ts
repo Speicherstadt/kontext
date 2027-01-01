@@ -60,6 +60,7 @@ const participant = object({
   email: text,
   calendarAddress: text,
   kind: text,
+  isOwner: flag,
   roles: map(flag),
   participationStatus: text,
   expectReply: flag,

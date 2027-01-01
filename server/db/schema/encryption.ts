@@ -5,7 +5,7 @@
 import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /**
- * A person's own OpenPGP key (docs/encryption.md, building block 2). The secret part only as the
+ * A person's own OpenPGP key (docs/encryption-keys.md). The secret part only as the
  * browser encrypted it: once with the person's passphrase, once with their recovery code; the
  * server cannot open either.
  */
@@ -21,7 +21,7 @@ export const pgpOwn = sqliteTable("pgp_own", {
 });
 
 /**
- * The same secret key, locked a third time per passkey (docs/encryption.md, building block 2):
+ * The same secret key, locked a third time per passkey (docs/encryption-keys.md):
  * with a secret the browser derives from the passkey's PRF output, which never reaches the
  * server. By the passkey's credential ID (base64url); goes with the key.
  */
@@ -57,7 +57,7 @@ export const pgpKeys = sqliteTable(
 );
 
 /**
- * A person's own S/MIME certificate (docs/encryption.md, building block 4): the .p12 file as it
+ * A person's own S/MIME certificate (docs/encryption-send.md): the .p12 file as it
  * came, locked with its password, which only the browser gets; and the certificate in it.
  */
 export const smimeOwn = sqliteTable("smime_own", {

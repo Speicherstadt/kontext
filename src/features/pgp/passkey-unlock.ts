@@ -1,5 +1,5 @@
 /**
- * „Mit Passkey entsperren“ (docs/encryption.md, Baustein 2): Der Browser sperrt den offenen
+ * „Mit Passkey entsperren“ (docs/encryption-keys.md): Der Browser sperrt den offenen
  * Schlüssel ein drittes Mal je Passkey, mit einer Passphrase aus dessen PRF-Ergebnis (src/lib/prf.ts),
  * und öffnet ihn damit wieder. Zum Server geht nur die gesperrte Kopie mit der Credential-ID; das
  * PRF-Ergebnis und die Passphrase bleiben in dieser Datei und werden nach Gebrauch überschrieben.
@@ -24,10 +24,7 @@ import { currentUnlocked, keepUnlocked, type OwnKey, useOwnKey } from "./queries
 
 /** cannot: der Passkey liefert kein PRF-Ergebnis, oder keins, das eine Kopie öffnet. */
 export type PasskeyOutcome<T> =
-  | { state: "ok"; value: T }
-  | { state: "cancelled" }
-  | { state: "cannot" }
-  | { state: "failed" };
+  { state: "ok"; value: T } | { state: "cancelled" } | { state: "cannot" } | { state: "failed" };
 
 export type PasskeyDeps = {
   get: (options: CredentialRequestOptions) => Promise<Credential | null>;

@@ -39,8 +39,7 @@ export type People = {
 
 /** What the server tells the open apps through the live connection (live/hub.ts). */
 export type PresenceEvent =
-  | ({ type: "presence" } & Pick<People, "online">)
-  | ({ type: "people" } & Omit<People, "online">);
+  ({ type: "presence" } & Pick<People, "online">) | ({ type: "people" } & Omit<People, "online">);
 
 export type Presence =
   | { kind: "call" | "online" | "mobile" | "offline" }

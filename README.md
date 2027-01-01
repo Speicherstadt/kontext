@@ -63,7 +63,7 @@ In brief per area; the details are on the linked page of the [documentation](htt
 
 | Area | What Kontext does |
 |---|---|
-| 🏠 [Start](https://kontext.email/app.html#startseite) | One page with what is waiting for you: appointments, new mails, tasks, assigned mails, missed calls and chats, in the order you choose |
+| 🏠 [Start](https://kontext.email/app-start.html#startseite) | One page with what is waiting for you: appointments, new mails, tasks, assigned mails, missed calls and chats, in the order you choose |
 | ✉️ [Mail](https://kontext.email/mail.html) | Shared mailboxes like info@ with assigning and internal notes, all mailboxes in one list, rules and categories, search inside attachments, warnings about risky attachments, masked addresses |
 | 📅 [Calendar](https://kontext.email/calendar-contacts.html) | Team calendars, answering invitations with one click, “Who's free?”, booking rooms and equipment, a video meeting per appointment |
 | 👥 [Contacts](https://kontext.email/calendar-contacts.html#kontakte) | The customer at a glance: latest mails, next appointments, open tasks and calls |
@@ -74,9 +74,9 @@ In brief per area; the details are on the linked page of the [documentation](htt
 | 📄 [Documents](https://kontext.email/documents.html) | Word, Excel, PowerPoint and PDF in the browser with [Schreibzeug](https://github.com/Speicherstadt/schreibzeug) |
 | 🤖 [AI agents (MCP)](https://kontext.email/agents.html) | Claude and other agents look things up with your permissions and write drafts |
 | 🏢 [Company admin](https://kontext.email/company.html) | Employees, mailboxes, rooms and equipment and permissions without IT skills, company signature, a log of who changed what, migration from Microsoft 365 and Gmail |
-| 📱 [On every device](https://kontext.email/app.html) | An app without an app store, push notifications, passkeys, light and dark, the version under “About Kontext” |
+| 📱 [On every device](https://kontext.email/app.html) | An app without an app store, [push notifications](https://kontext.email/app-notifications.html), [passkeys](https://kontext.email/app-account.html#passkeys), light and dark, the version under “About Kontext” |
 
-Across all areas: [one search](https://kontext.email/app.html#alles-durchsuchen) (Ctrl+K) for mails, contacts, appointments, tasks and settings.
+Across all areas: [one search](https://kontext.email/app-start.html#alles-durchsuchen) (Ctrl+K) for mails, contacts, appointments, tasks and settings.
 
 Also: [accessibility](https://kontext.email/accessibility.html), everything by keyboard and checked against WCAG 2.2 AA on every push.
 
@@ -227,7 +227,7 @@ We check automatically, and so can you: the code is open. There is no independen
 - **Kept up to date:** Renovate brings dependency updates as pull requests through CI; known vulnerabilities
   (Dependabot alerts and the OSV database) it fixes outside the schedule, see
   [SECURITY.md](SECURITY.md#keeping-dependencies-up-to-date).
-- **Open to everyone:** anyone can read the code and report vulnerabilities, please confidentially as described in
+- **Open to everyone:** anyone can read the code and report or fix vulnerabilities, as described in
   [SECURITY.md](SECURITY.md).
 </details>
 
@@ -272,7 +272,7 @@ releases: [Development](https://kontext.email/development.html).
 ## Contributing
 
 Bugs and ideas are welcome as issues, with the [bug report form](https://github.com/Speicherstadt/kontext/issues/new?template=bug_report.yml).
-Please report security vulnerabilities confidentially, see [SECURITY.md](SECURITY.md). What has to pass
+Please never report security vulnerabilities as an issue, see [SECURITY.md](SECURITY.md). What has to pass
 before a pull request is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Kontext is a German project: issues and pull requests are in German; issues in English are welcome

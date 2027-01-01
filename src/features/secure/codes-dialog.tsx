@@ -22,6 +22,7 @@ export const SecureCodesDialog = () => {
     <Dialog
       open
       onOpenChange={(open) => !open && showCodes([])}
+      keepOpenOutside
       title={m.secure_codes_title()}
       description={m.secure_codes_hint()}
     >

@@ -13,7 +13,7 @@
  *
  * Stalwart 1.0 only takes clients it knows (crates/common/src/auth/oauth/client.rs,
  * resolve_oauth_client): Kontext is registered there as the OAuth client `kontext` with this
- * redirect URI and the scope `full` (docs/installation.md, dev/stalwart.ts). The person signs in
+ * redirect URI and the scope `full` (docs/installation-stalwart.md, dev/stalwart.ts). The person signs in
  * in Kontext, so the consent Stalwart asks every registered client for is given with the request.
  */
 import { z } from "zod";
@@ -50,8 +50,7 @@ export type PasskeyAssertion = {
 };
 
 export type Credentials =
-  | { email: string; password: string; code?: string }
-  | { passkey: PasskeyAssertion };
+  { email: string; password: string; code?: string } | { passkey: PasskeyAssertion };
 
 /** What the browser needs to ask for a passkey (LoginResponse::PasskeyOptions). */
 export type PasskeyOptions = { challenge: string; rpId: string; timeout: number };

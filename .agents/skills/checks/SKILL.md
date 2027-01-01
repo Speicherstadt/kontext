@@ -5,14 +5,14 @@ description: "Prüfungen von Kontext ausführen (Typen, Lint, Vitest, Build, Dok
 
 # Prüfungen
 
-Vor jedem Push grün, danach die CI prüfen. Den lokalen Stalwart, die Testdaten und die Tests beschreibt
-`docs/development.md`.
+Vor jedem Push grün, danach die CI prüfen. Den lokalen Stalwart und die Testdaten beschreibt
+`docs/development-data.md`, die Tests `docs/development-tests.md` und `docs/development-e2e.md`.
 
 ```sh
 bun install --frozen-lockfile
 bun run typecheck && bun run lint && bun run test && bun run build
 # wenn docs/ oder website/ geändert sind:
-(cd website && bun install --frozen-lockfile && bun run test && bun run build && bun run check:dist)
+(cd website && bun install --frozen-lockfile && bun run build && bun run check:dist)
 ```
 
 - Die E2E-Tests (`bun run e2e`, Desktop, `@phone`, PWA) laufen in der CI; lokal vor einem Push nicht nötig.
