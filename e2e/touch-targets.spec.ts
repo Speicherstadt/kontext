@@ -185,6 +185,30 @@ test.describe("Tippziele @phone", () => {
     expect(own).toBe(true);
   });
 
+  test("Empfänger: Neben einer langen Adresse trifft man das Feld, und nichts rutscht weg", async ({
+    page,
+  }) => {
+    const long = "buchhaltung-und-einkauf@enno-und-jens-haustechnik.example";
+    await loginAt(page, "/mail?compose=new");
+    const form = page.getByRole("form", { name: "Neue Mail" });
+    await form.getByRole("button", { name: "Cc / Bcc" }).click();
+    const to = form.getByRole("combobox", { name: "An", exact: true });
+    for (const field of [form.getByRole("combobox", { name: "Cc", exact: true }), to]) {
+      await field.fill(long);
+      await field.press("Enter");
+    }
+    await expect(form.getByTitle(long)).toHaveCount(2);
+    // Verliert „An“ den Fokus, bleibt alles darunter stehen; sonst ginge der Tipp ins Leere.
+    await expect(to).toBeFocused();
+    const remove = await drawn(form.getByRole("button", { name: `${long} entfernen` }).last());
+    await page.touchscreen.tap(remove.x, remove.y);
+    await expect(form.getByTitle(long)).toHaveCount(1);
+
+    const [chip, field] = [await drawn(form.getByTitle(long)), await drawn(to)];
+    expect(field.y).toBe(chip.y);
+    expect(field.width).toBeGreaterThanOrEqual(TARGET);
+  });
+
   test("Checkbox mit Hinweis: Ein Tipp auf den Hinweis schaltet sie nicht um", async ({ page }) => {
     await loginAt(page, "/calendar?event=new&start=2026-10-28T14:00");
     const dialog = page.getByRole("dialog", { name: "Neuer Termin" });
