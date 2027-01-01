@@ -1,8 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
-import { appPolicy } from "../server/headers";
+import { confidentialPhoto, underServerPolicy } from "./chat-confidential-photo";
 import { messageIn, newChannel, write } from "./chat-helpers";
 import { login, unique } from "./helpers";
-import { giveKey, PASSPHRASE } from "./pgp-key";
 
 const quick = (page: Page) => page.getByRole("dialog", { name: "Reagieren" });
 const title = (page: Page) => page.getByRole("heading", { name: /^# lager/ });
@@ -149,50 +148,8 @@ test("ein vertrauliches Foto lässt sich unter der CSP des Servers speichern und
 }) => {
   test.setTimeout(90_000);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  await login(page, "anna");
-  await giveKey(page, "anna");
-  const max = await (await browser.newContext()).newPage();
-  await login(max, "max");
-  await giveKey(max, "max");
-  await max.context().close();
-  await page.getByRole("link", { name: /^Chat/ }).first().click();
-  await page.getByRole("button", { name: "Neue Nachricht" }).click();
-  const dialog = page.getByRole("dialog", { name: "Neue Nachricht" });
-  await dialog.getByText("Max Becker").click();
-  await dialog.getByLabel(/Vertraulich – Ende-zu-Ende verschlüsselt/).check();
-  await dialog.getByRole("button", { name: "Chat beginnen" }).click();
-  await page.getByLabel("Passphrase Ihres Schlüssels").fill(PASSPHRASE);
-  await page.getByRole("button", { name: "Entsperren" }).click();
-  const png = await page.evaluate(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 300;
-    canvas.height = 200;
-    canvas.getContext("2d")?.fillRect(0, 0, 300, 200);
-    return canvas.toDataURL("image/png").split(",")[1]!;
-  });
-  await page.locator('input[type="file"][multiple]').setInputFiles({
-    name: "lohn.png",
-    mimeType: "image/png",
-    buffer: Buffer.from(png, "base64"),
-  });
-  const tray = page.getByRole("region", { name: "Angehängt" });
-  await expect(tray.getByRole("img", { name: "lohn.png" })).toBeVisible();
-  await expect(tray.getByRole("status")).toHaveCount(0);
-  await page.getByRole("textbox", { name: "Nachricht" }).press("Enter");
-  const photo = page.getByRole("button", { name: "Foto lohn.png groß zeigen" });
-  await expect(photo.locator("img")).toHaveAttribute("src", /^blob:/);
-
-  // Vite schickt keine CSP; hier gilt ab jetzt die des Servers (server/headers.ts), ohne
-  // frame-ancestors, das ein <meta> nicht kennt.
-  await page.evaluate(
-    (policy) => {
-      const meta = document.createElement("meta");
-      meta.httpEquiv = "Content-Security-Policy";
-      meta.content = policy;
-      document.head.append(meta);
-    },
-    appPolicy().replace("; frame-ancestors 'self'", ""),
-  );
+  const photo = await confidentialPhoto(page, browser);
+  await underServerPolicy(page);
 
   await photo.click({ button: "right" });
   await page.getByRole("menuitem", { name: "Bild kopieren" }).click();

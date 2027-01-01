@@ -22,6 +22,8 @@ What a message can carry besides text: files, voice messages, cards and tasks.
     - Uploads that were never sent are deleted by the server after one day.
 - **Downloading:** “Download” on a photo opens the share menu on iPhone and iPad (“Save Image”,
   `use-shared-file.ts`): Safari's download page would have no way back in the installed app.
+  A confidential photo goes there as the data already decrypted, because the server's CSP
+  (`connect-src 'self'`) lets `fetch` reach no `blob:` address.
   Other files open there next to the app; Android and desktop download as usual.
 - **Voice messages, recording and upload:** the app records with `MediaRecorder` (Opus in WebM, in Safari AAC
   in MP4; `src/lib/voice.ts`) and uploads the recording like a file, with `kind=voice`.

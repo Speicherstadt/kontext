@@ -7,10 +7,10 @@ vi.mock("@/chat-core/use-emoji-ranking", () => ({
 }));
 
 const photo = { id: "f1", name: "IMG_3639.jpg", type: "image/jpeg", size: 853_000 };
-const urls = { f1: "blob:photo" };
+const opened = { f1: { url: "blob:photo", blob: new Blob(["jpg"], { type: "image/jpeg" }) } };
 
-const openPhoto = () => {
-  render(<MessageFiles files={[photo]} urls={urls} />);
+const openPhoto = (files?: typeof opened) => {
+  render(<MessageFiles files={[photo]} opened={files} />);
   fireEvent.click(screen.getByRole("button", { name: /IMG_3639/ }));
   return screen.getByRole("link", { name: "Herunterladen" });
 };
@@ -22,20 +22,36 @@ afterEach(() => {
 });
 
 describe("MessageFiles photo download", () => {
-  it("opens the share sheet on an iPhone instead of leaving the app", async () => {
+  const onIPhone = (fetcher: ReturnType<typeof vi.fn>) => {
     const share = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("CSS", { supports: (c: string) => c === "-webkit-touch-callout: none" });
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({ ok: true, blob: async () => new Blob(["jpg"]) }),
-    );
+    vi.stubGlobal("fetch", fetcher);
     Object.assign(navigator, { canShare: () => true, share });
-    const link = openPhoto();
+    return share;
+  };
+  const sharedFrom = async (link: HTMLElement, share: ReturnType<typeof onIPhone>) => {
     await waitFor(() => {
       fireEvent.click(link);
       expect(share).toHaveBeenCalledOnce();
     });
-    expect(share.mock.calls[0]![0].files[0].name).toBe("IMG_3639.jpg");
+    return share.mock.calls[0]![0].files[0] as File;
+  };
+
+  it("opens the share sheet on an iPhone instead of leaving the app", async () => {
+    const fetcher = vi.fn().mockResolvedValue({ ok: true, blob: async () => new Blob(["jpg"]) });
+    const share = onIPhone(fetcher);
+    const file = await sharedFrom(openPhoto(), share);
+    expect(file.name).toBe("IMG_3639.jpg");
+    expect(fetcher).toHaveBeenCalledWith("/api/chat/files/f1");
+  });
+
+  it("teilt ein vertrauliches Foto ohne fetch, den die CSP auf blob: verbietet", async () => {
+    const fetcher = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+    const share = onIPhone(fetcher);
+    const file = await sharedFrom(openPhoto(opened), share);
+    expect(file.name).toBe("IMG_3639.jpg");
+    expect(file.size).toBe(3);
+    expect(fetcher).not.toHaveBeenCalled();
   });
 
   it("keeps the plain download elsewhere", () => {
@@ -50,7 +66,7 @@ describe("MessageFiles photo download", () => {
 });
 
 describe("MessageFiles photo menu", () => {
-  const openMenu = async (urls: Record<string, string>, onReact = vi.fn()) => {
+  const openMenu = async (files: Partial<typeof opened>, onReact = vi.fn()) => {
     vi.stubGlobal(
       "ResizeObserver",
       class {
@@ -59,7 +75,7 @@ describe("MessageFiles photo menu", () => {
         unobserve() {}
       },
     );
-    render(<MessageFiles files={[photo]} urls={urls} actions={{ onReact, reacted: ["👍"] }} />);
+    render(<MessageFiles files={[photo]} opened={files} actions={{ onReact, reacted: ["👍"] }} />);
     fireEvent.contextMenu(screen.getByRole("button", { name: /IMG_3639/ }), {
       button: 2,
       clientX: 20,
@@ -71,7 +87,7 @@ describe("MessageFiles photo menu", () => {
 
   it("reacts from the row and marks one's own reaction", async () => {
     const onReact = vi.fn();
-    await openMenu(urls, onReact);
+    await openMenu(opened, onReact);
     const own = screen.getByRole("menuitemcheckbox", { name: "Mit 👍 daumen hoch reagieren" });
     expect(own.getAttribute("aria-checked")).toBe("true");
     const party = screen.getByRole("menuitemcheckbox", { name: "Mit 🎉 party reagieren" });
@@ -82,7 +98,7 @@ describe("MessageFiles photo menu", () => {
   });
 
   it("goes along the row with the arrow keys", async () => {
-    await openMenu(urls);
+    await openMenu(opened);
     const first = screen.getByRole("menuitemcheckbox", { name: "Mit 👍 daumen hoch reagieren" });
     first.focus();
     fireEvent.keyDown(first, { key: "ArrowRight" });
@@ -97,12 +113,12 @@ describe("MessageFiles photo menu", () => {
     await openMenu({});
     expect(names()).toEqual(["Bild öffnen"]);
     cleanup();
-    await openMenu(urls);
+    await openMenu(opened);
     expect(names()).toEqual(["Bild öffnen", "Bild kopieren", "Bild speichern"]);
   });
 
   it("leaves the browser's menu where the message offers nothing", () => {
-    render(<MessageFiles files={[photo]} urls={urls} />);
+    render(<MessageFiles files={[photo]} opened={opened} />);
     const shown = fireEvent.contextMenu(screen.getByRole("button", { name: /IMG_3639/ }), {
       button: 2,
       clientX: 20,
