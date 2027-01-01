@@ -183,6 +183,9 @@ up.
   page.
 - Toasts (`toast.tsx`), the app banner (`pwa-status.tsx`) and the “New event” button in the calendar move up by
   `--keyboard-height` too.
+- While writing a mail, addresses, subject and text scroll together in one frame below `md`; only the format bar (one
+  row, scrolls sideways) and the bar with “Send” stay. When the keyboard takes height from the frame and the cursor is
+  in the text, the text moves to the top of it (`src/features/mail/use-text-in-view.ts`, on Android too).
 - When zoomed in with two fingers, the page stays as it is.
 
 **Android** (Chrome, Brave, Edge, Samsung Internet, Firefox): `interactive-widget=resizes-content` (in `index.html`)

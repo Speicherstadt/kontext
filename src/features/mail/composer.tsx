@@ -1,6 +1,7 @@
 /** Writing a mail: sender, recipients, subject, formatted text, attachments. */
 import { EditorContent } from "@tiptap/react";
 import { ChevronLeft, X } from "lucide-react";
+import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { usePrincipals } from "@/directory/queries";
@@ -20,6 +21,7 @@ import { senderOptions } from "./sender-options";
 import { SignatureMenu } from "./signature-menu";
 import { useAnswering } from "./use-answering";
 import { type ComposerProps, type Composing, useComposer } from "./use-composer";
+import { useTextInView } from "./use-text-in-view";
 
 /** What a new mail starts with from outside: a contact, a mailto: link, a share. */
 export type ComposePrefill = {
@@ -123,6 +125,9 @@ const ComposerText = ({ c }: { c: Composing }) => {
       {editor ? (
         <EditorToolbar
           editor={editor}
+          // Am Handy eine Reihe, die zur Seite scrollt und stehen bleibt: Umbrochen nähme sie dem Text
+          // neben der Tastatur die Höhe.
+          className="shrink-0 max-md:sticky max-md:top-0 max-md:z-10 max-md:flex-nowrap max-md:overflow-x-auto max-md:bg-bg"
           extra={
             <>
               <InsertImageButton onFiles={(files) => void c.pics.insert(files)} />
@@ -145,7 +150,7 @@ const ComposerText = ({ c }: { c: Composing }) => {
       ) : null}
       <EditorContent
         editor={editor}
-        className="editor-content min-h-0 flex-1 overflow-y-auto md:min-h-[160px]"
+        className="editor-content min-h-[120px] flex-[1_0_auto] md:min-h-[160px] md:flex-1 md:overflow-y-auto"
       />
       <LegalFooterPreview footer={c.legalFooter} />
       <AttachmentList
@@ -224,6 +229,9 @@ const ComposerFooter = ({ c }: { c: Composing }) => {
 export const Composer = (props: ComposerProps) => {
   const c = useComposer(props);
   const { forgotten, setForgotten } = c.state;
+  const frame = useRef<HTMLDivElement>(null);
+  const above = useRef<HTMLDivElement>(null);
+  useTextInView(frame, above, c.editor);
   const answered = useAnswering(props, c.source, c.draft.discard);
   return (
     <form
@@ -238,10 +246,15 @@ export const Composer = (props: ComposerProps) => {
     >
       <ComposerHeader c={c} mode={props.mode} />
       {answered ? <ReadersNote accountId={props.accountId} email={answered} /> : null}
-      {/* Clipped so the text never spills over the footer: with the phone keyboard open the
-          editor may get only a few lines (it scrolls inside itself). */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border shadow-sm">
-        <ComposerAddresses c={c} mode={props.mode} />
+      {/* Clipped so the text never spills over the footer. Am Handy scrollt alles darin gemeinsam, sonst
+          bliebe neben der Tastatur kein Platz für den Text (#849); ab `md` scrollt nur der Text. */}
+      <div
+        ref={frame}
+        className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border shadow-sm max-md:scroll-pt-14 max-md:overflow-y-auto"
+      >
+        <div ref={above} className="shrink-0">
+          <ComposerAddresses c={c} mode={props.mode} />
+        </div>
         <ComposerText c={c} />
       </div>
       <ComposerFooter c={c} />

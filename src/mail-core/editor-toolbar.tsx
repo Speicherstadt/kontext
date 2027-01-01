@@ -112,7 +112,15 @@ const groups: Tool[][] = [
 const groupStarts = groups.map((_, groupIndex) => groups.slice(0, groupIndex).flat().length);
 
 /** `extra`: more for the end of the bar, e.g. the snippets. */
-export const EditorToolbar = ({ editor, extra }: { editor: Editor; extra?: ReactNode }) => {
+export const EditorToolbar = ({
+  editor,
+  extra,
+  className,
+}: {
+  editor: Editor;
+  extra?: ReactNode;
+  className?: string;
+}) => {
   // Re-render when the selection or marks change, so the active buttons are right.
   const active = useEditorState({
     editor,
@@ -124,10 +132,13 @@ export const EditorToolbar = ({ editor, extra }: { editor: Editor; extra?: React
       {...keys}
       role="toolbar"
       aria-label={m.chat_format_toolbar()}
-      className="flex flex-wrap items-center gap-0.5 pointer-coarse:gap-y-3 pointer-coarse:py-2 border-b border-border px-2 py-1"
+      className={cn(
+        "flex flex-wrap items-center gap-0.5 pointer-coarse:gap-y-3 pointer-coarse:py-2 border-b border-border px-2 py-1",
+        className,
+      )}
     >
       {groups.map((group, groupIndex) => (
-        <div key={group[0]!.label} className="flex items-center gap-0.5">
+        <div key={group[0]!.label} className="flex shrink-0 items-center gap-0.5">
           {groupIndex > 0 ? <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" /> : null}
           {group.map((tool, toolIndex) => {
             const on = active[groupStarts[groupIndex]! + toolIndex] ?? false;
@@ -152,12 +163,12 @@ export const EditorToolbar = ({ editor, extra }: { editor: Editor; extra?: React
           })}
         </div>
       ))}
-      <div className="flex items-center gap-0.5">
+      <div className="flex shrink-0 items-center gap-0.5">
         <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
         <FormatMenus editor={editor} />
       </div>
       {extra ? (
-        <div className="flex items-center gap-0.5">
+        <div className="flex shrink-0 items-center gap-0.5">
           <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
           {extra}
         </div>

@@ -60,6 +60,9 @@ With the first setting, “Undo” and “Unsend” take the copy out again.
 
 ### On the phone { #phone }
 
+While you type, the text is right above the keyboard. Scroll up in the mail to get back to the addresses and the subject.
+The format bar stays; swipe it sideways for more.
+
 On the phone and in a narrow window the bar only shows send, schedule send, attach and discard. Send
 confidentially, sign and “Save as draft” are under “More actions” too.
 
