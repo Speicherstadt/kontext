@@ -4,7 +4,7 @@
  * token from pairing). A ticket into a phone call's LiveKit room comes with answer and dial.
  */
 
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import type { UpgradeWebSocket } from "hono/ws";
 import { z } from "zod";
 import { participantMetadata } from "../calls/calls";
@@ -66,9 +66,23 @@ const MESSAGES: Record<Problem, string> = {
 
 const pairSchema = z.object({ code: z.string().trim().min(4).max(20) });
 
+type Env = { Variables: { viewer: Viewer } };
+
+const problem = (result: PhoneCall | Problem): result is Problem => typeof result === "string";
+
+/** Starts or stops recording, only on a clear yes or no: a garbled request must do neither. */
+const recordCall =
+  (service: Pick<PhoneService, "record">) => async (c: Context<Env, "/calls/:id/record">) => {
+    const parsed = recordSchema.safeParse(await c.req.json().catch(() => ({})));
+    if (!parsed.success) return c.json({ error: "Ungültig" }, 400);
+    const result = await service.record(c.req.param("id"), c.get("viewer").me, parsed.data.on);
+    if (problem(result)) return c.json({ error: MESSAGES[result] }, STATUS[result]);
+    return c.json({ call: result });
+  };
+
 export const createPhoneRoutes = (deps: PhoneRouteDeps) => {
   const { service, store } = deps;
-  const app = new Hono<{ Variables: { viewer: Viewer } }>();
+  const app = new Hono<Env>();
 
   // The boxes: pairing once with the code from the Firmenverwaltung, then their token.
   // Nobody signs in here: wrong codes are counted per address, so nobody tries their way through.
@@ -134,8 +148,6 @@ export const createPhoneRoutes = (deps: PhoneRouteDeps) => {
       metadata: participantMetadata(false),
     }),
   });
-
-  const problem = (result: PhoneCall | Problem): result is Problem => typeof result === "string";
 
   app.get("/", async (c) => {
     const me = c.get("viewer").me;
@@ -247,13 +259,7 @@ export const createPhoneRoutes = (deps: PhoneRouteDeps) => {
     return c.json({ call: result });
   });
 
-  app.post("/calls/:id/record", async (c) => {
-    const parsed = recordSchema.safeParse(await c.req.json().catch(() => ({})));
-    if (!parsed.success) return c.json({ error: "Ungültig" }, 400);
-    const result = await service.record(c.req.param("id"), c.get("viewer").me, parsed.data.on);
-    if (problem(result)) return c.json({ error: MESSAGES[result] }, STATUS[result]);
-    return c.json({ call: result });
-  });
+  app.post("/calls/:id/record", recordCall(service));
 
   app.get("/calls/:id/recording", async (c) => {
     const call = await store.call(c.req.param("id"));
