@@ -24,10 +24,7 @@ import { currentUnlocked, keepUnlocked, type OwnKey, useOwnKey } from "./queries
 
 /** cannot: der Passkey liefert kein PRF-Ergebnis, oder keins, das eine Kopie öffnet. */
 export type PasskeyOutcome<T> =
-  | { state: "ok"; value: T }
-  | { state: "cancelled" }
-  | { state: "cannot" }
-  | { state: "failed" };
+  { state: "ok"; value: T } | { state: "cancelled" } | { state: "cannot" } | { state: "failed" };
 
 export type PasskeyDeps = {
   get: (options: CredentialRequestOptions) => Promise<Credential | null>;

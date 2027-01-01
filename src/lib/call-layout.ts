@@ -8,8 +8,7 @@
  */
 
 export type TileLayout<T> =
-  | { kind: "grid"; tiles: T[] }
-  | { kind: "stage"; main: T; inset: T | null; strip: T[] };
+  { kind: "grid"; tiles: T[] } | { kind: "stage"; main: T; inset: T | null; strip: T[] };
 
 export const arrangeTiles = <T>(
   tiles: T[],

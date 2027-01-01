@@ -32,8 +32,7 @@ export const mailboxPerson = (mailbox: Pick<MailboxPeople, "id" | "email">): Per
 });
 
 export type ShareChange =
-  | { kind: "put"; email: string; role: MailboxRole }
-  | { kind: "remove"; userId: string };
+  { kind: "put"; email: string; role: MailboxRole } | { kind: "remove"; userId: string };
 
 /** Ob eine Änderung jemandem etwas nimmt: den Ordner oder, wer nur noch liest, das Bearbeiten. */
 const takesAway = (current: DocumentShare[]) => {

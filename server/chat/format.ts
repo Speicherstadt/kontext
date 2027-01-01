@@ -18,15 +18,13 @@ export type InlinePart = Style &
   );
 
 export type FormatBlock =
-  | { kind: "paragraph"; lines: InlinePart[][] }
-  | { kind: "list"; items: InlinePart[][] };
+  { kind: "paragraph"; lines: InlinePart[][] } | { kind: "list"; items: InlinePart[][] };
 
 /** "@Anna" or "@Anna Weber", with the person it names (`mentionTokens` in chat.ts). */
 export type MentionToken = { id: string; token: string };
 
 type Atom =
-  | { kind: "link"; text: string; href: string }
-  | { kind: "mention"; text: string; id: string };
+  { kind: "link"; text: string; href: string } | { kind: "mention"; text: string; id: string };
 
 const AUTO_URL = /https?:\/\/[^\s<>"]+/g;
 const MARKDOWN_LINK = /\[([^\]\n]+)]\(([^\s)]+)\)/g;

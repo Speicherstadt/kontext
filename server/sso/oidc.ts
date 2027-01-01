@@ -52,9 +52,7 @@ export type SsoTokens = { accessToken: string; refreshToken: string; accessExpir
 
 /** The answer of the provider's token endpoint, as for Stalwart's (stalwart.ts). */
 export type TokenAnswer =
-  | { status: "ok"; tokens: SsoTokens }
-  | { status: "rejected" }
-  | { status: "unavailable" };
+  { status: "ok"; tokens: SsoTokens } | { status: "rejected" } | { status: "unavailable" };
 
 /** "https://login.example/x/" and "https://login.example/x" are the same issuer. */
 export const sameIssuer = (a: string, b: string): boolean =>

@@ -18,8 +18,7 @@ const STALWART = [CAPABILITIES.core, CAPABILITIES.stalwart];
  * `validate_encryption_at_rest`), so the subject stays readable in the list.
  */
 export type EncryptionAtRest =
-  | { "@type": "Disabled" }
-  | { "@type": "Enabled"; publicKey: string; encryptOnAppend?: boolean };
+  { "@type": "Disabled" } | { "@type": "Enabled"; publicKey: string; encryptOnAppend?: boolean };
 
 export const getEncryptionAtRest = async (client: JmapClient): Promise<EncryptionAtRest> => {
   const { list } = await client.call<{ list: { encryptionAtRest?: EncryptionAtRest }[] }>(

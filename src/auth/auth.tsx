@@ -20,14 +20,7 @@ import { currentSession, openSignOut, rememberSignOut, settleSignOut } from "./s
  * offers none (Stalwart before 1.1.0, or without a public URL).
  */
 export type SignInResult =
-  | "ok"
-  | "mfa"
-  | "failed"
-  | "limited"
-  | "offline"
-  | "continue"
-  | "cancelled"
-  | "no-passkeys";
+  "ok" | "mfa" | "failed" | "limited" | "offline" | "continue" | "cancelled" | "no-passkeys";
 
 /** Sends the sign-in to the server and reads its answer. */
 const postSignIn = async (
