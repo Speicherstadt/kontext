@@ -161,6 +161,16 @@ describe("Esc und andere Felder", () => {
     expect(esc(field).taken).toBe(true);
     expect(host()).toBeUndefined();
   });
+
+  it("blendet trotz offener Vorschläge aus, wenn man nicht tippt", () => {
+    const { a, moveTo, host } = notes();
+    document.body.appendChild(document.createElement("div")).setAttribute("role", "listbox");
+    const button = document.querySelector("button") as HTMLButtonElement;
+    moveTo(a);
+    act(() => button.focus());
+    expect(esc(button).taken).toBe(true);
+    expect(host()).toBeUndefined();
+  });
 });
 
 describe("Nach Esc", () => {
@@ -273,5 +283,17 @@ describe("Esc mit dem Fokus im Frame der Mail", () => {
     expect(esc(first.page.body).taken).toBe(true);
     expect([first.host(), second.host()]).toEqual([undefined, undefined]);
     expect(esc(first.page.body).taken).toBe(false);
+  });
+
+  it("nimmt Esc nicht mehr für die Zeile einer schon geschlossenen Mail", () => {
+    const closed = mail("https://a.example/");
+    const open = mail("https://b.example/");
+    esc(open.page.body);
+    fire(closed.page.querySelector("a")!, pointer("pointerout"));
+    fire(closed.page.querySelector("a")!, pointer("pointerleave"));
+    fire(closed.page.querySelector("a")!, pointer("pointerover"));
+    expect(closed.host()).toBe("a.example");
+    closed.unmount();
+    expect(esc(open.page.body).taken).toBe(false);
   });
 });
