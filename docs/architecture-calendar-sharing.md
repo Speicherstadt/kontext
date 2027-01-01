@@ -55,7 +55,7 @@ token, without the server's key:
   becomes an event of its own (`src/lib/ics-import.ts`). An event without a UID gets one derived from its
   content, so that importing a second time recognizes it.
 - **Comparing:** Stalwart allows a UID only once per account, not per calendar
-  (`crates/jmap/src/calendar_event/mod.rs`, `assert_is_unique_uid`). So anything that has the same UID
+  (`crates/jmap/src/calendar_event/set/destroy.rs`, `assert_unique_uid`). So anything that has the same UID
   anywhere in the target account counts as “already there”; if it is in a calendar the person cannot see,
   Stalwart rejects the creation, and that also counts as already there.
 - **Writing:** `CalendarEvent/set` in the account of the target calendar, 100 events at a time, with
@@ -96,6 +96,8 @@ the name of an address book (`crates/jmap/src/addressbook/set/patch.rs`).
   a member's change for the mailbox itself (`sync_owner_preferences`, same file), where members without settings of
   their own read it. The same happens once someone the calendar was only shared with becomes a member. Kontext
   therefore goes by the account's type in the directory (`ofColleague`, `src/features/calendar/queries.ts`).
+- **Stalwart administrators** (permission `impersonate`) count as members of every account, so Kontext does not offer
+  it to them for a colleague's calendar either; it recognizes them by `mayShare`, which its own sharing never grants.
 - **Address books:** only your own can be renamed.
 
 Moving a contact to another address book means

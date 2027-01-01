@@ -30,10 +30,13 @@ export type CalendarDialog = "edit" | "share" | "reminder";
  * gemeinsamen Postfächern: Stalwart 1.4 legt die Änderung eines Mitglieds auch beim Postfach ab
  * (`sync_owner_preferences`, crates/groupware/src/calendar/mod.rs), und wer noch nichts Eigenes
  * gesetzt hat, sieht sie dann. Auch nicht für jemanden, mit dem so ein Kalender nur geteilt ist:
- * Wird er später Mitglied, geht sein Name mit der nächsten Änderung an die anderen.
+ * Wird er später Mitglied, geht sein Name mit der nächsten Änderung an die anderen. Und nicht mit
+ * `mayShare`: Das vergibt Kontext nie (lib/sharing.ts), es hat aber ein Administrator von Stalwart,
+ * der in jedem Konto als Mitglied gilt (`is_member`, crates/common/src/auth/access_token.rs).
  */
 export const calendarActions = (calendar: CalendarRef) => ({
-  edit: calendar.isPersonal || calendar.ofColleague,
+  edit:
+    calendar.isPersonal || (calendar.ofColleague && calendar.calendar.myRights?.mayShare === false),
   share: calendar.isPersonal,
   reminder: calendar.mayWrite,
   remove: calendar.isPersonal && !calendar.calendar.isDefault,
