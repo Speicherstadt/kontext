@@ -8,7 +8,10 @@ import { markedSignature } from "@/lib/signature-html";
 import { SignatureInput } from "./signature-input";
 import { useSignature } from "./use-signature";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  document.documentElement.classList.remove("dark");
+});
 
 const PNG = "data:image/png;base64,iVBORw0KGgo=";
 const SIGNATURE = `<p style="color:black;background-color:white">Weber<img src="${PNG}" alt="Logo"></p>`;
@@ -58,7 +61,6 @@ describe("Vorschau der Signatur in Hell und Dunkel", () => {
     setup();
     expect([pressed("Hell"), pressed("Dunkel")]).toEqual(["true", "false"]);
     expect(colors()).toEqual(["black", "white"]);
-    document.documentElement.classList.remove("dark");
   });
 
   it("dreht dunkel die festen Farben um und lässt das Logo, wie es ist", async () => {
