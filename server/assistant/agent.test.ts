@@ -25,8 +25,7 @@ const createDraft = tool({
 }) as unknown as Tool;
 
 type Block =
-  | { type: "text"; text: string }
-  | { type: "tool_use"; id: string; name: string; input: unknown };
+  { type: "text"; text: string } | { type: "tool_use"; id: string; name: string; input: unknown };
 
 const reply = (stop: Anthropic.StopReason, ...content: Block[]) =>
   ({ role: "assistant", content, stop_reason: stop }) as unknown as Anthropic.Message;

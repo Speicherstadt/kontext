@@ -10,9 +10,7 @@ import { firstName } from "./format";
 import { type SenderWarning, warnsAbout } from "./sender-check";
 
 export type ReplyTarget =
-  | { kind: "none" }
-  | { kind: "name"; name: string }
-  | { kind: "address"; address: string };
+  { kind: "none" } | { kind: "name"; name: string } | { kind: "address"; address: string };
 
 type Original = Parameters<typeof replyRecipients>[0];
 

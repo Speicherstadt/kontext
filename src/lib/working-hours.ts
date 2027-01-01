@@ -49,11 +49,7 @@ export type WorkingHoursForm = {
 };
 
 export type WorkingHoursValidation =
-  | "ok"
-  | "no-slots"
-  | "too-many-slots"
-  | "no-days"
-  | "invalid-range";
+  "ok" | "no-slots" | "too-many-slots" | "no-days" | "invalid-range";
 
 /** Parst `"HH:MM"` (00:00 bis 24:00) in Minuten seit Mitternacht; sonst `null`. */
 export const parseLocalTime = (value: string): number | null => {

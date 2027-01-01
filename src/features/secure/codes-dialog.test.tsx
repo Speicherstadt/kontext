@@ -8,6 +8,9 @@ vi.mock("@tanstack/react-router", () => ({ Link: () => null }));
 
 afterEach(() => act(() => showCodes([])));
 
+/** Radix hört erst nach dem laufenden Ereignis auf Klicks daneben und schließt erst danach. */
+const settled = () => act(() => new Promise((resolve) => setTimeout(resolve)));
+
 /** Der Dialog mit einem Code und daneben die Meldung, an wen nichts ging. */
 const open = async () => {
   render(
@@ -17,8 +20,7 @@ const open = async () => {
     </>,
   );
   act(() => showCodes([{ to: "max@ohne.test", code: "123-456" }]));
-  // Radix hört erst nach dem laufenden Ereignis auf Klicks daneben.
-  await act(() => new Promise((resolve) => setTimeout(resolve)));
+  await settled();
 };
 
 describe("SecureCodesDialog", () => {
@@ -28,6 +30,7 @@ describe("SecureCodesDialog", () => {
 
     fireEvent.pointerDown(outside);
     fireEvent.click(outside);
+    await settled();
 
     expect(screen.queryByText("123-456")).not.toBeNull();
   });
@@ -50,10 +53,11 @@ describe("SecureCodesDialog", () => {
         </Dialog>
       </>,
     );
-    await act(() => new Promise((resolve) => setTimeout(resolve)));
+    await settled();
 
     fireEvent.pointerDown(screen.getByText("daneben"));
     fireEvent.click(screen.getByText("daneben"));
+    await settled();
 
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });

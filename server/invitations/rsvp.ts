@@ -74,8 +74,7 @@ export type RsvpView = {
 };
 
 export type RsvpResult =
-  | { ok: true; view: RsvpView }
-  | { ok: false; error: "gone" | "not-invited" };
+  { ok: true; view: RsvpView } | { ok: false; error: "gone" | "not-invited" };
 
 const emailOf = (participant: Participant) =>
   (participant.calendarAddress ?? participant.email ?? "").replace(/^mailto:/i, "").toLowerCase();

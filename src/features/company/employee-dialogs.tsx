@@ -33,12 +33,7 @@ import { type Managed, useManagedBy } from "./sso-api";
 
 /** What the person's dialog opens in its place. */
 export type EmployeeSubDialog =
-  | "vacation"
-  | "rules"
-  | "offboarding"
-  | "deleted"
-  | "delete"
-  | "second-step";
+  "vacation" | "rules" | "offboarding" | "deleted" | "delete" | "second-step";
 
 const mailboxOptions = (company: Company) =>
   company.mailboxes.map((mailbox) => ({

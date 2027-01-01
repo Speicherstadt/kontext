@@ -139,13 +139,12 @@ describe("richText indenting", () => {
 
 describe("richText pasting plain text", () => {
   const paste = (e: Editor, data: Record<string, string>) =>
-    e.view.someProp("handlePaste", (handle) =>
-      handle(
-        e.view,
-        { clipboardData: { getData: (type: string) => data[type] ?? "" } } as never,
-        null as never,
-      ),
-    );
+    e.view.someProp("handlePaste", (handle) => {
+      const event = { clipboardData: { getData: (type: string) => data[type] ?? "" } };
+      // Ab prosemirror-view 1.45 gehört `forcedPlain` dazu (Einfügen mit Umschalt): hier nie.
+      const args = [e.view, event, null, false] as unknown as Parameters<typeof handle>;
+      return handle(...args);
+    });
 
   it("makes a pasted Markdown list a list", () => {
     const e = write("<p></p>");

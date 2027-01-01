@@ -104,8 +104,7 @@ export const foldedIds = (ids: string[], keep: ReadonlySet<string>): string[] =>
   ids.length < FOLD_FROM ? [] : ids.slice(1, -3).filter((id) => !keep.has(id));
 
 export type CardRow<T extends CardMail> =
-  | { kind: "card"; card: ConversationCard<T> }
-  | { kind: "folded"; id: string; count: number };
+  { kind: "card"; card: ConversationCard<T> } | { kind: "folded"; id: string; count: number };
 
 /** Die Zeilen, neueste oder älteste zuerst; jeder Lauf gefalteter Mails ist eine Zeile. */
 export const cardRows = <T extends CardMail>(

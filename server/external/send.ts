@@ -26,8 +26,7 @@ type Draft = {
 
 /** Sent; `refused` are recipients the provider turned down (the others got it). */
 export type SendOutcome =
-  | { ok: true; refused: string[] }
-  | { ok: false; status: 400 | 404 | 502; error: string };
+  { ok: true; refused: string[] } | { ok: false; status: 400 | 404 | 502; error: string };
 
 const sameAddress = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 

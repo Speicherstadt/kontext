@@ -10,8 +10,7 @@ import { assertSetOk, CAPABILITIES, type JmapClient, type JmapError } from "./cl
 const STALWART = [CAPABILITIES.core, CAPABILITIES.stalwart];
 
 export type CalendarSettingsResult =
-  | { status: "ok"; workingHours: StalwartWorkingHours | undefined }
-  | { status: "forbidden" };
+  { status: "ok"; workingHours: StalwartWorkingHours | undefined } | { status: "forbidden" };
 
 /** Liest `x:CalendarSettings/get` für das eigene Konto; meldet fehlende Rechte als `"forbidden"`. */
 export const getCalendarSettings = async (client: JmapClient): Promise<CalendarSettingsResult> => {
