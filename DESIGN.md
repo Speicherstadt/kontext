@@ -9,7 +9,7 @@ Regel kommt im selben Pull Request hierher wie die Änderung, die sie braucht.
 - **Betriebsmodus Operate & Read:** Arbeitswerkzeug für Mail, Kalender, Kontakte, Aufgaben, Chat, Telefonie und
   Dokumente. Ruhe, Scanbarkeit und kurze Wege zählen mehr als Dekoration.
 - **Ruhig und dicht:** klare Linien statt Schatten; Schatten nur an schwebenden Elementen (Dialoge, Popovers, Menüs).
-  Keine Verläufe.
+  Keine Verläufe, außer zum Ausblenden einer Leiste, die zur Seite weitergeht.
 - **Eine Hauptaktion je Ansicht** (`primary`); sekundäre Aktionen sind `outline`, `ghost` oder `subtle`, Löschen ist
   `danger`.
 - **Maßstab shadcn/ui (new-york-v4):** Die Höhen der Bausteine (`md` 36 px, `sm` 32 px, Icon-Buttons 36/32 px)
@@ -165,6 +165,11 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   in die Zeile, stehen sie darüber (`order-first`), kommen mit Tab aber weiter nach den Schaltern: So ist die Reihenfolge
   in jeder Breite gleich. Die Zeile darüber nennt, wofür die Zeit ist („Erinnerung:“), sonst liest sie sich wie „Später
   senden“. „Senden“ bleibt ab etwa 350 px Fensterbreite (normale Schriftgröße) in der Zeile der übrigen Knöpfe.
+- **Mail schreiben am Handy (`src/features/mail/composer.tsx`):** Unter `md` scrollen Adressen, Betreff und Text gemeinsam
+  im Rahmen. Stehen bleiben die Formatierungsleiste, die Anhänge (höchstens 80 px, darin scrollbar) und die Leiste mit
+  „Senden“. Die Formatierungsleiste ist dort eine Reihe, die zur Seite scrollt; solange rechts etwas folgt, blendet sie
+  dort aus, denn die Knöpfe enden je nach Breite genau am Rand und sähen sonst vollständig aus. Wird es mit der Tastatur
+  eng und steht die Schreibmarke im Text, rückt der Text an den Anfang (`use-text-in-view.ts`).
 - **Mail verlassen (`src/features/mail/composer-draft.ts`):** Nach Senden, Verwerfen, Schließen und „Als Entwurf
   speichern“ geht der Fokus in die Mail, die dann offen ist (nach Antwort oder Weiterleitung), sonst in die Nachrichtenliste,
   nie auf `body`. „Verwerfen“ fragt nur, wenn etwas verloren ginge (Geschriebenes oder ein geöffneter Entwurf). Von einer

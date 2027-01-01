@@ -203,3 +203,9 @@ input field jumped up ahead of the keyboard and back again, however the heights 
 What shows under a shrinking page and behind the navigation bar is the app's background: `html` in the browser, and
 in the installed app `background_color` from the manifest, the app's dark tone (`#09090b`, `vite.config.ts`); no
 white strip.
+
+**Writing a mail** (both): below `md`, addresses, subject and text scroll together in one frame. The formatting bar (one
+row, scrolls sideways), the attached files and the bar with “Send” stay. When the frame gets too short for addresses and
+text side by side and the cursor is in the text, the text moves to the top of it
+(`src/features/mail/use-text-in-view.ts`). From `md` on the text scrolls on its own, and the frame only in a window too
+low for both.
