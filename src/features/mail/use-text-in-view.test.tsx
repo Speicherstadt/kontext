@@ -83,7 +83,7 @@ it("scrollt in einer langen Mail nicht zum Anfang des Texts zurück", () => {
 });
 
 it("rührt nichts an, solange neben den Adressen Platz ist", () => {
-  size(500);
+  size(400);
   for (const run of listeners) run();
   expect(scrolled()).toBe(0);
   expect(scrollIntoView).not.toHaveBeenCalled();

@@ -149,6 +149,22 @@ test.describe("Antworten mit Tastatur am Handy @phone", () => {
       await removeMails("jonas", "jonas", [subject]);
     }
   });
+
+  test("ohne Tastatur bleiben die Empfänger stehen, auch am kleinen Handy @phone", async ({
+    page,
+  }) => {
+    const subject = unique("Heizung Termin");
+    try {
+      const { form, text } = await reply(page, subject);
+      // iPhone SE, installierte App ohne die freigehaltene Statusleiste.
+      await page.setViewportSize({ width: 375, height: 607 });
+      await text.focus();
+      await page.keyboard.type("Guten Tag");
+      await expect(form.getByText("Von", { exact: true })).toBeInViewport({ ratio: 1 });
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
 });
 
 test("am Desktop bleiben die Adressen auch im niedrigen Fenster stehen", async ({ page }) => {

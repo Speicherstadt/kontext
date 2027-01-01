@@ -10,25 +10,30 @@
 import type { Editor } from "@tiptap/core";
 import { type RefObject, useEffect } from "react";
 
-/** So viel sollen Formatierung (49 px) und Text neben den Adressen mindestens haben. */
-const ROOM_PX = 250;
+/**
+ * Formatierung (49 px) und Mindesthöhe des Texts (120 px, composer.tsx). Mehr, und es gälte auf
+ * kleinen Handys schon ohne Tastatur als eng: Eine Antwort an alle öffnete ohne ihre Empfänger.
+ */
+const ROOM_PX = 170;
 
-/** Abstand, den ProseMirror von sich aus hält, und der unter der stehenden Formatierungsleiste. */
-const MARGIN_PX = 5;
-const UNDER_TOOLBAR_PX = 56;
+/** In rem wie `md` von Tailwind. */
+const isPhone = () => window.matchMedia?.("(width < 48rem)").matches;
 
 /**
  * Für `scrollThreshold` und `scrollMargin` des Editors: ProseMirror scrollt selbst und kennt
- * `scroll-padding` nicht; ohne das stünde die Schreibmarke am Handy hinter der Leiste.
+ * `scroll-padding` nicht; ohne das stünde die Schreibmarke am Handy hinter der stehenden
+ * Formatierungsleiste (56 px wie `scroll-pt-14` am Rahmen). Sonst gilt, was ProseMirror vorgibt.
  */
-export const caretMargin = {
+const underToolbar = (usual: number) => ({
   get top() {
-    return window.matchMedia?.("(max-width: 767.98px)").matches ? UNDER_TOOLBAR_PX : MARGIN_PX;
+    return isPhone() ? 56 : usual;
   },
-  right: MARGIN_PX,
-  bottom: MARGIN_PX,
-  left: MARGIN_PX,
-};
+  right: usual,
+  bottom: usual,
+  left: usual,
+});
+export const caretThreshold = underToolbar(0);
+export const caretMargin = underToolbar(5);
 
 export const useTextInView = (
   frame: RefObject<HTMLElement | null>,

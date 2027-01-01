@@ -164,7 +164,7 @@ export const AttachmentList = ({
 }) => {
   const list = useRef<HTMLUListElement>(null);
   const newest = attachments.at(-1)?.blobId;
-  // Am Handy ist die Liste in der Höhe begrenzt: Was dazukommt, soll man sehen.
+  // Die Liste ist in der Höhe begrenzt, damit dem Text Platz bleibt: Was dazukommt, soll man sehen.
   useEffect(() => {
     if (list.current && (newest || uploading)) list.current.scrollTop = list.current.scrollHeight;
   }, [newest, uploading]);
@@ -172,7 +172,7 @@ export const AttachmentList = ({
     <ul
       ref={list}
       aria-label={m.mail_attachments()}
-      className="m-0 flex shrink-0 list-none flex-wrap gap-2 border-t border-border p-2.5 max-md:max-h-20 max-md:overflow-y-auto"
+      className="m-0 flex shrink-0 list-none flex-wrap gap-2 border-t border-border p-2.5 max-h-20 overflow-y-auto md:max-h-40"
     >
       {attachments.map((file) => (
         <li

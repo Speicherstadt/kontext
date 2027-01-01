@@ -9,8 +9,8 @@ Versions without an entry are left out.
 ## Unreleased
 
 - Mail on the phone: while you write, you see your text above the keyboard again. Addresses and subject scroll away
-  with it, “Send” and the attached files stay, and the formatting bar is one row that scrolls sideways. Before, a reply could leave no room for
-  the text at all (#849).
+  with it, “Send” and the attached files stay, and the formatting bar is one row that scrolls sideways. Before, a
+  reply could leave no room for the text at all (#849).
 - Send confidentially with links: if a link fails after the first mail or link went out, the others still go out,
   their codes are shown, and Kontext names who got none. Before, those codes were lost and sending again reached
   people twice. A refused link no longer stays behind in Drafts, and a click beside the codes no longer closes them.

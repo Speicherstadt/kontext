@@ -9,7 +9,7 @@ Regel kommt im selben Pull Request hierher wie die Änderung, die sie braucht.
 - **Betriebsmodus Operate & Read:** Arbeitswerkzeug für Mail, Kalender, Kontakte, Aufgaben, Chat, Telefonie und
   Dokumente. Ruhe, Scanbarkeit und kurze Wege zählen mehr als Dekoration.
 - **Ruhig und dicht:** klare Linien statt Schatten; Schatten nur an schwebenden Elementen (Dialoge, Popovers, Menüs).
-  Keine Verläufe.
+  Keine Verläufe, außer zum Ausblenden einer Leiste, die zur Seite weitergeht.
 - **Eine Hauptaktion je Ansicht** (`primary`); sekundäre Aktionen sind `outline`, `ghost` oder `subtle`, Löschen ist
   `danger`.
 - **Maßstab shadcn/ui (new-york-v4):** Die Höhen der Bausteine (`md` 36 px, `sm` 32 px, Icon-Buttons 36/32 px)
