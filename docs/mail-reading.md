@@ -30,7 +30,7 @@ mark as unread (`U`), move, category, task (`t`), discuss (`b`) and rule.
 
 - **Names or icons:** in a wide reading pane each action shows its name; on the phone or in a narrow pane, only its icon.
 - **“Reply” in the bar:** with [“Single email”](app.md#darstellung) it is also on the right, unless the pane is very narrow.
-- **Close:** on the PC the ✕ at the far right or `Esc`; on the phone the arrow on the left.
+- **Close:** on the PC the ✕ at the far right or `Esc` (while a [link's target](mail-security.md#links) shows, the first `Esc` only hides that); on the phone the arrow on the left.
 
 ## Conversations { #conversations }
 
