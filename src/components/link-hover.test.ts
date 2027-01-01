@@ -134,7 +134,7 @@ describe("Esc blendet die Statuszeile aus", () => {
   it("überlässt Esc einem Menü oder einer Rückfrage über dem Link", () => {
     const { a, moveTo, host } = notes();
     moveTo(a);
-    for (const role of ["menu", "dialog", "alertdialog"]) {
+    for (const role of ["menu", "listbox", "dialog", "alertdialog"]) {
       const layer = document.body.appendChild(document.createElement("div"));
       layer.setAttribute("role", role);
       layer.innerHTML = "<button>Abbrechen</button>";
@@ -144,6 +144,22 @@ describe("Esc blendet die Statuszeile aus", () => {
       expect(host(), role).toBe("a.example");
       layer.remove();
     }
+  });
+});
+
+describe("Esc und andere Felder", () => {
+  it("schließt zuerst die offenen Vorschläge, solange man tippt (Erwähnung im Chat)", () => {
+    const { a, moveTo, host } = notes();
+    const field = document.body.appendChild(document.createElement("textarea"));
+    const list = document.body.appendChild(document.createElement("div"));
+    list.setAttribute("role", "listbox");
+    moveTo(a);
+    act(() => field.focus());
+    expect(esc(field).taken).toBe(false);
+    expect(host()).toBe("a.example");
+    list.remove();
+    expect(esc(field).taken).toBe(true);
+    expect(host()).toBeUndefined();
   });
 });
 
@@ -228,19 +244,34 @@ describe("Nach Esc", () => {
 });
 
 describe("Esc mit dem Fokus im Frame der Mail", () => {
-  it("blendet die Zeile aus, bevor die App die Taste bekommt", () => {
+  /** Eine Mail im Frame mit einem Link, auf dem der Zeiger steht. */
+  const mail = (href: string) => {
     const page = document.implementation.createHTMLDocument();
-    page.body.innerHTML = `<a href="https://a.example/">Plan</a>`;
+    page.body.innerHTML = `<a href="${href}">Plan</a>`;
     Object.defineProperty(page, "URL", { value: "about:srcdoc" });
     page.addEventListener("keydown", pressed);
     const frame = document.body.appendChild(document.createElement("iframe"));
     Object.defineProperty(frame, "contentDocument", { value: page });
     const ref = { current: frame };
-    const { result } = renderHook(() => useLinkGuard(ref, "<p>Mail</p>", false));
+    const hook = renderHook(() => useLinkGuard(ref, "<p>Mail</p>", false));
     fire(page.querySelector("a")!, pointer("pointerover"));
-    expect(result.current.hovered?.target.host).toBe("a.example");
+    return { ...hook, page, host: () => hook.result.current.hovered?.target.host };
+  };
+
+  it("blendet die Zeile aus, bevor die App die Taste bekommt", () => {
+    const { page, host } = mail("https://a.example/");
+    expect(host()).toBe("a.example");
     expect(esc(page.body).taken).toBe(true);
-    expect(result.current.hovered).toBeNull();
+    expect(host()).toBeUndefined();
     expect(esc(page.body).taken).toBe(false);
+  });
+
+  it("blendet in einer Unterhaltung auch die Zeile einer anderen Mail aus", () => {
+    const first = mail("https://a.example/");
+    const second = mail("https://b.example/");
+    expect([first.host(), second.host()]).toEqual(["a.example", "b.example"]);
+    expect(esc(first.page.body).taken).toBe(true);
+    expect([first.host(), second.host()]).toEqual([undefined, undefined]);
+    expect(esc(first.page.body).taken).toBe(false);
   });
 });
