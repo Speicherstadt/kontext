@@ -13,7 +13,7 @@ description: >-
 
 Make a backup first (`systemctl start kontext-backup.service` or “Back up now” in Company admin). What changed in each version, and which need an extra step, is in the [changelog](https://github.com/Speicherstadt/kontext/blob/main/CHANGELOG.md). Before a Stalwart update to a new major version, also read Stalwart's `UPGRADING` notes.
 
-Jump to: [Compose](#update-compose) · [Quadlet](#update-quadlet) · [Stalwart versions](#stalwart-132) · [0.16 to 1.0](installation-stalwart-016.md)
+Jump to: [Compose](#update-compose) · [Quadlet](#update-quadlet) · [Stalwart versions](#stalwart-140) · [0.16 to 1.0](installation-stalwart-016.md)
 
 ## With Compose { #update-compose }
 
@@ -73,6 +73,16 @@ The images don't update themselves (not with Podman auto-update either): a new o
     docker compose -f deploy/compose.yaml run --rm --user root --cap-add CHOWN --entrypoint chown kontext -R bun:bun /data
     docker compose -f deploy/compose.yaml up -d
     ```
+
+## Stalwart 1.4.0 { #stalwart-140 }
+
+Make a backup, then raise `STALWART_VERSION=1.4.0` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.4.0`) together with the new Kontext version, not before: with an older one, saving an appointment in the event editor sets the organizer's own “tentative” or “declined” to “accepted”.
+
+- **No extra step:** Stalwart's changelog asks for `STALWART_UPDATE_ROLE_PERMISSIONS=true` to add rights for its new calendar links. Kontext does not use them, and Caddy does not route the links' address (`/calfeed`), so they don't work from outside.
+- **If you set the variable anyway,** the default roles also get back rights newer than Stalwart 1.0 that you removed from them. A right listed under the role's `disabledPermissions` stays off.
+- **Going back to 1.3.2** is only possible while no role has the new rights; with them, 1.3.2 refuses every sign-in, and only the backup helps. A server first set up with 1.4.0 has them from the start.
+- **Own MTA hooks, milters or TLS strategies** in Stalwart: read “Changed → SMTP” in its [changelog](https://github.com/stalwartlabs/stalwart/blob/v1.4.0/CHANGELOG.md); some now act more strictly.
+- **Server health (Enterprise)** shows fewer failed sign-ins: 1.4.0 no longer counts requests sent without credentials.
 
 ## Stalwart 1.3.2 { #stalwart-132 }
 
