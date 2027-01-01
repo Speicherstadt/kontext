@@ -86,6 +86,12 @@ const readOnly = calendar({
   ofColleague: true,
   owner: "Petra Keller",
   mayWrite: false,
+  calendar: {
+    id: "c9",
+    name: "Urlaub",
+    isDefault: false,
+    myRights: { mayReadItems: true, mayShare: false },
+  } as CalendarRef["calendar"],
 });
 /** Der Kalender eines gemeinsamen Postfachs, für ein Mitglied. */
 const ofMailbox = calendar({
@@ -171,6 +177,18 @@ describe("a calendar's menu in the sidebar", () => {
     render(<CalendarList onManage={vi.fn()} />);
 
     expect(openOn("Info Termine")).toEqual(["Anzeigen", "Als .ics exportieren"]);
+  });
+
+  // Ein Administrator von Stalwart gilt in jedem Konto als Mitglied und hat alle Rechte.
+  it("offers no name and colour on a colleague's calendar to an administrator of Stalwart", () => {
+    const calendarOfAdmin = {
+      ...readOnly.calendar,
+      myRights: { mayReadItems: true, mayShare: true },
+    };
+    refs.calendars = [{ ...readOnly, calendar: calendarOfAdmin }];
+    render(<CalendarList onManage={vi.fn()} />);
+
+    expect(openOn("Urlaub")).toEqual(["Anzeigen", "Als .ics exportieren"]);
   });
 
   // Das Menü verdeckt seine Zeile: der Punkt in der Farbe des Kalenders sagt, wem es gilt.
