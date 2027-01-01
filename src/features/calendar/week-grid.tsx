@@ -25,7 +25,7 @@ import { calendarColor, eventClass } from "./event-style";
 import { EventTitle } from "./event-title";
 import { eventSearch } from "./queries";
 import { TaskChip } from "./task-chip";
-import { type DragPreview as Dropped, draggingClass, type Moved, useDragEvents } from "./use-drag";
+import { type DragPreview as Dropped, type Moved, useDragEvents } from "./use-drag";
 import { NewSlot, useDragCreate } from "./use-drag-create";
 import { dayTitle } from "./view-title";
 
@@ -112,11 +112,11 @@ export const WeekGrid = ({
   workHours = DEFAULT_WORK_HOURS,
 }: Props) => {
   const now = useNow();
-  const { preview, dragging, handlers } = useDragEvents(HOUR_HEIGHT, onMove);
-  const dragged = preview ? events.find((event) => eventKey(event) === preview.id) : undefined;
-  const creating = useDragCreate(HOUR_HEIGHT);
-  const today = dateKey(now);
   const scroller = useRef<HTMLDivElement>(null);
+  const { preview, handlers } = useDragEvents(HOUR_HEIGHT, scroller, onMove);
+  const dragged = preview ? events.find((event) => eventKey(event) === preview.id) : undefined;
+  const creating = useDragCreate(HOUR_HEIGHT, scroller);
+  const today = dateKey(now);
 
   // Start where the working day begins.
   const { startHour } = workHours;
@@ -188,10 +188,7 @@ export const WeekGrid = ({
         </div>
       ) : null}
       <div ref={scroller} className={cn("min-h-0 flex-1 overflow-y-auto max-md:pb-24", GUTTER)}>
-        <div
-          className={cn("relative grid", draggingClass(Boolean(creating.slot), dragging))}
-          style={{ gridTemplateColumns: columns }}
-        >
+        <div className="relative grid" style={{ gridTemplateColumns: columns }}>
           <div className="flex flex-col">
             {HOURS.map(({ hour, label }) => (
               <div

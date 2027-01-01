@@ -25,7 +25,9 @@ This works in the day, week and work week view.
 - **Create:** drag across free time, in quarter hours and within one day.
 - **Move:** drag the event.
 - **Change the length:** drag its lower edge.
-- **Cancel:** press Escape while you drag.
+- **Beyond the visible hours:** drag to the top or bottom edge and the grid scrolls along, faster the further out
+  you are; the mouse wheel works while you drag, too.
+- **Cancel:** press Escape while you drag. Switching to another window cancels as well.
 - **Touch and pen** scroll instead.
 
 ## Working hours { #working-hours }

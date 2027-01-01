@@ -5,10 +5,10 @@
  * Abbruch durch den Browser verwerfen den Zeitraum (use-grid-drag.ts).
  */
 import { useNavigate } from "@tanstack/react-router";
-import type { PointerEvent as ReactPointerEvent } from "react";
+import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
 import { shiftLocal, timeLabel } from "@/lib/jscalendar";
-import { clamp, STEP } from "./use-drag";
-import { type Slot, useGridDrag } from "./use-grid-drag";
+import { DRAGGING_CLASS, STEP } from "./use-drag";
+import { clamp, type Slot, useGridDrag } from "./use-grid-drag";
 
 /**
  * Der aufgezogene Zeitraum zwischen dem Punkt, an dem die Maus gedrückt wurde, und dem, wo sie
@@ -31,11 +31,11 @@ export const slotTimes = ({ day, top, height }: Slot): { start: string; end: str
 
 type Drag = { day: string; column: HTMLElement; anchor: number; x: number; y: number };
 
-export const useDragCreate = (hourHeight: number) => {
+export const useDragCreate = (hourHeight: number, scroller: RefObject<HTMLElement | null>) => {
   const navigate = useNavigate();
   const minutesAt = (column: HTMLElement, y: number) =>
     ((y - column.getBoundingClientRect().top) / hourHeight) * 60;
-  const { slot, start, onClickCapture } = useGridDrag<Drag, Slot>({
+  const { slot, start, onClickCapture } = useGridDrag<Drag, Slot>(scroller, {
     slotAt: ({ day, column, anchor }, { y }) => ({
       day,
       ...selectedSlot(anchor, minutesAt(column, y)),
@@ -45,6 +45,7 @@ export const useDragCreate = (hourHeight: number) => {
         to: "/calendar",
         search: (prev) => ({ ...prev, event: "new", ...slotTimes(dropped) }),
       }),
+    draggingClass: () => DRAGGING_CLASS.create,
   });
 
   /** Props für die Spalte eines Tages; nur ein Druck auf eine freie Stunde (`data-new-slot`) zählt. */
