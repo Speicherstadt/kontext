@@ -84,8 +84,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Unterhaltung scrollt mit weg; ab `md` bleibt er stehen (`conversation-view.tsx`).
 - **Scrollbar:** dünn in `--border` (`scrollbar-width: thin`).
 - **Klickzeiger:** Buttons und jedes `label` mit einer aktiven Checkbox oder einem aktiven Radio zeigen ihn über
-  `src/styles.css`, beim Label auch über dem Text, der mitschaltet; nie `cursor-pointer` von Hand an solchen
-  Labels.
+  `src/styles.css`, beim Label auch über dem Text, der mitschaltet; ebenso das Label einer aktiven Auswahl
+  (`Select`), um sie herum oder mit `htmlFor` direkt davor. Labels von Text-, Datums- und Zeitfeldern zeigen ihn
+  nicht, in diese Felder tippt man. Nie `cursor-pointer` von Hand an solchen Labels.
 - **Zeiger im Zeitraster:** über freier Zeit der normale Pfeil wie in Kalendern üblich, auch wo ein Klick einen
   Termin anlegt; `grab` über einem verschiebbaren Termin, `row-resize` zum Aufziehen eines Zeitraums und an der
   Unterkante eines Termins, `grabbing` beim Verschieben. Während gezogen wird, setzt das Raster den Zeiger für alles
