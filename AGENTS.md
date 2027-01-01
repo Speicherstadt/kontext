@@ -80,7 +80,8 @@ Was im selben Pull Request mitgeht, und nur das, steht in [`docs/mitwirken.md`](
 - Prüfungen grün vor jedem Push (Skill `checks`), übersprungene nennen, danach die CI prüfen.
 - Vor dem Merge ein unabhängiges Review durch einen eigenen Agenten (`tdd-review` für Code, `doku-pruefen` für
   Markdown).
-- Jeder Commit trägt `Signed-off-by:` (`git commit -s`, siehe `CONTRIBUTING.md`).
+- Jeder Commit trägt `Signed-off-by:` der verantwortlichen Person, nie des Agenten (siehe `CONTRIBUTING.md`);
+  `git commit -s` nur, wenn die git-Identität ihre ist.
 
 ## Arbeitsweise
 

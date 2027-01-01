@@ -56,7 +56,7 @@ The board moves the card forward, never back: issue assigned or pull request wit
 
 ## With AI tools { #ki-werkzeuge }
 
-Working with AI agents is explicitly fine, with any tool. For transparency, it is marked: in the commit with `Co-Authored-By: <Werkzeug oder Modell> <Adresse>`, in the description with a line like “🤖 Generated with <tool>”. Whoever submits the pull request remains responsible for the content.
+Working with AI agents is explicitly fine, with any tool. For transparency, it is marked: in the commit with `Co-Authored-By: <Werkzeug oder Modell> <Adresse>`, in the description with a line like “🤖 Generated with <tool>”. Whoever submits the pull request remains responsible for the content. The `Signed-off-by:` is that person's, with name and address, never the tool's ([why](https://github.com/Speicherstadt/kontext/blob/main/CONTRIBUTING.md#license-of-contributions)).
 
 The rules for agents are in [`AGENTS.md`](https://github.com/Speicherstadt/kontext/blob/main/AGENTS.md), the steps for recurring tasks in the skills under `.agents/skills/`. Most of them come from the [Werkbank](https://github.com/Speicherstadt/werkbank) and are the same in all projects; changes to them belong there.
 

@@ -20,6 +20,10 @@ and e-mail address. With it you certify the [Developer Certificate of Origin 1.1
 in short, that you wrote the contribution or otherwise have the right to submit it under this
 license.
 
+An AI agent cannot certify this. Commits from agent sessions carry the `Signed-off-by:` of the person
+responsible, with their name and e-mail address; the agent is named as `Co-Authored-By:`. A sign-off
+with a tool's address (such as `noreply@anthropic.com`) does not count.
+
 The author also offers Kontext under a commercial license without the AGPL's obligations.
 So that this stays possible, by submitting a contribution you additionally grant
 Tristan Teufel a perpetual, worldwide, non-exclusive, royalty-free, irrevocable license to use,
