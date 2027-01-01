@@ -25,6 +25,7 @@ import { askSessionAtStart, createDevice, startFromDevice } from "@/offline/devi
 import { getLocale } from "@/paraglide/runtime";
 import { isInstalled } from "@/pwa/install";
 import { PageError } from "@/shell/page-error";
+import { slideScreens } from "@/shell/screen-motion";
 import { opensApp, opensStart, StartScreen } from "@/shell/start-screen";
 import { routeTree } from "./routeTree.gen";
 import "./styles.css";
@@ -230,6 +231,8 @@ const router = createRouter({
   // The demo is static files under a path of GitHub Pages: the route lives after the "#".
   ...(import.meta.env.MODE === "demo" ? { history: createHashHistory() } : {}),
 });
+
+slideScreens(router);
 
 declare module "@tanstack/react-router" {
   interface Register {

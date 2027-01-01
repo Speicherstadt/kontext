@@ -1,6 +1,6 @@
 /**
  * Am Handy steht eine Ansicht nach der anderen da, gewählt über die Adresse. Ihre Tiefe sagt, von
- * welcher Seite die nächste hereingleitet: tiefer von rechts, zurück von links (screen-motion.tsx).
+ * welcher Seite die nächste hereingleitet: tiefer von rechts, zurück von links (screen-motion.ts).
  */
 import { mailScreen } from "@/features/mail/search-params";
 
@@ -41,6 +41,6 @@ export const slideBetween = (from: Place, to: Place): Slide | undefined => {
   return after > before ? "forward" : "back";
 };
 
-/** Mailliste und Ordner tragen dieselbe oberste Zeile (mail/phone-bar.tsx); dazwischen steht sie still. */
-export const keepsHead = (from: Place, to: Place): boolean =>
+/** Mailliste und Ordner liegen nebeneinander, unter derselben obersten Zeile (mail/phone-bar.tsx). */
+export const areBeside = (from: Place, to: Place): boolean =>
   [from, to].every((place) => appOf(place) === "mail" && depthOf(place) <= LIST);

@@ -37,7 +37,7 @@ Jump to: [Keyboard](accessibility-keyboard.md) · [Screen readers](#screen-reade
 ### Contrast, motion, colors { #contrast }
 
 - **Contrast:** text has at least 4.5 : 1 against its background, the border of a checkbox and the ring around the chosen color 3 : 1, in light and dark.
-- **Motion:** what opens slides or fades in once, in at most a quarter of a second, and never holds up a click, a key or the focus; closing is instant.
+- **Motion:** what opens slides or fades in once, in at most a third of a second, and never holds up a key or the focus. On the phone a view also slides out when you go back; touching the screen ends the movement at once. Dialogs and menus close instantly.
 - **Reduced motion:** with “Reduce motion” on in the system, views, mails, sheets, menus, hints and dialogs appear without animation.
 - **Light and dark** follow the device or your choice under *Settings → Appearance*.
 

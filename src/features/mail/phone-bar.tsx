@@ -37,7 +37,7 @@ const FolderPill = ({ accountLabel, open = false }: Props) => {
 
 /** On the phone: the folder button, the search over everything and "Neue E-Mail". */
 export const PhoneBar = (props: Props) => (
-  <div className="flex items-center justify-between gap-2 px-4 pt-3 md:hidden">
+  <div data-phone-bar className="flex items-center justify-between gap-2 px-4 pt-3 md:hidden">
     <FolderPill {...props} />
     <div className="flex shrink-0 gap-2">
       <Button

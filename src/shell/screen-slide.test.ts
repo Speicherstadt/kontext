@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keepsHead, type Place, slideBetween } from "./screen-slide";
+import { areBeside, type Place, slideBetween } from "./screen-slide";
 
 const at = (path: string): Place => {
   const { pathname, searchParams } = new URL(path, "https://kontext.test");
@@ -49,14 +49,14 @@ describe("slideBetween", () => {
   });
 });
 
-describe("keepsHead", () => {
-  const keeps = (from: string, to: string) => keepsHead(at(from), at(to));
+describe("areBeside", () => {
+  const beside = (from: string, to: string) => areBeside(at(from), at(to));
 
-  it("lässt die oberste Zeile nur zwischen Mailliste und Ordnern stehen", () => {
-    expect(keeps(INBOX, `${INBOX}?folders=true`)).toBe(true);
-    expect(keeps(`${INBOX}?folders=true`, "/mail/all/sent")).toBe(true);
-    expect(keeps(`${INBOX}?email=1`, INBOX)).toBe(false);
-    expect(keeps(INBOX, `${INBOX}?compose=new`)).toBe(false);
-    expect(keeps(INBOX, "/start")).toBe(false);
+  it("gilt nur für Mailliste und Ordner", () => {
+    expect(beside(INBOX, `${INBOX}?folders=true`)).toBe(true);
+    expect(beside(`${INBOX}?folders=true`, "/mail/all/sent")).toBe(true);
+    expect(beside(`${INBOX}?email=1`, INBOX)).toBe(false);
+    expect(beside(INBOX, `${INBOX}?compose=new`)).toBe(false);
+    expect(beside(INBOX, "/start")).toBe(false);
   });
 });

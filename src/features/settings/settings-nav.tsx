@@ -89,7 +89,7 @@ export const SettingsNav = ({
         hiddenOnPhone ? "hidden md:flex" : "flex",
       )}
     >
-      <div className="enter-screen flex min-h-0 flex-1 flex-col gap-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-4">
         <h1 className="m-0 px-2.5 text-[30px] leading-tight font-semibold md:text-[18px]">
           {m.nav_settings()}
         </h1>

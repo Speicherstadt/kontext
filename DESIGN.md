@@ -271,8 +271,6 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 
   | Klasse | Wofür | Bewegung |
   | --- | --- | --- |
-  | `enter-screen` | eine Ansicht am Handy (Liste, Mail, Verfasser, Ordner, Kanal, Aufgabe …) | 240 ms, von rechts, zurück von links |
-  | `enter-below-head` | zwischen Mailliste und Ordnern am Handy: alles unter der obersten Zeile, die stehen bleibt | wie `enter-screen` |
   | `enter-content` | der Inhalt neben einer Liste ab `md` | 180 ms, 14 px von rechts |
   | `enter-dialog` | Dialog | am Handy als Sheet 240 ms von unten, sonst 180 ms und 8 px |
   | `enter-pop` | Menü, Auswahl, Popover, Karte eines Anrufs | 120 ms, 4 px vom Knopf weg |
@@ -282,15 +280,22 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   - **Nur beim Auftauchen.** Eine Änderung am Offenen (gelesen, markiert, neue Antwort) startet nichts neu: Der `key`
     folgt der Mail, dem Kontakt oder der Aufgabe, nicht ihrem Stand. Schließen ist sofort, damit Fokus und Tasten nicht
     warten. Schnelles Blättern (j, k) kommt ohne Bewegung.
-  - **Richtung am Handy:** Sie folgt der Tiefe der Ansicht in der Adresse (`src/shell/screen-slide.ts`); eine neue
-    Ansicht über einer Liste trägt sich dort ein. Beim Laden und beim Wechsel der App über die Tab-Leiste gleitet
-    nichts, ebenso wenig, wenn der Browser den Wisch zurück selbst zeigt. Die Klasse steht am Inhalt über der
-    Tab-Leiste, nicht um sie herum: Die Leiste bleibt stehen.
-  - **Kein leeres Bild:** Was eine Ansicht ersetzt, beginnt nie ganz durchsichtig und nie ganz außerhalb, denn die alte
-    ist sofort weg. Lädt der Inhalt noch, bleibt der bisherige 150 ms stehen (nicht bedienbar), danach kommt ein
-    Platzhalter in seiner Form (`components/ui/placeholder.tsx`), nie ein bloßes „Lädt …“.
+  - **Kein leeres Bild:** Am Desktop beginnt der neue Inhalt nie ganz durchsichtig, denn der alte ist sofort weg. Lädt
+    er noch, bleibt der bisherige 150 ms stehen (nicht bedienbar), danach kommt ein Platzhalter in seiner Form
+    (`components/ui/placeholder.tsx`), nie ein bloßes „Lädt …“.
   - **Ruhig bleibt**, was beim Tippen oder Überfahren erscheint (Vorschläge, Tooltips), was in einer Liste dazukommt
     oder geht, und die Auswahlleiste.
+- **Ansichten am Handy** gleiten gemeinsam, 300 ms: Die neue (Mail, Verfasser, Kanal, Kontakt, Aufgabe, Einstellung)
+  schiebt sich von rechts über die alte, die ein Stück zurückweicht und dunkler wird; zurück geht es umgekehrt.
+  Mailliste und Ordner liegen nebeneinander, ihre oberste Zeile und die Tab-Leiste stehen still.
+  - Der Browser zeigt dabei Bilder beider Ansichten (View Transitions, `src/shell/screen-motion.ts` und `slide-…` in
+    `src/styles.css`). Eine Komponente braucht dafür nichts, nur was fest über den Ansichten schwebt, eine Klasse
+    `over-screens-…` mit eigenem Namen, sonst läge es so lange darunter.
+  - Die Richtung folgt der Tiefe der Ansicht in der Adresse (`src/shell/screen-slide.ts`); eine neue Ansicht über einer
+    Liste trägt sich dort ein.
+  - Was gleitet, nimmt keine Tipps an. Darum beendet eine Berührung die Bewegung sofort und trifft die neue Ansicht.
+  - Nichts gleitet beim Laden, beim Wechsel der App über die Tab-Leiste, wenn der Browser den Wisch zurück selbst
+    zeigt, mit „Bewegung reduzieren“ und in Browsern ohne View Transitions samt Typen.
 - `prefers-reduced-motion: reduce` schaltet Animationen, Übergänge und Smooth-Scroll sofort ab (`src/styles.css`).
 - Keine Layout-Animationen (`transition-all`) und kein Wachsen bei Hover (`hover:scale*`, geprüft in
   `src/design-rules.test.ts`).

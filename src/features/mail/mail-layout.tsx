@@ -62,7 +62,7 @@ export const MailLayout = ({
         key={screen === "compose" ? "compose" : "reader"}
         aria-label={m.nav_mail()}
         className={cn(
-          "enter-screen h-full min-w-0 flex-1 flex-col",
+          "h-full min-w-0 flex-1 flex-col",
           screen === "reader" || screen === "compose" ? "flex" : "hidden md:flex",
           screen === "compose" && "enter-content",
         )}

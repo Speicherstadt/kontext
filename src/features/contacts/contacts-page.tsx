@@ -91,7 +91,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
         <div
           ref={picking.frame}
           className={cn(
-            "enter-screen min-h-0 flex-1 max-md:overflow-y-auto",
+            "min-h-0 flex-1 max-md:overflow-y-auto",
             // Was den Fokus bekommt, rückt unter die stehende Leiste statt dahinter.
             picking.showBar && "max-md:scroll-pt-14",
           )}
@@ -158,7 +158,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
         // Je Kontakt neu: Er kommt herein und beginnt oben. Bearbeiten bleibt an seinem Platz.
         key={search.manage ?? (selected ? contactKey(selected) : search.id)}
         className={cn(
-          "enter-screen h-full min-w-0 flex-1 overflow-y-auto",
+          "h-full min-w-0 flex-1 overflow-y-auto",
           showDetail ? "enter-content block" : "hidden md:block",
         )}
       >

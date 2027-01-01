@@ -217,7 +217,7 @@ export const TasksPage = ({ search }: { search: TasksSearch }) => {
             aria-label={title}
             className={cn("h-full min-w-0 flex-1 flex-col", open ? "hidden xl:flex" : "flex")}
           >
-            <header className="enter-screen flex flex-col gap-3 border-b border-border px-4 pt-3 pb-3 md:px-6 md:pt-4">
+            <header className="flex flex-col gap-3 border-b border-border px-4 pt-3 pb-3 md:px-6 md:pt-4">
               <div className="flex items-center gap-3">
                 <h1 className="m-0 flex-1 truncate text-[30px] leading-tight font-semibold md:text-[18px]">
                   {title}
@@ -264,7 +264,7 @@ export const TasksPage = ({ search }: { search: TasksSearch }) => {
               open ? "hidden md:flex" : "flex",
             )}
           >
-            <div className="enter-screen min-h-0 flex-1">
+            <div className="min-h-0 flex-1">
               <TaskList
                 title={found ? m.tasks_search_hits() : title}
                 tasks={found ?? shown}

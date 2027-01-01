@@ -15,8 +15,9 @@ Versions without an entry are left out.
   the second visit on they stay put while something still loads.
 - Folders on the phone: they open inside the frame of the mail list, so the top line with its small “New mail” button and
   the tab bar stay where they are. New: “Filter folders” finds folders of all mailboxes by name.
-- Opening a mail, contact, task or chat now slides it in, on the phone from the side; dialogs and menus appear with a
-  short movement. Nothing moves with “Reduce motion” switched on in the system.
+- On the phone, an opened mail, contact, task, chat or setting now slides over the list, and back out again when you go
+  back; the folders slide in beside the mail list. On the PC the content comes in with a short movement, as do dialogs
+  and menus. Nothing moves with “Reduce motion” switched on in the system; older browsers change views at once.
 - Mail on the phone: while you write, you see your text above the keyboard again. Addresses and subject scroll away
   with it, “Send” and the attached files stay, and the formatting bar is one row that scrolls sideways. Before, a
   reply could leave no room for the text at all (#849).

@@ -168,7 +168,7 @@ export const SettingsPage = ({ section }: { section: Section | undefined }) => {
       <main
         key={current}
         className={cn(
-          "enter-screen enter-content h-full min-w-0 flex-1 overflow-y-auto",
+          "enter-content h-full min-w-0 flex-1 overflow-y-auto",
           section ? "block" : "hidden md:block",
         )}
       >

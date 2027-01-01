@@ -269,6 +269,25 @@ it("geht aus der Ansicht des offenen Eintrags zu dessen Nachbarn in der Liste", 
   expect(document.activeElement).toBe(screen.getByRole("link", { name: "C" }));
 });
 
+it("geht in die Liste, die am Handy erst kurz nach dem Eintrag erscheint", async () => {
+  Object.defineProperty(Element.prototype, "checkVisibility", {
+    configurable: true,
+    value(this: Element) {
+      return !this.closest(".hidden");
+    },
+  });
+  page(<Split />);
+  const list = screen.getByRole("navigation");
+  list.className = "hidden";
+  await confirmRemoval("B");
+  await gone("B");
+  expect(document.activeElement).toBe(document.body);
+  await act(async () => {
+    list.className = "flex";
+  });
+  expect(document.activeElement).toBe(screen.getByRole("link", { name: "C" }));
+});
+
 it("nimmt nichts in den Leisten der App, auch wenn sonst nichts mehr da ist", async () => {
   page(
     <>

@@ -156,7 +156,7 @@ export const Conversation = ({
       <section
         aria-label={title}
         className={cn(
-          "enter-screen enter-content relative h-full min-h-0 flex-1 flex-col",
+          "enter-content relative h-full min-h-0 flex-1 flex-col",
           threadId ? "hidden lg:flex" : "flex",
         )}
         onDragOver={(event) => {

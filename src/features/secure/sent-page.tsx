@@ -137,11 +137,11 @@ export const SecureSentPage = ({ messageId }: { messageId?: string }) => {
           open ? "hidden md:flex" : "flex",
         )}
       >
-        <header className="enter-screen border-b border-border px-4 py-3 md:px-5">
+        <header className="border-b border-border px-4 py-3 md:px-5">
           <h1 className="m-0 text-[22px] font-semibold md:text-[18px]">{m.secure_list_link()}</h1>
           <p className="m-0 mt-1 text-[13px] text-muted">{m.secure_list_hint()}</p>
         </header>
-        <ul className="enter-screen m-0 min-h-0 flex-1 list-none overflow-y-auto p-2">
+        <ul className="m-0 min-h-0 flex-1 list-none overflow-y-auto p-2">
           {messages.length === 0 ? (
             <li className="px-3 py-6 text-center text-[14px] text-muted">
               {m.secure_list_empty()}
@@ -178,7 +178,7 @@ export const SecureSentPage = ({ messageId }: { messageId?: string }) => {
         key={open?.id}
         className={cn(
           // scroll-pb: Platz für die Statuszeile der Links, wie in der Leseansicht (message-view.tsx).
-          "enter-screen h-full min-w-0 flex-1 scroll-pb-[calc(48px+env(safe-area-inset-bottom))] flex-col overflow-y-auto",
+          "h-full min-w-0 flex-1 scroll-pb-[calc(48px+env(safe-area-inset-bottom))] flex-col overflow-y-auto",
           open ? "enter-content flex" : "hidden md:flex",
         )}
       >

@@ -66,7 +66,7 @@ export const ChatPage = ({
       </div>
       <main className={cn("h-full min-w-0 flex-1 flex-col", channelId ? "flex" : "hidden md:flex")}>
         {channelId === ASSISTANT_ID ? (
-          <div className="enter-screen enter-content flex min-h-0 flex-1 flex-col">
+          <div className="enter-content flex min-h-0 flex-1 flex-col">
             <AssistantConversation />
           </div>
         ) : open ? (

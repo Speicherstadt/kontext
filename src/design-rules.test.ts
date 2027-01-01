@@ -152,10 +152,14 @@ describe("design rules", () => {
           changed.filter((property) => property !== "transform" && property !== "opacity"),
           name,
         ).toEqual([]);
-        expect(body, name).not.toMatch(/\bto\b|100%/);
+        // `slide-…` bewegt nur die Bilder zweier Ansichten, die mit der Animation verschwinden.
+        if (!name!.startsWith("slide-")) expect(body, name).not.toMatch(/\bto\b|100%/);
       }
       // Ein stehen gebliebenes `transform` lenkte `fixed` und `sticky` darin um.
       expect(css.match(/animation[^;]*\b(?:both|forwards)\b/g)).toBeNull();
+      const slides = [...css.matchAll(/^(.*)\{\n(?:[^{}]*\n)?\s*animation(?:-name)?: slide-/gm)];
+      expect(slides.length).toBeGreaterThan(0);
+      for (const [, selector] of slides) expect(selector).toContain("::view-transition-");
     });
 
     it("kommen aus den Klassen `enter-…`, daneben gibt es nur Pulsieren und Drehen", () => {

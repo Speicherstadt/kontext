@@ -179,10 +179,9 @@ export const MailSidebar = (props: Props) => {
   }, [open]);
   return (
     <div className="flex h-full flex-col max-md:bg-bg">
-      {/* Ohne die Tab-Leiste darunter: Sie steht still. */}
-      <div className="enter-screen flex min-h-0 flex-1 flex-col overflow-y-auto max-md:overflow-x-hidden">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         {screen ? <FolderScreenHead accountLabel={label} text={text} onText={setText} /> : null}
-        <div className="enter-below-head flex flex-1 flex-col gap-5 px-3 py-4">
+        <div className="flex flex-1 flex-col gap-5 px-3 py-4">
           {screen ? null : <ComposeButton {...props} />}
           {screen && text.trim() ? (
             <FolderHits text={text} open={{ accountId, mailbox, view, flagged, query }} />

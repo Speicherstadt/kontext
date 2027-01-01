@@ -417,7 +417,7 @@
    und ein Menü finge so lange die Klicks daneben ab. */
 :root {
   --enter-curve: cubic-bezier(0.25, 0.5, 0.25, 1);
-  --enter-screen-time: 240ms;
+  --enter-sheet-time: 240ms;
   --enter-content-time: 180ms;
   --enter-pop-time: 120ms;
 }
@@ -434,36 +434,6 @@
 @keyframes enter-fade {
   from {
     opacity: 0.3;
-  }
-}
-/* Eine Ansicht am Handy; `data-slide` setzt shell/screen-motion.tsx. Die vorige ist sofort weg: Über
-   die ganze Breite oder ganz durchsichtig begonnen, blitzte dazwischen die leere Fläche auf. */
-@utility enter-screen {
-  @media (width < 48rem) {
-    [data-slide]:not([data-head-stays]) & {
-      --enter-opacity: 0.4;
-      --enter-x: 30%;
-      --enter-y: 0;
-      animation: enter var(--enter-screen-time) var(--enter-curve);
-    }
-    [data-slide="back"]:not([data-head-stays]) & {
-      --enter-x: -30%;
-    }
-  }
-}
-/* Zwischen Mailliste und Ordnern steht die oberste Zeile still (phone-bar.tsx): Dort gleitet statt der
-   Ansicht nur, was unter der Zeile liegt. */
-@utility enter-below-head {
-  @media (width < 48rem) {
-    [data-head-stays] & {
-      --enter-opacity: 0.4;
-      --enter-x: 30%;
-      --enter-y: 0;
-      animation: enter var(--enter-screen-time) var(--enter-curve);
-    }
-    [data-head-stays][data-slide="back"] & {
-      --enter-x: -30%;
-    }
   }
 }
 /* Der Inhalt neben einer Liste, ab `md`; am Handy gleitet dort die ganze Ansicht. */
@@ -489,7 +459,7 @@
   --enter-opacity: 0;
   --enter-x: 0;
   --enter-y: 72px;
-  animation: enter var(--enter-screen-time) var(--enter-curve);
+  animation: enter var(--enter-sheet-time) var(--enter-curve);
   @media (width >= 48rem) {
     --enter-y: 8px;
     animation-duration: var(--enter-content-time);
@@ -525,6 +495,116 @@
   --enter-x: 0;
   --enter-y: 8px;
   animation: enter var(--enter-pop-time) ease-out;
+}
+
+/* Am Handy steht eine Ansicht nach der anderen da. Beim Öffnen schiebt sich die neue von rechts über die
+   alte, die ein Stück zurückweicht; zurück geht es umgekehrt. Beide sind dabei Bilder, die der Browser
+   zeigt (View Transitions); die Richtung nennt shell/screen-motion.ts. Es gleitet nur der Rahmen der
+   Ansichten, was außerhalb steht, bleibt. Die Bilder verschwinden mit ihrer Animation, darum darf sie
+   anders als oben am Ende stehen bleiben. */
+:root {
+  --slide: 300ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+:root:active-view-transition-type(forward, back) {
+  view-transition-name: none;
+  & [data-screens] {
+    view-transition-name: screens;
+    /* Sonst schiene die alte Ansicht durch die neue. */
+    background: var(--bg);
+  }
+}
+/* Mailliste und Ordner liegen nebeneinander; ihre oberste Zeile und die Tab-Leiste stehen still. */
+:root:active-view-transition-type(beside) {
+  & [data-phone-bar] {
+    view-transition-name: phone-bar;
+  }
+  & [data-screens] [data-app-bar] {
+    view-transition-name: app-bar;
+  }
+}
+/* Was über den Ansichten schwebt, läge sonst so lange unter ihren Bildern. Jeder Name gilt nur einmal. */
+@utility over-screens-notices {
+  view-transition-name: notices;
+}
+@utility over-screens-ringing {
+  view-transition-name: ringing;
+}
+@utility over-screens-call {
+  view-transition-name: call;
+}
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(*) {
+  display: none;
+}
+::view-transition-old(screens) {
+  display: block;
+}
+/* Der dunkle Grund dämpft die Ansicht, die halb unter der anderen liegt. */
+::view-transition-group(screens) {
+  background: black;
+}
+@keyframes slide-in {
+  from {
+    transform: translateX(var(--slide-from));
+  }
+}
+@keyframes slide-out {
+  to {
+    transform: translateX(var(--slide-to));
+  }
+}
+@keyframes slide-in-under {
+  from {
+    opacity: 0.85;
+    transform: translateX(-30%);
+  }
+}
+@keyframes slide-out-under {
+  to {
+    opacity: 0.85;
+    transform: translateX(-30%);
+  }
+}
+:root:active-view-transition-type(forward) {
+  --slide-from: 100%;
+  --slide-to: -100%;
+  &::view-transition-old(screens) {
+    animation: slide-out-under var(--slide);
+  }
+  &::view-transition-new(screens) {
+    box-shadow: 0 0 24px rgb(0 0 0 / 0.2);
+    animation: slide-in var(--slide);
+  }
+}
+:root:active-view-transition-type(back) {
+  --slide-from: -100%;
+  --slide-to: 100%;
+  &::view-transition-old(screens) {
+    z-index: 1;
+    box-shadow: 0 0 24px rgb(0 0 0 / 0.2);
+    animation: slide-out var(--slide);
+  }
+  &::view-transition-new(screens) {
+    animation: slide-in-under var(--slide);
+  }
+}
+:root:active-view-transition-type(beside) {
+  &::view-transition-group(screens) {
+    background: var(--bg);
+  }
+  &::view-transition-old(screens) {
+    box-shadow: none;
+    animation-name: slide-out;
+  }
+  &::view-transition-new(screens) {
+    box-shadow: none;
+    animation-name: slide-in;
+  }
 }
 
 /* Erzwungene Farben (Kontrastdesigns von Windows) nehmen jedem Element Fläche und Schatten, und damit

@@ -1,5 +1,5 @@
 /** Was beim Öffnen hereingleitet, und was stehen bleibt (DESIGN.md, „Barrierefreiheit und Bewegung“). */
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { addMail, login, unique } from "./helpers";
 import { atRest } from "./motion";
 
@@ -42,76 +42,140 @@ const openInbox = async (page: Page) => {
   await record(page);
 };
 
+/** Ein Übergang zweier Ansichten: wie die alte und die neue gleiten, und was eigens stehen bleibt. */
+type Slide = { old: string; new: string; still: string[] };
+
+/** Schreibt ab jetzt jeden Übergang mit. */
+const recordSlides = (page: Page) =>
+  page.evaluate(() => {
+    const slides: Promise<unknown>[] = [];
+    Object.assign(window, { slides });
+    const start = document.startViewTransition.bind(document);
+    const part = (name: string) =>
+      getComputedStyle(document.documentElement, `::view-transition-${name}`);
+    document.startViewTransition = (options) => {
+      const transition = start(options);
+      slides.push(
+        transition.ready.then(() => ({
+          old: part("old(screens)").animationName,
+          new: part("new(screens)").animationName,
+          still: ["phone-bar", "app-bar"].filter((name) => part(`group(${name})`).width !== "auto"),
+        })),
+      );
+      return transition;
+    };
+  });
+
+/** Die Übergänge seit dem letzten Aufruf, wenn alles steht. */
+const slid = async (page: Page): Promise<Slide[]> => {
+  const slides = await page.evaluate(() =>
+    Promise.all((window as unknown as { slides: Promise<Slide>[] }).slides.splice(0)),
+  );
+  await atRest(page);
+  return slides;
+};
+
+const OPENS = { old: "slide-out-under", new: "slide-in", still: [] };
+const CLOSES = { old: "slide-out", new: "slide-in-under", still: [] };
+const BESIDE = { old: "slide-out", new: "slide-in", still: ["phone-bar", "app-bar"] };
+
 test.describe("Bewegung am Handy @phone", () => {
-  test("Die Mail gleitet von rechts herein, zurück kommt die Liste von links", async ({ page }) => {
+  const openPhoneInbox = async (page: Page) => {
+    await openInbox(page);
+    await recordSlides(page);
+  };
+
+  test("Die Mail schiebt sich über die Liste, zurück kommt die Liste darunter hervor", async ({
+    page,
+  }) => {
     const subject = unique("Bewegung Handy");
     await addMail("jonas", "jonas", subject);
-    await openInbox(page);
+    await openPhoneInbox(page);
     await inbox(page).getByText(subject).click();
     await expect(reader(page, subject)).toBeVisible();
-    expect(await entered(page)).toEqual([{ name: "enter", on: "main", from: "30%", ms: 240 }]);
-    // Steht sie, bleibt kein `transform` zurück: Es lenkte `fixed` und `sticky` darin um.
-    await expect(page.getByRole("main")).toHaveCSS("transform", "none");
+    expect(await slid(page)).toEqual([OPENS]);
 
     await page.getByRole("button", { name: "Zurück" }).click();
     await expect(inbox(page)).toBeVisible();
-    expect(await entered(page)).toEqual([{ name: "enter", on: "", from: "-30%", ms: 240 }]);
-    // Die Tab-Leiste gehört nicht dazu.
-    await expect(
-      page
-        .getByRole("navigation", { name: "Apps" })
-        .locator("xpath=ancestor::*[@data-list-scroller]"),
-    ).toHaveCount(0);
+    expect(await slid(page)).toEqual([CLOSES]);
   });
 
   test("Zwischen Liste und Ordnern stehen oberste Zeile und Tab-Leiste still", async ({ page }) => {
-    await openInbox(page);
-    // Ob etwas, das hereingleitet, den Knopf für eine neue Mail oder die Tab-Leiste mitnimmt.
-    await page.evaluate(() => {
-      const carried: boolean[] = [];
-      Object.assign(window, { carried });
-      document.addEventListener("animationstart", ({ target }) => {
-        const still = [...document.querySelectorAll('[data-tour="compose"], [data-app-bar]')];
-        carried.push(still.some((part) => (target as Element).contains(part)));
-      });
-    });
-    const carried = async () => {
-      await atRest(page);
-      return page.evaluate(() => (window as unknown as { carried: boolean[] }).carried.splice(0));
-    };
+    await openPhoneInbox(page);
     await page.locator('a[href*="folders=true"]').click();
     await expect(page.getByRole("heading", { level: 1, name: "Ordner" })).toBeVisible();
-    const opening = await carried();
-    expect(opening.length).toBeGreaterThan(0);
-    expect(opening).not.toContain(true);
-    expect((await entered(page)).every(({ from }) => from === "-30%")).toBe(true);
+    expect(await slid(page)).toEqual([BESIDE]);
 
     await page.getByRole("link", { name: /^Zurück / }).click();
     await expect(inbox(page)).toBeVisible();
-    const closing = await carried();
-    expect(closing.length).toBeGreaterThan(0);
-    expect(closing).not.toContain(true);
-    expect((await entered(page)).every(({ from }) => from === "30%")).toBe(true);
+    expect(await slid(page)).toEqual([BESIDE]);
+  });
+
+  test("Chat, Aufgabe, Kontakt und Einstellungen öffnen ebenso", async ({ page }) => {
+    await openPhoneInbox(page);
+    const opens = async (path: string, row: () => Locator) => {
+      await page.goto(path);
+      await expect(row()).toBeVisible();
+      await recordSlides(page);
+      await row().click();
+      await expect(row()).toBeHidden();
+      expect(await slid(page), path).toEqual([OPENS]);
+      await page.goBack();
+      await expect(row()).toBeVisible();
+      expect(await slid(page), path).toEqual([CLOSES]);
+    };
+    await opens("/chat", () => page.locator('a[href*="channel="]:visible').first());
+    await opens("/contacts", () => page.locator('a[href*="id="]:visible').first());
+    const task = unique("Bewegung Aufgabe");
+    await page.goto("/tasks");
+    await page.getByRole("textbox", { name: "Neue Aufgabe" }).fill(task);
+    await page.keyboard.press("Enter");
+    await expect(page.getByText(task)).toBeVisible();
+    await opens("/tasks", () => page.locator('a[href*="task="]:visible').first());
+    await opens("/settings", () => page.locator('a[href*="section="]:visible').first());
+  });
+
+  test("Ein Tipp beendet die Bewegung und trifft schon die neue Ansicht", async ({ page }) => {
+    const subject = unique("Bewegung Tipp");
+    await addMail("jonas", "jonas", subject);
+    await openPhoneInbox(page);
+    // So langsam, dass der Test sicher mittendrin tippt.
+    await page.addStyleTag({ content: ":root { --slide: 20s linear both !important }" });
+    await inbox(page).getByText(subject).click();
+    const back = page.getByRole("button", { name: "Zurück" });
+    await expect(back).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          document
+            .getAnimations()
+            .some((one) => one instanceof CSSAnimation && one.animationName === "slide-in"),
+        ),
+      )
+      .toBe(true);
+    const { x, y, width, height } = (await back.boundingBox())!;
+    await page.touchscreen.tap(x + width / 2, y + height / 2);
+    await expect(inbox(page)).toBeVisible();
   });
 
   test("Beim Wechsel der App über die Tab-Leiste gleitet nichts", async ({ page }) => {
-    await openInbox(page);
+    await openPhoneInbox(page);
     const tabs = page.getByRole("navigation", { name: "Apps" });
     await tabs.getByRole("link", { name: /^Chat/ }).click();
     await expect(page.getByRole("heading", { name: "Chat" })).toBeVisible();
     await tabs.getByRole("link", { name: /^Mail/ }).click();
     await expect(inbox(page)).toBeVisible();
-    expect(await entered(page)).toEqual([]);
+    expect(await slid(page)).toEqual([]);
   });
 
   test("Mit „Bewegung reduzieren“ steht die Mail sofort da", async ({ page }) => {
     const subject = unique("Bewegung reduziert");
     await addMail("jonas", "jonas", subject);
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await openInbox(page);
+    await openPhoneInbox(page);
     await inbox(page).getByText(subject).click();
     await expect(reader(page, subject)).toBeVisible();
-    for (const { ms } of await entered(page)) expect(ms).toBeLessThan(1);
+    expect(await slid(page)).toEqual([]);
   });
 });
 

@@ -1006,7 +1006,10 @@ test.describe("Mail am Handy @phone", () => {
     await form.getByLabel("Betreff").fill(unique("Entwurf am Handy"));
     await form.getByRole("button", { name: "Weitere Aktionen" }).click();
     await page.getByRole("menuitem", { name: "Als Entwurf speichern" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Entwurf gespeichert" })).toBeVisible();
+    // Nicht „Entwurf gespeichert um …“ im Formular, das noch einen Augenblick dasteht.
+    await expect(
+      page.getByRole("status").filter({ hasText: /^Entwurf gespeichert$/ }),
+    ).toBeVisible();
     await expect(form).toHaveCount(0);
   });
 
