@@ -16,6 +16,9 @@ Versions without an entry are left out.
   need `STALWART_UPDATE_ROLE_PERMISSIONS=true`; once it was used, there is no way back to 1.3.2 without the backup.
 - Calendar: with Stalwart 1.4.0, saving an appointment keeps the organizer's own “tentative” or “declined”, and
   importing a file counts an appointment that is already there as skipped, not as failed.
+- Mail on the phone: a draft opens at the top and without the keyboard, and the address, its label and “Cc / Bcc” stand
+  in one line again. “Reply to” comes with “Cc / Bcc”. On every screen, a reply reopened from Drafts goes on above the
+  quote, not behind it.
 - Send confidentially with links: if a link fails after the first mail or link went out, the others still go out,
   their codes are shown, and Kontext names who got none. Before, those codes were lost and sending again reached
   people twice. A refused link no longer stays behind in Drafts, and a click beside the codes no longer closes them.

@@ -170,6 +170,10 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   „Senden“. Die Formatierungsleiste ist dort eine Reihe, die zur Seite scrollt; solange rechts etwas folgt, blendet sie
   dort aus, denn die Knöpfe enden je nach Breite genau am Rand und sähen sonst vollständig aus. Wird es mit der Tastatur
   eng und steht die Schreibmarke im Text, rückt der Text an den Anfang (`use-text-in-view.ts`).
+- **Entwurf öffnen (`src/features/mail/composer-fill.ts`):** Bei Touch geht der Fokus auf das Formular statt in den Text,
+  sonst verdeckte die Tastatur, was man zuerst lesen will. Eine Antwort geht über dem Zitat weiter, nicht dahinter.
+- **Kopf der Mail am Handy (`src/features/mail/composer-fields.tsx`):** Der Platz gehört dem Text, „Antwort an“ kommt
+  erst mit „Cc / Bcc“.
 - **Mail verlassen (`src/features/mail/composer-draft.ts`):** Nach Senden, Verwerfen, Schließen und „Als Entwurf
   speichern“ geht der Fokus in die Mail, die dann offen ist (nach Antwort oder Weiterleitung), sonst in die Nachrichtenliste,
   nie auf `body`. „Verwerfen“ fragt nur, wenn etwas verloren ginge (Geschriebenes oder ein geöffneter Entwurf). Von einer

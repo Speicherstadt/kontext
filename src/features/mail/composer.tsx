@@ -239,12 +239,14 @@ export const Composer = (props: ComposerProps) => {
     <form
       aria-label={m.mail_compose()}
       data-own-focus
+      // Takes the focus when a draft opens on a phone (composer-fill.ts).
+      tabIndex={-1}
       onSubmit={(event) => {
         event.preventDefault();
         void c.send();
       }}
       onKeyDown={onComposerKey}
-      className="flex h-full min-h-0 flex-col gap-2.5 px-3 pt-2 pb-3 md:px-[18px] md:pt-3.5 md:pb-4"
+      className="flex h-full min-h-0 flex-col gap-2.5 outline-none px-3 pt-2 pb-3 md:px-[18px] md:pt-3.5 md:pb-4"
     >
       <ComposerHeader c={c} mode={props.mode} />
       {answered ? <ReadersNote accountId={props.accountId} email={answered} /> : null}
