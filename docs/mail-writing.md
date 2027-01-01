@@ -64,9 +64,8 @@ While you type, the text is right above the keyboard. Scroll up in the mail to g
 The formatting bar and the attached files stay; swipe the bar sideways for more.
 
 On the phone and in a narrow window the bar only shows send, schedule send, attach and discard. Send
-confidentially, sign and “Save as draft” are under “More actions” too.
-
-The formatting bar is a single row there; swipe it sideways for the rest. “Reply to” appears after a tap on “Cc / Bcc”.
+confidentially, sign and “Save as draft” are under “More actions” too. On the phone “Reply to”
+appears after a tap on “Cc / Bcc”.
 
 If “Send confidentially” is on but does not work, the reason is shown below the bar.
 

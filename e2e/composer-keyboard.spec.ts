@@ -44,10 +44,10 @@ test.describe("Antworten mit Tastatur am Handy @phone", () => {
     await page.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
     await page.getByRole("link", { name: /Antworten an Ben/ }).click();
     const form = page.getByRole("form", { name: "Neue Mail" });
+    await form.getByRole("button", { name: "Cc / Bcc" }).click();
     await form.getByRole("button", { name: "Antwort an" }).click();
     await form.getByRole("combobox", { name: "Antwort an" }).fill(address("info"));
     await page.keyboard.press("Enter");
-    await form.getByRole("button", { name: "Cc / Bcc" }).click();
     return { form, text: form.getByRole("textbox", { name: "Ihre Nachricht …" }) };
   };
   /** Wie viel vom Text zwischen Formatierung und Senden zu sehen ist. */
