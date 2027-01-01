@@ -35,7 +35,7 @@ export const useSignatureBook = () => {
   });
 };
 
-/** Ohne Firmenverwaltung gibt es die Route nicht; ihr Pfad führt dann auf die Seite der App. */
+/** Ohne Firmenverwaltung gibt es die Route nicht (404), also auch keine Vorlagen. */
 const loadCompany = async (): Promise<CompanySignatures> => {
   const response = await fetch("/api/signature-details/templates", { credentials: "same-origin" });
   if (!response.ok) return NO_COMPANY;
