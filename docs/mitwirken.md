@@ -28,7 +28,7 @@ Before every push, run the same checks as the CI; the commands are in the skill 
     - The README only when an area is added or removed.
 - **Changes to the look** with before and after screenshots in the description; the “before” pictures are taken before the first change.
 - **App texts** in German and English in `messages/de.json` and `messages/en.json`, none in the code.
-- **License:** Every commit carries `Signed-off-by:` (`git commit -s`); what that means is in [CONTRIBUTING.md](https://github.com/Speicherstadt/kontext/blob/main/CONTRIBUTING.md).
+- **License:** Every commit carries `Signed-off-by:` (`git commit -s`; from an agent session, see [With AI tools](#ki-werkzeuge)); what that means is in [CONTRIBUTING.md](https://github.com/Speicherstadt/kontext/blob/main/CONTRIBUTING.md).
 
 ## Taking something on { #etwas-uebernehmen }
 
