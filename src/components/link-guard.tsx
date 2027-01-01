@@ -14,7 +14,7 @@ import { isFingerPress, isMenuRequest, menuPlace } from "@/components/ui/context
 import { linkWarningStyle } from "@/lib/html";
 import { LINK_WARNING, type LinkTarget } from "@/lib/link-check";
 import { m } from "@/paraglide/messages";
-import { type Point, trackHovered } from "./link-hover";
+import { onFrameKey, type Point, trackHovered } from "./link-hover";
 import type { LinkMenuState } from "./link-menu";
 import type { Hovered } from "./link-status";
 import { FOREIGN_LINKS, hrefOf, LINKS, MAIL_LINKS, mailTargets, type Watched } from "./link-target";
@@ -221,7 +221,7 @@ const guardFrame = (
   { setHovered, setPending, setMenu }: Reports,
   signal: AbortSignal,
 ) => {
-  const { show, move, onEscape } = trackHovered(element, element, setHovered, signal);
+  const { show, move } = trackHovered(element, element, setHovered, signal);
   const watch = () => {
     const document = element.contentDocument;
     // Auch mit Anker in der Adresse; davor zeigt der Frame `about:blank`.
@@ -234,7 +234,7 @@ const guardFrame = (
     watchPointer(document, move);
     watchMenu(document, element, setMenu);
     // Capture: vor der Kopie, die die App von der Taste bekommt (use-forwarded-keys.ts).
-    document.addEventListener("keydown", onEscape, { capture: true });
+    document.addEventListener("keydown", onFrameKey, { capture: true });
     watched.add(document);
     // Der Frame kann auch ohne neues `srcDoc` neu laden („Frame neu laden“ im Browser). Legt der
     // Browser die Seite nur zurück (`persisted`), kommt sie mit demselben Dokument wieder.

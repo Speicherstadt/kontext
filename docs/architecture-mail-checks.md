@@ -174,8 +174,8 @@ otherwise navigate the frame itself, or open a window that keeps `window.opener`
   reached with Tab scrolls so that it stays above the line.
 - Esc hides it (`src/components/link-hover.ts`, WCAG 2.2, SC 1.4.13), with the focus in the app or in the mail's
   frame, until the pointer or the focus leaves the link; scrolling or moving on the same link does not bring it
-  back. That Esc does nothing else. With the focus in a menu or dialog opened over the link, Esc goes to that and the
-  line stays. The mark on a suspicious link and the question before it opens do not depend on the line.
+  back. That Esc does nothing else. With the focus in a menu or dialog opened over the link, or while typing with
+  suggestions open, Esc goes to that and the line stays. The mark on a suspicious link and the question before it opens do not depend on the line.
 
 ### Suspicious links { #verdaechtige-links }
 

@@ -3,7 +3,7 @@
  * ihm scrollt, und ob Esc die Zeile ausgeblendet hat. Gemeldet wird er von link-guard.tsx.
  */
 import type { LinkTarget } from "@/lib/link-check";
-import { shortcutKey } from "@/lib/shortcuts";
+import { isTyping, listOpen, shortcutKey } from "@/lib/shortcuts";
 import { originOf, pieceAt, piecesOf, sameBox } from "./link-pieces";
 import type { Box, Hovered } from "./link-status";
 
@@ -31,19 +31,38 @@ const trackHidden = () => {
   };
 };
 
-/** Liegt der Fokus in einem Menü oder Dialog, der nicht um `box` steht, gilt Esc diesem. */
+/**
+ * Liegt der Fokus in einem Menü, einer Auswahlliste oder einem Dialog, der nicht um `box` steht,
+ * oder tippt man bei offenen Vorschlägen, gilt Esc diesen.
+ */
 const focusInOtherLayer = (box: Element) => {
-  const layer = document.activeElement?.closest(
-    '[role="dialog"], [role="alertdialog"], [role="menu"]',
+  const focus = document.activeElement;
+  const layer = focus?.closest(
+    '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]',
   );
-  return Boolean(layer && !layer.contains(box));
+  return Boolean(layer && !layer.contains(box)) || (isTyping(focus) && listOpen());
 };
+
+/** Blendet eine Zeile aus, wenn Esc ihr gilt; sagt, ob es ihr galt. */
+type TakeEscape = (event: KeyboardEvent) => boolean;
+
+/** Jede Beobachtung der Seite: Zeiger und Fokus können in verschiedenen Mails je eine Zeile zeigen. */
+const lines = new Set<TakeEscape>();
+
+/** Bietet Esc diesen Zeilen an; was eine nimmt, geht nicht weiter: Ein Suchfeld leerte sich sonst. */
+const offerEscape = (event: KeyboardEvent, to: Iterable<TakeEscape>) => {
+  if (!Array.from(to, (take) => take(event)).includes(true)) return;
+  event.preventDefault();
+  event.stopPropagation();
+};
+
+/** Für Tasten im Frame einer Mail; sie erreichen das Fenster der App nicht. */
+export const onFrameKey = (event: KeyboardEvent) => offerEscape(event, lines);
 
 /**
  * Meldet den Link, für den die Statuszeile steht, und wo er liegt: Links in `box` selbst (`frame`
  * null) stehen schon in den Koordinaten des Fensters, die in einem Frame in seinen. `move` sagt,
- * wohin sich die Maus auf ihm bewegt. Esc blendet die Zeile aus (WCAG 2.2, SC 1.4.13); `onEscape`
- * ist für die Tasten im Frame, die der Seite hört es selbst.
+ * wohin sich die Maus auf ihm bewegt. Esc blendet die Zeile aus (WCAG 2.2, SC 1.4.13).
  */
 export const trackHovered = (
   box: Element,
@@ -86,21 +105,24 @@ export const trackHovered = (
   const measureAgain = () => {
     if (shown) report();
   };
-  const onEscape = (event: KeyboardEvent) => {
-    if (shortcutKey(event) !== "esc" || event.isComposing) return;
-    if (!event.repeat) taken = shown !== null && !focusInOtherLayer(box);
-    if (!taken) return;
-    // Auch nicht weiter: Ein Suchfeld leerte sich sonst trotzdem.
-    event.preventDefault();
-    event.stopPropagation();
-    if (event.repeat || !shown) return;
+  const takeEscape = (event: KeyboardEvent) => {
+    if (shortcutKey(event) !== "esc" || event.isComposing) return false;
+    if (event.repeat) return taken;
+    taken = shown !== null && !focusInOtherLayer(box);
+    if (!shown || !taken) return false;
     hidden.add(shown.link, Boolean(shown.pointer));
     shown = null;
     report();
+    return true;
   };
+  lines.add(takeEscape);
+  signal.addEventListener("abort", () => lines.delete(takeEscape));
   // Capture: vor Dialogen, die am Dokument hören (Radix, react-dismissable-layer).
-  window.addEventListener("keydown", onEscape, { capture: true, signal });
+  window.addEventListener("keydown", (event) => offerEscape(event, [takeEscape]), {
+    capture: true,
+    signal,
+  });
   // Capture: Es scrollt die Leseansicht, nicht das Fenster, und `scroll` steigt nicht auf.
   window.addEventListener("scroll", measureAgain, { capture: true, passive: true, signal });
-  return { show, move, onEscape };
+  return { show, move };
 };
