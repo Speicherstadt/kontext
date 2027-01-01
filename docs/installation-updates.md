@@ -100,7 +100,7 @@ Raise `STALWART_VERSION=1.2.1` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1
 1. Coming from 1.0.x, also do the step under [Stalwart 1.1.0](#stalwart-110).
 2. Coming from before 1.2, start Stalwart once with `STALWART_UPDATE_ROLE_PERMISSIONS=true` ([how](#role-permissions)).
 3. Run the [setup command](installation.md#einrichtungsbefehl): it turns off the new setting `shareFreeBusy` (“availability only through the calendars' shares”).
-4. Reload Caddy, and turn on Exchange in Company admin if needed.
+4. Reload Caddy, and turn on Exchange under *Administration* if needed.
 
 Step 2 is needed because mail rules, junk lists, calendar settings and Exchange got their own permissions in the default roles (`sysMailRule*`, `sysBlockedSender*`, `sysSafeSender*`, `sysCalendarSettings*`, for admins `sysExchange*`). Kontext uses `sysCalendarSettingsGet` and `sysCalendarSettingsUpdate` for working hours, `sysExchangeGet` and `sysExchangeUpdate` for the Exchange switch; the setup command checks both.
 

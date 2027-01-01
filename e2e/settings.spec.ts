@@ -27,6 +27,15 @@ const overviewInGroups = async (page: Page) => {
   expect(outside).toEqual([]);
 };
 
+/** Ohne das Recht: keine leere Übersicht; ein Link auf einen Bereich sagt weiter, was fehlt. */
+const withoutTheRight = async (page: Page) => {
+  await loginAt(page, "/admin", "anna");
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page.getByRole("link", { name: "Profil", exact: true })).toBeVisible();
+  await page.goto("/admin?section=employees");
+  await expect(page.getByText(/^Die Verwaltung ist nur für/)).toBeVisible();
+};
+
 /** Die Verwaltung ist eine eigene Seite: der Weg dorthin, und alte Links führen weiter. */
 const administration = async (page: Page, open: () => Promise<void>) => {
   await loginAt(page, "/mail", "jonas");
@@ -52,6 +61,10 @@ test.describe("Einstellungen", () => {
     await administration(page, () =>
       apps.getByRole("link", { name: "Verwaltung", exact: true }).click(),
     );
+  });
+
+  test("ohne das Recht führt die Adresse der Verwaltung zu den Einstellungen", async ({ page }) => {
+    await withoutTheRight(page);
   });
 
   test("ohne das Recht fehlt die Verwaltung in der Leiste", async ({ page }) => {
@@ -306,6 +319,12 @@ test.describe("Tab-Leiste am Handy @phone", () => {
 test.describe("Einstellungen am Handy @phone", () => {
   test("die Übersicht ist in Gruppen geordnet @phone", async ({ page }) => {
     await overviewInGroups(page);
+  });
+
+  test("ohne das Recht führt die Adresse der Verwaltung zu den Einstellungen @phone", async ({
+    page,
+  }) => {
+    await withoutTheRight(page);
   });
 
   test("die Verwaltung steht unter „Mehr“ @phone", async ({ page }) => {

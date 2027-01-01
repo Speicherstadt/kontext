@@ -38,7 +38,7 @@ Raise `STALWART_VERSION=1.2.4` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1
 If step 1 is missing, the command says so (“Hinweis: Stalwarts Admin-Rolle fehlen die Rechte für das Firmenlogo”) and sets up everything else.
 
 - **Dropped logo:** its mails carry Stalwart's own logo until you upload a smaller one under *Company logo*.
-- **Deleted templates:** Stalwart no longer supports them. The mails use built-in templates with the logo, and Company admin no longer offers templates.
+- **Deleted templates:** Stalwart no longer supports them. The mails use built-in templates with the logo, and *Administration* no longer offers templates.
 - **New limits:** PNG, JPEG, WebP or SVG up to 256 KB (before 1 MB, also GIF and ICO).
 - **Old GIF or ICO:** a smaller one stays stored, but Stalwart no longer shows an ICO in its mails; upload it again as PNG.
 - **WebUI:** Stalwart's changelog also asks for 2.2.0, which shows the new branding settings; Kontext does not need it. Stalwart fetches new versions itself (`autoUpdateInterval`, 90 days by default); to get it at once, run the action `UpdateApps`.
@@ -47,7 +47,7 @@ If step 1 is missing, the command says so (“Hinweis: Stalwarts Admin-Rolle feh
 
 Raise `STALWART_VERSION=1.2.3` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.2.3`) together with the new Kontext version, not before.
 
-1.2.3 renames the setting for how long deleted mails are kept (*Backup* in Company admin) from `archiveDeletedItemsFor` to `archiveDeletedEmailsFor`, and only this Kontext version uses the new name. Stalwart keeps the stored value; there is nothing else to do.
+1.2.3 renames the setting for how long deleted mails are kept (*Administration → Backup*) from `archiveDeletedItemsFor` to `archiveDeletedEmailsFor`, and only this Kontext version uses the new name. Stalwart keeps the stored value; there is nothing else to do.
 
 ## Stalwart 1.2.2 { #stalwart-122 }
 

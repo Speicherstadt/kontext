@@ -46,7 +46,7 @@ Check first: the provider must not block port 25, and you must be able to set th
 - **Records:** Stalwart shows them under *Domains → firma.de → DNS Records* (`_mta-sts.firma.de`, `mta-sts.firma.de`, `_smtp._tls.firma.de`).
 - **Policy:** Stalwart writes it, Caddy serves it at `https://mta-sts.firma.de`. This needs `MAIL_DOMAIN=firma.de` in `deploy/.env`.
 - **DANE:** with DNSSEC at the provider it comes on top (a TLSA record, also from Stalwart).
-- **Check:** Company admin shows which of these are set.
+- **Check:** *Administration* shows which of these are set.
 
 ## 2. Starting { #2-starten }
 
@@ -125,7 +125,7 @@ What it sets up, and what to do if it reports something: [The setup command](ins
 After the setup command, with `STALWART_ADMIN_KEY` entered and Kontext restarted:
 
 1. In Stalwart's admin interface, create the boss's account.
-2. Sign in to Kontext at `https://kontext.firma.de` with it once and open *Settings*: Kontext then creates the role `Firmenverwaltung (Kontext)`.
+2. Sign in to Kontext at `https://kontext.firma.de` with it once: Kontext then creates the role `Firmenverwaltung (Kontext)`.
 3. In Stalwart, give the account this role **in addition to User**.
 4. Reload Kontext: *Administration* appears. There the boss creates the employees and shared mailboxes, and can pass the role on to further people.
 
