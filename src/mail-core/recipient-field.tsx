@@ -135,9 +135,10 @@ const ExternalGlobe = () => (
 const Chips = ({
   value,
   onChange,
+  boxed,
   outside,
   onRemoved,
-}: Pick<Props, "value" | "onChange"> & {
+}: Pick<Props, "value" | "onChange" | "boxed"> & {
   outside: Outside;
   onRemoved: (byKeyboard: boolean) => void;
 }) => (
@@ -150,7 +151,9 @@ const Chips = ({
           title={address.email}
           className={cn(
             // `relative`: über der Tippfläche des × davor, sonst entfernte ein Tipp hier jene Adresse.
-            "relative inline-flex h-6 max-w-full min-w-0 items-center gap-1 rounded-full border pr-1 pl-2.5 text-[13px]",
+            "relative inline-flex h-6 min-w-0 items-center gap-1 rounded-full border pr-1 pl-2.5 text-[13px]",
+            // In the line, with room for the field beside it.
+            boxed ? "max-w-full" : "max-w-[calc(100%-24px)]",
             external ? "border-warn/40 bg-warn/10" : "border-border",
           )}
         >
@@ -196,7 +199,7 @@ const SuggestionList = ({
     role="listbox"
     className={cn(
       "absolute top-full z-20 m-0 mt-1 list-none rounded-xl border border-border bg-bg p-1 shadow-lg",
-      boxed ? "left-0 w-[min(360px,100%)]" : "left-9 w-[min(360px,calc(100%-36px))]",
+      boxed ? "left-0 w-[min(360px,100%)]" : "left-14.5 w-[min(360px,calc(100%-58px))]",
     )}
   >
     {input.matches.map((address, index) => (
@@ -244,6 +247,7 @@ export const RecipientField = ({
   const inside = useInsideDomains();
   const outside: Outside = (address) => inside !== null && isExternal(address, inside);
   const listId = useId();
+  const inputId = useId();
   const field = useRef<HTMLInputElement>(null);
   const finger = useMediaQuery("(pointer: coarse)");
   // The "×" goes away with its chip, so the focus goes on in the field; not after a tap, which
@@ -254,9 +258,16 @@ export const RecipientField = ({
   const open = input.matches.length > 0;
   const entry = (
     <>
-      <Chips value={value} onChange={onChange} outside={outside} onRemoved={onRemoved} />
+      <Chips
+        value={value}
+        onChange={onChange}
+        boxed={boxed}
+        outside={outside}
+        onRemoved={onRemoved}
+      />
       <input
         ref={field}
+        id={inputId}
         aria-label={label}
         role="combobox"
         aria-expanded={open}
@@ -270,8 +281,11 @@ export const RecipientField = ({
           if (input.text.trim()) input.commit();
         }}
         className={cn(
-          "relative h-7 pointer-coarse:h-10 min-w-16 flex-1 border-0 bg-transparent text-[14px] text-fg outline-none placeholder:text-muted",
-          boxed && "px-1",
+          "relative h-7 pointer-coarse:h-10 flex-1 border-0 bg-transparent text-[14px] text-fg outline-none placeholder:text-muted",
+          // In the line, the field is no taller than a chip, so all its rows are alike.
+          boxed ? "px-1" : "-my-0.5 pointer-coarse:-my-2",
+          // Beside a chip it takes what is left, a row of its own only to type in.
+          !boxed && value.length && !input.text ? "min-w-4 focus:min-w-16" : "min-w-16",
         )}
       />
       {open ? <SuggestionList id={listId} boxed={boxed} input={input} outside={outside} /> : null}
@@ -283,11 +297,14 @@ export const RecipientField = ({
       {entry}
     </div>
   ) : (
-    <div className="relative flex min-h-9 min-w-0 flex-1 items-start gap-1.5 py-1 pointer-coarse:py-0.5">
-      <span className="min-w-9 shrink-0 whitespace-nowrap text-[13px] leading-7 text-muted pointer-coarse:leading-10">
+    <div className="relative flex min-w-0 flex-1 items-start gap-2.5 py-1 pointer-coarse:py-2">
+      <label
+        htmlFor={inputId}
+        className="min-w-12 shrink-0 whitespace-nowrap text-[13px] leading-7 text-muted"
+      >
         {label}
-      </span>
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">{entry}</div>
+      </label>
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 py-0.5">{entry}</div>
     </div>
   );
   return boxed ? (

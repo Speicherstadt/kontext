@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { useClient } from "@/auth/auth";
 import { isAccountGone, useSession } from "@/auth/session";
 import { useToast } from "@/components/ui/toast";
+import { useMediaQuery } from "@/components/use-media-query";
 import { useAddressSuggestions } from "@/contacts-core/use-suggestions";
 import { usePrincipals } from "@/directory/queries";
 import { useEncryptedByStalwart } from "@/features/pgp/raw-mail";
@@ -140,6 +141,7 @@ const useFillFrom = (
   const { identities } = sender;
   const ownAddresses = useOwnAddresses().of(props.accountId);
   const reply = useReplyAddresses();
+  const finger = useMediaQuery("(pointer: coarse)");
   useComposerFill({
     ...original,
     state: form.state,
@@ -159,6 +161,7 @@ const useFillFrom = (
     addressesReady: reply.ready(props.accountId),
     held: form.held,
     pics: form.pics,
+    finger,
     onClosedForward: () => form.toast.show(m.mail_forward_encrypted_closed()),
   });
 };

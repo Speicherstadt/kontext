@@ -146,6 +146,9 @@ test.describe("Antwort an", () => {
   test("lässt sich am Handy einblenden @phone", async ({ page }) => {
     await login(page);
     await page.getByRole("link", { name: "Neue Mail" }).first().click();
+    // Neben der Adresse ist kein Platz dafür: Es kommt mit „Cc / Bcc“.
+    await expect(page.getByRole("button", { name: "Antwort an" })).toBeHidden();
+    await page.getByRole("button", { name: "Cc / Bcc" }).click();
     await page.getByRole("button", { name: "Antwort an" }).click();
     const field = page.getByRole("combobox", { name: "Antwort an" });
     await expect(field).toBeInViewport();

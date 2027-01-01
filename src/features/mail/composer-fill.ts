@@ -160,6 +160,8 @@ export type FillInput = {
   serverEncrypted: { done: boolean; value: boolean };
   held: HeldFiles;
   pics: ReturnType<typeof useComposerImages>;
+  /** Whether focusing the text opens an on-screen keyboard. */
+  finger: boolean;
   onClosedForward: () => void;
 };
 
@@ -208,11 +210,16 @@ const fillText = (input: FillInput, html: string, signature: string) => {
   editor.commands.setContent(content);
   // The caret, also for whoever comes later: left alone it would have the signature's block
   // selected, and the first letter would replace it.
-  editor.commands.setTextSelection(mode === "draft" ? editor.state.doc.content.size : 0);
+  // An answer goes on above its quote, also when reopened as a draft; any other draft at its end.
+  const atEnd = mode === "draft" && !input.state.answers.current;
+  editor.commands.setTextSelection(atEnd ? editor.state.doc.content.size : 0);
   // Into the text – unless one is already typing elsewhere (e.g. the recipient).
   const active = document.activeElement;
   const typing = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement;
-  if (!typing) editor.commands.focus();
+  if (typing) return;
+  // A draft is read first: on a phone the keyboard would cover it, so it waits for a tap.
+  if (mode === "draft" && input.finger) editor.view.dom.closest("form")?.focus();
+  else editor.commands.focus();
 };
 
 /**

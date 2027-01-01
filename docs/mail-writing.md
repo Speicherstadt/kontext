@@ -66,6 +66,8 @@ The formatting bar and the attached files stay; swipe the bar sideways for more.
 On the phone and in a narrow window the bar only shows send, schedule send, attach and discard. Send
 confidentially, sign and “Save as draft” are under “More actions” too.
 
+The formatting bar is a single row there; swipe it sideways for the rest. “Reply to” appears after a tap on “Cc / Bcc”.
+
 If “Send confidentially” is on but does not work, the reason is shown below the bar.
 
 ## Format the text { #format }
@@ -128,6 +130,7 @@ a [warning when reading](mail-security.md#reply-button).
     Leaving such a mail asks first. Signing out does not ask.
 
 - **Discard** deletes the mail and its draft; it asks first if you wrote something or opened a draft.
+- **Opening** a draft on the phone or a tablet shows it from the top without the keyboard; tap the text to go on writing.
 - **Leaving** another way, for example for the calendar, saves the draft first; if that fails, the mail stays open and says why.
 - **Signing out** saves it too, but goes ahead if that fails. A server that does not answer holds you up ten seconds at most.
 - **Only opened** mails, such as an empty reply, leave no draft. Something another app shared does.
