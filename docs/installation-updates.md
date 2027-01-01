@@ -11,7 +11,7 @@ description: >-
 
     Caddy now starts only with the profile `https`. `deploy/.env` made from an earlier `.env.example` says `COMPOSE_PROFILES=calls,documents`; **without `https` in it, Kontext is no longer reachable after the update.** Before `up -d`, add it in front of your profiles, e.g. `COMPOSE_PROFILES=https,calls,documents`. Behind a reverse proxy, `proxy` instead ([Behind an existing reverse proxy](installation-reverse-proxy.md)). Quadlet is not affected.
 
-Make a backup first (`systemctl start kontext-backup.service` or “Back up now” in Company admin). What changed in each version, and which need an extra step, is in the [changelog](https://github.com/Speicherstadt/kontext/blob/main/CHANGELOG.md). Before a Stalwart update to a new major version, also read Stalwart's `UPGRADING` notes.
+Make a backup first (`systemctl start kontext-backup.service` or “Back up now” under *Administration → Backup*). What changed in each version, and which need an extra step, is in the [changelog](https://github.com/Speicherstadt/kontext/blob/main/CHANGELOG.md). Before a Stalwart update to a new major version, also read Stalwart's `UPGRADING` notes.
 
 Jump to: [Compose](#update-compose) · [Quadlet](#update-quadlet) · [Stalwart versions](#stalwart-140) · [0.16 to 1.0](installation-stalwart-016.md)
 
@@ -100,7 +100,7 @@ Raise `STALWART_VERSION=1.2.1` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1
 1. Coming from 1.0.x, also do the step under [Stalwart 1.1.0](#stalwart-110).
 2. Coming from before 1.2, start Stalwart once with `STALWART_UPDATE_ROLE_PERMISSIONS=true` ([how](#role-permissions)).
 3. Run the [setup command](installation.md#einrichtungsbefehl): it turns off the new setting `shareFreeBusy` (“availability only through the calendars' shares”).
-4. Reload Caddy, and turn on Exchange under *Administration* if needed.
+4. Reload Caddy, and turn on Exchange under *Administration → Email security* if needed.
 
 Step 2 is needed because mail rules, junk lists, calendar settings and Exchange got their own permissions in the default roles (`sysMailRule*`, `sysBlockedSender*`, `sysSafeSender*`, `sysCalendarSettings*`, for admins `sysExchange*`). Kontext uses `sysCalendarSettingsGet` and `sysCalendarSettingsUpdate` for working hours, `sysExchangeGet` and `sysExchangeUpdate` for the Exchange switch; the setup command checks both.
 

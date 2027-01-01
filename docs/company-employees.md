@@ -14,7 +14,7 @@ Jump to: [Add](#add) · [Change](#change) · [Rules](#rules) · [Someone leaves]
 ## Add an employee { #add }
 
 1. Open *Administration → Employees* and choose “Add employee”.
-2. Enter name and address, pick the shared mailboxes and, if needed, give the right for the company admin.
+2. Enter name and address, pick the shared mailboxes and, if needed, tick “Can use Administration”.
 3. Choose “Create”.
 4. Kontext shows the starting password only now. Give it to the person, then choose “Done”.
 
@@ -83,7 +83,7 @@ You find it under *Employees → Deleted accounts*:
 **Restore** brings the account back with its mails, calendars, contacts and files. Stalwart only recreates it with name and domain.
 
 - **Kontext adds:** a new password for a person (shown once) and their shared mailboxes, as far as they still exist.
-- **The company admin enters again:** the name, further addresses, the right for the company admin and a blocked access.
+- **The company admin enters again:** the name, further addresses, the right to use *Administration* and a blocked access.
 - **Folders** the person had shared, she shares again.
 
 ## Stalwart Community or Enterprise { #edition }

@@ -26,7 +26,7 @@ needs.
 ## Accounts and roles { #konten-und-rollen }
 
 - **Who may:** accounts with the Stalwart role `Firmenverwaltung (Kontext)` in addition to the role *User*. The role
-  has no rights in Stalwart, it is only the marker; Kontext creates it on first use. Your own account cannot take the
+  has no rights in Stalwart, it is only the marker; Kontext creates it the first time someone signs in. Your own account cannot take the
   right away from itself and cannot disable itself.
 - **Whom it shows:** users with the role *User* (with or without the marker) and groups with the default role.
   Stalwart's admins and accounts with other roles stay with the operator.

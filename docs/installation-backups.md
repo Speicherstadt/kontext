@@ -81,7 +81,7 @@ crontab -l | grep -v 'deploy/backup.sh' | crontab -   # old cron entry, if any
 systemctl start kontext-backup.service                # first backup, log: journalctl -u kontext-backup
 ```
 
-With the units, Company admin shows the last run and the storage used under *Backup*, sets the time and backs up at the push of a button. Kontext gets no access to the server for this: it only places requests in its volume, which the units pick up ([Architecture](architecture-company-operation.md#backup)).
+With the units, *Administration → Backup* shows the last run and the storage used, sets the time and backs up at the push of a button. Kontext gets no access to the server for this: it only places requests in its volume, which the units pick up ([Architecture](architecture-company-operation.md#backup)).
 
 | Unit | Job |
 | --- | --- |
@@ -97,7 +97,7 @@ With the units, Company admin shows the last run and the storage used under *Bac
 
 ### With cron instead { #cron }
 
-Without the units, cron still works; Company admin then shows “Control isn’t set up on the server”:
+Without the units, cron still works; *Administration → Backup* then shows “Control isn’t set up on the server”:
 
 ```bash
 crontab -e

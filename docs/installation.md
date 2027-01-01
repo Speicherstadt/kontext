@@ -46,7 +46,7 @@ Check first: the provider must not block port 25, and you must be able to set th
 - **Records:** Stalwart shows them under *Domains → firma.de → DNS Records* (`_mta-sts.firma.de`, `mta-sts.firma.de`, `_smtp._tls.firma.de`).
 - **Policy:** Stalwart writes it, Caddy serves it at `https://mta-sts.firma.de`. This needs `MAIL_DOMAIN=firma.de` in `deploy/.env`.
 - **DANE:** with DNSSEC at the provider it comes on top (a TLSA record, also from Stalwart).
-- **Check:** *Administration* shows which of these are set.
+- **Check:** *Administration → Email security* shows which of these are set.
 
 ## 2. Starting { #2-starten }
 
