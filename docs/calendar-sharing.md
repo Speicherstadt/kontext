@@ -39,8 +39,8 @@ actions except the last two.
 In *Manage calendars*, the pencil next to a calendar opens its name and color, with seven to choose from
 ([details](architecture-calendar-sharing.md#adressbucher-und-kalender-teilen)).
 
-- **A colleague's calendar,** even a read-only one: the change is only for you. From then on it keeps your name for it,
-  even if the colleague renames theirs.
+- **A colleague's calendar,** even a read-only one: the change is only for you. From then on you keep both, name and color, even
+  if you changed only one and the colleague changes theirs later. Hiding the calendar does the same.
 - **Calendars of shared mailboxes** have no pencil: other members could see the change.
 
 ## Default reminder per calendar { #reminder-default }

@@ -714,7 +714,7 @@
   "calendar_delete": "Delete calendar",
   "calendar_edit": "Name and color",
   "calendar_edit_title": "Edit “{name}”",
-  "calendar_edit_only_you": "Only for you. For everyone else the calendar stays as it is.",
+  "calendar_edit_only_you": "Only for you. If {owner} changes the name or color later, you no longer see that.",
   "calendar_color": "Color",
   "calendar_color_pink": "Pink",
   "calendar_export": "Export as .ics",

@@ -55,6 +55,8 @@ export type CalendarRef = {
    * crates/common/src/auth/access_token.rs). Only owners see, change and mark private events.
    */
   isOwner: boolean;
+  /** Von einer anderen Person geteilt, kein gemeinsames Postfach; false, bis das Verzeichnis da ist. */
+  ofColleague: boolean;
   /** Who it belongs to: a colleague's name or a shared mailbox by its address. */
   owner: string;
   /** The owner's address; counts as organizer when the user edits a colleague's calendar. */
@@ -141,6 +143,7 @@ export const useCalendarRefs = (): {
       accountId: account.id,
       isPersonal: account.isPersonal,
       isOwner: account.isPersonal || principal?.type === "group",
+      ofColleague: !account.isPersonal && principal?.type === "individual",
       owner,
       ownerEmail: principal?.email ?? account.name,
       name: calendarName(calendar, account.isPersonal, owner),

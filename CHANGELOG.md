@@ -29,6 +29,8 @@ Versions without an entry are left out.
   server restarted. It also looks when you switch back to its window.
 - Updates: if a new version could not be installed, for example because the server was restarting, an open app still
   announces it once a later attempt works. Before, the notice could stay away until the app was reloaded.
+- Calendar: give a calendar a colleague shared with you your own name and color, even a read-only one; only you see it.
+  Right-click “Tasks due” or “Birthdays” in the sidebar to go to the tasks or the contacts (#542).
 
 ## 0.2.4 – 2026-12-29
 
