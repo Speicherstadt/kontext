@@ -39,10 +39,8 @@ const fullDay = async (title: string) => {
 
 const boxOf = async (locator: Locator) => (await locator.boundingBox())!;
 
-/** Ganz nach unten geschoben, liegt der letzte Eintrag frei über „Neuer Termin“. */
-const lastIsFree = async (page: Page, view: string, title: string) => {
-  await page.goto(`/calendar?view=${view}&date=${DAY}`);
-  const last = page.getByRole("main").getByRole("link", { name: new RegExp(`${title} 19`) });
+/** Ganz nach unten geschoben, liegt `last` frei über „Neuer Termin“. */
+const staysFree = async (page: Page, last: Locator) => {
   await expect(last).toBeAttached();
   await last.evaluate((element) => {
     const above = (node: Element | null): Element[] =>
@@ -59,6 +57,14 @@ const lastIsFree = async (page: Page, view: string, title: string) => {
       return entry.y + entry.height;
     })
     .toBeLessThanOrEqual(add.y);
+};
+
+const lastIsFree = async (page: Page, view: string, title: string) => {
+  await page.goto(`/calendar?view=${view}&date=${DAY}`);
+  await staysFree(
+    page,
+    page.getByRole("main").getByRole("link", { name: new RegExp(`${title} 19`) }),
+  );
 };
 
 test.describe("Kalender am Handy @phone", () => {
@@ -82,5 +88,44 @@ test.describe("Kalender am Handy @phone", () => {
     const title = await boxOf(dialog.getByLabel("Titel"));
     const time = await boxOf(dialog.getByLabel(/^Beginn .*Uhrzeit/));
     expect(time.x + time.width).toBeLessThanOrEqual(title.x + title.width);
+  });
+});
+
+test.describe("Kalender zwischen Handy und Seitenleiste", () => {
+  test("„Neuer Termin“ ist bei jeder Breite genau einmal da und öffnet den Dialog", async ({
+    page,
+  }) => {
+    await loginAt(page, `/calendar?view=week&date=${DAY}`);
+    const add = page.getByRole("link", { name: "Neuer Termin", exact: true });
+    // Die Grenzen von `md` (768 px) und `lg` (1024 px) und je eine Breite dazwischen.
+    for (const width of [390, 767, 768, 900, 1023, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(add.filter({ visible: true }), `${width} px`).toHaveCount(1);
+    }
+    await page.setViewportSize({ width: 900, height: 900 });
+    await add.filter({ visible: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Neuer Termin" });
+    await expect(dialog.getByLabel("Titel")).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`event=new.*start=${DAY}T09`));
+  });
+
+  test("„+“ verdeckt bei 900 px in keiner Ansicht das Ende", async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 700 });
+    const title = unique("Voller Tag");
+    const remove = await fullDay(title);
+    try {
+      await login(page);
+      await lastIsFree(page, "agenda", title);
+      await lastIsFree(page, "day", title);
+      await lastIsFree(page, "week", title);
+      await page.goto(`/calendar?view=month&date=${DAY}`);
+      await staysFree(page, page.locator("[data-month-day]").last());
+      await page.getByRole("searchbox", { name: "Termine suchen" }).fill(title);
+      const hits = page.getByRole("list", { name: "Gefundene Termine" }).getByRole("link");
+      await expect(hits).toHaveCount(20);
+      await staysFree(page, hits.last());
+    } finally {
+      await remove();
+    }
   });
 });

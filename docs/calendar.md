@@ -17,6 +17,7 @@ There are day, week, work week, month and list. The work week shows Monday to Fr
 
 - **Remembered:** the chosen view is in the address and stays when you page through or reload.
 - **On the phone** there is no work week: it shows one day with the week bar above it, besides month and list.
+- **“New event”** is at the top of the sidebar. On the phone and in a window too narrow for the sidebar, it is the “+” at the bottom right.
 
 ## Drag with the mouse { #drag }
 
