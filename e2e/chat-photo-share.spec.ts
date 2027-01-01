@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { confidentialPhoto, underServerPolicy } from "./chat-confidential-photo";
+import { confidentialPhoto, underServerPolicy } from "./chat-confidential-helpers";
 
 type Shared = { name: string; type: string; width: number };
 

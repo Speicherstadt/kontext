@@ -1,11 +1,16 @@
-/** Ein vertrauliches Foto im Chat und die CSP des Servers, unter der es benutzt wird. */
+/** Ein vertrauliches Gespräch, ein Foto darin und die CSP des Servers, unter der man es benutzt. */
 import { type Browser, expect, type Page } from "@playwright/test";
 import { appPolicy } from "../server/headers";
 import { login } from "./helpers";
 import { giveKey, PASSPHRASE } from "./pgp-key";
 
-/** Anna schickt Max „lohn.png“ vertraulich; zurück kommt der Knopf des Fotos, schon entschlüsselt. */
-export const confidentialPhoto = async (page: Page, browser: Browser) => {
+export const unlock = async (page: Page) => {
+  await page.getByLabel("Passphrase Ihres Schlüssels").fill(PASSPHRASE);
+  await page.getByRole("button", { name: "Entsperren" }).click();
+};
+
+/** Anna beginnt ein vertrauliches Gespräch mit Max, ihr Schlüssel ist entsperrt. */
+export const confidentialChat = async (page: Page, browser: Browser) => {
   await login(page, "anna");
   await giveKey(page, "anna");
   const max = await (await browser.newContext()).newPage();
@@ -18,8 +23,12 @@ export const confidentialPhoto = async (page: Page, browser: Browser) => {
   await dialog.getByText("Max Becker").click();
   await dialog.getByLabel(/Vertraulich – Ende-zu-Ende verschlüsselt/).check();
   await dialog.getByRole("button", { name: "Chat beginnen" }).click();
-  await page.getByLabel("Passphrase Ihres Schlüssels").fill(PASSPHRASE);
-  await page.getByRole("button", { name: "Entsperren" }).click();
+  await unlock(page);
+};
+
+/** Anna schickt Max „lohn.png“ vertraulich; zurück kommt der Knopf des Fotos, schon entschlüsselt. */
+export const confidentialPhoto = async (page: Page, browser: Browser) => {
+  await confidentialChat(page, browser);
   const png = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 300;

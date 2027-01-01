@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { confidentialPhoto, underServerPolicy } from "./chat-confidential-photo";
+import { confidentialPhoto, underServerPolicy } from "./chat-confidential-helpers";
 import { messageIn, newChannel, write } from "./chat-helpers";
 import { login, unique } from "./helpers";
 

@@ -36,7 +36,9 @@ What a message can carry besides text: files, voice messages, cards and tasks.
       uploads (`use-attachments.ts`, cached under the file ID), so the sent message appears with its waveform
       right away. Until then the recording bar stays, and the file does not appear as an attachment above the
       field.
-    - In a confidential channel the recording is encrypted like any file.
+    - In a confidential channel the recording is encrypted like any file. Decrypted, it plays from a `blob:`
+      address, which the server's CSP allows for playing (`media-src 'self' blob:`); length and
+      waveform come from the decrypted data itself.
 - **Voice messages, playback:** the server serves audio (`AUDIO_TYPES`) like photos with its type, and with
   byte ranges (`Range`, `server/chat/range.ts`), without which Safari plays nothing.
     - The waveform fills evenly while playing, next to it the duration; only one message plays at a time.

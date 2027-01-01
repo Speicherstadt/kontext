@@ -179,7 +179,12 @@ export const MessageFiles = ({
         </ul>
       ) : null}
       {voices.map((file) => (
-        <VoiceMessage key={file.id} id={file.id} url={full(file, opened)} />
+        <VoiceMessage
+          key={file.id}
+          id={file.id}
+          url={full(file, opened)}
+          blob={opened?.[file.id]?.blob}
+        />
       ))}
       {others.map((file) => (
         <a
