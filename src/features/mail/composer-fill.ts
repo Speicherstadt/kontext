@@ -183,6 +183,9 @@ const fillFields = (
   state.setThreading({ inReplyTo: start.inReplyTo, references: start.references });
 };
 
+/** Whether a saved draft still has the mail it answers or forwards below its own text. */
+const hasOriginal = (html: string) => html.includes("<blockquote") || html.includes(FORWARD_MARKER);
+
 /**
  * The text: the prefill, the sender's signature, the quote. What was typed while they loaded stays
  * above them, with its caret; undo takes back only the typing.
@@ -210,8 +213,9 @@ const fillText = (input: FillInput, html: string, signature: string) => {
   editor.commands.setContent(content);
   // The caret, also for whoever comes later: left alone it would have the signature's block
   // selected, and the first letter would replace it.
-  // An answer goes on above its quote, also when reopened as a draft; any other draft at its end.
-  const atEnd = mode === "draft" && !input.state.answers.current;
+  // An answer goes on above its quote, also when reopened as a draft; any other draft, and an answer
+  // whose quote was deleted, at its end.
+  const atEnd = mode === "draft" && !(input.state.answers.current && hasOriginal(html));
   editor.commands.setTextSelection(atEnd ? editor.state.doc.content.size : 0);
   // Into the text – unless one is already typing elsewhere (e.g. the recipient).
   const active = document.activeElement;
