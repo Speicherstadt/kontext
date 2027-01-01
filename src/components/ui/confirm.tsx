@@ -8,7 +8,7 @@
  * once chosen, and its handler goes on after the answer.
  */
 import { createContext, type ReactNode, useCallback, useContext, useRef, useState } from "react";
-import { holdFocus, ignoreHeldKey, standInsFor } from "@/lib/focus";
+import { holdFocus, ignoreHeldKey, returnTarget, standInsFor } from "@/lib/focus";
 import { m } from "@/paraglide/messages";
 import { Button } from "./button";
 import { Dialog, DialogActions } from "./dialog";
@@ -54,20 +54,6 @@ export const splitQuestion = (question: string): { title: string; text?: string 
   return end < 0 || question.slice(end + 2).includes("?")
     ? { title: question }
     : { title: question.slice(0, end + 1), text: question.slice(end + 2).trim() };
-};
-
-/**
- * Where the focus goes back to: what had it when the question came, or, for an item of a "…"
- * menu that goes away with the menu, the menu's button (Radix names the menu after it). A sheet that
- * closes with the choice names its button itself (`data-opener`, message-actions.tsx).
- */
-export const returnTarget = (): HTMLElement | null => {
-  const active = document.activeElement;
-  if (!(active instanceof HTMLElement) || active === document.body) return null;
-  const menu = active.closest<HTMLElement>('[role="menu"], [data-opener]');
-  const opener = menu?.dataset.opener ?? menu?.getAttribute("aria-labelledby");
-  const trigger = opener ? document.getElementById(opener) : null;
-  return trigger ?? active;
 };
 
 export const ConfirmProvider = ({ children }: { children: ReactNode }) => {

@@ -24,6 +24,7 @@ import { useToast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
 import { findEmoji } from "@/lib/emoji";
+import { takesFocus } from "@/lib/focus";
 import { m } from "@/paraglide/messages";
 import { EmojiPicker } from "./emoji-picker";
 import { useHoverOpen } from "./hover-open";
@@ -33,6 +34,17 @@ import { ReactionPopover, ReactionTrigger, type ShownEmojis } from "./reactions"
 
 const barButton =
   "flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg data-[state=open]:bg-hover data-[state=open]:text-fg";
+
+/**
+ * Der Knopf „Aktionen zur Nachricht“: „…“ in der Leiste oder, wo sie fehlt (am Handy), der des Blatts.
+ * Er hat in jeder Nachricht den Fokus, wenn zu ist, was ihre Aktionen geöffnet haben.
+ */
+export const ACTIONS_BUTTON = "[data-message-actions]";
+
+export const actionsButton = (inMessage: Element | null) =>
+  Array.from(
+    inMessage?.closest("[data-message]")?.querySelectorAll<HTMLElement>(ACTIONS_BUTTON) ?? [],
+  ).find(takesFocus) ?? null;
 
 /**
  * The bar beside a message on a desktop, on the free side of its bubble (left of one's own, right of
@@ -48,12 +60,9 @@ export const HoverBar = ({
   side,
   emojis,
   onEmojis,
-  opener,
 }: {
   actions: MessageActions;
   side: "start" | "end";
-  /** The id of the `SheetButton`, which stands for "…" where the bar is hidden. */
-  opener: string;
   /** Which emojis show beside the message, if any (reactions.tsx). */
   emojis: ShownEmojis;
   onEmojis: (shown: ShownEmojis) => void;
@@ -66,7 +75,7 @@ export const HoverBar = ({
       shown={emojis}
       onShown={onEmojis}
       onPick={(emoji) => onReact?.(emoji)}
-      back={() => (more.current?.offsetParent ? more.current : document.getElementById(opener))}
+      back={() => actionsButton(more.current)}
       hover={hover}
       align={side}
     >
@@ -95,6 +104,7 @@ export const HoverBar = ({
               <button
                 ref={more}
                 type="button"
+                data-message-actions
                 aria-label={m.chat_message_actions()}
                 className={barButton}
               >
@@ -167,6 +177,7 @@ export const SheetButton = ({
   <button
     type="button"
     id={id}
+    data-message-actions
     aria-label={m.chat_message_actions()}
     onClick={onOpen}
     className={cn(

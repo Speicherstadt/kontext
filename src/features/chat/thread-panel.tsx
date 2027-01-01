@@ -22,6 +22,41 @@ import { useReact, useThread } from "./thread-queries";
 import { useAttachments } from "./use-attachments";
 import { useScrollPlace } from "./use-scroll-place";
 
+const ThreadHeader = ({
+  title,
+  focusBack,
+  onClose,
+}: {
+  title: string;
+  /** Am Handy beginnt der Thread bei „Zurück“: Im Feld ginge die Tastatur über ihm auf. */
+  focusBack: boolean;
+  onClose: () => void;
+}) => (
+  <header className="flex h-14 shrink-0 items-center gap-1 border-b border-border px-2 md:px-4">
+    <button
+      type="button"
+      onClick={onClose}
+      aria-label={m.chat_thread_back()}
+      autoFocus={focusBack}
+      className="flex size-11 items-center justify-center text-fg lg:hidden"
+    >
+      <ChevronLeft size={20} />
+    </button>
+    <div className="flex min-w-0 flex-1 flex-col">
+      <h2 className="m-0 text-[16px] font-semibold">{m.chat_thread()}</h2>
+      <span className="truncate text-[12px] text-muted">{title}</span>
+    </div>
+    <button
+      type="button"
+      onClick={onClose}
+      aria-label={m.chat_close()}
+      className="tap-area hidden size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg lg:flex"
+    >
+      <X size={16} />
+    </button>
+  </header>
+);
+
 export const ThreadPanel = ({
   channel,
   parentId,
@@ -83,28 +118,7 @@ export const ThreadPanel = ({
       aria-label={m.chat_thread()}
       className="flex h-full min-h-0 w-full flex-col border-border bg-bg lg:w-[400px] lg:shrink-0 lg:border-l"
     >
-      <header className="flex h-14 shrink-0 items-center gap-1 border-b border-border px-2 md:px-4">
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={m.chat_thread_back()}
-          className="flex size-11 items-center justify-center text-fg lg:hidden"
-        >
-          <ChevronLeft size={20} />
-        </button>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h2 className="m-0 text-[16px] font-semibold">{m.chat_thread()}</h2>
-          <span className="truncate text-[12px] text-muted">{title}</span>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={m.chat_close()}
-          className="tap-area hidden size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg lg:flex"
-        >
-          <X size={16} />
-        </button>
-      </header>
+      <ThreadHeader title={title} focusBack={!desktop} onClose={onClose} />
       <div
         ref={scroller}
         {...scrollProps}

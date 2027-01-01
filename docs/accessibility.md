@@ -28,7 +28,8 @@ Jump to: [Keyboard](accessibility-keyboard.md) · [Screen readers](#screen-reade
 ### On the phone { #on-the-phone }
 
 - **Long press:** what it opens, such as actions for a chat message, a screen reader or keyboard reaches through its own button, shown on keyboard focus.
-- **Closing the sheet** returns the focus there, unless the choice opened something, such as the field for editing.
+- **Closing the sheet** returns the focus there, unless the choice opened something, such as the field for editing. Once that is closed, the focus returns there too.
+- **A thread** opens with the focus on “Back to conversation”, so the keyboard stays closed.
 
 !!! warning "Pinch-to-zoom is turned off"
 

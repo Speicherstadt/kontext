@@ -2,6 +2,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { type ReactNode, useInsertionEffect, useRef } from "react";
 import { cn } from "@/lib/cn";
+import { returnTarget } from "@/lib/focus";
 import { m } from "@/paraglide/messages";
 
 type DialogProps = {
@@ -77,8 +78,7 @@ export const Dialog = ({
   // with `autoFocus` before this component's layout effects. Insertion effects run before both.
   const opener = useRef<HTMLElement | null>(null);
   useInsertionEffect(() => {
-    if (open && document.activeElement instanceof HTMLElement)
-      opener.current = document.activeElement;
+    if (open) opener.current = returnTarget() ?? opener.current;
   }, [open]);
   const returnFocus = (event: Event) => {
     onCloseAutoFocus?.(event);

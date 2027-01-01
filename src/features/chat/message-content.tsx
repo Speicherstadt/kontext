@@ -112,7 +112,6 @@ export const MessageContent = ({
             side={own ? "end" : "start"}
             emojis={emojis}
             onEmojis={onEmojis}
-            opener={opener}
           />
           <SheetButton id={opener} own={own} onOpen={onSheet} />
         </>
