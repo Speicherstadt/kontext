@@ -89,6 +89,8 @@ With the units, Company admin shows the last run and the storage used under *Bac
 | `kontext-backup.timer` | every night at 03:00 (Europe/Berlin), catches up on a missed night (`Persistent=true`) |
 | `kontext-backup-control.path` | watches the time and “Back up now” from Kontext and starts `kontext-backup-control.service` |
 
+If a backup fails, `kontext-backup.service` fails too: `systemctl --failed` lists it, and your monitoring or an `OnFailure=` of your own can report it. A run skipped because another one was still going does not count as failed.
+
 `backup.sh` locks via `flock`: never two runs at once, not even by hand or via cron. The mail server pauses for a few seconds; sending servers simply try again. The Kontext database is copied while running (`VACUUM INTO`).
 
 ??? note "Details of the units, and the time set in Kontext"

@@ -8,6 +8,8 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Backup: when a backup fails, `kontext-backup.service` now fails too, so `systemctl --failed`, `OnFailure=` and a
+  monitoring of the units notice it. Before, only Company admin showed it (#838).
 - Mail on the phone: while you write, you see your text above the keyboard again. Addresses and subject scroll away
   with it, “Send” and the attached files stay, and the formatting bar is one row that scrolls sideways. Before, a
   reply could leave no room for the text at all (#849).
