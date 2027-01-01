@@ -156,7 +156,7 @@ export const Conversation = ({
       <section
         aria-label={title}
         className={cn(
-          // Ohne `min-w-0` zöge ein Link ohne Umbruchstelle das Gespräch breiter als das Fenster.
+          // Ohne `min-w-0` zögen mehrere Dateien am Eingabefeld das Gespräch breiter als das Fenster.
           "relative h-full min-h-0 min-w-0 flex-1 flex-col",
           threadId ? "hidden lg:flex" : "flex",
         )}

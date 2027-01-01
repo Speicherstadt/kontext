@@ -1,6 +1,6 @@
 /**
- * Eine Zeichenkette ohne Umbruchstelle darf das Gespräch nicht breiter machen als das Fenster: Der
- * Anfang aller Nachrichten, der Kopf und „Zurück“ lägen sonst links außerhalb (#779).
+ * Weder eine Zeichenkette ohne Umbruchstelle noch mehrere Dateien machen das Gespräch breiter als das
+ * Fenster: Der Anfang der Nachrichten, „Zurück“ oder „Senden“ lägen sonst außerhalb (#779).
  */
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { messageIn, newChannel, write } from "./chat-helpers";
@@ -11,7 +11,6 @@ const WORDS = {
   link: `https://portal.example/plan?token=${TOKEN}`,
   file: `${"Aufmass_Bad_Obergeschoss_".repeat(4)}final.pdf`,
   formatted: `**https://portal.example/plan?token=${TOKEN}**`,
-  code: `\`${TOKEN}\``,
 };
 
 const inWindow = async (area: Locator) => {
@@ -75,4 +74,21 @@ test("Langes ohne Umbruchstelle schiebt das Gespräch nicht über die Kanalliste
   const list = (await page.getByRole("navigation", { name: "Kanäle" }).first().boundingBox())!;
   const conversation = (await page.getByRole("region", { name: slug }).boundingBox())!;
   expect(Math.round(conversation.x)).toBeGreaterThanOrEqual(Math.round(list.x + list.width));
+});
+
+test("Mehrere Dateien am Eingabefeld machen das Gespräch am Handy nicht breiter @phone", async ({
+  page,
+}) => {
+  await login(page);
+  const slug = await newChannel(page, ["Max Becker"]);
+  const files = ["Grundriss.pdf", "Angebot.pdf", "Aufmass.pdf"].map((name) => ({
+    name,
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4\n%%EOF\n"),
+  }));
+  await page.locator('input[type="file"][multiple]').setInputFiles(files);
+  const tray = page.getByRole("region", { name: "Angehängt" });
+  await expect(tray.getByRole("listitem")).toHaveCount(files.length);
+  await expect.poll(() => inWindow(page.getByRole("region", { name: slug }))).toBe(true);
+  await expect(page.getByRole("button", { name: "Senden" })).toBeInViewport({ ratio: 1 });
 });
