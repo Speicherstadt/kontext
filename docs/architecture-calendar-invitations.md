@@ -12,7 +12,7 @@ How invitations travel and are answered, how locations are suggested and how not
 ## Invitations { #einladungen }
 
 Kontext sends invitations itself, not Stalwart. Stalwart's own mail (iMIP,
-`crates/services/src/task_manager/imip.rs`) carries its logo and buttons pointing to
+`crates/services/src/task_manager/tasks/imip.rs`) carries its logo and buttons pointing to
 `https://<STALWART_HOSTNAME>/calendar/rsvp` (`crates/common/src/config/groupware.rs`); Caddy answers there,
 not Stalwart, and only the Enterprise Edition supports a custom logo
 ([Company logo](architecture-company-texts.md#firmenlogo)). That is why in Stalwart under
@@ -46,8 +46,8 @@ the replies (REPLY) that come back.
 **Who invites** (`organizerFor` in `src/lib/event-form.ts`): an event keeps its organizer. A new one in the
 calendar of a shared mailbox gets that mailbox's address, otherwise the user's. Stalwart schedules an event
 with the addresses of the account it is in (`account_info.addresses()` in
-`crates/jmap/src/calendar_event/set.rs`), and the members have the info@ identity; so the invitation goes
-out from info@ and the replies come back there.
+`crates/groupware/src/calendar/event/scheduling.rs`), and the members have the info@ identity; so the
+invitation goes out from info@ and the replies come back there.
 
 JMAP's `ParticipantIdentity` does not help with this: Stalwart only returns and changes the user's own
 addresses there (`crates/jmap/src/participant_identity/get.rs` reads `access_token.account_id()`, `set.rs`
@@ -140,7 +140,7 @@ Also:
 
 **Entering the event:** Stalwart only enters an invitation from outside by itself if DMARC passes **and**
 the sender is in the contacts or `autoAddInvitations` is on (`itip_ingest` in
-`crates/groupware/src/calendar/itip.rs`, `crates/email/src/message/ingest.rs`). Otherwise Kontext creates the
+`crates/groupware/src/scheduling/ingest/mod.rs`, `crates/email/src/message/ingest.rs`). Otherwise Kontext creates the
 event.
 
 **Kontext sends the reply itself** (`src/jmap/mail-invitations.ts`):
@@ -157,9 +157,9 @@ itself: it then does not send a second reply.
 
 Why not Stalwart: up to Stalwart 1.0.3, a change to an event that the attendee had created via JMAP (without
 `schedule_tag`) counted as a new event, for which only the organizer may send (`itip_create` and
-`NotOrganizer` in `crates/jmap/src/calendar_event/set.rs`). Since 1.1.0 Stalwart sends the reply for this
-itself (`itip_unscheduled_update`), but in English (“Accepted: … at 10:00 AM”), without a copy in “Sent” and
-not from the chosen identity; so, as with invitations, Kontext sticks with its own mail.
+`NotOrganizer` in its `crates/jmap/src/calendar_event/set.rs`). Since 1.1.0 Stalwart sends the reply for this
+itself (`unscheduled_update` in `crates/groupware/src/scheduling/event_create.rs`), but in English (“Accepted: …
+at 10:00 AM”), without a copy in “Sent” and not from the chosen identity; so, as with invitations, Kontext sticks with its own mail.
 
 ## Locations in events { #orte-im-termin }
 

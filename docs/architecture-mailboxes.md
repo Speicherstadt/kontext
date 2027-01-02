@@ -44,7 +44,7 @@ Stalwart also lists the addresses of the groups you are a member of as identitie
 own account. Kontext nevertheless sends a mail written as info@ in your own mailbox
 through the group's account (`src/lib/send-route.ts`): `EmailSubmission/set` reads
 identity and mail from the request's account, and `onSuccessUpdateEmail` becomes an
-`Email/set` in the same account (`crates/jmap/src/submission/set.rs`) – only a submission in info@,
+`Email/set` in the same account (`crates/jmap/src/submission/set/mod.rs`) – only a submission in info@,
 with its identity, reaches info@'s Drafts and Sent.
 
 Members may submit in the group's account (`assert_is_member` in `crates/jmap/src/api/request.rs`). Uploaded files

@@ -129,7 +129,7 @@ in exactly that form. So for every word the app also queries its base form (“A
 for “Wartung”).
 
 **Attachments:** Since Stalwart 1.0 the `text` filter also searches the text in PDF, Word, Excel,
-PowerPoint, OpenDocument, EPUB and RTF attachments (`crates/jmap/src/email/query/text.rs`, field
+PowerPoint, OpenDocument, EPUB and RTF attachments (`crates/email/src/message/query/text.rs`, field
 `Attachment`), so also in mails that Kontext files from additional mailboxes. With every search
 page the app queries `SearchSnippet/get` (RFC 8621 §5, in the same request via a back-reference to
 the ids).
@@ -182,7 +182,7 @@ calendar (`src/jmap/calendar.ts`, `searchEvents`), without `expandRecurrences`. 
 searches all time instead of a window and returns a series as one hit; `text` covers title,
 description, location, organizer and participants, names as well as addresses, and `start` is
 allowed as a sort order (`TEXT_FIELDS` and `EventSortKey::Start` in
-`crates/jmap/src/calendar_event/query.rs`, the participants including `CN` from
+`filter.rs` and `sort.rs` under `crates/jmap/src/calendar_event/query/`, the participants including `CN` from
 `crates/groupware/src/calendar/index.rs`).
 
 Each calendar returns at most 50 events, the latest

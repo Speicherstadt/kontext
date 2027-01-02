@@ -27,8 +27,8 @@ initials. Two sources:
   colleagues (found via the account ID or the email address, `src/lib/photo.ts`). A new photo reaches
   the open apps [without a reload](architecture-calls.md#geteilte-daten).
 - **Photos in contacts.** JSContact keeps them in `media` with `kind: "photo"` (RFC 9553 §2.6.4).
-    - Stalwart only accepts `uri` there, no `blobId` (`crates/jmap/src/contact/set.rs`), so the app writes the
-      photo into the card as a `data:` URI; via CardDAV it reaches the phone as `PHOTO`.
+    - The app writes the photo into the card as a `data:` URI. Stalwart 1.4.0 would also take a `blobId`
+      (`EmbeddedExport` in `crates/jmap/src/contact/set/mod.rs`). Via CardDAV it reaches the phone as `PHOTO`.
     - The app only shows photos embedded in the card: a link to a picture elsewhere would tell that server
       when you look at the contact.
     - From an iPhone or Mac (vCard 3.0, `PHOTO;ENCODING=b;TYPE=JPEG`), Stalwart returns the photo without an

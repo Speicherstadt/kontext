@@ -37,7 +37,7 @@ Archiving ticks off the open mails assigned to whoever archives them (`finishedB
 - Moving a mail into the Archive folder by “Move to …” or by dragging counts as archiving.
 - Archiving it while making a task from it does not tick it off (`keepAssigned`): the work is still to be done.
 - Stalwart wants `maySetMetadata` in every folder involved and otherwise refuses the move as well
-  (`crates/jmap/src/email/set.rs`), so without it Kontext only archives the mail.
+  (`crates/jmap/src/email/set/update.rs`), so without it Kontext only archives the mail.
 - “Undo” opens the assignment again, unless someone changed it since.
 
 The menu offers only the members of the mailbox, plus whoever currently has the mail. JMAP does not name

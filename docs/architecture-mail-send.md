@@ -44,7 +44,7 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
 
 - **Scheduling:** the mail is submitted right away and lands in Sent, because `onSuccessUpdateEmail`
   takes effect when the submission is created, not at the send time
-  (`crates/jmap/src/submission/set.rs` in Stalwart 1.3.2). Then the app stores the send time in
+  (`crates/jmap/src/submission/set/mod.rs`). Then the app stores the send time in
   Kontext's SQLite (`scheduled_mails`, `PUT /api/scheduled`) and moves the mail
   (`fileScheduled` in `src/features/scheduled/queries.ts`). If a step fails, the mail stays in Sent
   with its “Scheduled · …” time and still goes out. Mails held for “Undo” stay in Sent.

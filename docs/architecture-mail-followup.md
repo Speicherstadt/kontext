@@ -102,7 +102,7 @@ A delivery status notification (DSN) comes from the mail server, not from the re
   The mail gets its `Message-ID` from Kontext; its local part is the `ENVID`. Combined with
   “Undo” or “Schedule send”, `HOLDFOR`/`HOLDUNTIL` sits alongside.
 - **Stalwart 0.16:** accepts the parameters and passes them to its SMTP session
-  (`crates/jmap/src/submission/set.rs`); the queue writes the report
+  (`crates/jmap/src/submission/set/envelope.rs`); the queue writes the report
   (`crates/smtp/src/queue/dsn.rs`) – also for delivery within its own server, with
   `Original-Envelope-Id` and the mail's headers as `message/rfc822`. `dsnBlobIds` of the
   `EmailSubmission` stays empty; Kontext therefore looks for the reports among the mails.
