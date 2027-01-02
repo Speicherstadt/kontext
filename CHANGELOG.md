@@ -56,6 +56,8 @@ Versions without an entry are left out.
   they kept the rights they had.
 - On tablets and other touch screens, the icons in the bar on the left are larger and easier to hit. In a low window,
   such as a phone held sideways, they keep that size and the bar scrolls.
+- Dialogs and the phone window: the buttons no longer sit close to the lower edge; there is as much space below them as
+  beside them (#885).
 
 ## 0.2.4 – 2026-12-29
 
