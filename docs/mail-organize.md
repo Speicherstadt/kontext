@@ -128,7 +128,7 @@ At the top of the list in Spam and Trash you can empty the folder. Kontext asks 
 ## Get back mail deleted for good { #restore }
 
 This needs **Stalwart Enterprise**; with the Community Edition the entry does not exist. Stalwart keeps
-such mails for as many days as the company administration sets under *Backup*, none at first
+such mails for as many days as set under *Administration → Backup*, none at first
 ([Company admin](company-server.md#deleted)).
 
 1. Open *Settings → Deleted items*, or **Deleted for good** in the trash.

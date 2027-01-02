@@ -2,7 +2,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setTabChoice } from "@/components/shell/tab-bar-settings";
-import { ShellTabBar as TabBar } from "./app-shell";
+import { ShellTabBar as TabBar } from "./tab-bar";
 
 vi.mock("@/account/queries", () => ({ usePersonalAccountId: () => "a" }));
 vi.mock("@tanstack/react-router", () => ({

@@ -18,7 +18,7 @@ Set up [Calls](installation-modules.md#anrufe) first: telephony needs the profil
 1. Open **TCP 5060** (SIP from the boxes) and **UDP 20000–20100** (voice) in the firewall, in addition to the [ports for calls](installation-modules.md#anrufe).
 2. Make sure `STALWART_ADMIN_KEY` is set: the telephony settings are part of Company admin.
 
-Kontext registers the boxes with LiveKit SIP itself; *Settings → Telephony* shows whether that worked.
+Kontext registers the boxes with LiveKit SIP itself; *Administration → Telephony* shows whether that worked.
 
 ??? note "With Podman"
 
@@ -37,7 +37,7 @@ The box registers there as a SIP device (an IP phone), and the numbers stay in t
 
 ## In Kontext { #pair }
 
-1. Open *Settings → Telephony*, “Phone system sign-in”.
+1. Open *Administration → Telephony*, “Phone system sign-in”.
 2. Enter the **SIP registrar** and the username and password of the SIP device; choose who should ring.
 3. Choose “Pair box”. The page shows by itself when the box is connected and registered.
 
@@ -59,7 +59,7 @@ KONTEXT_URL=https://kontext.firma.de PAIRING_CODE=K7QM-4XPA \
   docker compose -f box.compose.yaml up -d
 ```
 
-- **Code:** in Kontext under *Settings → Telephony* → “Pair box”; only needed on the first start.
+- **Code:** in Kontext under *Administration → Telephony* → “Pair box”; only needed on the first start.
 - **Version:** `box.compose.yaml` uses the image `tristanteu/kontext-box` in the version from `KONTEXT_VERSION` (Compose reads the `.env` in the file's folder), otherwise `latest`.
 - **Update:** the box does not update itself. Raise the version there, then `docker compose -f box.compose.yaml pull` and `docker compose -f box.compose.yaml up -d`.
 

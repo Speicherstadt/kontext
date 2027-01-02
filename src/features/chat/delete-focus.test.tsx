@@ -80,7 +80,7 @@ vi.mock("../pgp/queries", () => ({ useUnlockedKey: () => null }));
 vi.mock("./confidential", () => ({
   useSeal: () => undefined,
   useOpened: (message: Message) => message,
-  useSealedUrls: () => ({}),
+  useSealedFiles: () => ({}),
 }));
 vi.mock("./message-input", () => ({ MessageInput: () => <textarea aria-label="Nachricht" /> }));
 vi.mock("./typing", () => ({ useTyping: () => [] }));

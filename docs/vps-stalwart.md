@@ -149,7 +149,7 @@ The `Kontext-Server` role can impersonate every account and change accounts, so 
 
 ## The boss's account { #vps-chef-konto }
 
-Kontext creates the role `Firmenverwaltung (Kontext)` the first time the company admin is opened, only with this name; you can just as well create it beforehand. The account gets *User* (`b`) and this role, plus an alias if wanted (`vorname.nachname@`, delivered to the same mailbox).
+Kontext creates the role `Firmenverwaltung (Kontext)` the first time someone signs in to Kontext, only with this name; you can just as well create it beforehand. The account gets *User* (`b`) and this role, plus an alias if wanted (`vorname.nachname@`, delivered to the same mailbox).
 
 ```bash
 /root/stalwart-api.sh '[["x:Role/set",{"create":{"r":{"description":"Firmenverwaltung (Kontext)"}}},"0"]]'
@@ -159,6 +159,6 @@ Kontext creates the role `Firmenverwaltung (Kontext)` the first time the company
   "credentials":{"0":{"@type":"Password","secret":"<startpasswort>"}}}}},"0"]]'
 ```
 
-After that, the boss creates all other employees and shared mailboxes **in Kontext**: Kontext also shares the calendars as “Availability only” with the colleagues. If you create accounts via the API, bypassing Kontext, catch up under *Settings → Company → Employees → Calendar availability → Turn on for everyone*.
+After that, the boss creates all other employees and shared mailboxes **in Kontext**: Kontext also shares the calendars as “Availability only” with the colleagues. If you create accounts via the API, bypassing Kontext, catch up under *Administration → Employees → Calendar availability → Turn on for everyone*.
 
 Next: [backup and mail switchover](vps-go-live.md).

@@ -3,13 +3,16 @@ import { useClient } from "@/auth/auth";
 import { applySession } from "@/auth/session";
 import { getCompany, isCompanyAdmin } from "./api";
 
-export const useIsCompanyAdmin = () =>
+/** Das Recht auf die Verwaltung; `undefined`, solange die Antwort fehlt. */
+export const useAdminRight = () =>
   useQuery({
     queryKey: ["company", "me"],
     queryFn: isCompanyAdmin,
     staleTime: 5 * 60_000,
     retry: false,
-  }).data ?? false;
+  }).data;
+
+export const useIsCompanyAdmin = () => useAdminRight() ?? false;
 
 export const useCompany = () =>
   useQuery({ queryKey: ["company", "all"], queryFn: getCompany, retry: false });

@@ -108,7 +108,7 @@
 		# Downloads und Chat-Dateien bringen "sandbox" mit, das diese nicht ersetzen darf. Im
 		# Verteiler steht Schreibzeug ohne Schema darin; eine Quelle ohne Schema gilt für das der
 		# Seite, also https (CSP Level 3, "Does url match expression in origin with redirect count?").
-		?Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; frame-src 'self' blob: {$SCHREIBZEUG_URL:https://schreibzeug.internal}; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+		?Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-src 'self' blob: {$SCHREIBZEUG_URL:https://schreibzeug.internal}; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 	}
 }
 

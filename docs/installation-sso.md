@@ -31,7 +31,7 @@ Only with token version 2 does Entra issue tokens with the issuer `https://login
 
 Stalwart must reach `login.microsoftonline.com` over HTTPS (the provider's keys and discovery).
 
-1. Open *Settings → Company → Sign-in with company account (SSO)*.
+1. Open *Administration → Sign-in with company account (SSO)*.
 2. Under **Provider**, enter the values from the table and choose “Save”.
 3. Under **Domains**, check the domain and choose “Save”.
 4. Choose **Test connection**.

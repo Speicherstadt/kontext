@@ -1,5 +1,6 @@
 /** Einstellungen, die zum Suchtext passen: der Bereich selbst oder eine Karte darin. */
-import type { Section, SettingsEntry } from "@/features/settings/settings-groups";
+import type { Section } from "@/features/settings/sections";
+import type { SettingsEntry } from "@/features/settings/settings-groups";
 import { containsWords } from "@/lib/contains-words";
 import { m } from "@/paraglide/messages";
 

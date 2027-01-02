@@ -42,7 +42,7 @@ const asEnterprise = async (page: Page) => {
 
 test.describe("Konten löschen", () => {
   test("bietet in Community kein Löschen und keine gelöschten Konten", async ({ page }) => {
-    await loginAt(page, "/settings?section=employees", "jonas");
+    await loginAt(page, "/admin?section=employees", "jonas");
     await expect(page.getByRole("region", { name: "Gelöschte Konten" })).toHaveCount(0);
     await page.getByRole("button", { name: new RegExp(address("anna")) }).click();
     const dialog = page.getByRole("dialog", { name: "Mitarbeiter bearbeiten" });
@@ -52,7 +52,7 @@ test.describe("Konten löschen", () => {
 
   test("sagt mit Enterprise, wie lange ein Konto wiederherstellbar bleibt", async ({ page }) => {
     await asEnterprise(page);
-    await loginAt(page, "/settings?section=employees", "jonas");
+    await loginAt(page, "/admin?section=employees", "jonas");
     await page.getByRole("button", { name: new RegExp(address("anna")) }).click();
     await page
       .getByRole("dialog", { name: "Mitarbeiter bearbeiten" })
@@ -67,7 +67,7 @@ test.describe("Konten löschen", () => {
 
   test("stellt mit Enterprise ein gelöschtes Konto wieder her @phone", async ({ page }) => {
     const restored = await asEnterprise(page);
-    await loginAt(page, "/settings?section=employees", "jonas");
+    await loginAt(page, "/admin?section=employees", "jonas");
     const section = page.getByRole("region", { name: "Gelöschte Konten" });
     await expect(section.getByLabel("Aufbewahren für (Tage)")).toHaveValue("30");
     await expect(section.getByText(address("praktikant"))).toBeVisible();
