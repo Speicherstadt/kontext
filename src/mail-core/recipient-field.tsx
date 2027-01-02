@@ -5,6 +5,7 @@
  */
 import { Globe, X } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useId, useMemo, useRef, useState } from "react";
+import { MarkSymbol } from "@/components/ui/mark";
 import { useMediaQuery } from "@/components/use-media-query";
 import type { EmailAddress } from "@/jmap/types";
 import { parseAddresses } from "@/lib/addresses";
@@ -122,10 +123,11 @@ type Outside = (address: string) => boolean;
  * where the name needs the room more than the word.
  */
 const ExternalGlobe = () => (
-  <span title={m.mail_recipient_external_title()} className="flex shrink-0 text-warn">
-    <Globe size={12} aria-hidden="true" />
-    <span className="sr-only">{m.mail_external()}</span>
-  </span>
+  <MarkSymbol
+    icon={Globe}
+    tone="warn"
+    hint={`${m.mail_external()} · ${m.mail_recipient_external_title()}`}
+  />
 );
 
 /**

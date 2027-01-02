@@ -200,13 +200,13 @@ describe("RecipientField", () => {
       ).toBeTruthy();
       expect(screen.getByRole("button", { name: "anna@weber.test entfernen" })).toBeTruthy();
       expect(screen.getByRole("button", { name: "info@braun-steuer.test entfernen" })).toBeTruthy();
-      expect(screen.getAllByTitle("Außerhalb der Firma")).toHaveLength(1);
+      expect(screen.getAllByText("Extern · Außerhalb der Firma")).toHaveLength(1);
     });
 
     it("marks nothing while the hint is off", () => {
       setup([petra, anna]);
       expect(screen.getByRole("button", { name: "petra@keller.test entfernen" })).toBeTruthy();
-      expect(screen.queryByTitle("Außerhalb der Firma")).toBeNull();
+      expect(screen.queryByText("Extern · Außerhalb der Firma")).toBeNull();
     });
 
     it("marks external suggestions", () => {

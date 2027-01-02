@@ -81,7 +81,7 @@ Under any of these warnings, the “Reply to …” button names the address the
 ## “First contact” { #first-contact }
 
 The first mail from an address the mailbox never exchanged mail with gets this neutral label beside the sender.
-Hovering says “No mails with this address so far”.
+Hovering or, when reading, tapping it says “No mails with this address so far”.
 
 - **Useful:** new customers stand out, and so do fraudsters writing from a new address.
 - **Only outside mail** gets it, never colleagues, your own addresses or anyone in an address book.

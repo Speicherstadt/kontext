@@ -234,8 +234,8 @@ describe("MessageRow from outside the company", () => {
   it("carries the red mark „Ähnliche Domain“ instead, also while the hint is off", () => {
     hint.shielded = ["weber-haustechnik.test"];
     render(<Row email={lookalike} />);
-    expect(screen.getByText("Ähnliche Domain").title).toBe(
-      "Sieht aus wie weber-haustechnik.test, gehört aber jemand anderem",
+    expect(line().textContent).toContain(
+      "Ähnliche Domain · Sieht aus wie weber-haustechnik.test, gehört aber jemand anderem",
     );
     cleanup();
     hint.inside = ["weber-haustechnik.test"];
@@ -254,8 +254,8 @@ describe("MessageRow from outside the company", () => {
     render(
       <Row email={{ ...mail(), from: [{ name: "Weber, Jonas", email: "jw@example.test" }] }} />,
     );
-    expect(screen.getByText("Name passt nicht").title).toBe(
-      "Der Name gehört zu Jonas Weber, die Adresse aber nicht",
+    expect(line().textContent).toContain(
+      "Name passt nicht · Der Name gehört zu Jonas Weber, die Adresse aber nicht",
     );
     expect(screen.queryByText(/^Extern/)).toBeNull();
     cleanup();

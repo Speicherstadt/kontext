@@ -60,7 +60,7 @@ const marksWhileWriting = async (page: Page) => {
     await to.press("Enter");
   }
   await expect(page.getByRole("button", { name: `${PETRA} (extern) entfernen` })).toBeVisible();
-  await expect(page.getByTitle("Außerhalb der Firma", { exact: true })).toHaveCount(1);
+  await expect(page.getByText("Extern · Außerhalb der Firma", { exact: true })).toHaveCount(1);
   for (const inside of [address("max"), "info@braun-steuer.test"]) {
     await expect(
       page.getByRole("button", { name: `${inside} entfernen`, exact: true }),

@@ -37,8 +37,6 @@ import { useStatusLabel, useTasks } from "../tasks/queries";
 import { AssignmentChip } from "./assignment";
 import { Attachments } from "./attachments";
 import { DeliveryReportCard, DeliveryReportsReceived } from "./delivery-reports";
-import { ExternalMark } from "./external-mark";
-import { FirstContactMark } from "./first-contact-mark";
 import { InvitationBar } from "./invitation-bar";
 import { MailBody } from "./mail-body";
 import { SenderWarnings } from "./message-details";
@@ -49,6 +47,7 @@ import { type useEmail, useMailAccounts } from "./queries";
 import { ReadersNote } from "./readers";
 import { ReceiptRequest, ReceiptsReceived } from "./receipts";
 import { ScheduledNotice } from "./scheduled-notice";
+import { SenderMarks } from "./sender-marks";
 import { useSenderPicture } from "./sender-picture";
 import { SpamAiNote } from "./spam-ai-note";
 import { TransportNote } from "./transport-note";
@@ -167,13 +166,13 @@ export const SenderLine = ({
     <div className="flex items-center gap-3">
       <Avatar name={displayName(email.from?.[0])} {...picture} size={38} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 pointer-coarse:gap-y-2">
           <span className="truncate font-medium">{displayName(email.from?.[0])}</span>
-          <ExternalMark
+          <SenderMarks
             from={email.from?.[0]}
             authenticationResults={email.authenticationResults}
+            firstContact={firstContact}
           />
-          {firstContact ? <FirstContactMark /> : null}
           {marks}
         </span>
         <span className="truncate text-[13px] text-muted">
