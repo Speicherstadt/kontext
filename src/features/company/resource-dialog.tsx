@@ -12,12 +12,13 @@ import {
 import { useCompanyChange } from "@/company-core/queries";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useConfirm } from "@/components/ui/confirm";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useErrorToast } from "@/components/use-error-toast";
 import { m } from "@/paraglide/messages";
-import { AddressInput, ConfirmButton } from "./fields";
+import { AddressInput } from "./fields";
 
 type FormState = {
   local: string;
@@ -267,6 +268,7 @@ export const ResourceDialog = ({
   const remove = useCompanyChange(deleteResource);
   const busy = create.isPending || update.isPending || remove.isPending;
   const fail = useErrorToast();
+  const confirm = useConfirm();
   const done = {
     onSuccess: () => {
       onSaved();
@@ -294,6 +296,15 @@ export const ResourceDialog = ({
     }
   };
 
+  const askRemove = async ({ id, description, email }: Resource) => {
+    const yes = await confirm({
+      title: m.company_resource_delete_confirm({ name: description || email }),
+      action: m.company_resource_delete(),
+      destructive: true,
+    });
+    if (yes) remove.mutate(id, done);
+  };
+
   return (
     <Dialog
       open
@@ -308,18 +319,15 @@ export const ResourceDialog = ({
           selected={form.delegateIds}
           onChange={(delegateIds) => setForm({ delegateIds })}
         />
-        <DialogActions>
-          {resource ? (
-            <ConfirmButton
-              danger
-              label={m.company_resource_delete()}
-              question={m.company_resource_delete_confirm({
-                name: resource.description || resource.email,
-              })}
-              disabled={busy}
-              onConfirm={() => remove.mutate(resource.id, done)}
-            />
-          ) : null}
+        <DialogActions
+          leading={
+            resource ? (
+              <Button variant="danger" disabled={busy} onClick={() => void askRemove(resource)}>
+                {m.company_resource_delete()}
+              </Button>
+            ) : null
+          }
+        >
           <Button type="button" variant="ghost" onClick={onClose}>
             {m.common_cancel()}
           </Button>

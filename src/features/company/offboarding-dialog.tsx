@@ -2,7 +2,9 @@
 import { type ReactNode, useState } from "react";
 import { type Company, type Employee, offboard } from "@/company-core/api";
 import { useCompanyChange } from "@/company-core/queries";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useConfirm } from "@/components/ui/confirm";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input, Label, Textarea } from "@/components/ui/input";
@@ -10,7 +12,6 @@ import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { withDeputy } from "@/lib/vacation";
 import { m } from "@/paraglide/messages";
-import { ConfirmButton } from "./fields";
 
 const PersonSelect = ({
   label,
@@ -59,6 +60,7 @@ export const OffboardingDialog = ({
   const [subject, setSubject] = useState<string>(m.company_offboarding_subject({ name }));
   const [text, setText] = useState<string>(m.company_offboarding_text({ name }));
   const [problem, setProblem] = useState<string | null>(null);
+  const confirm = useConfirm();
   const run = useCompanyChange(() =>
     offboard(employee.id, {
       handoverTo: handoverTo || null,
@@ -76,6 +78,12 @@ export const OffboardingDialog = ({
   };
 
   const submit = async () => {
+    const yes = await confirm({
+      title: m.company_offboarding_confirm({ name }),
+      action: m.company_offboarding_run(),
+      destructive: true,
+    });
+    if (!yes) return;
     setProblem(null);
     try {
       await run.mutateAsync(undefined);
@@ -124,13 +132,9 @@ export const OffboardingDialog = ({
           </>
         ) : null}
         <DialogActions problem={problem}>
-          <ConfirmButton
-            danger
-            label={m.company_offboarding_run()}
-            question={m.company_offboarding_confirm({ name })}
-            disabled={run.isPending}
-            onConfirm={() => void submit()}
-          />
+          <Button variant="danger" disabled={run.isPending} onClick={() => void submit()}>
+            {m.company_offboarding_run()}
+          </Button>
         </DialogActions>
       </div>
     </Dialog>

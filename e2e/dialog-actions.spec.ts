@@ -132,7 +132,13 @@ test("Termin: Die Linie über den Aktionen zeigt, dass der Inhalt darunter weite
   await dialog.evaluate((sheet) => sheet.scrollTo(0, sheet.scrollHeight));
   await expect.poll(line).toBe("0");
 
-  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.emulateMedia({ forcedColors: "active" });
+  const border = await dialog
+    .locator("[data-dialog-actions]")
+    .evaluate((actions) => getComputedStyle(actions, "::before").borderTopWidth);
+  expect(border, "Eine Fläche fiele mit erzwungenen Farben weg").toBe("1px");
+
+  await page.emulateMedia({ forcedColors: "none", reducedMotion: "reduce" });
   await expect.poll(line, "Mit „Bewegung reduzieren“ steht sie immer").toBe("1");
 });
 

@@ -742,8 +742,8 @@
     content: "";
     position: absolute;
     inset: 0 0 auto;
-    height: 1px;
-    background: var(--border);
+    /* Rahmen statt Fläche: Mit erzwungenen Farben fielen Hintergründe weg. */
+    border-top: 1px solid var(--border);
     @supports (animation-timeline: scroll()) {
       @media (prefers-reduced-motion: no-preference) {
         opacity: 0;
