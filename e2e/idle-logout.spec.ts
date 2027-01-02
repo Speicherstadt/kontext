@@ -133,7 +133,7 @@ test("Abmelden nach Inaktivität setzt die Firmenverwaltung", async ({ page }) =
     saved.push(minutes);
     await route.fulfill({ json: { minutes } });
   });
-  await loginAt(page, "/settings?section=company-idle", "jonas");
+  await loginAt(page, "/admin?section=company-idle", "jonas");
   const time = page.getByRole("combobox", { name: "Abmelden nach" });
   await expect(time).toContainText("Nie (aus)");
   await time.click();

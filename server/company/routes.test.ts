@@ -284,6 +284,7 @@ describe("Firmenverwaltung", () => {
     expect(await (await setup("anna@firma.de").send("GET", "/me")).json()).toEqual({
       admin: false,
     });
+    expect((await setup(null).send("GET", "/me")).status).toBe(401);
     expect((await setup("anna@firma.de").send("GET", "/")).status).toBe(403);
     expect((await setup(null).send("GET", "/")).status).toBe(403);
     expect((await setup("anna@firma.de").send("POST", "/backup/run")).status).toBe(403);

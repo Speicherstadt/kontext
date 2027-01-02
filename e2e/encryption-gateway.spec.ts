@@ -25,7 +25,7 @@ test.describe("Firmenverwaltung: beim Versand verschlüsseln", () => {
       userIDs: [{ name: "Kanzlei", email }],
       format: "armored",
     });
-    await loginAt(page, "/settings?section=company-security");
+    await loginAt(page, "/admin?section=company-security");
     const card = page.getByRole("region", { name: "Beim Versand verschlüsseln" });
     try {
       const toggle = card.getByRole("switch", { name: SWITCH });
@@ -57,7 +57,7 @@ test.describe("Firmenverwaltung: beim Versand verschlüsseln", () => {
 
 test.describe("Beim Versand verschlüsseln am Handy @phone", () => {
   test("zeigt Schalter und Eingabe ohne seitliches Scrollen @phone", async ({ page }) => {
-    await loginAt(page, "/settings?section=company-security");
+    await loginAt(page, "/admin?section=company-security");
     const card = page.getByRole("region", { name: "Beim Versand verschlüsseln" });
     await expect(card.getByRole("switch", { name: SWITCH })).toBeVisible();
     await expect(card.getByLabel("Adresse des Empfängers")).toBeVisible();

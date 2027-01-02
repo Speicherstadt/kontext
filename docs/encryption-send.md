@@ -94,7 +94,7 @@ Recognized: the authorities Mozilla lists, the company's own, and those set by t
 
 ### Your company's own authorities { #authorities }
 
-1. Open *Company admin → S/MIME authorities*.
+1. Open *Administration → S/MIME authorities*.
 2. Choose “Add an authority's certificate” and pick the file (.cer, .crt, .pem; PEM or DER), root or intermediate.
 
 You see name, issuer, validity and fingerprint. Only currently valid certificates of an authority (CA), at most 100. An intermediate entered here counts as an anchor: certificates below it are confirmed even if their root is unknown.
@@ -127,7 +127,7 @@ You see name, issuer, validity and fingerprint. Only currently valid certificate
 
 This is not end-to-end encryption: the server receives the mail unencrypted, and your copy in “Sent” stays unencrypted.
 
-The company admin can turn on “Automatically encrypt mail to recipients with a known key” (*Settings → Company → Email security*). Mail to outside then goes out encrypted when Stalwart knows the recipient's key.
+The company admin can turn on “Automatically encrypt mail to recipients with a known key” (*Administration → Email security*). Mail to outside then goes out encrypted when Stalwart knows the recipient's key.
 
 !!! warning "Without a key it goes out unencrypted"
 

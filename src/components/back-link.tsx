@@ -10,7 +10,7 @@ export const BackLink = ({
   to,
   children,
 }: {
-  to: "/contacts" | "/secure" | "/settings";
+  to: "/contacts" | "/secure" | "/settings" | "/admin";
   children: string;
 }) => (
   <Link

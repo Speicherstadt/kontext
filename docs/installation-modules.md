@@ -77,7 +77,7 @@ In the “Location” field of an event, Kontext suggests addresses. For this, t
 
 The Kontext server can fetch the [logos of known companies](architecture-contacts.md#logos) from their websites (https, port 443). This is off, also after an update: without your setting it asks none of them.
 
-Turn it on in Company admin under *Settings → External recipients*. The server then asks on its own schedule, not when someone reads a mail; the websites see its address and that it is Kontext, with the version.
+Turn it on under *Administration → External recipients*. The server then asks on its own schedule, not when someone reads a mail; the websites see its address and that it is Kontext, with the version.
 
 ## AI agents { #ki-agenten }
 
@@ -93,7 +93,7 @@ Agents like Claude connect via MCP to `https://<KONTEXT_DOMAIN>/mcp`; there is n
 The [assistant in the chat](agents.md#assistent-im-chat) needs a Claude API key.
 
 1. Create the key at console.anthropic.com.
-2. Enter it in Company admin under *Chat → Assistant in the chat* and choose the model (recommended: Claude Sonnet 5.5).
+2. Enter it under *Administration → Team chat → Assistant in the chat* and choose the model (recommended: Claude Sonnet 5.5).
 
 !!! warning "Questions go to the USA"
 
