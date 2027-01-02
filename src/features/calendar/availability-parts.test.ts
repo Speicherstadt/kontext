@@ -3,8 +3,9 @@ import { clashText, statusText } from "./availability-parts";
 import type { PlanningRow } from "./use-planning";
 
 /**
- * Stalwart nennt eine offene oder abgesagte Einladung ebenso „unavailable“ wie die Zeit außerhalb der
- * Arbeitszeit (busy_level, crates/groupware/src/calendar/availability.rs) und sagt nicht, welche es ist.
+ * Stalwart nennt eine unbeantwortete Einladung ebenso „unavailable“ wie die Zeit außerhalb der
+ * Arbeitszeit (busy_level, crates/groupware/src/calendar/availability.rs) und sagt nicht, was es ist.
+ * Eine abgesagte lässt es seit 1.4.0 weg (is_declined_or_delegated, ebenda): Die Zeit ist frei.
  */
 describe("wer zu einer Zeit „unavailable“ ist", () => {
   const until = Date.parse("2026-12-16T10:00:00Z");

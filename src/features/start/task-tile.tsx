@@ -60,7 +60,7 @@ export const TaskTile = ({
   };
   const onToggle = (task: Task) => {
     // Die Zeile geht mit dem Haken; der Fokus bleibt in der Kachel, statt auf die Seite zu fallen.
-    frame.current?.querySelector<HTMLElement>("h2 a")?.focus({ preventScroll: true });
+    frame.current?.querySelector("h2")?.closest("a")?.focus({ preventScroll: true });
     void tickOff(task);
   };
   return (

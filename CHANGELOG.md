@@ -25,6 +25,8 @@ Versions without an entry are left out.
 - Confidential conversations: voice messages now play and show their length and waveform, and on iPhone and iPad
   “Download” on a photo opens the share menu. Before, the server's content security policy blocked both. If your own
   proxy sets a policy of its own, add `media-src 'self' blob:` to it.
+- Documents: when you choose a file or folder (in an appointment, task, contact, chat or mail), the path above the list
+  names the open folder once, not twice.
 - Mail on the phone: while you write, you see your text above the keyboard again. Addresses and subject scroll away
   with it, “Send” and the attached files stay, and the formatting bar is one row that scrolls sideways. Before, a
   reply could leave no room for the text at all (#849).
@@ -49,6 +51,8 @@ Versions without an entry are left out.
 - In the app, company admin is now called **Administration** and has its own icon in the bar on the left, on a phone its
   own entry under “More”. Before, it stood below your personal settings. Old links and bookmarks lead to the new place.
 - Settings: the group names in the overview are larger and darker, and screen readers can jump from one to the next.
+- On tablets and other touch screens, the icons in the bar on the left are larger and easier to hit. In a low window,
+  such as a phone held sideways, they keep that size and the bar scrolls.
 
 ## 0.2.4 – 2026-12-29
 

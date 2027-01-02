@@ -13,6 +13,7 @@ type DocumentsConfig = { url: string | null; connected: boolean };
 export type DocumentNode = { id: string; kind: "folder" | "file"; name: string };
 export type DocumentListing = {
   folder: DocumentNode | null;
+  /** Von oben bis zum Ordner selbst, ihn eingeschlossen (Schreibzeugs files/repository.ts `pathTo`). */
   path: DocumentNode[];
   children: DocumentNode[];
 };

@@ -68,19 +68,27 @@ On top of that comes what Stalwart itself reports, under “Shares and changes�
 - **Changed events** (`CalendarEventNotification`, draft-ietf-jmap-calendars): if someone else changes an event in a
   calendar you can see – for example in info@'s calendar – or a change comes from an organizer, the entry is in the
   calendar's account; everyone except the person who made the change can see it (`can_view` in
-  `crates/groupware/src/calendar/notification.rs`).
+  `crates/groupware/src/calendar/notification/mod.rs`).
     - **Shown:** moves (start, duration, recurrence), cancellations (deleted or `status: cancelled`) and other
       changes. New events are already listed under “Invitations”, and replies from attendees come as mail.
-    - **Left out:** Stalwart only reports calendars shared by colleagues with `isSubscribed`, which Kontext does not
-      set. Also left out is what the Kontext server writes into subscribed calendars (`server/subscriptions/`): with
-      its key, the change is made by the account `kontext-server@…`, in development by the admin without an address.
-    - **Limit:** for each account, Kontext fetches the 50 newest entries excluding new events
-      (`CalendarEventNotification/query`): those stay unread for 30 days (`expungeSchedulingInboxAfter`), in a busy
-      info@ calendar more than a `…/get` without ids answers (500, `maxGetResults`).
+    - **Moved to another calendar:** Stalwart 1.4.0 reports this as `destroyed` in the old calendar and `created` in the
+      new one (`refiled` in `crates/groupware/src/calendar/notification/change.rs`). For deleted events Kontext
+      therefore asks for these entries and whether the event still exists (`withoutRefilings`). A deletion counts as
+      “cancelled” only if the person no longer sees the event; what else changed along with the calendar is shown as
+      such, a new time as “moved”.
+    - **Left out:** changes to invitation and draft settings alone (such as `hideAttendees`). Stalwart only reports
+      calendars shared by colleagues with `isSubscribed`, which Kontext does not set. Also left out is what the Kontext
+      server writes into subscribed calendars (`server/subscriptions/`): with its key, the change is made by the account
+      `kontext-server@…`, in development by the admin without an address.
+    - **Limit:** for each account, the bell shows the 50 newest changes. Kontext fetches the 200 newest entries, since
+      moves between calendars only drop out afterwards, and leaves out new events (`CalendarEventNotification/query`):
+      those stay unread for 30 days (`expungeSchedulingInboxAfter`), in a busy info@ calendar more than a `…/get`
+      without ids answers (500, `maxGetResults`).
 
-A click opens the calendar or contacts and deletes the entry with `…/set` `destroy`; Stalwart then hides it
-only for you, on all devices. Both kinds live under their account's key, so push keeps them up to date like
-mail; new ones count toward the dot on the bell.
+A click opens the calendar or contacts and deletes the entry with `…/set` `destroy`, for an event together with its
+older entries that the bell does not show (`clearedWith`); Stalwart then hides it only for you, on all devices. Both
+kinds live under their account's key, so push keeps them up to date like mail; new ones count toward the dot on the
+bell.
 
 ### Badges { #abzeichen }
 
