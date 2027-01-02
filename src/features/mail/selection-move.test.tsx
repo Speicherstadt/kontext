@@ -4,6 +4,7 @@ import { expect, it, vi } from "vitest";
 import type { EmailSummary } from "@/jmap/types";
 import type { Row } from "./list-frame";
 import { useListPicks } from "./list-picks";
+import { useRowMenu } from "./row-menu";
 import { useSelectionActions } from "./selection-actions";
 
 const server = vi.hoisted(() => ({ answer: (_loss: null) => {} }));
@@ -79,4 +80,36 @@ it("hält dieselbe Id in einem anderen Postfach für eine andere Mail", async ()
   move();
   pick("jonas/1");
   expect(await answered()).toEqual(["jonas/1"]);
+});
+
+/** Verschiebt die fünfte Zeile über ihr Menü, mit den Props, die useRowMenu ihm gibt. */
+const moveFifth = async (before: (picks: ReturnType<typeof useListPicks>) => void) => {
+  actions.moveTo.mockClear();
+  const rows = ["1", "2", "3", "4", "5"].map((id) => row(id, "info"));
+  const list = renderHook(() => {
+    const picks = useListPicks(rows, () => "info", "in", undefined);
+    const where = { folderId: "in", inJunk: false, isDraft: false };
+    return { picks, menu: useRowMenu(picks, () => "info", where) };
+  });
+  act(() => before(list.result.current.picks));
+  const { props } = list.result.current.menu.menuFor(rows[4]!) as unknown as {
+    props: Parameters<typeof useSelectionActions>[0];
+  };
+  const menu = renderHook(() => useSelectionActions(props));
+  act(() => menu.result.current.moveTo({ accountId: "me", mailbox: { id: "x" }, label: "X" }));
+  await act(async () => server.answer(null));
+  await waitFor(() => expect(actions.moveTo).toHaveBeenCalled());
+  return list;
+};
+
+it("bleibt im Auswahlmodus, wenn man eine andere Zeile über ihr Menü verschiebt", async () => {
+  const list = await moveFifth((picks) => picks.setSelecting(true));
+  expect(list.result.current.picks.selecting).toBe(true);
+});
+
+it("beginnt einen Bereich danach weiter bei der zuletzt gewählten Mail", async () => {
+  const list = await moveFifth((picks) => picks.pick("info/1", false));
+  act(() => list.result.current.picks.pick("info/3", true));
+  const picked = list.result.current.picks.picked.map(({ email }) => email.id);
+  expect(picked).toEqual(["1", "2", "3"]);
 });
