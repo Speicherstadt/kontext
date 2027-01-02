@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Globe } from "lucide-react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ExplainedMark, Mark, MarkSymbol } from "./mark";
@@ -49,6 +49,27 @@ describe("ExplainedMark", () => {
     act(() => mark.blur());
     act(() => mark.focus());
     expect(screen.getByRole("tooltip")).toBeTruthy();
+  });
+
+  it("zeigt den Hinweis wieder, nachdem ein Klick daneben die Erklärung geschlossen hat", async () => {
+    render(
+      <>
+        <ExplainedMark hint={HINT}>Erster Kontakt</ExplainedMark>
+        <p>daneben</p>
+      </>,
+    );
+    const mark = screen.getByRole("button", { name: "Erster Kontakt" });
+    const beside = screen.getByText("daneben");
+    fireEvent.click(mark);
+    await settled();
+    // Die Maus verlässt die Marke, solange die Erklärung offen ist, und klickt daneben.
+    fireEvent.pointerLeave(mark, { pointerType: "mouse" });
+    fireEvent.pointerDown(beside, { pointerType: "mouse", button: 0 });
+    fireEvent.click(beside);
+    await settled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.pointerMove(mark, { pointerType: "mouse" });
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeNull());
   });
 
   it("wird mit offenem Hinweis nicht doppelt beschrieben", () => {

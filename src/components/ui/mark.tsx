@@ -96,19 +96,16 @@ export const ExplainedMark = ({
   more?: ReactNode;
 }) => {
   const [open, setOpen] = useState(false);
-  // Nach dem Schließen kehrt der Fokus hierher zurück und öffnete den Hinweis mit demselben Text
-  // gleich wieder: erst, wenn Fokus oder Maus die Marke verlassen hatten.
+  // Kehrt der Fokus nach dem Schließen hierher zurück, öffnete er den Hinweis mit demselben Text
+  // gleich wieder: erst, wenn Fokus oder Maus die Marke verlassen hatten. Nach einem Klick daneben
+  // kehrt er nicht zurück, und es gibt nichts zu merken.
   const [explained, setExplained] = useState(false);
   const hintId = useId();
-  const change = (next: boolean) => {
-    setOpen(next);
-    if (next) setExplained(true);
-  };
   const forget = () => {
     if (!open) setExplained(false);
   };
   return (
-    <PopoverRoot open={open} onOpenChange={change}>
+    <PopoverRoot open={open} onOpenChange={setOpen}>
       <Tooltip label={open || explained ? undefined : hint} described>
         <PopoverTrigger
           type="button"
@@ -133,6 +130,7 @@ export const ExplainedMark = ({
         align="start"
         sideOffset={6}
         collisionPadding={8}
+        onCloseAutoFocus={() => setExplained(true)}
         aria-label={text.children}
         className="z-50 flex max-w-72 flex-col items-start gap-1 rounded-lg border border-border bg-bg px-3 py-2 text-[13px] text-fg shadow-lg"
       >
