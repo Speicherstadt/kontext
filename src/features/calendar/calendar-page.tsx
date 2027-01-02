@@ -121,11 +121,14 @@ const weekFrom = (first: string): string[] =>
 const isWeek = (view: View): boolean => view === "week" || view === "workweek";
 
 const useIsPhone = (): boolean => useMediaQuery("(max-width: 767px)");
+/** Wie `lg:`; ohne Seitenleiste lädt der kleine Monat keine Termine. */
+const useHasSidebar = (): boolean => useMediaQuery("(min-width: 64rem)");
 
 export const CalendarPage = ({ search }: { search: Search }) => {
   const today = dateKey(new Date());
   const selected = search.date ?? today;
   const phone = useIsPhone();
+  const sidebar = useHasSidebar();
   // A phone has no room for five or seven columns: either week becomes the day.
   const chosen = search.view ?? (phone ? "day" : "week");
   const view: View = phone && isWeek(chosen) ? "day" : chosen;
@@ -314,7 +317,9 @@ export const CalendarPage = ({ search }: { search: Search }) => {
             {m.calendar_new()}
           </Link>
         </Button>
-        <MiniMonth selected={selected} today={today} shown={view === "month" ? [] : days} />
+        {sidebar ? (
+          <MiniMonth selected={selected} today={today} shown={view === "month" ? [] : days} />
+        ) : null}
         <CalendarList onManage={() => setManaging(true)} />
         {invitations.length > 0 ? (
           <div className="mt-auto flex flex-col gap-2 rounded-xl border border-border bg-bg px-3.5 py-3">

@@ -33,7 +33,7 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 | `--fg`, `--muted` | Inhalt und Nebentext |
 | `--border` | Linien und Rahmen |
 | `--primary`, `--onprimary` | Hauptaktion und Text darauf |
-| `--accent`, `--accent-fill`, `--accent-ink` | Akzent (Blau); `--accent-fill` hinter weißem Text und `--accent-ink` auf blauer Fläche für WCAG-AA (4,5:1) |
+| `--accent`, `--accent-fill`, `--accent-ink`, `--today-ink` | Akzent (Blau); `--accent-fill` hinter weißem Text, `--accent-ink` auf blauer Fläche und `--today-ink` auf der kräftigeren von heute für WCAG-AA (4,5:1) |
 | `--success`, `--warn`, `--danger` | Erfolg (auch geprüft, frei, online, Anruf annehmen), Warnung, Fehler/Löschen; `--warn` hell so dunkel, dass Text auf seiner Tönung (`bg-warn/10`, `/15`) 4,5:1 hält |
 | `--flag`, `--flag-strong`, `--flag-ink` | Zeile einer markierten Mail (offen, ausgewählt oder unter der Maus `--flag-strong`) und ihre Flagge. Andere ausgewählte Zeilen tragen `bg-accent/8`, offen oder unter der Maus `/12` (auf `--side`, wie in den Kontakten, `/10`); `/15` ist für Nebentext zu dunkel |
 | `--hue-red`, `-orange`, `-yellow`, `-green`, `-teal`, `-blue`, `-violet`, `-pink`, `-gray` | Die eine Palette zum Unterscheiden: Kategorien, Kalender, Aufgabenspalten, Dateiarten. Der Punkt trägt die Farbe und steht außer in der Farbwahl und der Monatsansicht am Handy immer neben seinem Namen (er hält nicht überall 3:1); ein Abzeichen `bg-hue-…/12` mit `text-hue-…-ink` (4,5:1). Was etwas bedeutet (Fehler, Warnung, Erfolg), nimmt `--danger`, `--warn`, `--success`; Tailwinds Palette (`red-600`) ist gesperrt (`src/design-rules.test.ts`) |
@@ -223,14 +223,16 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 - **Termine im Zeitraster:** nur ganze Zeilen. Was in der Höhe nicht passt (zuerst der Ort, dann die Zeit), fehlt
   ganz; eine Stunde zeigt Titel, Zeit und Ort.
 - **Tage im Kalender:** Gefüllt heißt gewählt (`bg-primary text-onprimary`), dort beginnt „Neuer Termin“. Blau heißt
-  heute, als Schrift (`text-accent-ink`, 600), damit es nicht lauter ist als die Wahl. Ist heute gewählt, ist es blau
+  heute: `bg-accent/24` mit `text-today-ink` (600), sichtbar, aber leiser als die Wahl. Ist heute gewählt, ist es blau
   gefüllt (`--accent-fill`). So im kleinen Monat, über der Woche und im Monat (`markColor` in `day-marks.tsx`).
   - Kleiner Monat (`mini-month.tsx`): Ein Band in `bg-accent/10` zeigt die Tage der Ansicht daneben, im Monat keins
     (es wäre das ganze Blatt). Dunkler darf das Band nicht sein, sonst fällt Nebentext darauf unter 4,5:1.
+  - Ein Punkt unter der Zahl heißt im kleinen Monat: An dem Tag liegt ein Termin. Er hat die Farbe der Zahl, denn Blau
+    heißt heute. Geburtstage und Aufgaben zählen nicht.
   - Über einem einzelnen Tag ist nichts gefüllt: Er ist immer der gewählte.
   - Wochenleiste am Handy: heute in `--accent`, der gewählte Tag immer in `--primary`.
   - Abweichend füllt die Datumsauswahl in Formularen (`month-grid.tsx`) den gewählten Tag immer in `--accent-fill`.
-  - Screenreader hören beides als Beschreibung (`useDayMarks`), denn der Router überschreibt `aria-current="date"`.
+  - Screenreader hören das als Beschreibung (`useDayMarks`), denn der Router überschreibt `aria-current="date"`.
 - **Composer (Tiptap):** eigene Stile unter `.editor-content .ProseMirror` in `src/styles.css` (`15px`, `line-height:
   1.6`, Tabellen scrollbar, Bild-Größengriffe bei Hover/Auswahl).
 

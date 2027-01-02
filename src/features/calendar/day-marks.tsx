@@ -1,6 +1,7 @@
 /**
- * „Heute“ und „Ausgewählt“ an einem Tag für Screenreader. `aria-current` allein reicht nicht: Der
- * Router setzt es am Link des gewählten Tages auf „page“ und überschreibt dabei `date` (heute).
+ * „Heute“, „Ausgewählt“ und „Hat Termine“ an einem Tag für Screenreader. `aria-current` allein
+ * reicht nicht: Der Router setzt es am Link des gewählten Tages auf „page“ und überschreibt dabei
+ * `date` (heute).
  */
 import { type ReactNode, useId } from "react";
 import { m } from "@/paraglide/messages";
@@ -11,11 +12,18 @@ type Marks = {
   describedBy: (day: string) => string | undefined;
 };
 
-export const useDayMarks = ({ selected, today }: { selected?: string; today: string }): Marks => {
+type Days = { selected?: string; today: string; busy?: ReadonlySet<string> };
+
+export const useDayMarks = ({ selected, today, busy }: Days): Marks => {
   const id = useId();
   const marks = [
-    { id: `${id}today`, day: today, text: m.calendar_today() },
-    { id: `${id}selected`, day: selected, text: m.calendar_selected_day() },
+    { id: `${id}today`, on: (day: string) => day === today, text: m.calendar_today() },
+    { id: `${id}selected`, on: (day: string) => day === selected, text: m.calendar_selected_day() },
+    {
+      id: `${id}busy`,
+      on: (day: string) => busy?.has(day) ?? false,
+      text: m.calendar_has_events(),
+    },
   ];
   return {
     hints: marks.map((mark) => (
@@ -25,14 +33,14 @@ export const useDayMarks = ({ selected, today }: { selected?: string; today: str
     )),
     describedBy: (day) =>
       marks
-        .filter((mark) => mark.day === day)
+        .filter((mark) => mark.on(day))
         .map((mark) => mark.id)
         .join(" ") || undefined,
   };
 };
 
 /**
- * Gefüllt heißt überall gewählt, Blau heißt heute (DESIGN.md, „Tage im Kalender“); undefined für
+ * Gefüllt heißt überall gewählt, blau getönt heute (DESIGN.md, „Tage im Kalender“); undefined für
  * jeden anderen Tag. Erzwungene Farben kennen kein Blau: Dort ist heute unterstrichen.
  */
 export const markColor = ({ selected, today }: { selected: boolean; today: boolean }) => {
@@ -40,5 +48,5 @@ export const markColor = ({ selected, today }: { selected: boolean; today: boole
     return today
       ? "bg-accent-fill font-medium text-white"
       : "bg-primary font-medium text-onprimary";
-  return today ? "font-semibold text-accent-ink forced-colors:underline" : undefined;
+  return today ? "bg-accent/24 font-semibold text-today-ink forced-colors:underline" : undefined;
 };

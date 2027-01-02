@@ -1,17 +1,23 @@
 import { expect, type Page, test } from "@playwright/test";
-import { login } from "./helpers";
+import { listCalendars } from "../src/jmap/calendar";
+import { createEvent, deleteEvent } from "../src/jmap/calendar-write";
+import { jmapAs, login, personalAccountId, unique } from "./helpers";
 
 /**
  * Der kleine Monat in der Seitenleiste: gefüllt der gewählte Tag, blau getönt die gezeigten Tage,
- * heute nur blaue Schrift (DESIGN.md, „Tage im Kalender“). Heute ist immer Mittwoch, der
- * 28. Oktober 2026; der November beginnt im Blatt mit Montag, dem 26. Oktober.
+ * heute blau auf getönter Fläche, ein Punkt an Tagen mit Terminen (DESIGN.md, „Tage im
+ * Kalender“). Heute ist immer Mittwoch, der 28. Oktober 2026; der November beginnt im Blatt mit
+ * Montag, dem 26. Oktober.
  */
 const TODAY = "2026-10-28";
 const CLEAR = "rgba(0, 0, 0, 0)";
 const WHITE = "rgb(255, 255, 255)";
 const PRIMARY = "rgb(24, 24, 27)";
 const ON_PRIMARY = "rgb(250, 250, 250)";
-const INK = "rgb(29, 88, 212)";
+const INK = "rgb(30, 64, 175)";
+/** `bg-accent/24`, hell und dunkel. */
+const TINT =
+  /^(rgba\(37, 99, 235, 0\.24\)|color\(srgb 0\.145\d* 0\.388\d* 0\.921\d* \/ 0\.24\)|oklab\(.* \/ 0\.24\))$/;
 const BLUE = "rgb(37, 99, 235)";
 
 const mini = (page: Page, day: string) => page.locator(`[data-mini-day="${day}"]`);
@@ -36,17 +42,17 @@ test.describe("Kleiner Monat", () => {
       scheme: "dark",
       fill: ON_PRIMARY,
       text: "rgb(9, 9, 11)",
-      ink: "rgb(79, 143, 247)",
+      ink: "rgb(96, 165, 250)",
     },
   ] as const)
-    test(`füllt den gewählten Tag, heute ist nur blaue Schrift (${scheme})`, async ({ page }) => {
+    test(`füllt den gewählten Tag, heute ist nur getönt (${scheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
       await open(page, "?view=day&date=2026-11-10");
       await expect(mini(page, "2026-11-10")).toHaveCSS("background-color", fill);
       await expect(mini(page, "2026-11-10")).toHaveCSS("color", text);
       await expect(mini(page, "2026-11-11")).toHaveCSS("background-color", CLEAR);
       // Auch als Tag eines anderen Monats, der sonst gedämpft ist.
-      await expect(mini(page, TODAY)).toHaveCSS("background-color", CLEAR);
+      await expect(mini(page, TODAY)).toHaveCSS("background-color", TINT);
       await expect(mini(page, TODAY)).toHaveCSS("color", ink);
     });
 
@@ -115,6 +121,41 @@ test.describe("Kleiner Monat", () => {
     await expect(mini(page, TODAY)).toBeVisible();
   });
 
+  test("setzt einen Punkt unter Tage mit Terminen, auch in einem anderen Monat", async ({
+    page,
+  }) => {
+    const client = jmapAs("jonas");
+    const accountId = await personalAccountId("jonas");
+    const [calendar] = await listCalendars(client, accountId);
+    const dot = (day: string) => mini(page, day).locator("[data-busy]");
+    // Zwei Tage lang: Jeder hat einen Punkt, der Tag danach keinen.
+    const events = [
+      { start: "2026-10-20T22:00:00", duration: "PT4H" },
+      { start: "2026-11-17T10:00:00", duration: "PT1H" },
+    ].map((time) => ({ title: unique("Punkt"), timeZone: "Europe/Berlin", ...time }));
+    const ids = await Promise.all(
+      events.map((event) => createEvent(client, accountId, calendar!.id, event)),
+    );
+    try {
+      // Die Ansicht daneben lädt nur ihre Woche.
+      await open(page, "?view=day&date=2026-10-07");
+      await expect(dot("2026-10-20")).toBeVisible();
+      await expect(dot("2026-10-21")).toBeVisible();
+      await expect(dot("2026-10-22")).toHaveCount(0);
+      await expect(mini(page, "2026-10-20")).toHaveAccessibleDescription("Hat Termine");
+      await expect(mini(page, "2026-10-22")).toHaveAccessibleDescription("");
+      await page.getByRole("button", { name: "Nächster Monat" }).click();
+      await expect(dot("2026-11-17")).toBeVisible();
+      await expect(dot("2026-11-18")).toHaveCount(0);
+      // Gelöscht verschwindet der Punkt, ohne neu zu laden.
+      await deleteEvent(client, accountId, ids[1]!);
+      await expect(dot("2026-11-17")).toHaveCount(0);
+    } finally {
+      await deleteEvent(client, accountId, ids[0]!);
+      await deleteEvent(client, accountId, ids[1]!).catch(() => undefined);
+    }
+  });
+
   test("hebt auch auf dem Band den Tag unter der Maus hervor", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await open(page, "?view=week&date=2026-10-14");
@@ -164,11 +205,11 @@ test.describe("Gewählter Tag und heute in der Ansicht", () => {
     );
 
   for (const view of ["week", "workweek", "month"])
-    test(`füllt den gewählten Tag, heute ist nur blaue Schrift (${view})`, async ({ page }) => {
+    test(`füllt den gewählten Tag, heute ist nur getönt (${view})`, async ({ page }) => {
       await open(page, `?view=${view}&date=2026-10-27`);
       await expect(circle(page, "2026-10-27")).toHaveCSS("background-color", PRIMARY);
       await expect(circle(page, "2026-10-27")).toHaveCSS("color", ON_PRIMARY);
-      await expect(circle(page, TODAY)).toHaveCSS("background-color", CLEAR);
+      await expect(circle(page, TODAY)).toHaveCSS("background-color", TINT);
       await expect(circle(page, TODAY)).toHaveCSS("color", INK);
       await expect(circle(page, "2026-10-29")).toHaveCSS("background-color", CLEAR);
       await mini(page, TODAY).click();

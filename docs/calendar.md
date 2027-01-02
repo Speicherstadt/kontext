@@ -16,8 +16,8 @@ Jump to: [Views](#views) · [Drag with the mouse](#drag) · [Working hours](#wor
 There are day, week, work week, month and list. The work week shows Monday to Friday.
 
 - **Remembered:** the chosen view is in the address and stays when you page through or reload.
-- **Selected day:** filled in the small month and above its column or in its cell. “New event” starts on it, and creating an event in the day or week selects its day. Today is blue.
-- **Small month:** the tinted days are the ones the view next to it shows.
+- **Selected day:** filled in the small month and above its column or in its cell. “New event” starts on it, and creating an event in the day or week selects its day. Today has a light blue background.
+- **Small month:** the tinted days are the ones the view next to it shows. A dot marks the days with events in the calendars you have switched on; birthdays and tasks do not count.
 - **On the phone** there is no work week: it shows one day with the week bar above it, besides month and list.
 
 ## Drag with the mouse { #drag }

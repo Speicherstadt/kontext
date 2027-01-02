@@ -510,6 +510,7 @@
   "settings_2fa_disabled": "Sign-in with code is off",
   "calendar_today": "Today",
   "calendar_selected_day": "Selected",
+  "calendar_has_events": "Has events",
   "calendar_prev": "Previous",
   "calendar_next": "Next",
   "calendar_week": "Week",
