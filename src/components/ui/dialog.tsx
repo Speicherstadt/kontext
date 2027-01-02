@@ -2,6 +2,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { type ReactNode, useInsertionEffect, useRef } from "react";
 import { cn } from "@/lib/cn";
+import { isFocusLost, returnTarget } from "@/lib/focus";
 import { m } from "@/paraglide/messages";
 
 type DialogProps = {
@@ -77,22 +78,23 @@ export const Dialog = ({
   // with `autoFocus` before this component's layout effects. Insertion effects run before both.
   const opener = useRef<HTMLElement | null>(null);
   useInsertionEffect(() => {
-    if (open && document.activeElement instanceof HTMLElement)
-      opener.current = document.activeElement;
+    if (open) opener.current = returnTarget();
   }, [open]);
   const returnFocus = (event: Event) => {
     onCloseAutoFocus?.(event);
     if (event.defaultPrevented || !opener.current?.isConnected) return;
     event.preventDefault();
+    // Was danach aufging (eine Rückfrage nach „Planen“), behält den Fokus.
+    if (!isFocusLost()) return;
     opener.current.focus();
   };
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/30" />
+        <DialogPrimitive.Overlay className="enter-fade fixed inset-0 z-40 bg-black/30" />
         <DialogPrimitive.Content
           className={cn(
-            "fixed z-50 flex max-h-[min(92dvh,calc(var(--app-height,100dvh)-var(--safe-top)-8px))] flex-col gap-4 scroll-py-2 overflow-y-auto border border-border bg-bg p-5 shadow-xl outline-none",
+            "enter-dialog fixed z-50 flex max-h-[min(92dvh,calc(var(--app-height,100dvh)-var(--safe-top)-8px))] flex-col gap-4 scroll-py-2 overflow-y-auto border border-border bg-bg p-5 shadow-xl outline-none",
             // Above the keyboard on a phone: fixed sits on the page, which iOS doesn't shorten.
             "inset-x-0 bottom-[var(--keyboard-height,0px)] rounded-t-2xl",
             // Nicht `safe-bottom`: Das ließe ohne Home-Balken nur 8 px, neben 20 px an den Seiten.

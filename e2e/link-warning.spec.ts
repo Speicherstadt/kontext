@@ -6,6 +6,7 @@
  */
 import { type BrowserContext, expect, type Locator, type Page, test } from "@playwright/test";
 import { addMail, login, removeMails, unique } from "./helpers";
+import { atRest } from "./motion";
 
 const MAIL = [
   `<p><a href="https://b.example/login">https://a.example</a></p>`,
@@ -77,6 +78,7 @@ const statusLineAvoidsFocus = async (page: Page, pointer: boolean) => {
         `<p><a href="https://portal.example/knopf" style="${button}">Rechnung bezahlen</a></p>` +
         `${FILLER}<p><a href="https://portal.example/weiter">weiter</a></p>${FILLER}`,
     );
+    await atRest(page);
     const mail = await page.locator("iframe[title='Inhalt der Mail']").boundingBox();
     const pane = page.locator("article").filter({ has: page.locator("iframe") });
     const line = (path: string) =>

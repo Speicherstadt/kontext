@@ -124,7 +124,7 @@ export const TaskDetail = ({ task, onClose }: { task: Task; onClose?: () => void
   const owner = people.find((person) => person.id === task.accountId)?.name ?? "";
 
   return (
-    <article aria-label={task.title} className="flex h-full min-h-0 flex-col">
+    <article aria-label={task.title} className="enter-content flex h-full min-h-0 flex-col">
       <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border px-2 md:px-3">
         <button
           type="button"

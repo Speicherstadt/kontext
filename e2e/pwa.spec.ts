@@ -76,6 +76,12 @@ test.describe("App (PWA)", () => {
     );
   });
 
+  test("lässt die Adresse eines Kalender-Links beim Server", async ({ page }) => {
+    await controlled(page);
+    const answer = await page.goto("/calfeed/a1-b2.ics");
+    expect(answer?.fromServiceWorker()).toBe(false);
+  });
+
   test("startet auch ohne Netz", async ({ page, context }) => {
     await controlled(page);
     await context.setOffline(true);

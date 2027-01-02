@@ -28,7 +28,8 @@ Jump to: [Keyboard](accessibility-keyboard.md) · [Screen readers](#screen-reade
 ### On the phone { #on-the-phone }
 
 - **Long press:** what it opens, such as actions for a chat message, a screen reader or keyboard reaches through its own button, shown on keyboard focus.
-- **Closing the sheet** returns the focus there, unless the choice opened something, such as the field for editing.
+- **Closing the sheet** returns the focus there, unless the choice opened something, such as the field for editing. After editing or “Turn into task”, the focus returns there too.
+- **A thread** opens with the focus on “Back to conversation”, so the keyboard stays closed.
 
 !!! warning "Pinch-to-zoom is turned off"
 
@@ -37,7 +38,8 @@ Jump to: [Keyboard](accessibility-keyboard.md) · [Screen readers](#screen-reade
 ### Contrast, motion, colors { #contrast }
 
 - **Contrast:** text has at least 4.5 : 1 against its background, the border of a checkbox and the ring around the chosen color 3 : 1, in light and dark.
-- **Reduced motion:** with “Reduce motion” on in the system, sheets, hints and dialogs appear without animation.
+- **Motion:** what opens slides or fades in once, in at most a third of a second, and never holds up a key or the focus. On the phone a view also slides out when you go back; touching the screen ends the movement at once. Dialogs and menus close instantly.
+- **Reduced motion:** with “Reduce motion” on in the system, views, mails, sheets, menus, hints and dialogs appear without animation.
 - **Light and dark** follow the device or your choice under *Settings → Appearance*.
 
 **Forced colors** (contrast themes on Windows):

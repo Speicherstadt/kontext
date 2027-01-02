@@ -13,6 +13,7 @@ import { createArchive } from "../company/archive";
 import { type AuditLog, createAuditLog } from "../company/audit-log";
 import { createBackupControl } from "../company/backup";
 import { createBranding } from "../company/branding";
+import { createCalendarLinks } from "../company/calendar-links";
 import { createCalendars } from "../company/calendars";
 import { createDeletedAccounts } from "../company/deleted-accounts";
 import { createEditionCheck } from "../company/edition";
@@ -193,6 +194,7 @@ export const mountCompany = async (app: Hono, deps: CompanyDeps) => {
     security: { publicUrl: env.BETTER_AUTH_URL, resolve: dohResolver(env.DOH_URL) },
     encryptionGateway: createEncryptionGateway(request),
     exchange: createExchange(request),
+    calendarLinks: createCalendarLinks(request),
     resources: createResources(request),
     spamAi: createSpamAi(request),
     backup: createBackupControl(join(dirname(env.DATABASE_PATH), "backup-control")),

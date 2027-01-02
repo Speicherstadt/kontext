@@ -1006,7 +1006,10 @@ test.describe("Mail am Handy @phone", () => {
     await form.getByLabel("Betreff").fill(unique("Entwurf am Handy"));
     await form.getByRole("button", { name: "Weitere Aktionen" }).click();
     await page.getByRole("menuitem", { name: "Als Entwurf speichern" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Entwurf gespeichert" })).toBeVisible();
+    // Nicht „Entwurf gespeichert um …“ im Formular, das noch einen Augenblick dasteht.
+    await expect(
+      page.getByRole("status").filter({ hasText: /^Entwurf gespeichert$/ }),
+    ).toBeVisible();
     await expect(form).toHaveCount(0);
   });
 
@@ -1600,7 +1603,7 @@ test.describe("Breiter Bildschirm", () => {
     await page.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
     const panel = page.getByRole("complementary", { name: "Zu Erika Test" });
     await panel.getByRole("button", { name: "Als Kontakt speichern" }).click();
-    await expect(page.getByRole("status")).toHaveText("Erika Test ist jetzt in Ihren Kontakten");
+    await expect(page.getByRole("status")).toHaveText("Erika Test ist jetzt in den Kontakten");
     await expect(panel.getByRole("link", { name: "Kontakt öffnen" })).toBeVisible();
   });
 });
