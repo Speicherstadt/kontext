@@ -17,12 +17,12 @@ import { m } from "@/paraglide/messages";
 import { useBlockSender } from "../rules/block-sender";
 import { useThread } from "./conversation";
 import type { ComposeMode } from "./message-more-menu";
-import { useMovedNotice } from "./moved-notice";
+import { useMoveMails } from "./move-mails";
 import { usePrintMail } from "./print-mail";
 import { useMailAccounts } from "./queries";
 import { useRemoteImages } from "./remote-images";
 import { useReportPhishing } from "./report-phishing";
-import { useOfferUndo, useSayMove } from "./undo";
+import { useOfferUndo } from "./undo";
 import { useAnswerTarget } from "./use-conversation-cards";
 
 /** Closes the open mail (and its composer): back to the list. */
@@ -71,8 +71,8 @@ const useTargets = (accountId: string, mailbox: Mailbox, email: EmailDetail) => 
 export const useMailActions = (accountId: string, mailbox: Mailbox, email: EmailDetail) => {
   const actions = useEmailActions(accountId);
   const offerUndo = useOfferUndo();
-  const movedNotice = useMovedNotice();
-  const sayMove = useSayMove();
+  const moveMails = useMoveMails();
+  const close = useCloseMail();
   const run = useRun();
   const { targets, ids } = useTargets(accountId, mailbox, email);
   const flagged = isFlagged(email);
@@ -107,11 +107,7 @@ export const useMailActions = (accountId: string, mailbox: Mailbox, email: Email
     : undefined;
   const toggleFlag = () => void run(() => actions.setFlagged([email.id], !flagged), false);
   const moveTo = (target: { accountId: string; mailbox: { id: string }; label: string }) =>
-    void run(async () => {
-      const where = { accountId: target.accountId, mailboxId: target.mailbox.id };
-      const move = await actions.moveTo(targets, mailbox.id, where);
-      sayMove(movedNotice(accountId, target.accountId, target.label), move);
-    }, true);
+    void moveMails({ accountId, emails: targets, from: mailbox.id }, target, close);
   const markSpam = () => actions.markSpam(ids, mailbox.id, true);
   return {
     run,

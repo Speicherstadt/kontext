@@ -35,6 +35,12 @@ Versions without an entry are left out.
 - In the app, company admin is now called **Administration** and has its own icon in the bar on the left, on a phone its
   own entry under “More”. Before, it stood below your personal settings. Old links and bookmarks lead to the new place.
 - Settings: the group names in the overview are larger and darker, and screen readers can jump from one to the next.
+- Moving a mail into a colleague's mailbox that is shared with you with “Edit” or was handed over to you keeps its
+  internal notes and assignment again, which Stalwart 1.4.0 otherwise drops. This applies to mailboxes shared from now
+  on, where you can now also assign mails and add notes. For older ones, Kontext asks before anything is lost; share
+  again with “Edit”, or run “Offboard” again, to keep both (#870).
+- Offboarding: a colleague who could already read the mailbox now gets full access as well when taking it over. Before,
+  they kept the rights they had.
 
 ## 0.2.4 – 2026-12-29
 

@@ -66,6 +66,13 @@ Stalwart 1.3.2:
 - **Moving and copying:** within the mailbox the notes stay on the mail. `Email/copy` into another account takes the
   shared metadata along, so notes and assignment go with a mail moved from info@ to rechnung@ or into your own mailbox,
   where they can still be read. They are also in the backup.
+- **Into a mailbox shared with you** (deputy, handover) Stalwart 1.4.0 copies them only where the folder gives you
+  `maySetMetadata` (`crates/jmap/src/email/copy.rs`), and the original is deleted after the copy.
+    - “Edit” and the handover grant the right, but not in shares made with Kontext 0.2.4 or earlier; “View” never does.
+    - Those and shares from other programs may lack it. Every move in the app therefore goes through
+      `src/features/mail/move-mails.ts`: it asks the server for the right and the mails' metadata (`src/jmap/move-loss.ts`)
+      and names what would be lost before it moves.
+    - Moving by IMAP loses them there without a question.
 - **Export:** the file of a mail (`.eml`, mbox, IMAP, forwarding as an attachment) does not contain metadata.
   Replying, forwarding and printing build on the mail's text and headers only, and the tools for AI agents
   hand on neither the assignment nor notes (`server/mcp/format.ts`).

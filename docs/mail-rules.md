@@ -61,7 +61,7 @@ The colleague finds the mailbox under “Mailboxes” (“Mailbox of …”), an
 | Choice | Your deputy can |
 | --- | --- |
 | View | see mails, events and contacts, and mark mails read or flag them |
-| Edit | also file and delete mails, and change events and contacts |
+| Edit | also file and delete mails, assign them and add internal notes, and change events and contacts |
 
 Stalwart does not separate marking from viewing, so “View” includes it.
 
@@ -69,6 +69,7 @@ Stalwart does not separate marking from viewing, so “View” includes it.
 
     A deputy cannot send on your behalf or create folders. Folders you create later are not included (share again), except Scheduled.
 
+- **Shared with “Edit” in Kontext 0.2.4 or earlier?** Share again with “Edit”, so that mails your deputy moves to you keep their [internal notes and assignment](mail-team.md#notes).
 - **Live:** changes in what you shared show in their open app within 30 seconds, without reloading.
 - **Who has access** shows every colleague who may read or change any of it, including items shared one by one via “Share”.
 - **Revoke all** takes all of that away at once. Only when you are busy stays visible, as for everyone.

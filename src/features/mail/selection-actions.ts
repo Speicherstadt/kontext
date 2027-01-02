@@ -21,9 +21,9 @@ import type { MailMove } from "@/lib/undo-move";
 import { useMailActions } from "@/mail-core/actions";
 import { m } from "@/paraglide/messages";
 import type { TaskStart } from "../tasks/task-dialog";
-import { useMovedNotice } from "./moved-notice";
+import { useMoveMails } from "./move-mails";
 import { useAllMailboxes, useMailAccounts } from "./queries";
-import { useOfferUndo, useSayMove } from "./undo";
+import { useOfferUndo } from "./undo";
 
 type Input = {
   picked: Picked[];
@@ -101,8 +101,7 @@ export const useSelectionActions = (input: Input) => {
   const actions = useMailActions();
   const accounts = useMailAccounts();
   const mailboxes = useAllMailboxes();
-  const movedNotice = useMovedNotice();
-  const sayMove = useSayMove();
+  const moveMails = useMoveMails();
   const { run, runMoves } = useRunAll(onClear);
   const groups = groupsOf(picked, folderId);
   const accountId = singleAccount(picked);
@@ -167,18 +166,7 @@ export const useSelectionActions = (input: Input) => {
         false,
       ),
     moveTo: (target: { accountId: string; mailbox: { id: string }; label: string }) =>
-      void run(
-        () => [
-          actions.moveTo(accountId!, groups[0]!.emails, groups[0]!.from, {
-            accountId: target.accountId,
-            mailboxId: target.mailbox.id,
-          }),
-        ],
-        true,
-      ).then(([result]) => {
-        if (result?.status === "fulfilled")
-          sayMove(movedNotice(accountId!, target.accountId, target.label), result.value);
-      }),
+      void moveMails(groups[0]!, target, onClear),
     /** Nach dem Anlegen einer Aufgabe: Getan ist die Arbeit erst mit ihr. */
     archiveForTask: folderId && !scheduled ? () => archive(true) : undefined,
   };
