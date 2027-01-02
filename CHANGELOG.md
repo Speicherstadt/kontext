@@ -35,6 +35,8 @@ Versions without an entry are left out.
 - Mail on the phone: while you write, you see your text above the keyboard again. Addresses and subject scroll away
   with it, “Send” and the attached files stay, and the formatting bar is one row that scrolls sideways. Before, a
   reply could leave no room for the text at all (#849).
+- Calendar on a tablet held upright or in a narrow window: “New event” is now the “+” at the bottom right, as on the
+  phone. Before, no button was visible there (#689).
 - **Upgrade** Stalwart 1.4.0: make a backup, then raise `STALWART_VERSION=1.4.0` in `deploy/.env` (Quadlet:
   `Image=…/stalwart:v1.4.0`) with this release, not before (installation guide, "Stalwart 1.4.0"). Only the links
   below need `STALWART_UPDATE_ROLE_PERMISSIONS=true`; once it was used, there is no way back to 1.3.2 without the backup.
