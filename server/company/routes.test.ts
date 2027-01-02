@@ -288,6 +288,8 @@ describe("Firmenverwaltung", () => {
     expect((await setup("anna@firma.de").send("GET", "/")).status).toBe(403);
     expect((await setup(null).send("GET", "/")).status).toBe(403);
     expect((await setup("anna@firma.de").send("POST", "/backup/run")).status).toBe(403);
+    const off = { enabled: false };
+    expect((await setup("anna@firma.de").send("PUT", "/calendar-links", off)).status).toBe(403);
     expect((await setup("chef@firma.de").send("GET", "/backup")).status).toBe(200);
     expect((await setup("anna@firma.de").send("GET", "/smime-authorities")).status).toBe(403);
     expect(await (await setup("chef@firma.de").send("GET", "/smime-authorities")).json()).toEqual({
