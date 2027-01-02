@@ -345,12 +345,7 @@ export const EventEditor = ({ event, series, start, end, copyOf, onDone, onCance
         documents={form.documents}
         onChange={(documents) => setForm((current) => ({ ...current, documents }))}
       />
-      {problem ? (
-        <p role="alert" className="m-0 text-[13px] text-danger">
-          {problem}
-        </p>
-      ) : null}
-      <DialogActions>
+      <DialogActions problem={problem}>
         <Button variant="ghost" onClick={onCancel}>
           {m.common_cancel()}
         </Button>

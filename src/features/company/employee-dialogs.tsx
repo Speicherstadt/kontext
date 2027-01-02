@@ -13,7 +13,7 @@ import { useStalwartEdition } from "@/company-core/edition";
 import { useCompanyChange } from "@/company-core/queries";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { useHint } from "@/components/ui/field";
 import { Input, Label } from "@/components/ui/input";
 import { Problem } from "@/components/ui/problem";
@@ -102,9 +102,11 @@ export const NewEmployeeDialog = ({
         <>
           <p className="m-0 text-[14px]">{m.company_created({ name: fullName })}</p>
           <PasswordNotice name={fullName} password={password} />
-          <Button variant="primary" className="self-end" onClick={onClose}>
-            {m.company_done()}
-          </Button>
+          <DialogActions>
+            <Button variant="primary" onClick={onClose}>
+              {m.company_done()}
+            </Button>
+          </DialogActions>
         </>
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-4">
@@ -133,10 +135,11 @@ export const NewEmployeeDialog = ({
             onChange={setMailboxIds}
           />
           <AdminCheckbox checked={admin} onChange={setAdmin} />
-          <Problem text={problem} />
-          <Button type="submit" variant="primary" className="self-end" disabled={create.isPending}>
-            {m.company_create()}
-          </Button>
+          <DialogActions problem={problem}>
+            <Button type="submit" variant="primary" disabled={create.isPending}>
+              {m.company_create()}
+            </Button>
+          </DialogActions>
         </form>
       )}
     </Dialog>

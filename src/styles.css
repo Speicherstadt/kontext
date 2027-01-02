@@ -721,6 +721,26 @@
   padding-bottom: max(env(safe-area-inset-bottom), 8px);
 }
 
+/* Die Linie über den Aktionen eines Dialogs (dialog.tsx) zeigt, dass der Inhalt unter ihnen weitergeht,
+   und fehlt, sobald er ganz zu sehen ist. Ein Browser ohne Scroll-Timeline zeigt sie immer. */
+@utility dialog-actions-line {
+  border-top: 1px solid var(--border);
+  @supports (animation-timeline: scroll()) {
+    border-top-color: transparent;
+    animation: dialog-actions-line linear both;
+    animation-timeline: scroll();
+  }
+}
+@keyframes dialog-actions-line {
+  from,
+  99% {
+    border-top-color: var(--border);
+  }
+  to {
+    border-top-color: transparent;
+  }
+}
+
 /* iOS Safari zooms into a focused field whose text is smaller than 16px and stays zoomed in: the
    page then reaches past the screen on the right and below the tab bar. -webkit-touch-callout
    exists only in Safari on iOS and iPadOS, so Chromium, Firefox and desktop Safari keep the

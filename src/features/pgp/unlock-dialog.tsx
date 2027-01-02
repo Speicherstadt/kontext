@@ -57,12 +57,11 @@ export const UnlockDialog = ({
             setWrong(false);
           }}
         />
-        {wrong ? (
-          <span role="alert" className="text-[13px] text-danger">
-            {kind === "pgp" ? m.pgp_wrong_passphrase() : m.smime_wrong_password()}
-          </span>
-        ) : null}
-        <DialogActions>
+        <DialogActions
+          problem={
+            wrong ? (kind === "pgp" ? m.pgp_wrong_passphrase() : m.smime_wrong_password()) : null
+          }
+        >
           <Button variant="ghost" onClick={onCancel}>
             {m.common_cancel()}
           </Button>

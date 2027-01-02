@@ -7,7 +7,7 @@ import { type FormEvent, useState } from "react";
 import { type Company, createMailbox, type SharedMailbox, updateMailbox } from "@/company-core/api";
 import { useCompanyChange } from "@/company-core/queries";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import {
@@ -231,14 +231,11 @@ const MailboxDialog = ({
           }}
         />
         {fields}
-        {problem ? (
-          <p role="alert" className="m-0 text-[13px] text-danger">
-            {problem}
-          </p>
-        ) : null}
-        <Button type="submit" variant="primary" className="self-end" disabled={save.isPending}>
-          {mailbox ? m.company_save() : m.company_create()}
-        </Button>
+        <DialogActions problem={problem}>
+          <Button type="submit" variant="primary" disabled={save.isPending}>
+            {mailbox ? m.company_save() : m.company_create()}
+          </Button>
+        </DialogActions>
       </form>
     </Dialog>
   );

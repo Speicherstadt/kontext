@@ -3,9 +3,8 @@ import { type FormEvent, useState } from "react";
 import { type Company, createSync, setSyncPassword } from "@/company-core/api";
 import { useCompanyChange } from "@/company-core/queries";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
-import { Problem } from "@/components/ui/problem";
 import { Select } from "@/components/ui/select";
 import { m } from "@/paraglide/messages";
 import { PROVIDERS, type ProviderId } from "../../../server/migration/providers";
@@ -120,10 +119,11 @@ export const ConnectDialog = ({ company, onClose }: { company: Company; onClose:
               {m.company_sync_checking()}
             </p>
           ) : null}
-          <Problem text={problem} />
-          <Button type="submit" variant="primary" className="self-end" disabled={connect.isPending}>
-            {m.company_sync_connect()}
-          </Button>
+          <DialogActions problem={problem}>
+            <Button type="submit" variant="primary" disabled={connect.isPending}>
+              {m.company_sync_connect()}
+            </Button>
+          </DialogActions>
         </form>
       )}
     </Dialog>
@@ -159,10 +159,11 @@ export const PasswordDialog = ({ syncId, onClose }: { syncId: string; onClose: (
             required
           />
         </Label>
-        <Problem text={problem} />
-        <Button type="submit" variant="primary" className="self-end" disabled={save.isPending}>
-          {m.company_sync_save_password()}
-        </Button>
+        <DialogActions problem={problem}>
+          <Button type="submit" variant="primary" disabled={save.isPending}>
+            {m.company_sync_save_password()}
+          </Button>
+        </DialogActions>
       </form>
     </Dialog>
   );

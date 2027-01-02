@@ -151,12 +151,7 @@ export const ShareDialog = ({
             className="border-t border-border pt-3"
           />
         ) : null}
-        {problem ? (
-          <p role="alert" className="m-0 text-[13px] text-danger">
-            {problem}
-          </p>
-        ) : null}
-        <DialogActions>
+        <DialogActions problem={problem}>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {m.common_cancel()}
           </Button>

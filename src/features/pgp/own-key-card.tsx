@@ -175,12 +175,7 @@ const NewKeyDialog = ({ mode, onClose }: { mode: "create" | "import"; onClose: (
               onChange={(event) => setAgain(event.target.value)}
             />
           </Field>
-          {passphrase && problem ? (
-            <p role="alert" className="m-0 text-[13px] text-danger">
-              {problem}
-            </p>
-          ) : null}
-          <DialogActions>
+          <DialogActions problem={passphrase ? problem : null}>
             <Button variant="ghost" onClick={onClose}>
               {m.common_cancel()}
             </Button>
@@ -270,12 +265,7 @@ const PassphraseDialog = ({
             onChange={(event) => setAgain(event.target.value)}
           />
         </Field>
-        {passphrase && problem ? (
-          <p role="alert" className="m-0 text-[13px] text-danger">
-            {problem}
-          </p>
-        ) : null}
-        <DialogActions>
+        <DialogActions problem={passphrase ? problem : null}>
           <Button variant="ghost" onClick={onClose}>
             {m.common_cancel()}
           </Button>

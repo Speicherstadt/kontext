@@ -5,7 +5,7 @@
 import { AlertTriangle } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { dayBars, dayPart, type Slot } from "@/lib/availability";
 import { slotLabel } from "@/lib/planning";
 import { m } from "@/paraglide/messages";
@@ -181,12 +181,12 @@ const Schedule = ({
         ) : null}
       </div>
       {next ? (
-        <div className="flex flex-col gap-2 border-t border-border pt-3">
+        <DialogActions className="flex-col items-stretch">
           <span className="text-[13px] text-muted">{m.availability_next_free()}</span>
           <Button variant="primary" size="lg" onClick={() => onPick(next)}>
             {m.availability_take({ slot: slotLabel(next, day) })}
           </Button>
-        </div>
+        </DialogActions>
       ) : (
         <span className="text-[13px] text-muted">{m.availability_no_suggestion()}</span>
       )}

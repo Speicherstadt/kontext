@@ -6,6 +6,7 @@ import { CalendarDays, Copy, ListChecks, Lock, MapPin, Repeat, Users, Video } fr
 import { useRef, useState } from "react";
 import { ForeignLink, ForeignLinkGuard } from "@/components/foreign-link";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { DialogActions } from "@/components/ui/dialog";
 import { ItemLink, LinkIcon } from "@/features/links/item-link";
 import { cn } from "@/lib/cn";
 import { DOCUMENTS_ACCOUNT, documentsOfLinks } from "@/lib/document-links";
@@ -214,7 +215,7 @@ export const EventDetails = ({ event, series, onEdit, onDuplicate, onDone }: Pro
           ))}
         </fieldset>
       ) : null}
-      <div className="flex flex-wrap gap-2">
+      <DialogActions className="justify-start">
         {actions.editable ? (
           <Button variant="primary" onClick={onEdit}>
             {m.contacts_edit()}
@@ -234,7 +235,7 @@ export const EventDetails = ({ event, series, onEdit, onDuplicate, onDone }: Pro
         ) : null}
         <div className="flex-1" />
         <DeleteButtons actions={actions} />
-      </div>
+      </DialogActions>
       {task ? <TaskDialog starts={[task]} onClose={() => setTask(null)} /> : null}
     </div>
   );

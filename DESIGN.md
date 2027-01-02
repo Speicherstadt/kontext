@@ -186,8 +186,11 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 - **Dialoge (`src/components/ui/dialog.tsx`):** zentriert auf dem Desktop, Bottom-Sheet über der Tastatur auf dem Handy.
   `DialogActions` setzt die Hauptaktion ganz rechts, Abbrechen links daneben (`ghost`; ist Abbrechen der sichere Ausweg
   einer Warnung wie bei Link-Warnung und riskantem Anhang, ist es selbst die Hauptaktion), zerstörerische Aktionen über
-  `leading` ganz links. Fokus kehrt auch bei URL-geöffneten Dialogen zum Auslöser zurück, bei einem Menüeintrag zum
-  Knopf des Menüs, außer etwas anderes hat ihn schon; `Escape` schließt bei offener Combobox-Liste zuerst die Liste.
+  `leading` ganz links. Die Aktionen sind das letzte Element im Dialog und bleiben beim Scrollen am unteren Rand stehen;
+  die Linie darüber erscheint nur, solange darunter noch Inhalt folgt (Browser ohne Scroll-Timeline zeigen sie immer).
+  Fehler des Formulars gehen als `problem` an `DialogActions` statt an das Ende des Inhalts, das weggescrollt sein kann.
+  Fokus kehrt auch bei URL-geöffneten Dialogen zum Auslöser zurück, bei einem Menüeintrag zum Knopf des Menüs, außer
+  etwas anderes hat ihn schon; `Escape` schließt bei offener Combobox-Liste zuerst die Liste.
 - **Mail schreiben (`src/features/mail/composer-actions.tsx`, `composer-keys.ts`):** Tab weicht an drei Stellen von der
   sichtbaren Reihenfolge ab. Vom Betreff geht es gleich in den Text, an der Formatierungsleiste vorbei (Umschalt+Tab
   führt vom Text in die Leiste). Nach dem Text und den Anhängen kommen „Senden“ und „Später senden“, erst dann die Knöpfe

@@ -11,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
-import { Problem } from "@/components/ui/problem";
 import { useToast } from "@/components/ui/toast";
 import { dutyDay } from "@/features/second-step-status/status";
 import { addDays, dateKey, fromLocal } from "@/lib/jscalendar";
@@ -135,8 +134,7 @@ const DutyDialog = ({
             ))}
           </ul>
         </div>
-        <Problem text={save.error?.message ?? null} />
-        <DialogActions>
+        <DialogActions problem={save.error?.message ?? null}>
           <Button variant="ghost" onClick={onClose}>
             {m.common_cancel()}
           </Button>

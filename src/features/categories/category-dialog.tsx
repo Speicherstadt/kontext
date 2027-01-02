@@ -163,12 +163,7 @@ export const CategoryDialog = ({
           <Plus size={16} /> {m.categories_add()}
         </Button>
       </form>
-      {problem ? (
-        <p role="alert" className="m-0 text-[13px] text-danger">
-          {problem}
-        </p>
-      ) : null}
-      <DialogActions className="border-t border-border pt-4">
+      <DialogActions problem={problem}>
         <Button variant="ghost" onClick={onClose}>
           {m.common_cancel()}
         </Button>

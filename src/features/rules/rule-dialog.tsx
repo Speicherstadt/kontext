@@ -297,12 +297,8 @@ export const RuleDialog = ({
 
         <ApplyExisting checked={applyNow} onChange={setApplyNow} />
 
-        {problem ? (
-          <p role="alert" className="m-0 text-[13px] text-danger">
-            {problem}
-          </p>
-        ) : null}
         <DialogActions
+          problem={problem}
           leading={
             isNew ? null : (
               <Button
