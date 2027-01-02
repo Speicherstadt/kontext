@@ -35,7 +35,7 @@ export const useCloseMail = () => {
     });
 };
 
-/** Schließt die verschobenen Mails; eine, die man inzwischen geöffnet hat, bleibt. */
+/** Schließt eine dieser Mails, wenn sie noch offen ist; eine inzwischen geöffnete andere bleibt. */
 const useCloseMoved = (ids: string[]) => {
   const navigate = useNavigate();
   return () =>
@@ -87,7 +87,7 @@ export const useMailActions = (accountId: string, mailbox: Mailbox, email: Email
   const moveMails = useMoveMails();
   const run = useRun();
   const { targets, ids } = useTargets(accountId, mailbox, email);
-  const closeMoved = useCloseMoved(ids);
+  const closeMoved = useCloseMoved([email.id, ...ids]);
   const flagged = isFlagged(email);
   const { canRemove, canMarkSeen, canFlag } = mailboxRights(mailbox);
   // In Spam the same action takes a mail back out; own sent mail is no spam.

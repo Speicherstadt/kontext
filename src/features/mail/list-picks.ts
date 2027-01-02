@@ -38,6 +38,11 @@ export const useListPicks = (
     setPicks({ keys: new Set() });
     setSelecting(false);
   };
+  /** Nimmt nur diese Mails aus der Auswahl, etwa nach dem Verschieben. */
+  const unpick = (keys: string[]) => {
+    setPicks((current) => ({ keys: new Set([...current.keys].filter((k) => !keys.includes(k))) }));
+    setSelecting(false);
+  };
   const pick = (key: string, shift: boolean) =>
     setPicks((current) => ({
       keys: shift
@@ -73,6 +78,7 @@ export const useListPicks = (
     /** Die Zeile der zuletzt gewählten oder geöffneten Mail, wie beim Bereich mit Shift. */
     start: order.indexOf(rangeStart(order, picks.anchor, open) ?? ""),
     clear,
+    unpick,
     pick,
     opened,
     pickAll,

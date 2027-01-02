@@ -78,6 +78,7 @@ type TaskRequest = Extract<RowDialog, { kind: "tasks" }>;
 type MenuProps = Where & {
   picked: Picked[];
   onClear: () => void;
+  onMoved: (keys: string[]) => void;
   onDialog: (dialog: RowDialog) => void;
 };
 
@@ -129,12 +130,13 @@ const RowTasks = ({
     folderId: where.folderId,
     inJunk: where.inJunk,
     onClear,
+    onMoved: onClear,
   });
   return <TaskDialog starts={request.starts} onClose={onClose} onArchive={a.archiveForTask} />;
 };
 
-const RowMenu = ({ picked, folderId, inJunk, isDraft, onClear, onDialog }: MenuProps) => {
-  const a = useSelectionActions({ picked, folderId, inJunk, onClear });
+const RowMenu = ({ picked, folderId, inJunk, isDraft, onClear, onMoved, onDialog }: MenuProps) => {
+  const a = useSelectionActions({ picked, folderId, inJunk, onClear, onMoved });
   const { accountId } = a;
   const categories = useCategories(accountId ?? undefined);
   return (
@@ -182,6 +184,7 @@ export const useRowMenu = (picks: Picks, accountOf: (row: Row) => string, where:
         {...where}
         picked={inPicks ? picks.picked : [{ accountId: accountOf(row), email: row.email }]}
         onClear={inPicks ? picks.clear : () => undefined}
+        onMoved={picks.unpick}
         onDialog={setDialog}
       />
     );

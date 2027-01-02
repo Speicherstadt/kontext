@@ -91,7 +91,7 @@
   "mail_move_without_both": "Move without the internal notes and assignment?",
   "mail_move_loss_count": "{count} of {total} mails have notes or an assignment.",
   "mail_move_loss_count_one": "1 of {total} mails has notes or an assignment.",
-  "mail_move_loss_hint": "Moving to {mailbox} deletes them for good, because you lack the right to keep them there. To keep them, cancel and have the mailbox shared with you again with “Edit” first.",
+  "mail_move_loss_hint": "Moving to {mailbox} deletes them for good, because you lack the right to keep them there. To keep them, cancel and first have the mailbox shared with you again with “Edit”, or handed over again by the administration.",
   "mail_move_anyway": "Move anyway",
   "mail_archived": "Archived",
   "mail_archived_done": "Archived and done",

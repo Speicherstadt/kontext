@@ -173,6 +173,7 @@ const ListHeader = ({ props, picks, showBar, searchRef }: HeaderProps) => {
             allPicked={picks.picked.length === rows.length && rows.length > 0}
             onPickAll={picks.pickAll}
             onClear={picks.clear}
+            onMoved={picks.unpick}
             onLeave={picks.leave}
             folderId={props.folderId}
             inJunk={props.inJunk ?? false}

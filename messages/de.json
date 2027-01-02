@@ -91,7 +91,7 @@
   "mail_move_without_both": "Ohne interne Notizen und Zuweisung verschieben?",
   "mail_move_loss_count": "{count} von {total} Mails haben Notizen oder eine Zuweisung.",
   "mail_move_loss_count_one": "1 von {total} Mails hat Notizen oder eine Zuweisung.",
-  "mail_move_loss_hint": "Beim Verschieben nach {mailbox} gehen sie endgültig verloren, weil Ihnen dort das Recht dafür fehlt. Um sie zu behalten, brechen Sie ab und lassen Sie das Postfach zuerst erneut mit „Bearbeiten“ für Sie freigeben.",
+  "mail_move_loss_hint": "Beim Verschieben nach {mailbox} gehen sie endgültig verloren, weil Ihnen dort das Recht dafür fehlt. Um sie zu behalten, brechen Sie ab und lassen Sie sich das Postfach zuerst erneut mit „Bearbeiten“ freigeben oder von der Verwaltung übergeben.",
   "mail_move_anyway": "Trotzdem verschieben",
   "mail_archived": "Archiviert",
   "mail_archived_done": "Archiviert und erledigt",
