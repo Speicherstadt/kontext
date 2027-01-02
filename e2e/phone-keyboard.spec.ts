@@ -61,3 +61,20 @@ test("Termin am iPhone: Das angetippte Feld bleibt über der Tastatur @phone", a
   expect(box.y + box.height, "Feld über den Aktionen").toBeLessThanOrEqual(actions.y);
   expect(actions.y + actions.height, "Aktionen über der Tastatur").toBeLessThanOrEqual(VISIBLE);
 });
+
+/** Der Editor der Signatur steht in der Seite, ohne den Rahmen der Mail, der selbst nachscrollt. */
+test("Signatur am iPhone: Die Schreibmarke bleibt über der Tastatur @phone", async ({ page }) => {
+  await loginAt(page, "/settings?section=signature");
+  const field = page.getByRole("textbox", { name: /^Signatur / }).last();
+  await expect(field).toBeVisible();
+  await atRest(page);
+  await field.evaluate((editor) => editor.scrollIntoView({ block: "end" }));
+  await tapInPlace(page, field);
+  await openKeyboard(page);
+  await expect
+    .poll(async () => {
+      const line = (await field.locator("p").last().boundingBox())!;
+      return Math.floor(line.y + line.height);
+    })
+    .toBeLessThanOrEqual(VISIBLE);
+});
