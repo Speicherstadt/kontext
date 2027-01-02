@@ -5,6 +5,7 @@
  */
 import * as Popover from "@radix-ui/react-popover";
 import { type ComponentProps, createContext, useContext, useRef, useState } from "react";
+import { cn } from "@/lib/cn";
 import { OnlyClose } from "./only-close";
 
 const Close = createContext<() => void>(() => undefined);
@@ -45,6 +46,7 @@ export const PopoverContent = ({
   children,
   onCloseAutoFocus,
   passing = false,
+  className,
   ...props
 }: ComponentProps<typeof Popover.Content> & { passing?: boolean }) => {
   const close = useContext(Close);
@@ -52,6 +54,7 @@ export const PopoverContent = ({
   return (
     <Popover.Portal>
       <Popover.Content
+        className={cn("enter-pop", className)}
         onCloseAutoFocus={(event) => {
           if (beside.current) event.preventDefault();
           else onCloseAutoFocus?.(event);

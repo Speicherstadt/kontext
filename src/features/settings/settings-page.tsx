@@ -192,8 +192,9 @@ export const SettingsPage = ({
         hiddenOnPhone={Boolean(section)}
       />
       <main
+        key={current}
         className={cn(
-          "h-full min-w-0 flex-1 overflow-y-auto",
+          "enter-content h-full min-w-0 flex-1 overflow-y-auto",
           section ? "block" : "hidden md:block",
         )}
       >
@@ -204,7 +205,7 @@ export const SettingsPage = ({
             <p className="m-0 text-[14px] text-muted">{m.company_forbidden()}</p>
           ) : (
             <Suspense fallback={<p className="m-0 text-[14px] text-muted">{m.common_loading()}</p>}>
-              <Content key={current} section={current} />
+              <Content section={current} />
             </Suspense>
           )}
         </div>

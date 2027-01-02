@@ -171,8 +171,8 @@ const Notice = ({ toast, toasts }: { toast: Toast; toasts: Toasts }) => {
       onBlur={() => toasts.hold(id, { focus: false })}
       className={
         toast.tone === "error"
-          ? "pointer-events-auto rounded-xl border border-danger bg-bg px-4 py-2.5 text-[14px] text-danger shadow-lg"
-          : "pointer-events-auto rounded-xl bg-primary px-4 py-2.5 text-[14px] text-onprimary shadow-lg"
+          ? "enter-notice pointer-events-auto rounded-xl border border-danger bg-bg px-4 py-2.5 text-[14px] text-danger shadow-lg"
+          : "enter-notice pointer-events-auto rounded-xl bg-primary px-4 py-2.5 text-[14px] text-onprimary shadow-lg"
       }
     >
       {keepAddresses(toast.text)}
@@ -201,7 +201,7 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(6rem+var(--keyboard-height,0px))] z-[60] flex flex-col items-center gap-2 px-4 md:bottom-[calc(1.5rem+var(--keyboard-height,0px))]"
+        className="over-screens-notices pointer-events-none fixed inset-x-0 bottom-[calc(6rem+var(--keyboard-height,0px))] z-[60] flex flex-col items-center gap-2 px-4 md:bottom-[calc(1.5rem+var(--keyboard-height,0px))]"
       >
         {shown.map((toast) => (
           <Notice key={toast.id} toast={toast} toasts={toasts} />

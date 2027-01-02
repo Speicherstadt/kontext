@@ -32,7 +32,7 @@ You are told about new mails, chat messages to you (direct messages, @mentions),
 
 The bell shows unread mails of the last few days, open invitations and today's events. A click opens one.
 
-- **Shares and changes:** what Stalwart reports, such as “Anna Weber shared a calendar with you”, or “Sandra Klein moved ‘Wartung’”.
+- **Shares and changes:** what Stalwart reports, such as “Anna Weber shared a calendar”, or “Sandra Klein moved ‘Wartung’”.
 - **Which changes:** events someone else moved, changed or cancelled in a calendar you can see. A click opens it and removes the entry from the bell, on all devices.
 - **Beside the open bell** a click or tap only closes it; what lies there reacts to the next click.
 

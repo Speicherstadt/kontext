@@ -165,7 +165,7 @@ test.describe("Mail markieren", () => {
     await page.getByRole("link", { name: /^Markiert/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: /^Markiert/ })).toBeVisible();
     await page.goto(`${flagged}?folders=true`);
-    await page.getByRole("link", { name: "Zurück", exact: true }).click();
+    await page.getByRole("link", { name: `Zurück ${address(USER)}`, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${flagged}$`));
     // Der Knopf zu den Ordnern nennt das Postfach.
     await expect(page.locator('header a[href*="folders=true"]')).toHaveText(address(USER));

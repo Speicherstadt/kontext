@@ -12,6 +12,20 @@ Versions without an entry are left out.
   “netcup GmbH”.
 - Search on the phone: “Search everything” opens with its list and no longer jumps while the keyboard comes up, and the
   view behind a result no longer gets a white (in light mode black) frame.
+- Short texts beside “Assigned to me”, “My key” and the like no longer address you: “No open mails” instead of “No open
+  mails for you”, “since the last visit” instead of “since your last visit”. In the bell, “New for you” is now
+  “Newly assigned”.
+- Start page on the PC: one wide tile per area below the other, as on the phone, with more in each line, such as the
+  start of a mail or who else is in an event. Tiles no longer change places when the window's width changes, and from
+  the second visit on they stay put while something still loads.
+- Start page: the tiles stay when nothing is waiting, each with a short sentence. What is due today, or
+  “All done” and your next appointment, has its own line under the date. On a PC, buttons for a new mail, the search and
+  the shortcuts follow below the tiles when all is done.
+- Folders on the phone: they open inside the frame of the mail list, so the top line with its small “New mail” button and
+  the tab bar stay where they are. New: “Filter folders” finds folders of all mailboxes by name.
+- On the phone, an opened mail, contact, task, chat or setting now slides over the list, and back out again when you go
+  back; the folders slide in beside the mail list. On the PC the content comes in with a short movement, as do dialogs
+  and menus. Nothing moves with “Reduce motion” switched on in the system; older browsers change views at once.
 - Controls react up to their drawn edge, most noticeably with the mouse: the day/week/month switch in the calendar and
   the other switches like it, task rows in lists and in the calendar's list, shared mailboxes in the administration,
   and the attendees and resources of an appointment.

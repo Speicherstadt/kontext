@@ -55,6 +55,53 @@ const useContactKeys = ({ book, edit }: ContactsSearch, focusSearch: () => void)
   );
 };
 
+/** Der geöffnete Kontakt, seine Bearbeitung oder eine der Verwaltungsansichten. */
+const ContactPane = ({
+  search,
+  contacts,
+  selected,
+  books,
+  isPending,
+}: { search: ContactsSearch } & Pick<
+  ReturnType<typeof useOpenContact>,
+  "contacts" | "selected" | "books" | "isPending"
+>) => (
+  <main
+    // Je Kontakt neu: Er kommt herein und beginnt oben. Bearbeiten bleibt an seinem Platz.
+    key={search.manage ?? (selected ? contactKey(selected) : search.id)}
+    className={cn(
+      "h-full min-w-0 flex-1 overflow-y-auto",
+      search.id || search.manage ? "enter-content block" : "hidden md:block",
+    )}
+  >
+    {search.manage === "other" ? (
+      <OtherContacts />
+    ) : search.manage === "cleanup" ? (
+      <Cleanup />
+    ) : search.id === "new" ? (
+      <ContactEditor books={books} preferredBook={search.book} />
+    ) : search.id === "new-group" ? (
+      <GroupEditor contacts={contacts} books={books} preferredBook={search.book} />
+    ) : selected && isGroup(selected) && search.edit ? (
+      <GroupEditor key={contactKey(selected)} group={selected} contacts={contacts} books={books} />
+    ) : selected && isGroup(selected) ? (
+      <GroupDetail group={selected} contacts={contacts} books={books} />
+    ) : selected && search.edit ? (
+      <ContactEditor key={contactKey(selected)} card={selected} books={books} />
+    ) : selected ? (
+      <ContactDetail
+        card={selected}
+        books={books}
+        groups={contacts.filter((card) => isGroup(card) && card.accountId === selected.accountId)}
+      />
+    ) : (
+      <div className="flex h-full items-center justify-center text-[14px] text-muted">
+        {search.id && !isPending ? m.contacts_empty() : m.contacts_pick()}
+      </div>
+    )}
+  </main>
+);
+
 export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
   const ownAccount = useContactsAccountId();
   const { contacts, selected, books, isPending, missing } = useOpenContact(search, ownAccount);
@@ -154,45 +201,13 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
         </div>
         <TabBar />
       </section>
-      <main
-        className={cn(
-          "h-full min-w-0 flex-1 overflow-y-auto",
-          showDetail ? "block" : "hidden md:block",
-        )}
-      >
-        {search.manage === "other" ? (
-          <OtherContacts />
-        ) : search.manage === "cleanup" ? (
-          <Cleanup />
-        ) : search.id === "new" ? (
-          <ContactEditor books={books} preferredBook={search.book} />
-        ) : search.id === "new-group" ? (
-          <GroupEditor contacts={contacts} books={books} preferredBook={search.book} />
-        ) : selected && isGroup(selected) && search.edit ? (
-          <GroupEditor
-            key={contactKey(selected)}
-            group={selected}
-            contacts={contacts}
-            books={books}
-          />
-        ) : selected && isGroup(selected) ? (
-          <GroupDetail group={selected} contacts={contacts} books={books} />
-        ) : selected && search.edit ? (
-          <ContactEditor key={contactKey(selected)} card={selected} books={books} />
-        ) : selected ? (
-          <ContactDetail
-            card={selected}
-            books={books}
-            groups={contacts.filter(
-              (card) => isGroup(card) && card.accountId === selected.accountId,
-            )}
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center text-[14px] text-muted">
-            {search.id && !isPending ? m.contacts_empty() : m.contacts_pick()}
-          </div>
-        )}
-      </main>
+      <ContactPane
+        search={search}
+        contacts={contacts}
+        selected={selected}
+        books={books}
+        isPending={isPending}
+      />
       <BooksDialog open={managing} onOpenChange={setManaging} />
     </>
   );

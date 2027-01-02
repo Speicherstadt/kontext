@@ -7,6 +7,7 @@
 import { ChevronDown, CornerUpLeft, LockKeyhole } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
+import { Bar, Loading } from "@/components/ui/placeholder";
 import type { EmailSummary, Mailbox } from "@/jmap/types";
 import { cn } from "@/lib/cn";
 import { personOf } from "@/lib/conversation";
@@ -21,6 +22,7 @@ import { useThreadQuery } from "./conversation";
 import { listedAttachments, MailContent, MailNotices, SenderLine, useMarkRead } from "./mail-parts";
 import { MessageDetails } from "./message-details";
 import { useEmail, useMailboxes } from "./queries";
+import { useLate } from "./use-next-mail";
 
 export type CardProps = {
   accountId: string;
@@ -28,6 +30,8 @@ export type CardProps = {
   mailbox: Mailbox;
   card: ConversationCard<EmailSummary>;
   open: boolean;
+  /** Von Hand geöffnet: Der Inhalt blendet ein; was von selbst offen ist, kommt mit der Unterhaltung. */
+  byHand: boolean;
   /** Die in der Liste gewählte Mail. */
   selected: boolean;
   onToggle: () => void;
@@ -117,7 +121,23 @@ const AnswersLine = ({
   </button>
 );
 
-const OpenCard = ({ accountId, mailbox, card, selected, onToggle, onJump }: CardProps) => {
+/** Lädt sie noch, bleibt die Zeile stehen; dauert es, zeigen Balken darunter, dass etwas kommt. */
+const LoadingCard = (props: Pick<CardProps, "card" | "onToggle">) => (
+  <>
+    <ClosedCard {...props} />
+    {useLate(props.card.mail.id) ? (
+      <Loading className="enter-fade px-4 pt-1.5 pb-4">
+        <div aria-hidden="true" className="flex flex-col gap-3">
+          <Bar className="w-11/12" />
+          <Bar className="w-3/5" />
+        </div>
+      </Loading>
+    ) : null}
+  </>
+);
+
+const OpenCard = (props: CardProps) => {
+  const { accountId, mailbox, card, byHand, selected, onToggle, onJump } = props;
   const { data: email, isFetching } = useEmail(accountId, card.mail.id);
   const thread = useThreadQuery(accountId, card.mail.threadId);
   const cardMailbox = useCardMailbox(accountId, mailbox, card.mail);
@@ -129,17 +149,14 @@ const OpenCard = ({ accountId, mailbox, card, selected, onToggle, onJump }: Card
     copies: card.copies,
     copiesLoading: thread.isFetching,
   });
-  if (!email) {
-    return (
-      <p className="m-0 px-4 py-3 text-[14px] text-muted">
-        {reading ? m.offline_mail_missing() : m.common_loading()}
-      </p>
-    );
+  if (!email && reading) {
+    return <p className="m-0 px-4 py-3 text-[14px] text-muted">{m.offline_mail_missing()}</p>;
   }
+  if (!email) return <LoadingCard card={card} onToggle={onToggle} />;
   const view = { accountId, mailbox: cardMailbox, email };
   const attachments = listedAttachments(email);
   return (
-    <div className="flex flex-col gap-3 px-4 pt-3.5 pb-4">
+    <div className={cn("flex flex-col gap-3 px-4 pt-3.5 pb-4", byHand && "enter-fade")}>
       <header>
         <SenderLine
           {...view}

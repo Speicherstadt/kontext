@@ -2,8 +2,9 @@
  * Was die Startseite zeigt, aus den Abfragen, die Glocke, Abzeichen und Navigation ohnehin halten;
  * eigens gefragt wird nur nach den zugewiesenen Mails.
  */
+import { useState } from "react";
 import { useChannels } from "@/chat-core/queries";
-import { useMe } from "@/directory/queries";
+import { useMe, usePeople, usePrincipals } from "@/directory/queries";
 import { dateKey } from "@/lib/jscalendar";
 import type { InboxMail } from "@/lib/notifications";
 import {
@@ -15,14 +16,21 @@ import {
   todaysEvents,
   unreadChannels,
 } from "@/lib/start-day";
-import { START_TILES, type StartTile, shownTiles } from "@/lib/start-tiles";
+import {
+  expectedRows,
+  START_TILES,
+  type StartTile,
+  shownTiles,
+  TILE_ROWS,
+  type TileRows,
+} from "@/lib/start-tiles";
 import { useAllMailboxes, useMailAccountState, useMailboxesUnanswered } from "@/mail-core/accounts";
 import { useNotificationFeed, useNow } from "../notifications/feed";
 import { usePhone } from "../phone/queries";
 import { useTasks } from "../tasks/queries";
 import { useAssignedMails } from "./assigned";
-import { tileChoice, useLastVisit } from "./settings";
-import type { SourceState } from "./tile";
+import { tileChoice, tileRows, useKeepRows, useLastVisit } from "./settings";
+import type { SourceState, TileState } from "./tile";
 
 export type StartData = ReturnType<typeof useStart>;
 
@@ -52,9 +60,26 @@ const mailsHere = (
   return assigned.noAnswer ? mailsBeside(mails, assigned.mails) : mailsBesideAssigned(mails, me);
 };
 
+/** Wie viele Zeilen jede Kachel hat; solange eine Quelle nicht geantwortet hat, das von zuletzt. */
+const rowsNow = (
+  before: TileRows,
+  available: readonly StartTile[],
+  sources: Record<StartTile, SourceState>,
+  counts: Record<StartTile, number>,
+): TileRows =>
+  Object.fromEntries(
+    START_TILES.flatMap((id) => {
+      const answered = !sources[id].isPending && !sources[id].noAnswer;
+      if (answered) return available.includes(id) ? [[id, Math.min(counts[id], TILE_ROWS)]] : [];
+      return before[id] === undefined ? [] : [[id, before[id]]];
+    }),
+  );
+
 export const useStart = () => {
   const now = useNow();
   const me = useMe();
+  const people = usePeople();
+  const { isLoading: peopleLoading } = usePrincipals();
   const visit = useLastVisit(me);
   const choice = tileChoice.use();
   const feed = useNotificationFeed(now);
@@ -64,11 +89,19 @@ export const useStart = () => {
   const chat = useChannels();
   const assigned = useAssignedMails(!choice.hidden.includes("assigned"));
 
-  const available = START_TILES.filter(
-    (id) =>
-      (id !== "calls" || (phone.enabled && phone.allowed)) &&
-      (id !== "assigned" || assigned.exists),
-  );
+  const { ready } = useMailAccountState();
+  // Einmal je Besuch gelesen: Der Platzhalter ändert sich nicht, während die Seite sich füllt.
+  const [before] = useState(tileRows.get);
+  // Ob es diese beiden hier gibt, sagt erst die Antwort. Gab es sie zuletzt, halten sie so lange
+  // ihren Platz, statt die Kacheln unter sich nachträglich zu verschieben.
+  const here: Partial<Record<StartTile, boolean>> = {
+    calls:
+      phone.isPending && !phone.noAnswer
+        ? before.calls !== undefined
+        : phone.enabled && phone.allowed,
+    assigned: assigned.exists || (!ready && before.assigned !== undefined),
+  };
+  const available = START_TILES.filter((id) => here[id] !== false);
   const shown = shownTiles(choice, available);
   // Ohne Antwort weiß niemand, ob es hier Telefonie gibt: keine Kachel, aber auch kein „erledigt“.
   const callsUnknown = !choice.hidden.includes("calls") && (phone.isPending || phone.noAnswer);
@@ -78,12 +111,15 @@ export const useStart = () => {
   const calls = missedCalls(phone.calls, now);
   const channels = unreadChannels(chat.channels);
 
-  const states: Record<StartTile, SourceState> = {
-    events: feed.eventState,
+  const session: SourceState = { isPending: !me, noAnswer: false };
+  const sources: Record<StartTile, SourceState> = {
+    // Ohne Sitzung gibt es noch keine Kalender, die antworten könnten: Das ist kein leerer Tag.
+    events: either(session, feed.eventState),
     mails: either(boxes, feed.mailState),
-    tasks: taskState,
+    // Ebenso: Welche Aufgaben die eigenen sind, sagt erst die Sitzung.
+    tasks: either(session, taskState),
     assigned: either(boxes, assigned),
-    calls: { isPending: false, noAnswer: false },
+    calls: { isPending: phone.isPending, noAnswer: phone.noAnswer },
     chat: chat,
   };
   const counts: Record<StartTile, number> = {
@@ -94,19 +130,30 @@ export const useStart = () => {
     calls: calls.length,
     chat: channels.length,
   };
+  useKeepRows(
+    rowsNow(before, available, sources, counts),
+    !shown.some((id) => sources[id].isPending),
+  );
+  const stateOf = (id: StartTile): TileState => ({
+    ...sources[id],
+    expected: expectedRows(before, id),
+  });
   return {
     now,
     today: dateKey(now),
     me,
+    people,
+    /** Ob noch offen ist, wie die Person heißt. */
+    nameLoading: !me || peopleLoading,
     available,
     shown,
-    states,
+    stateOf,
     events,
     invitations: feed.invitations,
     next: [...feed.coming].sort((a, b) => a.start.getTime() - b.start.getTime())[0],
     mails,
-    /** „20+“, wenn es mehr sind als geladen. */
-    mailCount: feed.mailState.hasMore ? `${mails.length}+` : mails.length,
+    /** „20+“, wenn es mehr sind als geladen; „0+“ hieße nichts. */
+    mailCount: mails.length && feed.mailState.hasMore ? `${mails.length}+` : mails.length,
     newMails: newSince(mails, visit),
     tasks: mine.list,
     overdue: mine.overdue,
@@ -114,11 +161,16 @@ export const useStart = () => {
     calls,
     channels,
     online: chat.online,
-    /** Alles geladen und nirgends etwas: statt sechs leerer Kacheln steht dann ein Satz da. */
+    /** Ob noch etwas aussteht, das mitzählt; was nicht antwortet, steht nicht mehr aus. */
+    loading:
+      shown.some((id) => sources[id].isPending && !sources[id].noAnswer) ||
+      (!choice.hidden.includes("calls") && phone.isPending && !phone.noAnswer),
+    /** Alles geladen und in keiner gezeigten Kachel etwas. */
     done:
+      shown.length > 0 &&
       !callsUnknown &&
       shown.every((id) => {
-        const { isPending, noAnswer } = states[id];
+        const { isPending, noAnswer } = sources[id];
         return counts[id] === 0 && !isPending && !noAnswer;
       }),
   };
