@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { loginAt } from "./helpers";
+import { atRest } from "./motion";
 
 /**
  * Das iPhone legt die Tastatur über die Seite, ohne sie zu kürzen; die App passt sich selbst ein
@@ -24,14 +25,32 @@ const tapInPlace = async (page: Page, field: Locator) => {
   await expect(field).toBeFocused();
 };
 
+test("Kontakt am iPhone: Das angetippte Feld bleibt über der Tastatur @phone", async ({ page }) => {
+  await loginAt(page, "/contacts");
+  await page.getByRole("link", { name: "Neuer Kontakt" }).click();
+  const fields = page.getByRole("main").getByRole("textbox");
+  await expect(page.getByLabel("Vorname")).toBeVisible();
+  await atRest(page);
+  const boxes = await fields.evaluateAll((all) =>
+    all.map((field) => field.getBoundingClientRect().bottom),
+  );
+  const field = fields.nth(boxes.findLastIndex((bottom) => bottom < 700));
+  await tapInPlace(page, field);
+  await openKeyboard(page);
+  await expect
+    .poll(async () => {
+      const box = (await field.boundingBox())!;
+      return Math.floor(box.y + box.height);
+    })
+    .toBeLessThanOrEqual(VISIBLE);
+});
+
 test("Termin am iPhone: Das angetippte Feld bleibt über der Tastatur @phone", async ({ page }) => {
   await loginAt(page, "/calendar?event=new");
   const dialog = page.getByRole("dialog");
   const field = dialog.getByLabel("Teilnehmer", { exact: true });
   await expect(field).toBeInViewport({ ratio: 1 });
-  await dialog.evaluate((sheet) =>
-    Promise.all(sheet.getAnimations().map((motion) => motion.finished)),
-  );
+  await atRest(page);
   await tapInPlace(page, field);
   await openKeyboard(page);
 

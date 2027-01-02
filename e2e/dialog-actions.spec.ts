@@ -1,5 +1,7 @@
-import { expect, type Page, test } from "@playwright/test";
-import { loginAt } from "./helpers";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { berlinDay } from "./berlin";
+import { choose, loginAt, unique } from "./helpers";
+import { atRest } from "./motion";
 
 /**
  * Die Aktionen am Fuß eines Dialogs bleiben stehen, während der Inhalt darüber scrollt
@@ -9,13 +11,43 @@ const openNewEvent = async (page: Page) => {
   await loginAt(page, "/calendar?event=new");
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("Titel")).toBeVisible();
+  await atRest(page);
   return dialog;
+};
+
+/**
+ * Die letzten Pixelzeilen des Dialogs, zwischen seinen runden Ecken. Aus einem Bild der ganzen Seite:
+ * Mit `clip` zeichnet Chromium neu, und was sonst durchscheint, fehlt.
+ */
+const bottomRows = async (page: Page, dialog: Locator) => {
+  const edge = (await dialog.boundingBox())!;
+  const png = await page.screenshot();
+  return page.evaluate(
+    async ({ base64, x, bottom, width }) => {
+      const blob = await (await fetch(`data:image/png;base64,${base64}`)).blob();
+      const bitmap = await createImageBitmap(blob);
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const context = canvas.getContext("2d")!;
+      context.drawImage(bitmap, 0, 0);
+      const scale = bitmap.width / window.innerWidth;
+      const rows = 4 * scale;
+      return context
+        .getImageData(x * scale, Math.floor(bottom * scale) - rows, width * scale, rows)
+        .data.join();
+    },
+    {
+      base64: png.toString("base64"),
+      x: Math.ceil(edge.x) + 24,
+      bottom: edge.y + edge.height,
+      width: Math.floor(edge.width) - 48,
+    },
+  );
 };
 
 const checkActionsStay = async (page: Page) => {
   const dialog = await openNewEvent(page);
   const save = dialog.getByRole("button", { name: "Speichern" });
-  const place = () => save.boundingBox();
+  const place = async () => (await save.boundingBox())!.y;
 
   // Sonst prüfte der Test einen Dialog, der ganz auf den Schirm passt.
   await expect
@@ -24,26 +56,15 @@ const checkActionsStay = async (page: Page) => {
   await expect(save).toBeInViewport({ ratio: 1 });
   await expect(dialog.getByRole("button", { name: "Abbrechen" })).toBeInViewport({ ratio: 1 });
 
-  const edge = (await dialog.boundingBox())!;
-  /** Die letzten Pixelzeilen des Dialogs, zwischen seinen runden Ecken. */
-  const bottomRows = () =>
-    page.screenshot({
-      clip: {
-        x: Math.ceil(edge.x) + 24,
-        y: Math.floor(edge.y + edge.height) - 4,
-        width: Math.floor(edge.width) - 48,
-        height: 4,
-      },
-    });
-
   const before = await place();
-  const rowsBefore = await bottomRows();
+  const rowsBefore = await bottomRows(page, dialog);
   await dialog.evaluate((sheet) => sheet.scrollTo(0, sheet.scrollHeight));
-  expect(await place()).toEqual(before);
+  // Am Ende gleicht Chromium Bruchteile eines Pixels aus.
+  expect(Math.abs((await place()) - before)).toBeLessThan(0.5);
 
   // Am Ende liegt nichts mehr unter den Aktionen. Sieht der Rand vorher gleich aus, schien auch da
   // nichts durch: Der Dialog steht oft auf einem halben Pixel, da blieb eine Zeile Inhalt sichtbar.
-  expect((await bottomRows()).equals(rowsBefore), "Rand unter den Aktionen").toBe(true);
+  expect((await bottomRows(page, dialog)) === rowsBefore, "Rand unter den Aktionen").toBe(true);
   const gaps = await dialog.evaluate((sheet) => {
     const actions = sheet.querySelector("[data-dialog-actions]")!;
     const last = actions.previousElementSibling!.getBoundingClientRect();
@@ -54,16 +75,48 @@ const checkActionsStay = async (page: Page) => {
     };
   });
   expect(gaps.above).toBeGreaterThanOrEqual(4);
-  expect(gaps.below).toBeLessThanOrEqual(1);
+  // Der Rahmen (1 px) und höchstens ein Bruchteil.
+  expect(gaps.below).toBeLessThan(1.5);
 };
 
-test("Termin: Speichern und Abbrechen bleiben beim Scrollen stehen", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 640 });
-  await checkActionsStay(page);
-});
+// Je nach Höhe liegt der untere Rand auf einem anderen Bruchteil eines Pixels.
+for (const height of [640, 644])
+  test(`Termin: Speichern und Abbrechen bleiben beim Scrollen stehen (${height} px)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height });
+    await checkActionsStay(page);
+  });
 
 test("Termin: Speichern und Abbrechen bleiben beim Scrollen stehen @phone", async ({ page }) => {
   await checkActionsStay(page);
+});
+
+test("Termin: Der Fokus auf „Speichern“ lässt die Stelle im Formular stehen", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 640 });
+  const dialog = await openNewEvent(page);
+  const save = dialog.getByRole("button", { name: "Speichern" });
+  await save.focus();
+  await expect(save).toBeFocused();
+  expect(await dialog.evaluate((sheet) => sheet.scrollTop)).toBe(0);
+});
+
+/** Bleiben sie stehen, dürfen die Aktionen den Inhalt nicht verdrängen: höchstens zwei Reihen. */
+test("Termin einer Serie: Die Aktionen bleiben am Handy flach @phone", async ({ page }) => {
+  const title = unique("Wartung");
+  await loginAt(page, `/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T08:00`);
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Titel").fill(title);
+  await choose(dialog.getByLabel("Wiederholen"), "Wöchentlich");
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await page.goto(`/calendar?date=${berlinDay(1)}&view=agenda`);
+  await page.getByRole("list", { name: "Liste" }).getByText(title).nth(1).click();
+  await expect(dialog.getByRole("button", { name: "Serie löschen" })).toBeVisible();
+  const actions = dialog.locator("[data-dialog-actions]");
+  await expect(actions.getByRole("button", { name: "Bearbeiten" })).toBeVisible();
+  expect((await actions.boundingBox())!.height).toBeLessThanOrEqual(120);
 });
 
 test("Termin: Die Linie über den Aktionen zeigt, dass der Inhalt darunter weitergeht", async ({
