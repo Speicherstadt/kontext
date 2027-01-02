@@ -158,10 +158,12 @@ export const TopLine = ({
 /**
  * Ein Abzeichen mit Adresse. Ein Grid, keine Flexbox: Seine letzte Spalte schrumpft bis auf die
  * Mindestbreite, die sie bekommt, das Abzeichen in der Zeile nicht weiter. Eine Flexbox zählte die
- * ganze Adresse als Mindestbreite und schrumpfte nie, mit `min-w-0` dagegen bis auf nichts.
+ * ganze Adresse als Mindestbreite und schrumpfte nie, mit `min-w-0` dagegen bis auf nichts. Die
+ * eigene Zeilenhöhe hält es mit Rahmen bei 18 px wie die Marken: Auf der Startseite erbte es 20 px,
+ * und mit dem Rahmen wurde die Zeile höher als ihr Platzhalter.
  */
 const BADGE =
-  "grid items-center gap-1 rounded-md border border-border bg-bg px-1.5 text-[11px] font-medium text-muted";
+  "grid items-center gap-1 rounded-md border border-border bg-bg px-1.5 text-[11px] leading-4 font-medium text-muted";
 
 /**
  * Die eigene Adresse, an die eine Mail ging, wenn es nicht die Hauptadresse des Postfachs ist. Wird
