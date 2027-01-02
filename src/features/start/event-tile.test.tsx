@@ -26,20 +26,42 @@ const item = (title: string, start: string, end: string, event: object = {}) =>
     event: { id: title, accountId: "a", calendarIds: {}, title, start, ...event },
   }) as unknown as FeedEvent;
 
+const PEOPLE = [
+  { id: "me", name: "Jonas Weber", email: "jonas@weber.test" },
+  { id: "anna", name: "Anna Weber", email: "anna@weber.test" },
+];
+
 /** Heute ist der 15. Dezember 2026; Berlin ist eine Stunde vor UTC. */
 const show = (events: FeedEvent[], invitations: FeedEvent[] = []) =>
   render(
     <EventTile
       today="2026-12-15"
+      me="me"
+      people={PEOPLE}
       events={events}
       invitations={invitations}
-      state={{ isPending: false, noAnswer: false }}
+      state={{ isPending: false, noAnswer: false, expected: 2 }}
     />,
   );
 const timeOf = (title: string) =>
   screen.getByText(title).closest("li")!.querySelector(".font-mono")!.textContent;
 
 describe("Termine heute", () => {
+  it("nennt die anderen Teilnehmer mit Namen, sonst mit Adresse, und nie, wer liest", () => {
+    const at = (calendarAddress: string, name?: string) => ({ calendarAddress, name });
+    show([
+      item("Besprechung", "2026-12-15T09:00:00Z", "2026-12-15T10:00:00Z", {
+        participants: {
+          a: at("mailto:Jonas@weber.test", "Jonas"),
+          b: at("mailto:anna@weber.test"),
+          c: at("mailto:markus@hoffmann.test", "Markus Hoffmann"),
+          d: at("mailto:bau@amt.test"),
+        },
+      }),
+    ]);
+    screen.getByText("Anna Weber, Markus Hoffmann, bau@amt.test");
+  });
+
   it("sagt je Termin, was von ihm auf heute fällt", () => {
     show([
       item("Besprechung", "2026-12-15T09:00:00Z", "2026-12-15T10:00:00Z"),

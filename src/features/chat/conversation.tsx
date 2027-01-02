@@ -157,7 +157,7 @@ export const Conversation = ({
         aria-label={title}
         className={cn(
           // Ohne `min-w-0` zögen mehrere Dateien am Eingabefeld das Gespräch breiter als das Fenster.
-          "relative h-full min-h-0 min-w-0 flex-1 flex-col",
+          "enter-content relative h-full min-h-0 min-w-0 flex-1 flex-col",
           threadId ? "hidden lg:flex" : "flex",
         )}
         onDragOver={(event) => {

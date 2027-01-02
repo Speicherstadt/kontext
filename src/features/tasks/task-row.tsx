@@ -69,6 +69,13 @@ const TaskFacts = ({
   );
 };
 
+/**
+ * Ab `md` eine Zeile wie in den anderen Kacheln der Startseite (start/tile-row.tsx): Titel und Angaben
+ * nebeneinander, die Fälligkeit überall an derselben Stelle.
+ */
+const ONE_LINE =
+  "md:h-5 md:min-h-0 md:flex-row md:items-baseline md:justify-start md:gap-4 md:pl-1.5 md:*:flex-1 pointer-coarse:md:h-6 pointer-coarse:md:min-h-0";
+
 export const TaskRow = ({
   task,
   today,
@@ -79,6 +86,7 @@ export const TaskRow = ({
   onToggle,
   onDelete,
   inTasks = true,
+  oneLine = false,
 }: {
   task: Task;
   today: string;
@@ -93,6 +101,7 @@ export const TaskRow = ({
   onDelete?: () => void;
   /** Within the tasks app the view stays as it is; elsewhere (a contact) it opens the task. */
   inTasks?: boolean;
+  oneLine?: boolean;
 }) => {
   const done = task.status === "done";
   return (
@@ -119,7 +128,12 @@ export const TaskRow = ({
           search={inTasks ? (prev) => ({ ...prev, task: task.id }) : { task: task.id }}
           className="flex min-w-0 flex-1 items-start gap-3 rounded-[10px] py-2.5 pr-3 text-fg no-underline"
         >
-          <span className="flex pointer-coarse:min-h-11 min-w-0 flex-1 flex-col justify-center gap-1">
+          <span
+            className={cn(
+              "flex pointer-coarse:min-h-11 min-w-0 flex-1 flex-col justify-center gap-1",
+              oneLine && ONE_LINE,
+            )}
+          >
             <span className={cn("truncate font-medium", done && "text-muted line-through")}>
               {task.title}
             </span>

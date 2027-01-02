@@ -391,7 +391,7 @@ test.describe("Weitere Kontakte", () => {
     await expect(list.getByRole("listitem", { name: "Anna Weber" })).toHaveCount(0);
 
     await nora.getByRole("button", { name: "Zu Kontakten hinzufügen" }).click();
-    await expect(page.getByRole("status")).toHaveText(`${name} steht jetzt in Ihren Kontakten`);
+    await expect(page.getByRole("status")).toHaveText(`${name} steht jetzt in den Kontakten`);
     await expect(nora).toHaveCount(0);
     await expect(page.getByRole("link", { name: new RegExp(`Nora Neukunde ${id}`) })).toBeVisible();
   });

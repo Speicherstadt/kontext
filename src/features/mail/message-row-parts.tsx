@@ -80,6 +80,39 @@ export const PickColumn = ({
   </div>
 );
 
+/** Der Absender, bei einer ungelesenen Mail mit dem Punkt davor. */
+export const Sender = ({
+  who,
+  unread,
+  highlight,
+}: {
+  who: string;
+  unread: boolean;
+  highlight?: Row["highlight"];
+}) => (
+  <>
+    {unread ? (
+      <>
+        {/* Erzwungene Farben verwerfen den Akzent; eine Farbe des Systems hält den Punkt sichtbar. */}
+        <span
+          aria-hidden="true"
+          className="mr-1.5 mb-px inline-block size-1.5 rounded-full bg-accent align-middle forced-colors:bg-[CanvasText]"
+        />
+        <span className="sr-only">{m.mail_filter_unread()}, </span>
+      </>
+    ) : null}
+    <Highlighted text={who || "—"} terms={highlight} />
+  </>
+);
+
+export const FlagMark = ({ className }: { className?: string }) => (
+  <Flag
+    size={12}
+    className={cn("shrink-0 fill-flag-ink text-flag-ink", className)}
+    aria-label={m.mail_flagged()}
+  />
+);
+
 /** Who, how many in the conversation, whose task it is in the team, the flag and the date. */
 export const TopLine = ({
   row,
@@ -97,17 +130,7 @@ export const TopLine = ({
 }) => (
   <span className="flex items-baseline gap-2">
     <span className={cn("min-w-0 truncate", unread && "font-semibold")}>
-      {unread ? (
-        <>
-          {/* Erzwungene Farben verwerfen den Akzent; eine Farbe des Systems hält den Punkt sichtbar. */}
-          <span
-            aria-hidden="true"
-            className="mr-1.5 mb-px inline-block size-1.5 rounded-full bg-accent align-middle forced-colors:bg-[CanvasText]"
-          />
-          <span className="sr-only">{m.mail_filter_unread()}, </span>
-        </>
-      ) : null}
-      <Highlighted text={who || "—"} terms={row.highlight} />
+      <Sender who={who} unread={unread} highlight={row.highlight} />
       {group && group.count > 1 ? (
         <span className="sr-only">, {m.mail_thread_count({ count: group.count })}</span>
       ) : null}
@@ -119,13 +142,7 @@ export const TopLine = ({
       </span>
     ) : null}
     {assignment}
-    {isFlagged(row.email) ? (
-      <Flag
-        size={12}
-        className="ml-auto shrink-0 fill-flag-ink text-flag-ink"
-        aria-label={m.mail_flagged()}
-      />
-    ) : null}
+    {isFlagged(row.email) ? <FlagMark className="ml-auto" /> : null}
     <span
       className={cn(
         "shrink-0 font-mono text-[12px] text-muted",

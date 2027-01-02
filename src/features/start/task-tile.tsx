@@ -3,12 +3,12 @@ import { useRef } from "react";
 import { useToast } from "@/components/ui/toast";
 import { usePeople } from "@/directory/queries";
 import { firstName } from "@/lib/chat";
-import { TILE_ROWS } from "@/lib/start-day";
+import { TILE_ROWS } from "@/lib/start-tiles";
 import { boardKey, type Task } from "@/lib/tasks";
 import { m } from "@/paraglide/messages";
 import { useBoards, useTaskActions } from "../tasks/queries";
 import { TaskRow } from "../tasks/task-row";
-import { type SourceState, Tile } from "./tile";
+import { Tile, type TileState } from "./tile";
 
 /** Hakt ab, mit „Rückgängig“. */
 const useTickOff = () => {
@@ -35,7 +35,7 @@ export const TaskTile = ({
   tasks: Task[];
   today: string;
   me: string;
-  state: SourceState;
+  state: TileState;
 }) => {
   const people = usePeople();
   const boards = useBoards();
@@ -53,12 +53,13 @@ export const TaskTile = ({
   };
   const onToggle = (task: Task) => {
     // Die Zeile geht mit dem Haken; der Fokus bleibt in der Kachel, statt auf die Seite zu fallen.
-    frame.current?.querySelector<HTMLElement>("h2 a")?.focus({ preventScroll: true });
+    frame.current?.querySelector("h2")?.closest("a")?.focus({ preventScroll: true });
     void tickOff(task);
   };
   return (
     <div ref={frame}>
       <Tile
+        id="tasks"
         title={m.nav_tasks()}
         count={tasks.length}
         all={{ to: "/tasks" }}
@@ -75,6 +76,7 @@ export const TaskTile = ({
               note={noteOf(task)}
               assignee={null}
               inTasks={false}
+              oneLine
               onToggle={() => onToggle(task)}
             />
           </li>

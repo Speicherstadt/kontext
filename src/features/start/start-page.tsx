@@ -1,28 +1,30 @@
 /**
- * Die Startseite: was heute ansteht, aus allen Bereichen, als Kacheln. Steht nirgends etwas an,
- * ein Satz statt leerer Kacheln.
+ * Die Startseite: was heute ansteht, aus allen Bereichen, als Kacheln. Sie bleiben auch leer stehen;
+ * steht nirgends etwas an, sagt es die Zeile unter der Begrüßung.
  */
 import { useNavigate } from "@tanstack/react-router";
-import { CircleCheck, SlidersHorizontal } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { SlidersHorizontal } from "lucide-react";
+import { useState } from "react";
+import { openHelp } from "@/components/shell/open-help";
+import { openSearch } from "@/components/shell/open-search";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Button } from "@/components/ui/button";
 import { ShortcutKeys } from "@/components/ui/kbd";
-import { useMediaQuery } from "@/components/use-media-query";
 import { useShortcuts } from "@/components/use-shortcuts";
-import { usePeople } from "@/directory/queries";
 import { firstName } from "@/lib/chat";
 import { LOCALE } from "@/lib/locale";
-import { dayPart, TILE_ROWS } from "@/lib/start-day";
-import { type StartTile, tileColumns } from "@/lib/start-tiles";
+import { dayPart } from "@/lib/start-day";
+import { type StartTile, TILE_ROWS } from "@/lib/start-tiles";
 import { m } from "@/paraglide/messages";
 import { CallTile } from "./call-tile";
 import { ChatTile } from "./chat-tile";
 import { CustomizeDialog } from "./customize-dialog";
-import { EventTile, NextEvent } from "./event-tile";
+import { amount, DayLine } from "./day-line";
+import { EventTile } from "./event-tile";
 import { MailRows } from "./mail-tile";
 import { TaskTile } from "./task-tile";
 import { Tile } from "./tile";
+import { GreetingPlaceholder, START_PAGE } from "./tile-placeholder";
 import { type StartData, useStart } from "./use-start";
 
 const longDay = new Intl.DateTimeFormat(LOCALE, {
@@ -43,84 +45,70 @@ const greeting = (now: Date, name: string): string => {
   return name ? named({ name }) : plain();
 };
 
-const amount = (
-  count: number | string,
-  one: () => string,
-  many: (input: { count: number | string }) => string,
-) => (count === 1 ? one() : many({ count }));
-
-/** „3 Termine, 7 neue Mails, 1 überfällige Aufgabe“, nur aus Kacheln, die zu sehen sind. */
-const Summary = ({ data }: { data: StartData }) => {
-  const { shown, events, mails, mailCount, overdue } = data;
-  const facts = [
-    shown.includes("events") && events.length
-      ? amount(events.length, m.start_sum_events_one, m.start_sum_events)
-      : "",
-    shown.includes("mails") && mails.length
-      ? amount(mailCount, m.start_sum_mails_one, m.start_sum_mails)
-      : "",
-  ].filter(Boolean);
-  const late = shown.includes("tasks") && overdue > 0;
-  if (!facts.length && !late) return null;
+/** Die Begrüßung erst mit dem Namen: Er käme sonst einen Augenblick nach ihr. */
+const Greeting = ({ data: { now, me, people, nameLoading } }: { data: StartData }) => {
+  const name = firstName(people.find(({ id }) => id === me)?.name ?? "");
   return (
-    <>
-      <span aria-hidden="true" className="hidden md:inline">
-        {" · "}
-      </span>
-      <span className="block md:inline">
-        {facts.join(", ")}
-        {facts.length && late ? ", " : ""}
-        {late ? (
-          <span className="font-semibold text-danger">
-            {amount(overdue, m.start_sum_overdue_one, m.start_sum_overdue)}
-          </span>
-        ) : null}
-      </span>
-    </>
+    <h1 className="m-0 text-[22px] leading-7 font-semibold">
+      {nameLoading && !name ? (
+        <>
+          <span className="sr-only">{greeting(now, "")}</span>
+          <GreetingPlaceholder />
+        </>
+      ) : (
+        greeting(now, name)
+      )}
+    </h1>
   );
 };
 
 const Header = ({ data, onCustomize }: { data: StartData; onCustomize: () => void }) => {
-  const name = usePeople().find(({ id }) => id === data.me)?.name ?? "";
   return (
-    <header className="flex items-start gap-3">
-      <div className="min-w-0 flex-1">
-        <h1 className="m-0 text-[22px] leading-tight font-semibold">
-          {greeting(data.now, firstName(name))}
-        </h1>
-        <p className="m-0 mt-1 text-[14px] text-muted">
-          {longDay.format(data.now)}
-          <Summary data={data} />
-        </p>
+    <header className="flex flex-col gap-4">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <Greeting data={data} />
+          <p className="m-0 mt-1 text-[14px] leading-5 text-muted">{longDay.format(data.now)}</p>
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          title={m.start_customize()}
+          aria-label={m.start_customize()}
+          onClick={onCustomize}
+        >
+          <SlidersHorizontal size={20} />
+        </Button>
       </div>
-      <Button
-        variant="ghost"
-        size="icon"
-        title={m.start_customize()}
-        aria-label={m.start_customize()}
-        onClick={onCustomize}
-      >
-        <SlidersHorizontal size={20} />
-      </Button>
+      {/* Auch leer da, schon beim Laden: Was später darin steht, verschiebt keine Kachel. */}
+      {data.shown.length > 0 ? (
+        <p className="m-0 h-5 text-[14px] leading-5 text-muted">
+          <DayLine data={data} />
+        </p>
+      ) : null}
     </header>
   );
 };
 
 const StartTileView = ({ id, data }: { id: StartTile; data: StartData }) => {
-  const { now, today, me, states, mails, assigned, newMails } = data;
+  const { now, today, me, stateOf, mails, assigned, newMails } = data;
+  const state = stateOf(id);
   switch (id) {
     case "events":
       return (
         <EventTile
           today={today}
+          me={me}
+          people={data.people}
           events={data.events}
           invitations={data.invitations}
-          state={states.events}
+          state={state}
         />
       );
     case "mails":
       return (
         <Tile
+          id={id}
           title={m.notifications_mails()}
           count={data.mailCount}
           note={newMails ? amount(newMails, m.start_since_one, m.start_since) : null}
@@ -129,7 +117,7 @@ const StartTileView = ({ id, data }: { id: StartTile; data: StartData }) => {
             params: { accountId: "all", mailboxId: "inbox" },
             search: { unread: true },
           }}
-          state={states.mails}
+          state={state}
           empty={m.start_mails_empty()}
         >
           {mails.length ? (
@@ -140,93 +128,47 @@ const StartTileView = ({ id, data }: { id: StartTile; data: StartData }) => {
         </Tile>
       );
     case "tasks":
-      return <TaskTile tasks={data.tasks} today={today} me={me} state={states.tasks} />;
+      return <TaskTile tasks={data.tasks} today={today} me={me} state={state} />;
     case "assigned":
       return (
         <Tile
+          id={id}
           title={m.start_assigned()}
           count={assigned.total}
           all={{
             to: "/mail/$accountId/$mailboxId",
             params: { accountId: "all", mailboxId: "assigned" },
           }}
-          state={states.assigned}
+          state={state}
           empty={m.start_assigned_empty()}
         >
           {assigned.mails.length ? <MailRows mails={assigned.mails} /> : null}
         </Tile>
       );
     case "calls":
-      return <CallTile calls={data.calls} now={now} />;
+      return <CallTile calls={data.calls} now={now} state={state} />;
     case "chat":
-      return <ChatTile channels={data.channels} online={data.online} state={states.chat} />;
+      return <ChatTile channels={data.channels} online={data.online} state={state} />;
   }
 };
 
-/** Die Überschrift, die nach dem letzten Haken statt der Kacheln dasteht. */
-const DONE_ID = "start-done";
-
-/**
- * Gehen die Kacheln mit dem letzten Haken, nimmt ihre Nachfolgerin den Fokus, der in ihnen stand;
- * sonst fiele er auf die Seite. Beim Wechsel in einen anderen Bereich gibt es sie nicht.
- */
-const useFocusToDone = () => {
-  const tiles = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const box = tiles.current;
-    return () => {
-      if (!box?.contains(document.activeElement)) return;
-      setTimeout(() => document.getElementById(DONE_ID)?.focus({ preventScroll: true }));
-    };
-  }, []);
-  return tiles;
-};
-
-const Tiles = ({ data }: { data: StartData }) => {
-  const box = useFocusToDone();
-  const wide = useMediaQuery("(min-width: 1280px)");
-  const medium = useMediaQuery("(min-width: 768px)");
-  const columns = tileColumns(data.shown, wide ? 3 : medium ? 2 : 1);
-  return (
-    <div ref={box} className="flex items-start gap-4">
-      {columns.map((tiles) => (
-        <div key={tiles[0]} className="flex min-w-0 flex-1 flex-col gap-4">
-          {tiles.map((id) => (
-            <StartTileView key={id} id={id} data={data} />
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-};
-
-/** Nichts steht an: das, der nächste Termin und was man von hier aus tippen kann. */
-const AllDone = ({ data }: { data: StartData }) => (
-  <div className="flex items-start gap-3 border-t border-border pt-8">
-    <CircleCheck size={24} aria-hidden="true" className="shrink-0 text-success" />
-    <div className="flex min-w-0 flex-col gap-1">
-      <h2 id={DONE_ID} tabIndex={-1} className="m-0 text-[16px] leading-6 font-semibold">
-        {m.start_done()}
-      </h2>
-      <p className="m-0 text-[14px] text-muted">{m.start_done_text()}</p>
-      {data.next && data.shown.includes("events") ? (
-        <NextEvent item={data.next} today={data.today} />
-      ) : null}
-      <ul className="m-0 mt-4 hidden list-none flex-wrap gap-x-6 gap-y-2 p-0 text-[13px] text-muted pointer-fine:flex">
-        {(
-          [
-            ["compose", m.mail_compose()],
-            ["searchAll", m.search_all_open()],
-            ["help", m.shortcuts_open()],
-          ] as const
-        ).map(([action, label]) => (
-          <li key={action} className="flex items-center gap-2">
-            <ShortcutKeys action={action} /> {label}
-          </li>
-        ))}
-      </ul>
-    </div>
-  </div>
+/** Was man tun kann, wenn nichts ansteht, mit der Taste dafür; ohne Tastatur bleibt es weg. */
+const Shortcuts = ({ onCompose }: { onCompose: () => void }) => (
+  <ul className="m-0 -mx-3 hidden list-none flex-wrap gap-x-2 p-0 pointer-fine:flex">
+    {(
+      [
+        ["compose", m.mail_compose(), onCompose],
+        ["searchAll", m.search_all_open(), openSearch],
+        ["help", m.shortcuts_open(), openHelp],
+      ] as const
+    ).map(([action, label, onClick]) => (
+      <li key={action}>
+        <Button variant="ghost" size="sm" className="font-normal" onClick={onClick}>
+          <ShortcutKeys action={action} /> {label}
+        </Button>
+      </li>
+    ))}
+  </ul>
 );
 
 export const StartPage = () => {
@@ -234,22 +176,26 @@ export const StartPage = () => {
   const navigate = useNavigate();
   const [customizing, setCustomizing] = useState(false);
   const customize = () => setCustomizing(true);
-  useShortcuts({ c: () => void navigate({ to: "/mail", search: { compose: "new" } }) });
+  const compose = () => void navigate({ to: "/mail", search: { compose: "new" } });
+  useShortcuts({ c: compose });
   return (
     <div className="flex h-full min-w-0 flex-1 flex-col">
       <main className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex max-w-[1400px] flex-col gap-6 px-4 pt-4 pb-10 md:px-8 md:pt-6">
+        <div className={START_PAGE}>
           <Header data={data} onCustomize={customize} />
           {data.shown.length === 0 ? (
             <div className="flex flex-col items-start gap-3 border-t border-border pt-8">
               <p className="m-0 text-[14px] text-muted">{m.start_none()}</p>
               <Button onClick={customize}>{m.start_customize()}</Button>
             </div>
-          ) : data.done ? (
-            <AllDone data={data} />
           ) : (
-            <Tiles data={data} />
+            <div className="flex flex-col gap-4">
+              {data.shown.map((id) => (
+                <StartTileView key={id} id={id} data={data} />
+              ))}
+            </div>
           )}
+          {data.done ? <Shortcuts onCompose={compose} /> : null}
         </div>
       </main>
       <TabBar />
