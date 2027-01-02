@@ -21,7 +21,7 @@ Only with [Stalwart Enterprise](installation-enterprise.md#stalwart-enterprise);
 
 ### Set it up { #sso-setup }
 
-1. Open *Settings → Company → Sign-in with company account (SSO)*.
+1. Open *Administration → Sign-in with company account (SSO)*.
 2. Under **Provider**, enter the data of the app you registered for Kontext at the provider, with the redirect URL shown, and choose “Save”.
 3. Under **Domains**, choose per domain *Sign-in with company account* and *Accounts over SCIM*, then “Save”.
 4. Choose **Test connection**: does the provider answer, and does Stalwart send the sign-in for each domain to it?
@@ -58,7 +58,7 @@ The provider creates the accounts itself, changes names and addresses and blocks
 
 For computers several people use (reception, front desk).
 
-1. Open *Settings → Company → Sign out after inactivity*.
+1. Open *Administration → Sign out after inactivity*.
 2. Choose a time: off (as at first), 15 or 30 minutes, 1, 4 or 8 hours.
 3. Choose “Save”.
 

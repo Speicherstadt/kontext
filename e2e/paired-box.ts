@@ -8,7 +8,7 @@ import { either } from "./ui-text";
  * the Fritzbox login, Jonas as the one who rings, and the box on a control port of its own.
  */
 export const pairBox = async (page: Page, controlPort: number) => {
-  await page.goto("/settings?section=phone");
+  await page.goto("/admin?section=phone");
   const line = page.getByRole("region", { name: either("phone_line") });
   await line.getByLabel(either("phone_line_username")).fill("kontext620");
   await line.getByLabel(either("phone_line_password")).fill("geheim");

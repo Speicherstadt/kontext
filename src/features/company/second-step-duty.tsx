@@ -110,7 +110,7 @@ const DutyDialog = ({
             {duty.external ? null : (
               <Link
                 to="/second-step"
-                search={{ redirect: "/settings?section=employees" }}
+                search={{ redirect: "/admin?section=employees" }}
                 className="font-medium text-fg underline underline-offset-2"
               >
                 {m.company_duty_unproven_link()}

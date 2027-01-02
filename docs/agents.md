@@ -52,7 +52,7 @@ Like an agent, it sends nothing outside and deletes nothing: you send drafts you
 appointments it only invites colleagues.
 
 - **Setting up:** The company admin enters a key for the
-  Claude API (console.anthropic.com) under *Settings → Chat* and chooses the model
+  Claude API (console.anthropic.com) under *Administration → Team chat → Assistant in the chat* and chooses the model
   ([Installation → AI agents](installation-modules.md#ki-agenten)). Without a key there is no
   assistant.
 - **Costs:** Anthropic bills by usage; a question with a few lookups usually costs a few cents with
