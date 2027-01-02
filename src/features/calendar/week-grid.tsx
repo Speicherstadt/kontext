@@ -136,7 +136,7 @@ export const WeekGrid = ({
     allDay.some((list) => list.length > 0) || untimedTasks.some((list) => list.length > 0);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="enter-fade flex min-h-0 flex-1 flex-col">
       <div
         className={cn(FIXED_ROW, !showDayHeader && "hidden")}
         style={{ gridTemplateColumns: columns }}

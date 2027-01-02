@@ -10,6 +10,20 @@ Versions without an entry are left out.
 
 - Caddy's log leaves out the secret part of addresses: links to calendars and video meetings, answers to
   invitations and the token for joining a call. **Upgrade** Reload Caddy.
+- Short texts beside “Assigned to me”, “My key” and the like no longer address you: “No open mails” instead of “No open
+  mails for you”, “since the last visit” instead of “since your last visit”. In the bell, “New for you” is now
+  “Newly assigned”.
+- Start page on the PC: one wide tile per area below the other, as on the phone, with more in each line, such as the
+  start of a mail or who else is in an event. Tiles no longer change places when the window's width changes, and from
+  the second visit on they stay put while something still loads.
+- Start page: the tiles stay when nothing is waiting, each with a short sentence. What is due today, or
+  “All done” and your next appointment, has its own line under the date. On a PC, buttons for a new mail, the search and
+  the shortcuts follow below the tiles when all is done.
+- Folders on the phone: they open inside the frame of the mail list, so the top line with its small “New mail” button and
+  the tab bar stay where they are. New: “Filter folders” finds folders of all mailboxes by name.
+- On the phone, an opened mail, contact, task, chat or setting now slides over the list, and back out again when you go
+  back; the folders slide in beside the mail list. On the PC the content comes in with a short movement, as do dialogs
+  and menus. Nothing moves with “Reduce motion” switched on in the system; older browsers change views at once.
 - Controls react up to their drawn edge, most noticeably with the mouse: the day/week/month switch in the calendar and
   the other switches like it, task rows in lists and in the calendar's list, shared mailboxes in the administration,
   and the attendees and resources of an appointment.
@@ -63,6 +77,8 @@ Versions without an entry are left out.
   they kept the rights they had.
 - On tablets and other touch screens, the icons in the bar on the left are larger and easier to hit. In a low window,
   such as a phone held sideways, they keep that size and the bar scrolls.
+- On phones and tablets, tapping an open selection box again closes it, for example the calendar of a new appointment.
+  Before, it opened again at once.
 
 ## 0.2.4 – 2026-12-29
 

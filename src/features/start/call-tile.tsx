@@ -3,51 +3,60 @@ import { Link } from "@tanstack/react-router";
 import { PhoneMissed } from "lucide-react";
 import { listDate } from "@/lib/format";
 import { type PhoneCall, readableNumber } from "@/lib/phone";
-import { TILE_ROWS } from "@/lib/start-day";
+import { TILE_ROWS } from "@/lib/start-tiles";
 import { m } from "@/paraglide/messages";
 import { soundLength } from "../../../server/model/phone-sounds";
 import { useCallerName } from "../phone/use-caller";
-import { ROW, RowIcon, RowText, type SourceState, Tile } from "./tile";
-
-const LOADED: SourceState = { isPending: false, noAnswer: false };
+import { Tile, type TileState } from "./tile";
+import { ROW, RowEnd, RowIcon, RowMain, RowName, RowText, RowTime } from "./tile-row";
 
 const CallRow = ({ call, now }: { call: PhoneCall; now: Date }) => {
   const caller = useCallerName(call.remote);
-  const facts = [
-    caller.contact ? readableNumber(call.remote) : "",
+  const number = caller.contact ? readableNumber(call.remote) : "";
+  const about = [
     call.line ?? "",
     call.topic ?? "",
     call.voicemailSeconds ? m.phone_voicemail({ length: soundLength(call.voicemailSeconds) }) : "",
-  ].filter(Boolean);
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <li>
       <Link to="/phone" search={{ calls: "missed", call: call.id }} className={ROW}>
         <RowIcon>
-          <PhoneMissed size={16} aria-hidden="true" className="mt-0.5 text-danger" />
+          <PhoneMissed size={16} aria-hidden="true" className="mt-0.5 text-danger md:mt-0" />
         </RowIcon>
         <RowText>
-          <span className="flex items-baseline gap-2">
-            <span className="min-w-0 flex-1 truncate font-medium">{caller.name}</span>
-            <span className="shrink-0 font-mono text-[12px] text-muted">
-              {listDate(call.startedAt, now)}
-            </span>
-          </span>
-          {facts.length ? (
-            <span className="truncate text-[13px] text-muted">{facts.join(" · ")}</span>
-          ) : null}
+          <RowName className="font-medium">{caller.name}</RowName>
+          <RowMain className="truncate text-[13px] text-muted md:flex md:gap-4">
+            <span className="md:w-32 md:shrink-0 md:truncate">{number}</span>
+            {number && about ? <span className="md:hidden"> · </span> : null}
+            <span className="md:min-w-0 md:truncate">{about}</span>
+          </RowMain>
+          <RowEnd>
+            <RowTime>{listDate(call.startedAt, now)}</RowTime>
+          </RowEnd>
         </RowText>
       </Link>
     </li>
   );
 };
 
-export const CallTile = ({ calls, now }: { calls: PhoneCall[]; now: Date }) => (
+export const CallTile = ({
+  calls,
+  now,
+  state,
+}: {
+  calls: PhoneCall[];
+  now: Date;
+  state: TileState;
+}) => (
   <Tile
+    id="calls"
     title={m.start_calls()}
     count={calls.length}
     all={{ to: "/phone", search: { calls: "missed" } }}
-    // Die Kachel gibt es erst, wenn das Telefon geantwortet hat.
-    state={LOADED}
+    state={state}
     empty={m.start_calls_empty()}
   >
     {calls.slice(0, TILE_ROWS).map((call) => (
