@@ -43,9 +43,9 @@ Jump to: [Keyboard](accessibility-keyboard.md) · [Screen readers](#screen-reade
 **Forced colors** (contrast themes on Windows):
 
 - **Controls:** the system draws the checkboxes; switches and the dots for something new show in system colors.
-- **Keep their colors:** the dots of categories and the color pickers of categories and calendars.
+- **Keep their colors:** the dots of categories and events and the color pickers of categories and calendars.
 - **Selected, open or highlighted** things (menus, lists, filters, navigation, chosen color) have a frame in the system's highlight color.
-- **Not yet:** the size and color menus of the editor do not show the current choice.
+- **Not yet:** the size and color menus of the editor do not show the current choice. In the calendar, the line for the current time and the bars for busy times in *Availability* are missing.
 - **Disabled controls** take the system's color for disabled text.
 
 Time limits and confirmation questions are described under [Enough time](accessibility-keyboard.md#time) and [Questions](accessibility-keyboard.md#questions).

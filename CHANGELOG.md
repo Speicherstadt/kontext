@@ -24,6 +24,13 @@ Versions without an entry are left out.
   need `STALWART_UPDATE_ROLE_PERMISSIONS=true`; once it was used, there is no way back to 1.3.2 without the backup.
 - Calendar: with Stalwart 1.4.0, saving an appointment keeps the organizer's own “tentative” or “declined”, and
   importing a file counts an appointment that is already there as skipped, not as failed.
+- Calendar: the day you picked is now filled in the small month, in the week and in the month; before, it was nowhere
+  to be seen. Today has a light blue background. In the small month a tint shows the days of the day, week or list
+  view next to it. Creating an event in the week selects its day, so “New event” goes on there. The focus stays in the
+  small month when you pick a day in another month, screen readers hear “Selected” and “Today”, and the days are
+  taller on tablets.
+- Calendar: in the contrast themes of Windows, the dots of events stay visible in the list, in the search and in the
+  month on the phone. Without them, a day with events looked like an empty one.
 - Mail on the phone: a draft opens at the top and without the keyboard, and the address, its label and “Cc / Bcc” stand
   in one line again. “Reply to” comes with “Cc / Bcc”. On every screen, a reply reopened from Drafts goes on above the
   quote, not behind it.
