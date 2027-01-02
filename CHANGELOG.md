@@ -10,7 +10,8 @@ Versions without an entry are left out.
 
 - Dialogs: “Save”, “Cancel” and the other actions stay at the bottom while the content scrolls, e.g. in a new
   appointment. What is wrong with a form is shown next to them, so you see it without scrolling.
-  For an appointment of a series, the buttons for deleting are now above them, at the end of the details.
+- Calendar: in an open appointment, “Edit” is on the right and “Delete” on the left, as in the other dialogs. In a
+  series, “Delete” opens a menu with the choices, as in the right-click menu (#907).
 - iPhone: a field you tap in a dialog or form, such as the attendees of an appointment, stays visible above the
   keyboard. Before, it could end up hidden below it.
 - Calendar: while you drag in the day and week view, the hours scroll along at the top and bottom edge, and the preview

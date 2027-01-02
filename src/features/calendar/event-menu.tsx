@@ -59,6 +59,21 @@ const AnswerItems = ({ actions }: { actions: Actions }) =>
     </>
   ) : null;
 
+/** Was „Löschen“ an einem Termin einer Serie anbietet, hier und im Fenster (event-details.tsx). */
+export const SeriesDeleteItems = ({ actions }: { actions: Actions }) => (
+  <>
+    <MenuItem onSelect={() => void actions.removeOne()}>{m.calendar_delete_this()}</MenuItem>
+    {actions.removeFollowing ? (
+      <MenuItem onSelect={() => void actions.removeFollowing?.()}>
+        {m.calendar_delete_following()}
+      </MenuItem>
+    ) : null}
+    <MenuItem onSelect={() => void actions.removeSeries()} className="text-danger">
+      {m.calendar_delete_series()}
+    </MenuItem>
+  </>
+);
+
 /** Ein Termin wird gelöscht, einer aus einer Serie wahlweise allein, ab hier oder mit ihr. */
 const DeleteItems = ({ actions }: { actions: Actions }) =>
   actions.deletion === "single" ? (
@@ -71,15 +86,7 @@ const DeleteItems = ({ actions }: { actions: Actions }) =>
         <Trash2 size={16} /> {m.calendar_delete_menu()}
       </MenuSubTrigger>
       <MenuSubContent aria-label={m.calendar_delete_menu()}>
-        <MenuItem onSelect={() => void actions.removeOne()}>{m.calendar_delete_this()}</MenuItem>
-        {actions.removeFollowing ? (
-          <MenuItem onSelect={() => void actions.removeFollowing?.()}>
-            {m.calendar_delete_following()}
-          </MenuItem>
-        ) : null}
-        <MenuItem onSelect={() => void actions.removeSeries()} className="text-danger">
-          {m.calendar_delete_series()}
-        </MenuItem>
+        <SeriesDeleteItems actions={actions} />
       </MenuSubContent>
     </MenuSub>
   ) : null;

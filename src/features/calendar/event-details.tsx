@@ -2,11 +2,22 @@
  * An appointment as the dialog shows it: when, where, who, its documents, the answer buttons,
  * a task about it, delete.
  */
-import { CalendarDays, Copy, ListChecks, Lock, MapPin, Repeat, Users, Video } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronDown,
+  Copy,
+  ListChecks,
+  Lock,
+  MapPin,
+  Repeat,
+  Users,
+  Video,
+} from "lucide-react";
 import { useRef, useState } from "react";
 import { ForeignLink, ForeignLinkGuard } from "@/components/foreign-link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DialogActions } from "@/components/ui/dialog";
+import { MenuContent, MenuRoot, MenuTrigger } from "@/components/ui/menu";
 import { ItemLink, LinkIcon } from "@/features/links/item-link";
 import { cn } from "@/lib/cn";
 import { DOCUMENTS_ACCOUNT, documentsOfLinks } from "@/lib/document-links";
@@ -30,6 +41,7 @@ import { m } from "@/paraglide/messages";
 import { TaskDialog, type TaskStart } from "../tasks/task-dialog";
 import { CollapsedNotes } from "./collapsed-notes";
 import { useEventActions } from "./event-actions";
+import { SeriesDeleteItems } from "./event-menu";
 import { EventNotes } from "./event-notes";
 import { calendarLabel } from "./queries";
 
@@ -215,11 +227,18 @@ export const EventDetails = ({ event, series, onEdit, onDuplicate, onDone }: Pro
           ))}
         </fieldset>
       ) : null}
-      {actions.deletion === "series" ? <SeriesDeletion actions={actions} /> : null}
-      <DialogActions className="justify-start">
-        {actions.editable ? (
-          <Button variant="primary" onClick={onEdit}>
-            {m.contacts_edit()}
+      <DialogActions leading={actions.deletion ? <DeleteButton actions={actions} /> : null}>
+        {actions.taskStart ? (
+          <Button
+            variant="outline"
+            aria-label={m.calendar_task_for_event()}
+            title={m.calendar_task_for_event()}
+            onClick={() => setTask(actions.taskStart!)}
+          >
+            <ListChecks size={14} />
+            {/* Am Desktop kurz, damit alle Aktionen in eine Reihe passen; am Handy sind es zwei. */}
+            <span className="md:hidden">{m.calendar_task_for_event()}</span>
+            <span className="max-md:hidden">{m.calendar_task()}</span>
           </Button>
         ) : null}
         {actions.mayDuplicate ? (
@@ -228,16 +247,9 @@ export const EventDetails = ({ event, series, onEdit, onDuplicate, onDone }: Pro
             {m.calendar_duplicate()}
           </Button>
         ) : null}
-        {actions.taskStart ? (
-          <Button variant="outline" onClick={() => setTask(actions.taskStart!)}>
-            <ListChecks size={14} />
-            {m.calendar_task_for_event()}
-          </Button>
-        ) : null}
-        <div className="flex-1" />
-        {actions.deletion === "single" ? (
-          <Button variant="danger" onClick={() => void actions.removeOne()}>
-            {m.calendar_event_delete()}
+        {actions.editable ? (
+          <Button variant="primary" onClick={onEdit}>
+            {m.contacts_edit()}
           </Button>
         ) : null}
       </DialogActions>
@@ -246,23 +258,26 @@ export const EventDetails = ({ event, series, onEdit, onDuplicate, onDone }: Pro
   );
 };
 
-/**
- * Löschen wie im Menü (event-menu.tsx), ohne Rückfrage: einen Termin, ab hier oder die Serie. Über den
- * Aktionen, nicht darin: Mit drei Knöpfen mehr füllte die stehende Leiste am Handy ein Drittel des
- * Bildschirms.
- */
-const SeriesDeletion = ({ actions }: { actions: ReturnType<typeof useEventActions> }) => (
-  <div className="flex flex-wrap gap-2">
-    <Button variant="outline" onClick={() => void actions.removeOne()}>
-      {m.calendar_delete_this()}
+/** Löschen wie im Rechtsklick-Menü, ohne Rückfrage; an einer Serie öffnet der Knopf die Auswahl. */
+const DeleteButton = ({ actions }: { actions: ReturnType<typeof useEventActions> }) =>
+  actions.deletion === "single" ? (
+    <Button
+      variant="danger"
+      aria-label={m.calendar_event_delete()}
+      onClick={() => void actions.removeOne()}
+    >
+      {m.calendar_delete_menu()}
     </Button>
-    {actions.removeFollowing ? (
-      <Button variant="outline" onClick={() => void actions.removeFollowing?.()}>
-        {m.calendar_delete_following()}
-      </Button>
-    ) : null}
-    <Button variant="danger" onClick={() => void actions.removeSeries()}>
-      {m.calendar_delete_series()}
-    </Button>
-  </div>
-);
+  ) : actions.deletion === "series" ? (
+    <MenuRoot>
+      <MenuTrigger asChild>
+        <Button variant="danger">
+          {m.calendar_delete_menu()}
+          <ChevronDown size={14} />
+        </Button>
+      </MenuTrigger>
+      <MenuContent align="start" aria-label={m.calendar_delete_menu()}>
+        <SeriesDeleteItems actions={actions} />
+      </MenuContent>
+    </MenuRoot>
+  ) : null;

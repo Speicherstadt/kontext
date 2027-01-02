@@ -166,7 +166,8 @@ export const VacationForm = ({
           placeholder={m.settings_vacation_message_placeholder()}
         />
       </Label>
-      <DialogActions problem={problem} className="justify-start">
+      {/* In den Einstellungen links wie bei den Karten daneben. */}
+      <DialogActions problem={problem} className="justify-start in-data-dialog:justify-end">
         <Button type="submit" variant="primary" disabled={saving}>
           {m.contacts_save()}
         </Button>
