@@ -109,16 +109,20 @@ const bandClass = (shown: Set<string>, day: string, column: number): string | un
     : undefined;
 
 /**
- * Der Fokus geht zum Tab-Stopp: nach einer Taste (`moved`) und wenn sein Tag aus dem Blatt fiel.
- * Dann steht `held` noch, denn React meldet kein `blur` für ein Element, das es selbst entfernt.
+ * Der Fokus geht zum Tab-Stopp: nach einer Taste (`moved`), und wenn er im Blatt war (`held`), mit
+ * „Heute“ und wenn sein Tag aus dem Blatt fiel. `held` steht dann noch, denn React meldet kein
+ * `blur` für ein Element, das es selbst entfernt.
  */
-const useDayFocus = (tabStop: string) => {
+const useDayFocus = (tabStop: string, resets: number) => {
   const grid = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
   const held = useRef(false);
+  const seen = useRef(resets);
   useEffect(() => {
-    const lost = held.current && document.activeElement === document.body;
-    if (!moved.current && !lost) return;
+    const back = seen.current !== resets;
+    seen.current = resets;
+    const lost = document.activeElement === document.body;
+    if (!moved.current && !(held.current && (back || lost))) return;
     moved.current = false;
     grid.current?.querySelector<HTMLElement>(`[data-mini-day="${tabStop}"]`)?.focus();
   });
@@ -158,7 +162,7 @@ export const MiniMonth = ({ selected, today, shown, resets }: Props) => {
     setMonth(`${today.slice(0, 7)}-01`);
   }
   const tabStop = [current, selected].find((day) => day && cells.includes(day)) ?? month;
-  const { grid, moved, held } = useDayFocus(tabStop);
+  const { grid, moved, held } = useDayFocus(tabStop, resets);
   const onKeyDown = (event: KeyboardEvent) => {
     const next = dayAfterKey(tabStop, event.key);
     if (!next) return;
