@@ -126,7 +126,7 @@ before each write the app reloads the objects so that folders created in the mea
 | Level          | Folders (RFC 8621 §2)                                                          | Calendars, address books            |
 | -------------- | ------------------------------------------------------------------------------ | ----------------------------------- |
 | **View**       | `mayReadItems`, `maySetSeen`, `maySetKeywords` (like “View only”; one ACL)     | “View” as above                     |
-| **Edit**       | plus `mayAddItems`, `mayRemoveItems`                                           | “Edit” as above                     |
+| **Edit**       | plus `mayAddItems`, `mayRemoveItems`, `maySetMetadata`                         | “Edit” as above                     |
 
 Creating, renaming, deleting and sharing folders further, and `maySubmit`, stay off: Stalwart only gives
 sender addresses (`Identity/get`) to owners of the account anyway (“You are not an owner of
@@ -135,6 +135,8 @@ account”), so the deputy replies from their own account. The colleague then se
 calendars sees no mailbox; Stalwart then rejects `AddressBook/get` for the account entirely (checked against
 0.16.27).
 
+- `maySetMetadata` lets a moved mail [keep its notes and assignment](architecture-team-mail.md#interne-notizen). Shares
+  made with Kontext 0.2.4 or earlier lack it and still show as “Edit”; sharing again adds it.
 - “Share” sets exactly the chosen level; someone who already had more gets the chosen one.
 - “Who has access” lists every colleague with read or write rights on one of the objects, including from the
   share dialogs, with the highest level per kind and “2 of 3” if not everything is shared.

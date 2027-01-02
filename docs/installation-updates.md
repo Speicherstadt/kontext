@@ -76,7 +76,7 @@ The images don't update themselves (not with Podman auto-update either): a new o
 
 ## Stalwart 1.4.0 { #stalwart-140 }
 
-Make a backup, then raise `STALWART_VERSION=1.4.0` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.4.0`) together with the new Kontext version, not before: with an older one, saving an appointment in the event editor sets the organizer's own “tentative” or “declined” to “accepted”.
+Make a backup, then raise `STALWART_VERSION=1.4.0` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.4.0`) together with the new Kontext version, not before: with an older one, saving an appointment in the event editor sets the organizer's own “tentative” or “declined” to “accepted”, and moving a mail into a colleague's mailbox loses its [internal notes and assignment](mail-team.md#notes) without asking.
 
 - **No extra step,** unless you want [links for people outside](#calendar-links).
 - **Going back to 1.3.2** is only possible while no role has the rights for these links; with them, 1.3.2 refuses every sign-in, and only the backup helps. A server first set up with 1.4.0 has them from the start.
