@@ -120,6 +120,9 @@ test.describe("Kalender zwischen Handy und Seitenleiste", () => {
       await lastIsFree(page, "week", title);
       await page.goto(`/calendar?view=month&date=${DAY}`);
       await staysFree(page, page.locator("[data-month-day]").last());
+      // Auch in der Zeile selbst: Die nächste Woche liegt nicht über „+17 weitere“.
+      const more = page.locator(`[data-month-day="${DAY}"]`).getByRole("link", { name: /weitere/ });
+      await more.click({ trial: true });
       await page.getByRole("searchbox", { name: "Termine suchen" }).fill(title);
       const hits = page.getByRole("list", { name: "Gefundene Termine" }).getByRole("link");
       await expect(hits).toHaveCount(20);
@@ -127,5 +130,41 @@ test.describe("Kalender zwischen Handy und Seitenleiste", () => {
     } finally {
       await remove();
     }
+  });
+
+  test("im Monat überlappen sich die Wochen in einem niedrigen Fenster nicht", async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 700 });
+    await loginAt(page, `/calendar?view=month&date=${DAY}`);
+    const days = page.locator("[data-month-day]");
+    await expect(days).toHaveCount(42);
+    const overlaps = await days.evaluateAll((cells) =>
+      cells
+        .slice(7)
+        .map((cell, index) =>
+          Math.round(
+            cells[index]!.getBoundingClientRect().bottom - cell.getBoundingClientRect().top,
+          ),
+        ),
+    );
+    expect(Math.max(...overlaps)).toBeLessThanOrEqual(0);
+  });
+
+  test("„Neuer Termin“ bleibt am Tablet über der Tastatur", async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 700 });
+    await loginAt(page, `/calendar?view=week&date=${DAY}`);
+    const add = page.getByRole("main").getByRole("link", { name: "Neuer Termin", exact: true });
+    await expect(add).toBeVisible();
+    // iPad: Die Tastatur verdeckt die Seite, ohne sie zu kürzen (use-visible-height.ts).
+    await page.evaluate(() => {
+      const viewport = window.visualViewport!;
+      Object.defineProperty(viewport, "height", { value: 400, configurable: true });
+      viewport.dispatchEvent(new Event("resize"));
+    });
+    await expect
+      .poll(async () => {
+        const box = await boxOf(add);
+        return box.y + box.height;
+      })
+      .toBeLessThanOrEqual(400);
   });
 });
