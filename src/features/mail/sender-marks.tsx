@@ -52,7 +52,7 @@ const SpamLink = ({ address }: { address: string }) => (
     to="/mail/$accountId/$mailboxId"
     params={{ accountId: "all", mailboxId: "search" }}
     search={{ q: m.mail_earlier_spam_search({ address }) }}
-    className="text-accent-ink"
+    className="tap-area text-accent-ink hover:underline"
   >
     {m.mail_earlier_spam_show()}
   </Link>
@@ -113,7 +113,9 @@ const useSenderMarks = ({ history, ...sender }: Props): SenderMark[] => {
             icon: Handshake,
             tone: "neutral",
             label: m.mail_first_contact(),
-            hint: m.mail_first_contact_title(),
+            hint: history.earlierSpam
+              ? m.mail_first_contact_title_spam()
+              : m.mail_first_contact_title(),
           } as const,
         ]
       : []),

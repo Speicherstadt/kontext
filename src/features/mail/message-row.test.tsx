@@ -280,7 +280,9 @@ describe("MessageRow mit früheren Mails im Spam", () => {
     render(<Row email={mail()} history={{ firstContact: true, earlierSpam: true }} />);
     expect(screen.getByText("Frühere Mails im Spam").className).not.toContain("sr-only");
     expect(screen.queryByText("Erster Kontakt")).toBeNull();
-    expect(line().textContent).toContain("Erster Kontakt · Bisher keine Mails mit dieser Adresse");
+    expect(line().textContent).toContain(
+      "Erster Kontakt · Außer im Spam bisher keine Mails mit dieser Adresse",
+    );
     expect(line().querySelector("a, button")).toBeNull();
   });
 });

@@ -3,6 +3,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { assertSetOk } from "../src/jmap/client";
 import {
   address,
+  externalHintOn,
   jmapAs,
   login,
   mailboxWithRole,
@@ -231,7 +232,9 @@ test.describe("Hinweis „Frühere Mails im Spam“", () => {
     await login(page, "max");
     // In der Liste ausgeschrieben, „Erster Kontakt“ daneben nur als Symbol mit Screenreader-Text.
     await expect(row(page, subject).getByText(LABEL, { exact: true })).toBeVisible();
-    await expect(row(page, subject)).toContainText("Bisher keine Mails mit dieser Adresse");
+    await expect(row(page, subject)).toContainText(
+      "Außer im Spam bisher keine Mails mit dieser Adresse",
+    );
     await open(page, subject);
     const header = page.locator("main li[aria-current='true'] header");
     await expect(mark(header)).toBeVisible();
@@ -259,6 +262,28 @@ test.describe("Hinweis „Frühere Mails im Spam“", () => {
 
   test("steht auch am Handy in Liste und Leseansicht @phone", async ({ page }) => {
     await showsAndLeadsToSpam(page);
+  });
+
+  test("bleibt in schmaler Leseansicht frei, neben „Extern“ und „Erster Kontakt“", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 800, height: 800 });
+    await externalHintOn(page);
+    const { subject } = await spamThenMail();
+    await login(page, "max");
+    await open(page, subject);
+    const header = page.locator("main li[aria-current='true'] header");
+    for (const name of ["Extern", LABEL, "Erster Kontakt"])
+      await expect
+        .poll(() =>
+          header.getByRole("button", { name, exact: true }).evaluate((element) => {
+            const { left, top, width, height } = element.getBoundingClientRect();
+            return [0.05, 0.5, 0.95].every((part) =>
+              element.contains(document.elementFromPoint(left + width * part, top + height / 2)),
+            );
+          }),
+        )
+        .toBe(true);
   });
 
   test("steht nicht an einer Mail ohne frühere im Spam", async ({ page }) => {

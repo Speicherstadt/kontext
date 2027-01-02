@@ -4,7 +4,7 @@
  * request (`batched`), and each answer is kept per account, sender and date, so the reading pane
  * reuses the list's.
  */
-import { type QueryClient, useQueries } from "@tanstack/react-query";
+import { type QueryClient, useQueries, useQueryClient } from "@tanstack/react-query";
 import { useClient } from "@/auth/auth";
 import { useContacts } from "@/contacts-core/queries";
 import { usePrincipals } from "@/directory/queries";
@@ -22,7 +22,8 @@ import {
   senderAsks,
   unknownSender,
 } from "@/lib/sender-history";
-import { useAllMailboxes, useMailAccounts } from "./accounts";
+import type { Mailbox } from "@/model/jmap";
+import { mailboxesKey, useAllMailboxes, useMailAccounts } from "./accounts";
 import { useOwnAddresses } from "./own-addresses";
 
 const askers = new WeakMap<JmapClient, (ask: SenderAsk) => Promise<SenderAnswer>>();
@@ -65,12 +66,24 @@ const HISTORY = "sender-history";
 export const refreshSenderHistory = (queryClient: QueryClient, accountId: string) =>
   queryClient.invalidateQueries({ queryKey: [HISTORY, accountId] });
 
+/** Neu fragen, wenn einer der Ordner, aus oder in den Mails gingen, der Spam-Ordner ist. */
+export const refreshAfterMove = (
+  queryClient: QueryClient,
+  accountId: string,
+  folders: string[],
+): void => {
+  const mailboxes = queryClient.getQueryData<Mailbox[]>(mailboxesKey(accountId)) ?? [];
+  const junk = findRole(mailboxes, "junk")?.id;
+  if (junk && folders.includes(junk)) void refreshSenderHistory(queryClient, accountId);
+};
+
 export type SenderHistory = { firstContact: boolean; earlierSpam: boolean };
 export const NO_HISTORY: SenderHistory = { firstContact: false, earlierSpam: false };
 
 /** Was jede Mail trägt, nach `pickKey` (Konto und Mail); `NO_HISTORY`, solange die Antwort fehlt. */
 export const useSenderHistories = (mails: SenderMail[]): ((key: string) => SenderHistory) => {
   const client = useClient();
+  const queryClient = useQueryClient();
   const known = useKnown();
   const mailboxes = useAllMailboxes();
   const junkOf = (accountId: string) => findRole(mailboxes[accountId] ?? [], "junk")?.id;
@@ -85,6 +98,14 @@ export const useSenderHistories = (mails: SenderMail[]): ((key: string) => Sende
       queryKey: [HISTORY, ask.accountId, ask.address, ask.before],
       queryFn: () => askerOf(client)(ask),
       staleTime: 10 * 60_000,
+      // Lädt die Liste eine ältere Mail des Absenders nach, ist es eine neue Frage. Der Spam-Ordner ist
+      // derselbe: Bis zur Antwort bleibt, was er zuletzt sagte; „Erster Kontakt“ wartet.
+      placeholderData: () => {
+        const last = queryClient
+          .getQueriesData<SenderAnswer>({ queryKey: [HISTORY, ask.accountId, ask.address] })
+          .findLast(([, answer]) => answer)?.[1];
+        return last && { earlier: true, spamSince: last.spamSince };
+      },
     })),
   });
   const senderKey = (accountId: string, address: string) => `${accountId}\n${address}`;

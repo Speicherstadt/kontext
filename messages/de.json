@@ -1828,6 +1828,7 @@
   "mail_answered_by": "Beantwortet von {name}, {when}",
   "mail_first_contact": "Erster Kontakt",
   "mail_first_contact_title": "Bisher keine Mails mit dieser Adresse",
+  "mail_first_contact_title_spam": "Außer im Spam bisher keine Mails mit dieser Adresse",
   "mail_earlier_spam": "Frühere Mails im Spam",
   "mail_earlier_spam_title": "Von dieser Adresse liegen schon Mails im Spam",
   "mail_earlier_spam_show": "Im Spam ansehen",

@@ -204,6 +204,31 @@ describe("Frühere Mails im Spam", () => {
     expect(server.requests).toHaveLength(1);
   });
 
+  it("bleibt stehen, wenn die Liste eine ältere Mail desselben Absenders nachlädt", async () => {
+    const queryClient = new QueryClient();
+    const newer = mail("newer", SPAMMER, "2026-12-12T03:00:00Z");
+    const older = mail("older", SPAMMER, "2026-12-11T03:00:00Z");
+    const seen: boolean[] = [];
+    const { result, rerender } = renderHook(
+      ({ rows }: { rows: SenderMail[] }) => {
+        const historyOf = useSenderHistories(rows);
+        seen.push(historyOf("a/newer").earlierSpam);
+        return historyOf;
+      },
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        ),
+        initialProps: { rows: [newer] },
+      },
+    );
+    await waitFor(() => expect(result.current("a/newer").earlierSpam).toBe(true));
+    seen.length = 0;
+    rerender({ rows: [newer, older] });
+    await waitFor(() => expect(result.current("a/older").firstContact).toBe(true));
+    expect(seen).not.toContain(false);
+  });
+
   it("verschwindet, wenn der Spam-Ordner sich ändert und neu gefragt wird", async () => {
     const queryClient = new QueryClient();
     const { result } = renderHook(() => useSenderHistories(mails), {

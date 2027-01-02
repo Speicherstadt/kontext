@@ -6,8 +6,8 @@ export type SenderMarkKind = "warning" | "external" | "earlierSpam" | "firstCont
 
 /**
  * Welche in einer Zeile der Liste nur ihr Symbol zeigen. „Extern“ immer: Es trägt fast jede Mail.
- * Von den übrigen behält die erste ihren Text; so passt es auch in die schmalste Liste, und
- * keine Marke wird abgeschnitten. Die Warnung steht immer vorn.
+ * Von den übrigen behält die erste ihren Text; so passen sie auch in die schmalste Liste,
+ * ohne abgeschnitten zu werden; was dahinter steht (Abzeichen, Vorschau), weicht dort. Die Warnung steht immer vorn.
  */
 export const symbolsInList = (kinds: readonly SenderMarkKind[]): Set<SenderMarkKind> => {
   const worded = kinds.find((kind) => kind !== "external");
