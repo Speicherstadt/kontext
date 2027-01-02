@@ -59,3 +59,36 @@ it("von morgen 08:00 auf heute 17:00: erst der Tag, dann die Uhrzeit", async () 
     ]),
   );
 });
+
+it("ein anderswo gewähltes Ende ersetzt ein vergangenes im Feld", async () => {
+  const presence = await open();
+  fireEvent.change(screen.getByLabelText("Datum"), { target: { value: "25.10.2026" } });
+  fireEvent.blur(screen.getByLabelText("Datum"));
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  const until = at("2026-10-27T09:00");
+  await act(() => presence.setStatus({ memberId: "jonas", mode: "away", until }));
+  await waitFor(() => expect(screen.getByLabelText("Datum")).toHaveProperty("value", "27.10.2026"));
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("ein Status, dessen Ende schon vorbei ist, gilt nicht mehr", async () => {
+  const until = at("2026-10-26T08:00");
+  const people = { online: [], onMobile: [], onCall: [] };
+  vi.stubGlobal("fetch", async () =>
+    Response.json({ ...people, statuses: [{ memberId: "jonas", mode: "away", until }] }),
+  );
+  vi.setSystemTime(new Date(at("2026-10-26T07:59")));
+  const form = () => (
+    <QueryClientProvider client={queryClient}>
+      <ToastProvider>
+        <StatusForm />
+      </ToastProvider>
+    </QueryClientProvider>
+  );
+  const queryClient = new QueryClient();
+  const { rerender } = render(form());
+  await screen.findByLabelText("Datum");
+  vi.setSystemTime(new Date(at("2026-10-26T09:00")));
+  rerender(form());
+  expect(screen.queryByLabelText("Datum")).toBeNull();
+});

@@ -250,17 +250,22 @@ describe("StatusItems", () => {
     await waitFor(() => expect(server.put).toHaveBeenCalledWith({ mode: "dnd", until: null }));
   });
 
-  it("marks the status that is chosen", async () => {
-    await openMenu();
-    const marked = () =>
-      screen.getAllByRole("menuitem").filter((item) => item.querySelector(".lucide-check"));
-    expect(marked().map((item) => item.textContent?.trim())).toEqual(["Erreichbar"]);
-    await pickOpenEnded("Abwesend");
-    await waitFor(() => expect(server.put).toHaveBeenCalled());
-    fireEvent.keyDown(screen.getByRole("button", { name: "Menü", hidden: true }), { key: "Enter" });
-    await screen.findByText("Status: Abwesend");
-    expect(marked().map((item) => item.textContent?.trim())).toEqual(["Abwesend"]);
-  });
+  it.each(["Abwesend", "Bitte nicht stören"])(
+    "marks the status that is chosen: %s",
+    async (name) => {
+      await openMenu();
+      const marked = () =>
+        screen.getAllByRole("menuitem").filter((item) => item.querySelector(".lucide-check"));
+      expect(marked().map((item) => item.textContent?.trim())).toEqual(["Erreichbar"]);
+      await pickOpenEnded(name);
+      await waitFor(() => expect(server.put).toHaveBeenCalled());
+      fireEvent.keyDown(screen.getByRole("button", { name: "Menü", hidden: true }), {
+        key: "Enter",
+      });
+      await screen.findByText(`Status: ${name}`);
+      expect(marked().map((item) => item.textContent?.trim())).toEqual([name]);
+    },
+  );
 
   it("says so when the server refuses", async () => {
     server.refuses = true;

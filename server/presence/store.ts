@@ -2,7 +2,7 @@
  * The status people chose, and who has a phone that gets notifications, from Kontext's SQLite. The
  * table is called `phone_status` because only telephony knew a status once.
  */
-import { and, eq, gt, like, or } from "drizzle-orm";
+import { and, eq, gt, inArray, like, or } from "drizzle-orm";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
 import type { PersonStatus } from "../model/presence";
@@ -42,20 +42,22 @@ export const createPresenceStore = (
 
   /** Whose phone gets notifications: a push subscription made in a session on a phone. */
   onMobile: async (now = new Date()): Promise<string[]> => {
+    const onPhones = db
+      .select({ id: schema.session.id })
+      .from(schema.session)
+      .where(
+        and(
+          gt(schema.session.expiresAt, now),
+          or(...MOBILE_SYSTEMS.map((name) => like(schema.session.userAgent, `%${name}%`))),
+        ),
+      );
     const rows = await db
       .selectDistinct({
         memberId: schema.pushSubscriptions.memberId,
         sessionId: schema.pushSubscriptions.sessionId,
       })
       .from(schema.pushSubscriptions)
-      .innerJoin(
-        schema.session,
-        and(
-          eq(schema.session.id, schema.pushSubscriptions.sessionId),
-          gt(schema.session.expiresAt, now),
-          or(...MOBILE_SYSTEMS.map((name) => like(schema.session.userAgent, `%${name}%`))),
-        ),
-      );
+      .where(inArray(schema.pushSubscriptions.sessionId, onPhones));
     const phones = await open(rows);
     return [...new Set(phones.map(({ memberId }) => memberId))];
   },

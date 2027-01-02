@@ -135,4 +135,12 @@ describe("Abmelden am Handy", () => {
     expect(sqlite.prepare("SELECT * FROM push_subscriptions").all()).toEqual([]);
     await vi.waitFor(() => expect(anna.onMobile).toEqual([]));
   });
+
+  it("auch, wenn Stalwart den Zugang des Handys nicht mehr annimmt", async () => {
+    const anna = await withNotifications();
+    vi.stubGlobal("fetch", async () => new Response(null, { status: 401 }));
+    expect((await ask("max-handy", "POST", "/jmap", {})).status).toBe(401);
+    expect(sqlite.prepare("SELECT * FROM push_subscriptions").all()).toEqual([]);
+    await vi.waitFor(() => expect(anna.onMobile).toEqual([]));
+  });
 });

@@ -41,6 +41,21 @@ describe("createPresenceStore", () => {
     expect(await createPresenceStore(db).onMobile()).toEqual(["anna"]);
   });
 
+  it("knows iPhone, iPad and Android, and no computer", async () => {
+    const { db, device } = setup();
+    for (const [id, system] of [
+      ["iphone", "iPhone; CPU iPhone OS 26_1 like Mac OS X"],
+      ["ipad", "iPad; CPU OS 12_5 like Mac OS X"],
+      ["android", "Linux; Android 10; K"],
+      ["mac", "Macintosh; Intel Mac OS X 10_15_7"],
+      ["linux", "X11; Linux x86_64"],
+      ["chromeos", "X11; CrOS x86_64 14541.0.0"],
+    ] as const)
+      await device(id, id, `Mozilla/5.0 (${system})`, true);
+    const phones = await createPresenceStore(db).onMobile();
+    expect(phones.sort()).toEqual(["android", "ipad", "iphone"]);
+  });
+
   it("looks at a phone once, however many subscriptions it has", async () => {
     const { db, device } = setup();
     await device("s1", "anna", IPHONE, true);
