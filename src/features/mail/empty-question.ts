@@ -28,7 +28,7 @@ export const useEmptyQuestion = (
     const missing = on ? missingPart(mail) : null;
     if (!missing) return true;
     // Der Fokus geht nach der Rückfrage dorthin zurück, wo er davor war: also vorher ins leere
-    // Feld. Erst im nächsten Takt, vorher halten ihn das Menü und der Dialog von „Später senden“.
+    // Feld. Erst im nächsten Takt, vorher hält ihn der Dialog von „Später senden“.
     await nextTurn();
     (missing === "text" ? editor?.view.dom : subjectField.current)?.focus();
     const yes = await confirm({ title: TITLES[missing](), action: m.mail_empty_send_anyway() });

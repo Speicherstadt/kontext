@@ -102,14 +102,7 @@ export const HoverBar = ({
               </button>
             </Tooltip>
           </MenuTrigger>
-          <MenuContent
-            align={side}
-            collisionPadding={8}
-            // What an item opened (every emoji, the field to edit) keeps the focus it took.
-            onCloseAutoFocus={(event) => {
-              if (document.activeElement !== document.body) event.preventDefault();
-            }}
-          >
+          <MenuContent align={side} collisionPadding={8}>
             <MessageItems actions={actions} />
           </MenuContent>
         </MenuRoot>

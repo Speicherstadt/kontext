@@ -2,6 +2,7 @@ import * as Menu from "@radix-ui/react-dropdown-menu";
 import { Check, ChevronRight } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { isFocusLost } from "@/lib/focus";
 import { OnlyClose } from "./only-close";
 
 /**
@@ -29,13 +30,27 @@ const contentClass =
 const itemClass =
   "flex h-9 pointer-coarse:h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 outline-none data-[highlighted]:bg-hover";
 
+/**
+ * Radix fokussiert beim Schließen immer den Knopf (react-dropdown-menu, `onCloseAutoFocus`), auch wenn
+ * nach der Wahl schon etwas anderes den Fokus hat, etwa eine Rückfrage. Dort bleibt er.
+ */
 export const MenuContent = ({
   className,
   children,
+  onCloseAutoFocus,
   ...props
 }: ComponentProps<typeof Menu.Content>) => (
   <Menu.Portal>
-    <Menu.Content sideOffset={6} align="end" className={cn(contentClass, className)} {...props}>
+    <Menu.Content
+      sideOffset={6}
+      align="end"
+      className={cn(contentClass, className)}
+      onCloseAutoFocus={(event) => {
+        onCloseAutoFocus?.(event);
+        if (!isFocusLost()) event.preventDefault();
+      }}
+      {...props}
+    >
       <OnlyClose />
       {children}
     </Menu.Content>

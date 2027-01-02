@@ -36,6 +36,7 @@ They take typed values in the app's language: “18.12.2026” in German, “18/
 ## Where the focus goes { #focus }
 
 - **After sending, discarding or closing** a mail: the mail still open, otherwise the mail list; if sending fails, “Send”.
+- **After choosing a suggested time** under “Schedule send”: if Kontext asks about external recipients, “Go back” in that question; after going back, “Schedule send” again, or the empty field if Kontext asked about a missing subject or text first.
 - **After choosing** how recipients without a key get the mail: “More actions”.
 - **After removing** a recipient or attendee with “×”: the same field.
 - **Selecting mails or contacts:** the action bar replaces the title. “Select” moves the focus to “Select all”.
