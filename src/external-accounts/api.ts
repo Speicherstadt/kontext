@@ -42,9 +42,7 @@ const send = async <T>(method: string, path: string, body?: unknown): Promise<T>
 /** The accounts, or null on a server without the feature (no Stalwart key). */
 export const listExternalAccounts = async (): Promise<ExternalAccount[] | null> => {
   const response = await fetch("/api/external-accounts", { credentials: "same-origin" });
-  // Without the route a production server answers with the app's index.html (its fallback).
-  const json = response.headers.get("content-type")?.includes("application/json");
-  if (response.status === 404 || (response.ok && !json)) return null;
+  if (response.status === 404) return null;
   if (!response.ok) throw new Error(String(response.status));
   return (await response.json()) as ExternalAccount[];
 };

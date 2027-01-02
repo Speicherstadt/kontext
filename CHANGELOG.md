@@ -34,12 +34,16 @@ Versions without an entry are left out.
   proxy sets a policy of its own, add `media-src 'self' blob:` to it.
 - Documents: when you choose a file or folder (in an appointment, task, contact, chat or mail), the path above the list
   names the open folder once, not twice.
+- Backup: when a backup fails, `kontext-backup.service` now fails too, so `systemctl --failed`, `OnFailure=` and a
+  monitoring of the units notice it. Before, only Administration showed it (#838).
 - Mail on the phone: while you write, you see your text above the keyboard again. Addresses and subject scroll away
   with it, “Send” and the attached files stay, and the formatting bar is one row that scrolls sideways. Before, a
   reply could leave no room for the text at all (#849).
 - **Upgrade** Stalwart 1.4.0: make a backup, then raise `STALWART_VERSION=1.4.0` in `deploy/.env` (Quadlet:
   `Image=…/stalwart:v1.4.0`) with this release, not before (installation guide, "Stalwart 1.4.0"). Only the links
   below need `STALWART_UPDATE_ROLE_PERMISSIONS=true`; once it was used, there is no way back to 1.3.2 without the backup.
+- Installed app: reading offline also works on a server without `STALWART_ADMIN_KEY`. Before, opening the app without
+  a network showed the sign-in page there (#843).
 - Calendar: “Link for people outside” lets someone without an account, such as a tax advisor or a club, subscribe to a
   calendar of yours or of a shared mailbox. It shows busy times only or details too, never attendees, and can expire,
   get a new address or be deleted; the administration can turn all links off (#871). **Upgrade** It needs Stalwart
@@ -47,6 +51,10 @@ Versions without an entry are left out.
   (installation guide, "Links for people outside").
 - Calendar: with Stalwart 1.4.0, saving an appointment keeps the organizer's own “tentative” or “declined”, and
   importing a file counts an appointment that is already there as skipped, not as failed.
+- Team chat by keyboard: after editing a message or “Turn into task”, the focus is back on the message's
+  “Message actions” button instead of at the top of the page. On the phone, a thread opens with the focus on
+  “Back to conversation”. In every area, closing a dialog opened from a “…” menu returns the focus to the menu's
+  button (#780, #674).
 - Calendar: the day you picked is now filled in the small month, in the week and in the month; before, it was nowhere
   to be seen. Today has a light blue background. In the small month a tint shows the days of the day, week or list
   view next to it. Creating an event in the week selects its day, so “New event” goes on there. The focus stays in the
@@ -54,6 +62,8 @@ Versions without an entry are left out.
   taller on tablets.
 - Calendar: in the contrast themes of Windows, the dots of events stay visible in the list, in the search and in the
   month on the phone. Without them, a day with events looked like an empty one.
+- Team chat on the phone: with several files attached to a message being written, “Send” stays on the screen.
+  Before, the files pushed the conversation wider than the window (#779).
 - Mail on the phone: a draft opens at the top and without the keyboard, and the address, its label and “Cc / Bcc” stand
   in one line again. “Reply to” comes with “Cc / Bcc”. On every screen, a reply reopened from Drafts goes on above the
   quote, not behind it.

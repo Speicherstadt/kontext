@@ -198,6 +198,21 @@ describe("backup-control.sh", () => {
     });
   });
 
+  // systemd kennt nur den Exit-Code: Mit 0 bleiben `systemctl --failed` und `OnFailure=` still (#838).
+  it("endet wie backup.sh, damit systemd eine gescheiterte Sicherung bemerkt", () => {
+    const { run } = setup('echo "Fatal: unable to open repository" >&2\nexit 3');
+    run("install");
+    expect(run("run").status).toBe(3);
+  });
+
+  it("endet mit 1, wenn der Exit-Code von backup.sh fehlt", () => {
+    const { root, deploy, run, script } = setup();
+    run("install");
+    // Etwa bei voller Platte: `rc` lässt sich nicht schreiben, hier steht ein Ordner im Weg.
+    script(join(deploy, "backup.sh"), `mkdir "${join(root, "state", "rc")}"`);
+    expect(run("run").status).toBe(1);
+  });
+
   it("does not write through a link Kontext put in place of status.json", () => {
     const { root, run, control } = setup();
     run("install");
@@ -263,8 +278,10 @@ describe("backup-control.sh", () => {
     run("install");
     const byHand = spawn("flock", [lock, "sleep", "3"]);
     await new Promise((resolve) => setTimeout(resolve, 300));
-    run("run");
+    const skipped = run("run");
     byHand.kill();
+    // Nichts ist gescheitert: Die andere Sicherung läuft.
+    expect(skipped.status).toBe(0);
     expect(status().lastRun).toMatchObject({
       ok: false,
       message: "Übersprungen: Eine andere Sicherung lief gerade.",
