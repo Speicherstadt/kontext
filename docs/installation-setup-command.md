@@ -21,6 +21,8 @@ Jump to: [What it sets up](#sets-up) · [Existing setup](#existing) · [Storage]
 - **Account** `kontext-server@firma.de` with this role and a random password, and an **API key** for it.
 - **Storage** is encrypted and compressed ([below](#storage)).
 
+It also checks, without changing anything, whether the default roles allow [passkeys](installation-updates.md#stalwart-110), working hours and [links for people outside](installation-updates.md#calendar-links), and says what is missing.
+
 ??? note "Why availability, booking pages and polls are switched off"
 
     `shareFreeBusy` otherwise shows everyone's availability to everyone, even when someone has chosen “No access” in Kontext.

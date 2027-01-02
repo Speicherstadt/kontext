@@ -1,8 +1,8 @@
 /** The coming appointments as a list, grouped by day – handy on a phone. */
 import { Repeat } from "lucide-react";
+import { COLOR_DOT } from "@/components/ui/color-choice";
 import { cn } from "@/lib/cn";
 import {
-  addDays,
   type CalendarEvent,
   eventKey,
   eventTimes,
@@ -19,8 +19,6 @@ import { calendarColor } from "./event-style";
 import { EventTitle } from "./event-title";
 import { TaskChip } from "./task-chip";
 
-export const AGENDA_DAYS = 30;
-
 const dayTitle = new Intl.DateTimeFormat(LOCALE, {
   weekday: "long",
   day: "numeric",
@@ -29,7 +27,8 @@ const dayTitle = new Intl.DateTimeFormat(LOCALE, {
 });
 
 type Props = {
-  from: string;
+  /** The days to list; those without anything are left out. */
+  days: string[];
   today: string;
   events: CalendarEvent[];
   /** Tasks due, below the day's appointments. */
@@ -37,8 +36,8 @@ type Props = {
   isInvitation: (event: CalendarEvent) => boolean;
 };
 
-export const AgendaView = ({ from, today, events, tasks = [], isInvitation }: Props) => {
-  const days = Array.from({ length: AGENDA_DAYS }, (_, i) => addDays(from, i))
+export const AgendaView = ({ days, today, events, tasks = [], isInvitation }: Props) => {
+  const busy = days
     .map((day) => ({
       day,
       list: events
@@ -48,16 +47,17 @@ export const AgendaView = ({ from, today, events, tasks = [], isInvitation }: Pr
     }))
     .filter(({ list, due }) => list.length + due.length > 0);
 
-  if (days.length === 0)
+  if (busy.length === 0)
     return <p className="flex-1 px-5 py-6 text-[14px] text-muted">{m.calendar_agenda_empty()}</p>;
 
   return (
     // Am Handy unten Platz für „+“ (calendar-page.tsx), wie in den anderen Ansichten.
     <div className="min-h-0 flex-1 overflow-y-auto max-md:pb-24">
       <ol aria-label={m.calendar_agenda()} className="m-0 list-none p-0">
-        {days.map(({ day, list, due }) => (
+        {busy.map(({ day, list, due }) => (
           <li key={day} className="border-b border-border px-4 py-3 md:px-5">
             <h2
+              aria-current={day === today ? "date" : undefined}
               className={cn(
                 "m-0 mb-2 text-[13px] font-medium",
                 day === today ? "text-accent" : "text-muted",
@@ -74,7 +74,7 @@ export const AgendaView = ({ from, today, events, tasks = [], isInvitation }: Pr
               {due.map((entry) => (
                 <li
                   key={entry.task.id}
-                  className="flex items-center gap-3 rounded-lg px-2 py-1 hover:bg-hover pointer-coarse:py-0"
+                  className="relative flex items-center gap-3 rounded-lg px-2 py-1 hover:bg-hover has-[a:focus-visible]:[outline:var(--focus-ring)] has-[a:focus-visible]:outline-offset-(--focus-offset) pointer-coarse:py-0"
                 >
                   <span className="w-[92px] shrink-0 font-mono text-[12px] text-muted">
                     {(!entry.overdue && entry.task.dueTime) || m.calendar_task()}
@@ -107,8 +107,10 @@ const AgendaItem = ({ event, invitation }: { event: CalendarEvent; invitation: b
         aria-hidden="true"
         style={calendarColor(event)}
         className={cn(
-          "mt-1 size-2 shrink-0 rounded-full",
-          invitation ? "border border-dashed border-muted" : "bg-[var(--cal)]",
+          "mt-1 size-2 shrink-0",
+          invitation
+            ? "rounded-full border border-dashed border-muted"
+            : ["bg-[var(--cal)]", COLOR_DOT],
         )}
       />
       <span className="flex min-w-0 flex-1 flex-col">

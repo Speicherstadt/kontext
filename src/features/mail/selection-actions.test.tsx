@@ -46,7 +46,7 @@ describe("useSelectionActions", () => {
   it("marks the picked mails with one call per mailbox, each with its own", async () => {
     const picked = [mail("jonas", "m1"), mail("info", "m2"), mail("jonas", "m3")];
     const { result } = renderHook(() =>
-      useSelectionActions({ picked, inJunk: false, onClear: vi.fn() }),
+      useSelectionActions({ picked, inJunk: false, onClear: vi.fn(), onMoved: vi.fn() }),
     );
     await act(async () => {
       result.current.markRead();
@@ -64,7 +64,13 @@ describe("useSelectionActions", () => {
     const entry = mail("info", "m1");
     const picked = [{ ...entry, email: { ...entry.email, mailboxIds: { in: true } } }];
     const { result } = renderHook(() =>
-      useSelectionActions({ picked, folderId: "in", inJunk: false, onClear: vi.fn() }),
+      useSelectionActions({
+        picked,
+        folderId: "in",
+        inJunk: false,
+        onClear: vi.fn(),
+        onMoved: vi.fn(),
+      }),
     );
     await act(() => result.current.archiveForTask?.());
     // Die Arbeit steckt jetzt in der Aufgabe; die Zuweisung bleibt offen.
@@ -77,7 +83,13 @@ describe("useSelectionActions", () => {
       const entry = mail("jonas", "m1");
       const picked = [{ ...entry, email: { ...entry.email, mailboxIds: { [folderId]: true } } }];
       const { result } = renderHook(() =>
-        useSelectionActions({ picked, folderId, inJunk: false, onClear: vi.fn() }),
+        useSelectionActions({
+          picked,
+          folderId,
+          inJunk: false,
+          onClear: vi.fn(),
+          onMoved: vi.fn(),
+        }),
       );
       const { archive, toggleSpam, targets, toSnooze, archiveForTask, remove } = result.current;
       const moves = [archive, toggleSpam, targets.length, toSnooze, archiveForTask];
@@ -96,6 +108,7 @@ describe("useSelectionActions", () => {
           place: { accountId: "jonas", mailboxId: folderId },
           inJunk: false,
           onClear: vi.fn(),
+          onMoved: vi.fn(),
         }),
       ).result.current.toSnooze;
     expect(snooze("in")).toEqual([]);
