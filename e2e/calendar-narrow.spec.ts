@@ -119,9 +119,11 @@ test.describe("Kalender zwischen Handy und Seitenleiste", () => {
       await lastIsFree(page, "day", title);
       await lastIsFree(page, "week", title);
       await page.goto(`/calendar?view=month&date=${DAY}`);
+      const more = page.locator(`[data-month-day="${DAY}"]`).getByRole("link", { name: /weitere/ });
+      // Erst mit den Terminen haben die Wochen ihre endgültige Höhe.
+      await expect(more).toBeVisible();
       await staysFree(page, page.locator("[data-month-day]").last());
       // Auch in der Zeile selbst: Die nächste Woche liegt nicht über „+17 weitere“.
-      const more = page.locator(`[data-month-day="${DAY}"]`).getByRole("link", { name: /weitere/ });
       await more.click({ trial: true });
       await page.getByRole("searchbox", { name: "Termine suchen" }).fill(title);
       const hits = page.getByRole("list", { name: "Gefundene Termine" }).getByRole("link");
