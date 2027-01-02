@@ -96,7 +96,7 @@ test.describe("Zweite Stufe in der Firmenverwaltung", () => {
     expect(await mailserver(created.a.secret)).toBe(200);
     expect(await mailserver(paula.password)).toBe(402);
 
-    await page.goto("/settings?section=employees");
+    await page.goto("/admin?section=employees");
     await expect(rowOf(page, paula)).toContainText("Code und Passkey");
     const summary = page.getByTestId("second-step-summary");
     const before = Number((await summary.textContent())?.match(/\d+/)?.[0]);
@@ -131,7 +131,7 @@ test.describe("Zweite Stufe in der Firmenverwaltung", () => {
     const chef = await createPerson(page, "Petra Chefin", true);
     const own = await signedIn(browser, chef);
     await turnOnCode(chef);
-    await own.goto("/settings?section=employees");
+    await own.goto("/admin?section=employees");
     const dialog = await openReset(own, chef);
     await expect(dialog).toContainText("auch hier");
     await expect(dialog).toContainText("ändern Sie es danach unter Einstellungen");
@@ -152,7 +152,7 @@ test.describe("Zweite Stufe in der Firmenverwaltung", () => {
         },
       }),
     );
-    await loginAt(page, "/settings?section=employees", "jonas");
+    await loginAt(page, "/admin?section=employees", "jonas");
     const anna = { email: address("anna") };
     await expect(rowOf(page, anna)).toContainText("Über Firmenkonto");
     await expect(page.getByText("Keine zweite Stufe")).toHaveCount(0);
@@ -166,7 +166,7 @@ test.describe("Zweite Stufe am Handy @phone", () => {
     const paul = await createPerson(page, "Paul Handy");
     const phone = await signedIn(browser, paul);
     await addPasskey(phone, "Verlorenes Handy", paul.password);
-    await page.goto("/settings");
+    await page.goto("/admin");
     await page.getByRole("link", { name: "Mitarbeiter" }).click();
     await expect(rowOf(page, paul)).toContainText("Passkey");
     await expectNoSidewaysScroll(page);

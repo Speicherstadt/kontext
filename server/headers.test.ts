@@ -110,6 +110,11 @@ describe("the app's policy", () => {
     );
   });
 
+  it("lässt entschlüsselte Sprachnachrichten abspielen, aber nichts von fremden Servern", () => {
+    expect(appPolicy()).toContain("; media-src 'self' blob:;");
+    expect(appPolicy()).toContain("; connect-src 'self';");
+  });
+
   it("is set on pages that bring no policy of their own", () => {
     const plain = new Headers({ "content-type": "text/html; charset=utf-8" });
     withAppHeaders(plain, "default-src 'self'");

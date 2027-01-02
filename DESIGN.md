@@ -62,7 +62,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 
 - **App-Leiste links (Desktop):** schmale Navigationsleiste (`src/shell/app-shell.tsx`) für „Start“ (Kürzel `0`) und
   die Module Mail, Kalender, Kontakte, Aufgaben, Chat (`1`–`5`), optional Dokumente/Schreibzeug (`6`) und
-  Telefonie sowie Benutzermenü mit Speicherstand und Einstellungen.
+  Telefonie sowie Benutzermenü mit Speicherstand und Einstellungen. Wer die Firma verwaltet, hat über
+  den Einstellungen den Punkt „Verwaltung“ (`/admin`): Was für alle gilt, steht nicht zwischen den persönlichen
+  Einstellungen.
 - **Startseite (`src/features/start/`):** Kacheln mit Rahmen und den Zeilen der Mailliste (Avatar 28 px, Punkt für
   Ungelesen, Zeit rechts, getönte Markierte, derselbe Hover); eine, zwei (ab `md`) oder drei Spalten (ab `xl`), höchstens
   1400 px breit. Eine leere Kachel bleibt klein und sagt es in einem Satz.
@@ -217,7 +219,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Tastenkürzel (`shortcut`). Kürzel-Hilfe über `ShortcutsDialog`.
 - **Einstellungen:** Abschnitte in Karten (`src/components/settings-card.tsx`). Die Übersicht ist in Gruppen
   geordnet (`src/features/settings/settings-groups.ts`): Ein neuer Bereich kommt in die Gruppe, in der man ihn sucht,
-  eine Gruppe hat höchstens acht Einträge. Ein langer Name bricht um, sein Eintrag wächst mit.
+  eine Gruppe hat höchstens acht Einträge. Ein langer Name bricht um, sein Eintrag wächst mit. Gruppentitel
+  stehen in `--fg` (13 px, am Handy 14 px, 500) statt wie in anderen Seitenleisten in 12 px und `--muted`: Die Liste
+  ist so lang, dass man sie an den Gruppen überfliegt. Die Verwaltung ist gleich aufgebaut.
 - **„Extern“ in der Mailliste:** nur der Globus in `--muted` mit `Tooltip` und `sr-only`-Text, denn fast jede Mail trägt
   ihn; ausgeschrieben beim Lesen. Sicherheitshinweise („Erster Kontakt“, „Ähnliche Domain“, „Name passt nicht“)
   behalten in der Liste ihren Text.

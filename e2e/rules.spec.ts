@@ -147,7 +147,7 @@ test.describe("Regeln auf vorhandene Mails und für gemeinsame Postfächer", () 
   }) => {
     const token = unique("Reklamation");
     await addMail("jonas", "info", `${token} alt`);
-    await loginAt(page, "/settings?section=mailboxes", "jonas");
+    await loginAt(page, "/admin?section=mailboxes", "jonas");
     await page.getByRole("button", { name: `Regeln für ${address("info")}` }).click();
     const rules = page.getByRole("dialog", { name: `Regeln für ${address("info")}` });
     await expect(rules.getByText("Noch keine Regeln.")).toBeVisible();
@@ -207,7 +207,7 @@ test.describe("Regeln für Mitarbeiter", () => {
     }[];
     const annaId = employees.find((e) => e.email === address("anna"))!.id;
     try {
-      await page.goto("/settings?section=employees");
+      await page.goto("/admin?section=employees");
       await page.getByRole("button", { name: /^Anna Weber/ }).click();
       await page.getByRole("dialog").getByRole("button", { name: "Regeln" }).click();
       const rules = page.getByRole("dialog", { name: "Regeln von Anna Weber" });

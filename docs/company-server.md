@@ -19,7 +19,7 @@ The units must be set up on the server ([Installation → Backups](installation.
 
 ## Server health { #health }
 
-Only with Stalwart Enterprise; with Community the entry is missing. It is under *Settings → Company → Server health* and covers the last 24 hours or 7 days.
+Only with Stalwart Enterprise; with Community the entry is missing. It is under *Administration → Server health* and covers the last 24 hours or 7 days.
 
 - **Mails:** how many arrived, were filed as spam, were sent or were undeliverable, with a small chart per hour or day.
 - **Sign-ins and queue:** failed sign-ins and how many addresses Stalwart blocked for them, what waits in the queue, and storage used by the mailboxes.
@@ -38,7 +38,7 @@ Only with Stalwart Enterprise; with Community neither of the following exists.
 
 ## Activity log { #protokoll }
 
-Under *Settings → Company → Activity log*. Only people who may use Company admin see it.
+Under *Administration → Activity log*. Only people who may use Company admin see it.
 
 Every change in Company admin leaves one entry: who made it, when, what it was (“New password issued”, “Mailbox changed”) and for whom. So a company with several admins can answer who gave Anna access to rechnung@, and when.
 

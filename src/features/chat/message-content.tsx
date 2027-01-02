@@ -3,7 +3,7 @@ import { CallLine } from "@/features/calls/call-line";
 import type { Person } from "@/lib/chat";
 import { cn } from "@/lib/cn";
 import { m } from "@/paraglide/messages";
-import { SealedLine, type Shown, useSealedUrls } from "./confidential";
+import { SealedLine, type Shown, useSealedFiles } from "./confidential";
 import { EditField } from "./edit-field";
 import { HoverBar, SheetButton } from "./message-actions";
 import { MessageCard } from "./message-card";
@@ -77,7 +77,7 @@ export const MessageContent = ({
   opener: string;
   onSheet: () => void;
 }) => {
-  const sealedUrls = useSealedUrls(message.files, Boolean(message.sealed));
+  const sealedFiles = useSealedFiles(message.files, Boolean(message.sealed));
   return (
     <div
       className={cn(
@@ -98,7 +98,7 @@ export const MessageContent = ({
       )}
       <MessageFiles
         files={message.files}
-        urls={message.sealed ? sealedUrls : undefined}
+        opened={message.sealed ? sealedFiles : undefined}
         // Beim Bearbeiten behält ein Bild sein Menü, nur ohne die Aktionen der Nachricht.
         actions={actions && editing ? {} : actions}
       />

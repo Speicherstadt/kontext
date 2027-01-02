@@ -50,13 +50,13 @@ test.describe("Firmenverwaltung", () => {
     await loginAt(page, "/settings", "anna");
     await expect(page.getByRole("link", { name: "Darstellung" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Mitarbeiter" })).toHaveCount(0);
-    await page.goto("/settings?section=employees");
+    await page.goto("/admin?section=employees");
     await expect(page.getByText("nur für Konten mit dem Recht")).toBeVisible();
     await expect(page.getByTestId("stalwart-edition")).toHaveCount(0);
   });
 
   test("zeigt die Stalwart-Ausgabe: ohne Lizenz Community", async ({ page }) => {
-    await loginAt(page, "/settings?section=employees");
+    await loginAt(page, "/admin?section=employees");
     await expect(page.getByTestId("stalwart-edition")).toHaveText("Community (kostenlos)");
     await expect(page.getByTestId("stalwart-license")).toHaveCount(0);
     expect(await (await page.request.get("/api/company/license")).json()).toEqual({
@@ -68,14 +68,14 @@ test.describe("Firmenverwaltung", () => {
     page,
   }) => {
     await withLicense(page);
-    await loginAt(page, "/settings?section=employees");
+    await loginAt(page, "/admin?section=employees");
     await expect(page.getByTestId("stalwart-edition")).toHaveText("Enterprise (Lizenz aktiv)");
     await expectLicenseShown(page);
   });
 
   test("zeigt die Lizenz auch am Handy @phone", async ({ page }) => {
     await withLicense(page);
-    await loginAt(page, "/settings", "jonas");
+    await loginAt(page, "/admin", "jonas");
     await page.getByRole("link", { name: "Mitarbeiter" }).click();
     await expectLicenseShown(page);
   });
@@ -121,7 +121,7 @@ test.describe("Firmenverwaltung", () => {
 
   test("gemeinsames Postfach mit Mitgliedern und weiterer Adresse", async ({ page }) => {
     const local = `service-${stamp()}`;
-    await loginAt(page, "/settings?section=mailboxes", "jonas");
+    await loginAt(page, "/admin?section=mailboxes", "jonas");
     await page.getByRole("button", { name: "Postfach anlegen" }).click();
     let dialog = page.getByRole("dialog", { name: "Postfach anlegen" });
     await dialog.getByLabel("Name vor dem @").fill(local);
@@ -157,7 +157,7 @@ test.describe("Firmenverwaltung", () => {
     const local = `aushilfe-${stamp()}`;
     await login(page, "jonas");
     await newEmployee(page, local, "Lisa Aushilfe");
-    await page.goto("/settings");
+    await page.goto("/admin");
     await page.getByRole("link", { name: "Mitarbeiter" }).click();
     // By the address: every run (and --repeat-each) adds another "Lisa Aushilfe".
     await page.getByRole("button", { name: new RegExp(address(local)) }).click();
@@ -173,7 +173,7 @@ test.describe("Firmenverwaltung", () => {
 
   for (const where of ["", " am Handy @phone"])
     test(`führt beim eigenen Passwort zu „Passwort und Sicherheit“${where}`, async ({ page }) => {
-      await loginAt(page, "/settings?section=employees", "jonas");
+      await loginAt(page, "/admin?section=employees", "jonas");
       await page
         .getByRole("listitem")
         .filter({ hasText: address("jonas") })
@@ -196,7 +196,7 @@ test.describe("Firmenverwaltung", () => {
 
   test("zeigt am Handy die Postfächer einer Person ganz im Dialog @phone", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
-    await loginAt(page, "/settings?section=employees", "jonas");
+    await loginAt(page, "/admin?section=employees", "jonas");
     await page.getByRole("button", { name: new RegExp(address("anna")) }).click();
     const dialog = page.getByRole("dialog", { name: "Mitarbeiter bearbeiten" });
     const name = await dialog.getByLabel("Name", { exact: true }).boundingBox();
@@ -210,7 +210,7 @@ test.describe("Firmenverwaltung", () => {
   });
 
   test("gibt ein gemeinsames Postfach nur zum Lesen frei", async ({ page, browser }) => {
-    await loginAt(page, "/settings?section=mailboxes", "jonas");
+    await loginAt(page, "/admin?section=mailboxes", "jonas");
     await page.getByRole("button", { name: /^rechnung@/ }).click();
     const dialog = page.getByRole("dialog", { name: "Postfach bearbeiten" });
     await choose(dialog.getByLabel("Zugriff für Max Becker"), "Nur lesen");
@@ -261,7 +261,7 @@ test.describe("Firmenverwaltung", () => {
   });
 
   test("Firmen-Signatur für alle, mit den Angaben jeder Person", async ({ page, browser }) => {
-    await loginAt(page, "/settings?section=company-signature", "jonas");
+    await loginAt(page, "/admin?section=company-signature", "jonas");
     const editor = page.getByRole("textbox", { name: "Firmen-Signatur" });
     await editor.click();
     await page.keyboard.type("[Name] · Weber Haustechnik · [E-Mail]");

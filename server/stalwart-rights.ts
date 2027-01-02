@@ -163,14 +163,14 @@ export const ARCHIVE_RIGHTS_HINT =
 export const EXCHANGE_RIGHTS_HINT =
   "Hinweis: Stalwarts Admin-Rolle fehlen die Rechte für Exchange (sysExchangeGet, " +
   "sysExchangeUpdate; Stalwart wurde von einer Version vor 1.2 aktualisiert); ohne sie lässt sich " +
-  "Exchange in der Firmenverwaltung nicht einschalten. Stalwart einmal mit " +
+  "Exchange in der Verwaltung nicht einschalten. Stalwart einmal mit " +
   "STALWART_UPDATE_ROLE_PERMISSIONS=true starten, dann den Befehl erneut ausführen.";
 
 /** Hinweis, wenn der Admin-Rolle die Rechte für das Firmenlogo (Stalwart 1.2.4) fehlen. */
 export const BRANDING_RIGHTS_HINT =
   "Hinweis: Stalwarts Admin-Rolle fehlen die Rechte für das Firmenlogo (sysBrandingGet, " +
   "sysBrandingUpdate; Stalwart wurde von einer Version vor 1.2.4 aktualisiert); ohne sie lässt " +
-  "sich das Logo in der Firmenverwaltung nicht ändern. Stalwart einmal mit " +
+  "sich das Logo in der Verwaltung nicht ändern. Stalwart einmal mit " +
   "STALWART_UPDATE_ROLE_PERMISSIONS=true starten, dann den Befehl erneut ausführen.";
 
 /**

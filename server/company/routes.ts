@@ -171,9 +171,11 @@ export const createCompanyRoutes = (deps: CompanyDeps) => {
   app.use("*", createAudit(deps.audit));
 
   /** Whether to show the Firmenverwaltung at all; asked by every signed-in user. */
-  app.get("/me", async (c) =>
-    c.json({ admin: Boolean(await load(c.req.raw, { folders: false })) }),
-  );
+  app.get("/me", async (c) => {
+    // Ohne Sitzung ist das Recht unbekannt, nicht entzogen.
+    if (!(await deps.currentEmail(c.req.raw))) return c.json({ error: "Nicht angemeldet" }, 401);
+    return c.json({ admin: Boolean(await load(c.req.raw, { folders: false })) });
+  });
 
   mountSignedInRoutes(app, deps);
 
