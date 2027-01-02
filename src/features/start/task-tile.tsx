@@ -10,13 +10,6 @@ import { useBoards, useTaskActions } from "../tasks/queries";
 import { TaskRow } from "../tasks/task-row";
 import { Tile, type TileState } from "./tile";
 
-/**
- * Ab `md` stehen Titel und Angaben der Zeile aus „Aufgaben“ nebeneinander, die Fälligkeit in jeder
- * an derselben Stelle. Von außen, denn dort bleibt sie zweizeilig.
- */
-const ONE_LINE =
-  "md:[&_a]:h-5 md:[&_a]:min-h-0 md:[&_a]:flex-row md:[&_a]:items-baseline md:[&_a]:justify-start md:[&_a]:gap-4 md:[&_a]:pl-1.5 md:[&_a>span]:flex-1 pointer-coarse:md:[&_a]:h-6";
-
 /** Hakt ab, mit „Rückgängig“. */
 const useTickOff = () => {
   const actions = useTaskActions();
@@ -74,7 +67,7 @@ export const TaskTile = ({
         empty={m.start_tasks_empty()}
       >
         {tasks.slice(0, TILE_ROWS).map((task) => (
-          <li key={task.id} className={ONE_LINE}>
+          <li key={task.id}>
             <TaskRow
               task={task}
               today={today}
@@ -83,6 +76,7 @@ export const TaskTile = ({
               note={noteOf(task)}
               assignee={null}
               inTasks={false}
+              oneLine
               onToggle={() => onToggle(task)}
             />
           </li>
