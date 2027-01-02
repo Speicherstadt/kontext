@@ -17,10 +17,12 @@ import {
 import { LOCALE } from "@/lib/locale";
 import { type DayTask, tasksOnDay } from "@/lib/task-context";
 import { m } from "@/paraglide/messages";
+import { markColor, useDayMarks } from "./day-marks";
 import { EventLink } from "./event-link";
 import { calendarColor } from "./event-style";
 import { EventTitle } from "./event-title";
 import { TaskChip } from "./task-chip";
+import { fullDay } from "./view-title";
 
 const WEEKDAYS = weekdayHeads(LOCALE);
 const SHOWN = 3;
@@ -58,8 +60,10 @@ export const MonthView = ({
 }: Props) => {
   const days = monthDays(selected);
   const month = selected.slice(0, 7);
+  const { hints, describedBy } = useDayMarks({ selected, today });
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {hints}
       <div className="grid grid-cols-7 border-b border-border">
         {WEEKDAYS.map((day) => (
           <span key={day} className="px-2 py-2 text-[12px] text-muted">
@@ -87,11 +91,15 @@ export const MonthView = ({
               <Link
                 to="/calendar"
                 search={(prev) => ({ ...prev, date: day, view: "day" })}
-                aria-label={day}
+                aria-label={fullDay(day)}
+                aria-describedby={describedBy(day)}
+                aria-current={day === today ? "date" : undefined}
+                // Mit erzwungenen Farben der Rahmen (styles.css).
+                data-on={day === selected || undefined}
                 className={cn(
                   "inline-flex size-6 items-center justify-center self-start rounded-full font-mono text-[12px] no-underline",
-                  day === today ? "bg-accent-fill font-medium text-white" : "text-fg",
-                  day.slice(0, 7) !== month && day !== today && "text-muted",
+                  day.slice(0, 7) === month ? "text-fg" : "text-muted",
+                  markColor({ selected: day === selected, today: day === today }),
                   // Am Handy stehen im Tag nur Punkte: Der ganze Tag öffnet ihn.
                   compact && "pointer-coarse:after:absolute pointer-coarse:after:inset-0",
                 )}

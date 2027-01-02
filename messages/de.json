@@ -509,6 +509,7 @@
   "settings_2fa_enabled": "Anmeldung mit Code ist eingeschaltet",
   "settings_2fa_disabled": "Anmeldung mit Code ist ausgeschaltet",
   "calendar_today": "Heute",
+  "calendar_selected_day": "Ausgewählt",
   "calendar_prev": "Zurück",
   "calendar_next": "Weiter",
   "calendar_week": "Woche",

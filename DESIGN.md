@@ -131,7 +131,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   - **Behälter mit `overflow`** schneiden die Fläche ab: Eine Leiste, die seitlich scrollt, ist deshalb bei Touch
     selbst 44 px hoch.
   - **Ausnahmen:** In der Leiste über der Mail bleiben die Symbole 36 px breit; Termine und Aufgaben im
-    Zeitraster und im Monat sind so hoch wie ihre Zeit oder Zeile; Links im Fließtext.
+    Zeitraster und im Monat sind so hoch wie ihre Zeit oder Zeile; Tage im kleinen Monat sind 44 px hoch, aber nur so
+    breit wie ein Siebtel der Seitenleiste; Links im Fließtext.
   - Eine Ansicht setzt keine eigene Höhe fürs Handy (`h-11 md:h-9`). `src/design-rules.test.ts` prüft die Bausteine und
     diese Regel, `e2e/touch-targets.spec.ts` misst und tippt neben den gezeichneten Rand.
 - **Menüs (`src/components/ui/menu.tsx`) und Popover (`src/components/ui/popover.tsx`):** nicht modal (`MenuRoot`;
@@ -221,6 +222,15 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   behalten in der Liste ihren Text.
 - **Termine im Zeitraster:** nur ganze Zeilen. Was in der Höhe nicht passt (zuerst der Ort, dann die Zeit), fehlt
   ganz; eine Stunde zeigt Titel, Zeit und Ort.
+- **Tage im Kalender:** Gefüllt heißt gewählt (`bg-primary text-onprimary`), dort beginnt „Neuer Termin“. Blau heißt
+  heute, als Schrift (`text-accent-ink`, 600), damit es nicht lauter ist als die Wahl. Ist heute gewählt, ist es blau
+  gefüllt (`--accent-fill`). So im kleinen Monat, über der Woche und im Monat (`markColor` in `day-marks.tsx`).
+  - Kleiner Monat (`mini-month.tsx`): Ein Band in `bg-accent/10` zeigt die Tage der Ansicht daneben, im Monat keins
+    (es wäre das ganze Blatt). Dunkler darf das Band nicht sein, sonst fällt Nebentext darauf unter 4,5:1.
+  - Über einem einzelnen Tag ist nichts gefüllt: Er ist immer der gewählte.
+  - Wochenleiste am Handy: heute in `--accent`, der gewählte Tag immer in `--primary`.
+  - Abweichend füllt die Datumsauswahl in Formularen (`month-grid.tsx`) den gewählten Tag immer in `--accent-fill`.
+  - Screenreader hören beides als Beschreibung (`useDayMarks`), denn der Router überschreibt `aria-current="date"`.
 - **Composer (Tiptap):** eigene Stile unter `.editor-content .ProseMirror` in `src/styles.css` (`15px`, `line-height:
   1.6`, Tabellen scrollbar, Bild-Größengriffe bei Hover/Auswahl).
 

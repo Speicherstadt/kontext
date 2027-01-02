@@ -195,7 +195,10 @@ for (const colorScheme of ["light", "dark"] as const)
       const chosen = berlinDay(berlinDay(0).endsWith("-01") ? 1 : -1);
       await page.goto(`/calendar?date=${chosen}`);
       await expectFramed(page, page.locator(`[data-mini-day="${chosen}"]`));
-      await expectPlain(page.locator(`[data-mini-day="${berlinDay(0)}"]`));
+      const today = page.locator(`[data-mini-day="${berlinDay(0)}"]`);
+      await expectPlain(today);
+      // Blau gibt es hier nicht: Heute ist unterstrichen.
+      await expect(today).toHaveCSS("text-decoration-line", "underline");
     });
 
     test("ist im kleinen Monat heute auch dann nicht gerahmt, wenn der gewählte Tag nicht zu sehen ist", async ({
