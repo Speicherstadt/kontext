@@ -6,7 +6,7 @@ import { and, desc, eq, gt, isNotNull } from "drizzle-orm";
 import type { Sealer } from "../crypto";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
-import type { PhoneCall, PhoneStatus } from "../model/phone";
+import type { PhoneCall } from "../model/phone";
 import { randomSecret, sha256Hex } from "../secrets";
 import { type PhoneSettings, pairingCode, settingsSchema } from "./settings";
 
@@ -261,31 +261,6 @@ export const createPhoneStore = (db: Db, sealer: Sealer) => {
             and(eq(schema.phoneCalls.remote, remote), isNotNull(schema.phoneCalls.callbackTaskId)),
           )
       ).map(toCall),
-
-    /** Who does not take calls now, or only until a time (Bitte nicht stören, Abwesend). */
-    statuses: async (): Promise<PhoneStatus[]> =>
-      (await db.select().from(schema.phoneStatus)).map((row) => ({
-        memberId: row.memberId,
-        mode: row.mode as PhoneStatus["mode"],
-        until: row.until?.toISOString() ?? null,
-      })),
-
-    setStatus: async (status: PhoneStatus, now = new Date()) => {
-      if (status.mode === "available") {
-        await db.delete(schema.phoneStatus).where(eq(schema.phoneStatus.memberId, status.memberId));
-        return;
-      }
-      const row = {
-        memberId: status.memberId,
-        mode: status.mode,
-        until: status.until ? new Date(status.until) : null,
-        updatedAt: now,
-      };
-      await db
-        .insert(schema.phoneStatus)
-        .values(row)
-        .onConflictDoUpdate({ target: schema.phoneStatus.memberId, set: row });
-    },
 
     /** All calls since a moment, for the statistics. */
     callsSince: async (since: Date): Promise<PhoneCall[]> =>

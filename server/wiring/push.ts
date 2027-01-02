@@ -20,12 +20,19 @@ export const mountPush = async (
     grants: Grants;
     gate: SecondStepGate;
     infoOf: (request: Request) => Promise<SessionInfo | null>;
+    /** A device was added or removed: who can be reached on a phone may have changed. */
+    changed: () => void;
   },
 ) => {
   const { env, db, grants } = deps;
   const store = createPushStore(db, deps.gate.open);
   const vapid = await loadVapidKeys(db, await createSealer(env.BETTER_AUTH_SECRET, "web-push"));
-  const pusher = createPusher({ store, keys: vapid, subject: new URL(env.BETTER_AUTH_URL).origin });
+  const pusher = createPusher({
+    store,
+    keys: vapid,
+    subject: new URL(env.BETTER_AUTH_URL).origin,
+    forgotten: deps.changed,
+  });
   const mailWatch = createMailWatch({ env, grants, store, pusher });
   const watchMail = () => void mailWatch.refresh().catch(() => undefined);
   watchMail();
@@ -37,7 +44,10 @@ export const mountPush = async (
       store,
       publicKey: vapid.publicKey,
       infoOf: deps.infoOf,
-      changed: watchMail,
+      changed: () => {
+        watchMail();
+        deps.changed();
+      },
       anyEndpoint: env.PUSH_ANY_ENDPOINT,
     }),
   );

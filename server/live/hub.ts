@@ -6,6 +6,7 @@
 import type { CallEvent } from "../calls/calls";
 import type { ChatEvent, Publisher, Viewer } from "../chat/chat";
 import type { PhoneEvent } from "../model/phone";
+import type { PresenceEvent } from "../model/presence";
 import type { MailReadersEvent } from "./mail-readers";
 
 /** Shared data in Kontext's database that changed (shared-data.ts): only what, never the content. */
@@ -19,7 +20,7 @@ export type LiveEvent =
   | PhoneEvent
   | SharedDataEvent
   | MailReadersEvent
-  | { type: "presence"; online: string[] }
+  | PresenceEvent
   | { type: "tasks"; accountId: string };
 
 /** Who the person is and what they can open by now, null when that cannot be told. */
@@ -28,6 +29,8 @@ type ViewerNow = () => Promise<Viewer | null>;
 type Listener = { viewer: Viewer; send: (event: LiveEvent) => void; viewerNow: ViewerNow };
 
 export type Hub = Publisher<LiveEvent> & {
+  /** Everyone with at least one open connection. */
+  online(): string[];
   /** Adds a connection; the function it returns removes it again. */
   subscribe(viewer: Viewer, send: (event: LiveEvent) => void, viewerNow?: ViewerNow): () => void;
   /**

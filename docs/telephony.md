@@ -66,8 +66,8 @@ The company must allow recording. The recording is stored with the call and is n
 
 - **Everyone at once or in turn** (each for a while, then all), plus a **mobile phone** after a set time if you like.
 - **Extensions:** further numbers of the line, each with its people, who also call out with it.
-- **Presence:** “on a call” shows in the chat next to the person.
-- **Do not disturb** or *Away until …*: it rings for the others, and your own desk phone stays silent.
+- **Presence:** “on a call” shows on the person's picture.
+- **Do not disturb** or *Away* ([your status](chat.md#status)): it rings for the others, and your own desk phone stays silent.
 
 ## Devices in the office { #gerate-im-buro }
 

@@ -121,6 +121,7 @@ Each area has its own page.
     - [Files, voice and cards](architecture-chat-content.md)
 - [Calls](architecture-calls.md#anrufe){ #anrufe }
 - [Live connection](architecture-calls.md#live-verbindung){ #live-verbindung }
+    - [Presence](architecture-calls.md#erreichbarkeit)
     - [Shared data](architecture-calls.md#geteilte-daten){ #geteilte-daten }
     - [Who is at a mail](architecture-calls.md#wer-ist-an-der-mail){ #wer-ist-an-der-mail }
 

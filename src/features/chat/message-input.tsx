@@ -9,7 +9,7 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from "@/components/ui/menu";
 import { useToast } from "@/components/ui/toast";
-import { ColleagueAvatar } from "@/features/photos/colleague-avatar";
+import { PersonAvatar, PresenceText } from "@/features/presence/person-avatar";
 import {
   insertMention,
   keptMentions,
@@ -194,8 +194,9 @@ export const MessageInput = ({
                 index === active ? "bg-subtle" : "hover:bg-hover",
               )}
             >
-              <ColleagueAvatar id={person.id} name={person.name} size={24} />
+              <PersonAvatar id={person.id} name={person.name} size={24} />
               {person.name}
+              <PresenceText id={person.id} />
             </button>
           ))}
         </div>

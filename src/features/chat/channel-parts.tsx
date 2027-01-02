@@ -1,6 +1,5 @@
 /** What a line about a channel is made of, in the chat's lists and on the start page. */
-import { AtSign, BellOff, Hash, LockKeyhole, Phone } from "lucide-react";
-import { ColleagueAvatar } from "@/features/photos/colleague-avatar";
+import { AtSign, BellOff, Hash, LockKeyhole } from "lucide-react";
 import { type ChannelSummary, firstName } from "@/lib/chat";
 import { cn } from "@/lib/cn";
 import { m } from "@/paraglide/messages";
@@ -37,41 +36,6 @@ export const Sealed = ({ channel }: { channel: ChannelSummary }) =>
       className="shrink-0 text-muted"
     />
   ) : null;
-
-export const PersonIcon = ({
-  id,
-  name,
-  online,
-  onPhone = false,
-  size,
-}: {
-  id: string;
-  name: string;
-  online: boolean;
-  /** On the phone right now (telephony): shown instead of "online". */
-  onPhone?: boolean;
-  size: number;
-}) => (
-  <span className="relative inline-flex">
-    <ColleagueAvatar id={id} name={name} size={size} />
-    {onPhone ? (
-      <span
-        role="img"
-        aria-label={m.chat_on_phone()}
-        title={m.chat_on_phone()}
-        className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full border-2 border-bg bg-danger text-white"
-      >
-        <Phone size={10} aria-hidden="true" />
-      </span>
-    ) : online ? (
-      <span
-        role="img"
-        aria-label={m.chat_online()}
-        className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-bg bg-success"
-      />
-    ) : null}
-  </span>
-);
 
 /** "Sie: Danke dir!", "Anna: Herr Lang ruft an"; in a direct conversation the other without name. */
 export const lastLine = (channel: ChannelSummary, me: string, nameOf: (id: string) => string) => {

@@ -19,7 +19,6 @@ import {
   noteSchema,
   type PhoneCall,
   phoneRoom,
-  statusSchema,
   transferSchema,
 } from "../model/phone";
 import { fromBoxSchema, parseMessage } from "../model/phone-protocol";
@@ -144,8 +143,6 @@ export const createPhoneRoutes = (deps: PhoneRouteDeps) => {
       colleagues: everyone(await store.settings()).filter((id) => id !== me),
       ringPlan: ringPlanOf(await store.settings()),
       recordingEnabled: (await store.settings()).recording.enabled,
-      ...(await service.people()),
-      status: await service.statusOf(me),
       online: service.online().length > 0,
       calls: await service.callsOf(me),
     });
@@ -197,13 +194,6 @@ export const createPhoneRoutes = (deps: PhoneRouteDeps) => {
     if (!parsed.success) return c.json({ error: MESSAGES["bad-number"] }, 400);
     const result = await service.block(c.get("viewer").me, parsed.data.number);
     if (result !== "ok") return c.json({ error: MESSAGES[result] }, STATUS[result]);
-    return c.body(null, 204);
-  });
-
-  app.put("/status", async (c) => {
-    const parsed = statusSchema.safeParse(await c.req.json().catch(() => ({})));
-    if (!parsed.success) return c.json({ error: "Ungültig" }, 400);
-    await service.setStatus({ memberId: c.get("viewer").me, ...parsed.data });
     return c.body(null, 204);
   });
 

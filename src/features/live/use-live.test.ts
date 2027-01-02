@@ -297,6 +297,8 @@ describe("useLive", () => {
       // Eine Nachricht kommt an, während die Seite sich noch verbindet.
       ["chat", "channels"],
       ["chat", "messages", "c1"],
+      // Wer erreichbar ist: Ein Status wurde gesetzt, während die Verbindung weg war.
+      ["presence"],
     ];
     const load = () => {
       for (const queryKey of keys) queryClient.setQueryData(queryKey, []);

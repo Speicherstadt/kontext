@@ -11,13 +11,13 @@ import {
   isPerson,
   type PhoneCall,
   type PhoneEvent,
-  type PhoneStatus,
   type phoneNotice,
   roomIsOver,
-  unavailableAt,
 } from "../model/phone";
 import type { FromBox, ToBox } from "../model/phone-protocol";
+import { unavailableAt } from "../model/presence";
 import { companyDay, type NewTaskData } from "../model/tasks";
+import type { PresenceService } from "../presence/service";
 import { desiredConfig } from "./box-config";
 import { createBoxEvents } from "./box-events";
 import { createCallActions } from "./call-actions";
@@ -35,6 +35,8 @@ export type CallbackTasks = {
 export type PhoneDeps = {
   store: PhoneStore;
   hub: Publisher<PhoneEvent>;
+  /** Who chose Bitte nicht stören or Abwesend takes no calls; everyone sees who is on the phone. */
+  presence: Pick<PresenceService, "statuses" | "publish">;
   /** Where the boxes reach LiveKit SIP: the server's public name and SIP port. */
   trunkHost: string;
   trunkPort: number;
@@ -86,31 +88,6 @@ export const createPhoneService = (deps: PhoneDeps) => {
     publish(call);
   };
 
-  // let: der Timer lebt über die Konfigurationen hinweg, jede neue ersetzt ihn
-  let statusTimer: ReturnType<typeof setTimeout> | null = null;
-
-  /**
-   * When the next "Abwesend bis" runs out, the boxes get a new config (the desk phone rings
-   * again) and everyone sees the person back. Looked at anew with every config, so a restart or a
-   * long away is covered; long waits are cut into steps, as timers do not reach that far.
-   */
-  const watchStatuses = async () => {
-    if (statusTimer) clearTimeout(statusTimer);
-    statusTimer = null;
-    const ends = (await store.statuses())
-      .map((status) => (status.until ? Date.parse(status.until) - now().getTime() : 0))
-      .filter((left) => left > 0);
-    if (!ends.length) return;
-    statusTimer = setTimeout(
-      () => {
-        void publishPeople();
-        void sendConfig();
-      },
-      Math.min(...ends, 6 * 3_600_000),
-    );
-    statusTimer.unref?.();
-  };
-
   const sendConfig = async (boxId?: string) => {
     const message: ToBox = {
       type: "config",
@@ -120,11 +97,10 @@ export const createPhoneService = (deps: PhoneDeps) => {
         deps.trunkHost,
         deps.trunkPort,
         companyDay(now()),
-        unavailableAt(await store.statuses(), now()),
+        unavailableAt(await deps.presence.statuses(), now()),
       ),
     };
     for (const [id, send] of connected) if (!boxId || id === boxId) send(message);
-    await watchStatuses();
   };
 
   const send = (call: PhoneCall, message: ToBox): boolean => {
@@ -141,14 +117,8 @@ export const createPhoneService = (deps: PhoneDeps) => {
     return [...new Set([...[...presence.values()].flatMap((set) => [...set]), ...atDesks])];
   };
 
-  /** For everyone (the chat shows it): who is on the phone, who does not take calls. */
-  const publishPeople = async () => {
-    const [busy, statuses] = await Promise.all([busyPeople(), store.statuses()]);
-    hub.publish(
-      { type: "phone-people", busy, unavailable: unavailableAt(statuses, now()) },
-      () => true,
-    );
-  };
+  /** For everyone (it shows on the person): who is on the phone. */
+  const publishPeople = deps.presence.publish;
 
   /** At most one side left in a room: its lines are hung up. */
   const settle = async (room: string) => {
@@ -159,6 +129,7 @@ export const createPhoneService = (deps: PhoneDeps) => {
 
   const onEvent = createBoxEvents({
     store,
+    statuses: deps.presence.statuses,
     save,
     oneAtATime,
     settle,
@@ -252,29 +223,9 @@ export const createPhoneService = (deps: PhoneDeps) => {
       await settle(room);
     },
 
-    /** Who is on the phone and who does not take calls, as the app shows it. */
-    people: async () => ({
-      busy: await busyPeople(),
-      unavailable: unavailableAt(await store.statuses(), now()),
-    }),
+    onCall: busyPeople,
 
-    statusOf: async (me: string): Promise<PhoneStatus> =>
-      (await store.statuses()).find((status) => status.memberId === me) ?? {
-        memberId: me,
-        mode: "available",
-        until: null,
-      },
-
-    /**
-     * Bitte nicht stören, Abwesend (until a time) or back: it no longer rings for them, their desk
-     * phone stays quiet, and everyone sees it.
-     */
-    setStatus: async (status: PhoneStatus) => {
-      await store.setStatus(status, now());
-      await publishPeople();
-      // Also sets the timer for when the away runs out (watchStatuses).
-      await sendConfig();
-    },
+    statusesChanged: () => sendConfig(),
 
     ...queuedTransfers(transfers, oneAtATime, shown),
 

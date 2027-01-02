@@ -17,6 +17,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { useMe } from "@/directory/queries";
 import { useCallStore } from "@/features/calls/call-store";
 import { startRinging } from "@/features/calls/ringtone";
+import { useUnavailable } from "@/features/presence/queries";
 import { eventTimes } from "@/lib/jscalendar";
 import { LOCALE } from "@/lib/locale";
 import {
@@ -191,7 +192,8 @@ const useNow = (ticking: boolean) => {
 
 export const IncomingPhone = () => {
   const me = useMe();
-  const { calls, online, ringPlan, unavailable } = usePhone();
+  const { calls, online, ringPlan } = usePhone();
+  const unavailable = useUnavailable();
   const { active, dismissed } = usePhoneStore();
   const { active: inChatCall } = useCallStore();
   const { nameOf } = useChatNames();

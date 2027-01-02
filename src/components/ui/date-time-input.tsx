@@ -25,7 +25,11 @@ export const DateTimeInput = ({
 } & ({ "aria-label": string } | { "aria-labelledby": string })) => {
   // Day and time as typed: one alone is no value yet, but it stays in its field.
   const [parts, setParts] = useState(() => splitDateTime(value));
-  if (value && value !== joinDateTime(parts)) setParts(splitDateTime(value));
+  // Emptied from outside: then the day and time shown would not count any more.
+  const [last, setLast] = useState(value);
+  const emptied = last !== "" && value === "";
+  if (last !== value) setLast(value);
+  if ((value || emptied) && value !== joinDateTime(parts)) setParts(splitDateTime(value));
   const change = (next: typeof parts) => {
     setParts(next);
     const joined = joinDateTime(next);

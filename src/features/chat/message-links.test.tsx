@@ -50,6 +50,10 @@ vi.mock("@/features/tasks/queries", () => ({
   useStatusLabel: () => () => "",
 }));
 vi.mock("@/features/photos/colleague-avatar", () => ({ ColleagueAvatar: () => null }));
+vi.mock("@/features/presence/person-avatar", () => ({
+  PersonAvatar: () => null,
+  PresenceText: () => null,
+}));
 vi.mock("@/features/links/item-link", () => ({
   ItemLink: ({ children }: { children: ReactNode }) => <a href="/item">{children}</a>,
 }));
@@ -103,7 +107,7 @@ const show = (...messages: Message[]) =>
 const channel = { id: "c1", kind: "channel", name: "lager", members: ["jonas", "max"] };
 const summary = channel as unknown as ChannelSummary;
 const VIEWS = {
-  Kanal: () => <Conversation channel={summary} online={[]} onEdit={vi.fn()} />,
+  Kanal: () => <Conversation channel={summary} onEdit={vi.fn()} />,
   Thread: () => (
     <ThreadPanel
       channel={summary}

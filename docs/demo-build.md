@@ -58,6 +58,8 @@ over. You sign in with one click as Jonas, Anna, Sandra or Max.
   direct message from Sandra, the tasks on the boards.
 - Writing, reactions, threads, files and new tasks work. What others are doing right now does not
   arrive: the demo has no live connection, and only one person is ever signed in.
+- Your own status can be set; the colleagues show fixed examples: online, away, only on the phone
+  (`src/demo/presence.ts`).
 
 ### Snooze and scheduled mails { #demo-wiedervorlage }
 
@@ -74,7 +76,7 @@ over. You sign in with one click as Jonas, Anna, Sandra or Max.
 ### Phone { #demo-telefon }
 
 - The module as with a phone box in the office, with the calls of the last few days (answered, missed
-  with a voicemail, dialed, the door), status, notes and statistics (`src/demo/phone.ts`).
+  with a voicemail, dialed, the door), notes and statistics (`src/demo/phone.ts`).
 - Nothing rings, and dialing does not work without a phone box.
 - The voicemail plays a recording that comes with the demo (`src/demo/voicemail.m4a`, spoken with
   [Piper](https://github.com/rhasspy/piper), voice “kerstin”, CC0).

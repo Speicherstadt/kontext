@@ -27,7 +27,7 @@ vi.mock("./conversation", () => ({ Conversation: stub.none }));
 
 beforeEach(() => {
   stub.navigate.mockClear();
-  stub.loaded = { channels: [{ id: "c1" }], online: [], isPending: false, noAnswer: false };
+  stub.loaded = { channels: [{ id: "c1" }], isPending: false, noAnswer: false };
 });
 afterEach(cleanup);
 

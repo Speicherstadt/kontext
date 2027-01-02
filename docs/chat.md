@@ -10,7 +10,7 @@ description: >-
 The chat is part of Kontext, with the same sign-in, people and mailboxes. Instead of forwarding a customer
 mail, you discuss it in the info@ channel. Whoever may open the mailbox opens the mail; nothing is copied.
 
-Jump to: [Channels](#kanale-und-nachrichten) · [Write messages](#write) · [Share a mail](#mails-aufgaben-kontakte-und-dokumente-als-karten) · [Video calls](#videocalls-und-besprechungen)
+Jump to: [Channels](#kanale-und-nachrichten) · [Who can be reached](#status) · [Write messages](#write) · [Share a mail](#mails-aufgaben-kontakte-und-dokumente-als-karten) · [Video calls](#videocalls-und-besprechungen)
 
 ![Channel in the team chat with a job site report, a shared customer mail as a card and a task from a message](screenshots/chat.png)
 
@@ -24,8 +24,25 @@ Jump to: [Channels](#kanale-und-nachrichten) · [Write messages](#write) · [Sha
 
 - **Direct messages** to one or more people, with “Seen”.
 - **Look:** your messages on the right, others on the left with their name, on the PC also a photo.
-- **Live:** messages, “Sandra is typing …” and who is online; unread messages show on the chat and app icon.
+- **Live:** messages, “Sandra is typing …” and [who can be reached](#status); unread messages show on the chat and app icon.
 - **@mentions** with suggestions. A mention or direct message reaches your phone even when the app is closed, unless you muted the conversation.
+
+### Who can be reached { #status }
+
+A sign on the picture tells, in the chat, on the start page, in tasks, in the employee list and when transferring a call:
+
+| Sign | Meaning |
+| --- | --- |
+| green dot | online: the app is open |
+| receiver | on a [phone call](telephony.md); calls and video calls from the chat do not count |
+| dash | do not disturb |
+| clock | away |
+| small phone | the app is closed, but notifications arrive on the phone |
+| empty ring | offline |
+
+- **Your own status:** click your picture at the bottom left (on the phone: *More*, then *Status: …*) and choose *Do not disturb* or *Away*, for a while or until you change it. You can set an exact time there on the phone, and on the *Phone* page.
+- **Colleagues see it** even when your app is closed. It keeps phone calls from ringing, except one that a colleague transfers to you. Calls from the chat still ring, and chat and mail notifications still arrive.
+- **The small phone** does not say whether that phone is switched on. An iPad may count as a computer.
 
 ### Write messages { #write }
 

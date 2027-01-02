@@ -12,40 +12,30 @@ import { Button } from "@/components/ui/button";
 import { ContextMenu } from "@/components/ui/context-menu";
 import { FROM_PARENT } from "@/components/use-back";
 import { ASSISTANT_ID, useAssistantEnabled } from "@/features/assistant/assistant";
-import { usePhone } from "@/features/phone/queries";
+import { PersonAvatar, PresenceText } from "@/features/presence/person-avatar";
 import { type ChannelSummary, shortTime, sortChannels, sortDirect } from "@/lib/chat";
 import { cn } from "@/lib/cn";
 import { readingOffline } from "@/lib/reading-offline";
 import { m } from "@/paraglide/messages";
 import { ChannelItems } from "./channel-menu";
-import { Badge, ChannelIcon, lastLine, PersonIcon, Sealed } from "./channel-parts";
+import { Badge, ChannelIcon, lastLine, Sealed } from "./channel-parts";
 import { ChatSearchResults } from "./chat-search";
 
 type Props = {
   channels: ChannelSummary[];
-  online: string[];
   activeId?: string;
   onNew: () => void;
 };
 
-const useRows = (channels: ChannelSummary[], online: string[]) => {
+const useRows = (channels: ChannelSummary[]) => {
   const { me, nameOf, titleOf } = useChatNames();
-  const { busy } = usePhone();
   const row = (channel: ChannelSummary) => {
     const other = channel.members.find((member) => member !== me) ?? me;
     return {
       channel,
       title: titleOf(channel),
       last: lastLine(channel, me, nameOf),
-      person:
-        channel.kind === "direct"
-          ? {
-              id: other,
-              name: nameOf(other),
-              online: online.includes(other),
-              onPhone: busy.includes(other),
-            }
-          : null,
+      person: channel.kind === "direct" ? { id: other, name: nameOf(other) } : null,
     };
   };
   return {
@@ -98,8 +88,8 @@ const AssistantRow = () =>
 const NoDirect = () => (readingOffline.use() ? m.offline_not_here() : m.chat_direct_none());
 
 /** Beside the conversation, from `md`. */
-export const ChannelSidebar = ({ channels, online, activeId, onNew }: Props) => {
-  const { me, named, direct } = useRows(channels, online);
+export const ChannelSidebar = ({ channels, activeId, onNew }: Props) => {
+  const { me, named, direct } = useRows(channels);
   const [words, setWords] = useState("");
   /** Right-click on a channel: what "…" over the open conversation offers. */
   const withMenu = (channel: ChannelSummary, title: string, row: ReactElement) => (
@@ -175,14 +165,9 @@ export const ChannelSidebar = ({ channels, online, activeId, onNew }: Props) => 
                     channel.unread > 0 && !channel.muted,
                   )}
                 >
-                  <PersonIcon
-                    id={person?.id ?? ""}
-                    name={person?.name ?? title}
-                    online={Boolean(person?.online)}
-                    onPhone={Boolean(person?.onPhone)}
-                    size={22}
-                  />
+                  <PersonAvatar id={person?.id} name={person?.name ?? title} size={22} />
                   <span className="flex-1 truncate">{title}</span>
+                  <PresenceText id={person?.id} />
                   <Sealed channel={channel} />
                   <Badge channel={channel} />
                 </Link>,
@@ -206,13 +191,7 @@ const PhoneRow = ({ row }: { row: ReturnType<typeof useRows>["named"][number] })
       className="flex items-center gap-3 rounded-xl p-2.5 text-fg no-underline active:bg-hover"
     >
       {person ? (
-        <PersonIcon
-          id={person.id}
-          name={person.name}
-          online={person.online}
-          onPhone={person.onPhone}
-          size={42}
-        />
+        <PersonAvatar id={person.id} name={person.name} size={42} />
       ) : (
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-subtle text-muted">
           <ChannelIcon channel={channel} size={20} />
@@ -223,6 +202,7 @@ const PhoneRow = ({ row }: { row: ReturnType<typeof useRows>["named"][number] })
           <span className={cn("flex-1 truncate", unread ? "font-semibold" : "font-medium")}>
             {title}
           </span>
+          {person ? <PresenceText id={person.id} /> : null}
           <Sealed channel={channel} />
           {channel.lastMessageAt ? (
             <span className="font-mono text-[12px] text-muted">
@@ -240,8 +220,8 @@ const PhoneRow = ({ row }: { row: ReturnType<typeof useRows>["named"][number] })
 };
 
 /** The phone's chat screen. */
-export const ChannelScreen = ({ channels, online, onNew }: Props) => {
-  const { named, direct } = useRows(channels, online);
+export const ChannelScreen = ({ channels, onNew }: Props) => {
+  const { named, direct } = useRows(channels);
   const [words, setWords] = useState("");
   return (
     <div className="flex min-h-0 flex-1 flex-col">

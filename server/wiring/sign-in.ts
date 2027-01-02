@@ -67,6 +67,9 @@ export const createSignIn = async (env: Env) => {
 
 export type SignIn = Awaited<ReturnType<typeof createSignIn>>;
 
+/** Runs after sessions ended, and with them their notifications (push_subscriptions). */
+export type SessionsEnded = () => void;
+
 /**
  * Meldet eine Person in Dokumente überall ab, wenn es Dokumente gibt. Ein Fehler steht nur im Log:
  * Das Abmelden bei Kontext gilt trotzdem, und createSchreibzeug wiederholt es selbst.
@@ -90,6 +93,7 @@ export const endSessionsOf =
     grants: Pick<Grants, "end">,
     documents: Schreibzeug | null,
     timeoutMs = REVOKE_TIMEOUT_MS,
+    sessionsEnded: SessionsEnded = () => undefined,
   ) =>
   async (email: string) => {
     const [found] = await db.select().from(schema.user).where(eq(schema.user.email, email));
@@ -100,6 +104,7 @@ export const endSessionsOf =
       .where(eq(schema.session.userId, found.id));
     await Promise.all(sessions.map(({ id }) => endGrant(grants, id, timeoutMs)));
     await db.delete(schema.session).where(eq(schema.session.userId, found.id));
+    sessionsEnded();
     await signOutOfDocuments(documents, found);
   };
 
@@ -117,8 +122,9 @@ const meantSession = async (request: Request): Promise<string | null> => {
  * Sitzungen in Kontext sind schon beendet, und was Dokumente meldet, erfährt die Person ohnehin nicht.
  */
 const afterEndingOthers =
-  ({ db, documents }: Pick<SignIn, "db" | "documents">) =>
+  ({ db, documents }: Pick<SignIn, "db" | "documents">, sessionsEnded: SessionsEnded) =>
   async (userId: string): Promise<void> => {
+    sessionsEnded();
     if (!documents) return;
     const [person] = await db.select().from(schema.user).where(eq(schema.user.id, userId));
     if (person) void signOutOfDocuments(documents, person);
@@ -141,7 +147,13 @@ const discoveryOf = (auth: Auth) => {
 /** The routes of the sign-in: discovery for Dokumente, signing out, the own sessions, Better Auth. */
 export const mountSignIn = (
   app: Hono,
-  { db, grants, auth, documents }: SignIn,
+  {
+    db,
+    grants,
+    auth,
+    documents,
+    sessionsEnded = () => undefined,
+  }: SignIn & { sessionsEnded?: SessionsEnded },
   timeoutMs = REVOKE_TIMEOUT_MS,
 ) => {
   if (documents) {
@@ -175,6 +187,7 @@ export const mountSignIn = (
       await signOutOfDocuments(documents, session.user);
     }
     const response = await auth.handler(withClientIp(c.req.raw));
+    if (session) sessionsEnded();
     // Eine späte Antwort soll nicht das Cookie einer neuen Anmeldung löschen. Ist es noch das alte,
     // räumt es die nächste Frage nach der Sitzung ab (get-session in better-auth).
     if (meant !== null) response.headers.delete("set-cookie");
@@ -188,7 +201,7 @@ export const mountSignIn = (
       sessions: createSessionStore(
         db,
         (id) => endGrant(grants, id, timeoutMs),
-        afterEndingOthers({ db, documents }),
+        afterEndingOthers({ db, documents }, sessionsEnded),
       ),
       sessionOf: async (request) => {
         const found = await auth.api.getSession({ headers: request.headers });

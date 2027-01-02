@@ -118,7 +118,6 @@ export const createChatRoutes = ({
       .map((account) => account.id);
     return c.json({
       channels: await store.list(c.get("viewer"), shared),
-      online: hub.online(),
       retentionDays: await retentionDays(),
     });
   });

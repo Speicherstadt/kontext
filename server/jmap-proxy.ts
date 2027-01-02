@@ -45,7 +45,14 @@ const startAtOnce = (events: ReadableStream<Uint8Array>): ReadableStream<Uint8Ar
   );
 
 export const createJmapProxy =
-  (env: Env, auth: Auth, grants: Grants, gate: Pick<SecondStepGate, "awaitsSetup">) =>
+  (
+    env: Env,
+    auth: Auth,
+    grants: Grants,
+    gate: Pick<SecondStepGate, "awaitsSetup">,
+    /** Runs after a session ended because Stalwart no longer accepts it. */
+    sessionEnded: () => void = () => undefined,
+  ) =>
   async (request: Request): Promise<Response> => {
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session) return Response.json({ error: "Nicht angemeldet" }, { status: 401 });
@@ -59,6 +66,7 @@ export const createJmapProxy =
         headers: request.headers,
         body: { token: session.session.token },
       });
+      sessionEnded();
       return Response.json({ error: "Anmeldung abgelaufen" }, { status: 401 });
     };
     if (!token) return (await lockedMeanwhile()) ?? signOut();

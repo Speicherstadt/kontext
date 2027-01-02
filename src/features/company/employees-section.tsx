@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { DeletedItemsDialog } from "@/features/deleted-items/deleted-items-admin";
-import { ColleagueAvatar } from "@/features/photos/colleague-avatar";
+import { EmployeeAvatar, EmployeePresence } from "@/features/presence/person-avatar";
 import { formatSize } from "@/lib/format";
 import { m } from "@/paraglide/messages";
 import { useCompanyRules } from "../rules/queries";
@@ -57,10 +57,13 @@ const Employees = ({ company }: { company: Company }) => {
               onClick={() => setOpen(person.id)}
               className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-hover md:px-4"
             >
-              <ColleagueAvatar email={person.email} name={person.fullName} size={36} />
+              <EmployeeAvatar email={person.email} name={person.fullName} size={36} />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="flex flex-wrap items-center gap-1.5 text-[14px] font-medium">
-                  {person.fullName}
+                  <span>
+                    {person.fullName}
+                    <EmployeePresence email={person.email} />
+                  </span>
                   {person.id === company.selfId ? <Badge>{m.company_badge_you()}</Badge> : null}
                   {person.admin ? <Badge>{m.company_badge_admin()}</Badge> : null}
                   <SecondStepBadge employee={person} domains={ssoDomains} />

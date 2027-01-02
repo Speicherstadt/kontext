@@ -69,8 +69,11 @@ vi.mock("@/features/assistant/assistant-conversation", () => ({
 vi.mock("@/features/calls/call-buttons", () => ({ CallButtons: () => null }));
 vi.mock("@/features/documents/use-share-with", () => ({ useShareWith: () => ({}) }));
 vi.mock("@/features/links/item-link", () => ({ ItemLink: () => null }));
-vi.mock("@/features/phone/queries", () => ({ usePhone: () => ({ busy: [] }) }));
 vi.mock("@/features/photos/colleague-avatar", () => ({ ColleagueAvatar: () => null }));
+vi.mock("@/features/presence/person-avatar", () => ({
+  PersonAvatar: () => null,
+  PresenceText: () => null,
+}));
 vi.mock("@/features/tasks/queries", () => ({
   useTasks: () => ({ tasks: [] }),
   useStatusLabel: () => () => "",
@@ -144,7 +147,7 @@ const startServer = (names = ["ausbau", "bad", "carport"], direct: string[] = []
     }
     if (path.endsWith("/messages"))
       return { messages: [...state.messages].reverse(), hasMore: false, reads: {} };
-    return { channels: state.channels, online: [] };
+    return { channels: state.channels };
   };
   vi.stubGlobal("fetch", async (path: string, { method }: RequestInit) => {
     await new Promise((resolve) => setTimeout(resolve, 20));

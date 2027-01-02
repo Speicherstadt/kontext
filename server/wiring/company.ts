@@ -55,7 +55,7 @@ import { createSubscriptionRunner } from "../subscriptions/runner";
 import { createSubscriptionStore } from "../subscriptions/store";
 import type { Logos } from "./logos";
 import { createCompanySecondStep } from "./second-step";
-import { endSessionsOf, type SignIn } from "./sign-in";
+import { endSessionsOf, type SessionsEnded, type SignIn } from "./sign-in";
 
 type AccountsOf = (request: Request) => Promise<SessionAccount[] | null>;
 
@@ -63,6 +63,7 @@ export type CompanyDeps = {
   env: Env;
   adminKey: string;
   signIn: SignIn;
+  sessionsEnded: SessionsEnded;
   categories: CategoryStore;
   senderLogos: Logos["senderLogos"];
   smimeAuthorities: AuthorityStore;
@@ -188,7 +189,7 @@ export const mountCompany = async (app: Hono, deps: CompanyDeps) => {
     syncs,
     currentEmail: async (request) =>
       (await auth.api.getSession({ headers: request.headers }))?.user.email ?? null,
-    endSessions: endSessionsOf(db, grants, documents),
+    endSessions: endSessionsOf(db, grants, documents, undefined, deps.sessionsEnded),
     chatRetention: deps.chatRetention,
     pruneChat: deps.chatPruner.tick,
     security: { publicUrl: env.BETTER_AUTH_URL, resolve: dohResolver(env.DOH_URL) },

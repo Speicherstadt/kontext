@@ -7,7 +7,6 @@
 
 import { Hono } from "hono";
 import { version as packageVersion } from "../package.json";
-import { viewerOf } from "./chat/routes";
 import { createChatStore } from "./chat/store";
 import { attachClientIp, createKontextClientIp, remoteAddressOf } from "./client-ip";
 import { createCsrfCheck } from "./csrf";
@@ -21,7 +20,6 @@ import { createJmapProxy } from "./jmap-proxy";
 import { createHub, type Hub } from "./live/hub";
 import { createMailReaderRoutes } from "./live/mail-reader-routes";
 import { createMailReaders } from "./live/mail-readers";
-import { createLiveRoutes } from "./live/routes";
 import { createPhotoRoutes } from "./photos/routes";
 import type { PhotoStore } from "./photos/store";
 import { createPlaceRoutes } from "./places/routes";
@@ -33,6 +31,7 @@ import { mountCalls } from "./wiring/calls";
 import { createChat, mountChat } from "./wiring/chat";
 import { mountCompany } from "./wiring/company";
 import { mountEncryption } from "./wiring/encryption";
+import { mountLive } from "./wiring/live";
 import { createLogos } from "./wiring/logos";
 import {
   mountCategories,
@@ -40,6 +39,7 @@ import {
   mountInvitations,
   mountMailHelpers,
 } from "./wiring/mail";
+import { mountPresence } from "./wiring/presence";
 import { mountPush } from "./wiring/push";
 import { mountSecondStep, mountSecondStepGate } from "./wiring/second-step";
 import { createSharedData } from "./wiring/shared-data";
@@ -170,13 +170,18 @@ export const createApp = async (env: Env) => {
   // Open like /healthz: the app's public files carry the version too, and their hashed names tell
   // one release from the next, so hiding it here would hide nothing.
   app.get("/api/version", (c) => c.json({ version: packageVersion }));
-  mountSignIn(app, signIn);
+  const session = createSessionInfo(env, auth, grants);
+  const presence = mountPresence(app, { db, hub, gate, session });
+  /** A device came or went: who gets notifications on a phone may have changed. */
+  const devicesChanged = () => void presence.publish().catch(() => undefined);
+  mountSignIn(app, { ...signIn, sessionsEnded: devicesChanged });
   const smimeAuthorities = createAuthorityStore(db);
   const company = env.STALWART_ADMIN_KEY
     ? await mountCompany(app, {
         env,
         adminKey: env.STALWART_ADMIN_KEY,
         signIn,
+        sessionsEnded: devicesChanged,
         categories,
         senderLogos: logos.senderLogos,
         smimeAuthorities,
@@ -185,23 +190,20 @@ export const createApp = async (env: Env) => {
       })
     : null;
   mountSecondStep(app, env, signIn, company?.secondStepSetup ?? null);
-  const session = createSessionInfo(env, auth, grants);
   company?.mountPersonal(session.accountsOf);
   if (company) {
     await mountExternalAccounts(app, { env, db, grants, importer: company.importer, session });
   }
-  app.route(
-    "/api/live",
-    createLiveRoutes({
-      hub,
-      viewerOf: async (request) => {
-        const accounts = await session.accountsOf(request);
-        return accounts && viewerOf(accounts);
-      },
-    }),
-  );
+  mountLive(app, hub, session);
   mountMailReaders(app, hub, session);
-  const pusher = await mountPush(app, { env, db, grants, gate, infoOf: session.infoOf });
+  const pusher = await mountPush(app, {
+    env,
+    db,
+    grants,
+    gate,
+    infoOf: session.infoOf,
+    changed: devicesChanged,
+  });
   const chatStore = createChatStore(db, chat.messages);
   const tasks = createTaskStore(db);
   /** A board got tasks the server made (telephony, CalDAV, rules): tell who sees it. */
@@ -212,6 +214,7 @@ export const createApp = async (env: Env) => {
     db,
     grants,
     hub,
+    presence,
     pusher,
     session,
     chatStore,
@@ -232,7 +235,7 @@ export const createApp = async (env: Env) => {
   await mountInvitations(app, { env, grants, session });
   mountDav(app, { env, db, grants, gate, tasks, snoozes, changed: tasksChanged, signIn: mcp });
   mountCategories(app, categories, session);
-  mountJmap(app, createJmapProxy(env, auth, grants, gate), session);
+  mountJmap(app, createJmapProxy(env, auth, grants, gate, devicesChanged), session);
   if (env.STATIC_DIR) mountStatic(app, env.STATIC_DIR);
   return { app, auth, db };
 };

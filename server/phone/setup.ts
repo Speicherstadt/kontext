@@ -9,6 +9,7 @@ import type { Sealer } from "../crypto";
 import type { Db } from "../db";
 import type { ImportResult } from "../jmap-server";
 import { type PhoneEvent, type phoneNotice, roomOfPhoneRoom } from "../model/phone";
+import type { PresenceService } from "../presence/service";
 import { createPhoneAdminRoutes } from "./admin-routes";
 import { createPhoneSoundRoutes } from "./admin-sounds";
 import { createBoxFileRoutes } from "./box-routes";
@@ -26,6 +27,7 @@ export type PhoneSetup = {
   db: Db;
   sealer: Sealer;
   hub: Publisher<PhoneEvent>;
+  presence: PresenceService;
   livekit: LiveKitConfig;
   publicUrl: string | null;
   trunkHost: string;
@@ -50,11 +52,16 @@ export const createPhone = (setup: PhoneSetup) => {
   const service = createPhoneService({
     store,
     hub: setup.hub,
+    presence: setup.presence,
     trunkHost: setup.trunkHost,
     trunkPort: setup.trunkPort,
     notify: setup.notify,
     tasks: setup.tasks,
     ensureSip,
+  });
+  setup.presence.connectPhone({
+    onCall: service.onCall,
+    statusesChanged: () => void service.statusesChanged().catch(() => undefined),
   });
   // LiveKit SIP may still be starting; a failure shows in the Firmenverwaltung.
   void service.reconfigure().catch(() => undefined);

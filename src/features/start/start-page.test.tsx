@@ -15,7 +15,7 @@ const fresh = () => ({
     eventState: { isPending: false, noAnswer: false },
   },
   tasks: { tasks: [] as unknown[], isPending: false, noAnswer: false },
-  chat: { channels: [] as unknown[], online: [], isPending: false, noAnswer: false },
+  chat: { channels: [] as unknown[], isPending: false, noAnswer: false },
   phone: {
     enabled: false,
     allowed: false,

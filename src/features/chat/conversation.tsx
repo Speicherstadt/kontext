@@ -15,11 +15,13 @@ import { FROM_PARENT, useBack } from "@/components/use-back";
 import { useMediaQuery } from "@/components/use-media-query";
 import { CallButtons } from "@/features/calls/call-buttons";
 import { useShareWith } from "@/features/documents/use-share-with";
+import { usePresence } from "@/features/presence/queries";
 import { TaskDialog, type TaskStart } from "@/features/tasks/task-dialog";
 import { type ChannelSummary, firstName, type Message, readBy, timeline } from "@/lib/chat";
 import { taskFromMessage } from "@/lib/chat-cards";
 import { newestActivity, retentionText } from "@/lib/chat-threads";
 import { cn } from "@/lib/cn";
+import { presenceText } from "@/lib/presence";
 import { m } from "@/paraglide/messages";
 import { useUnlockedKey } from "../pgp/queries";
 import { editInput, useChatActions, useDeleteMessage } from "./actions";
@@ -33,19 +35,32 @@ import { useReact } from "./thread-queries";
 import { useTyping } from "./typing";
 import { useAttachments } from "./use-attachments";
 
-const subtitle = (
-  channel: ChannelSummary,
-  me: string,
-  nameOf: (id: string) => string,
-  online: string[],
-) => {
+const subtitle = (channel: ChannelSummary, me: string, nameOf: (id: string) => string) => {
   if (channel.kind === "team") return m.chat_team_everyone();
   if (channel.kind === "mailbox") return m.chat_mailbox_everyone();
   const others = channel.members.filter((member) => member !== me);
-  if (channel.kind === "direct" && others.length === 1) {
-    return online.includes(others[0]!) ? m.chat_online() : "";
-  }
   return [me, ...others].map((id) => (id === me ? m.chat_you() : firstName(nameOf(id)))).join(", ");
+};
+
+/** The other person of a direct conversation between two. */
+const partnerOf = (channel: ChannelSummary, me: string) => {
+  const others = channel.members.filter((member) => member !== me);
+  return channel.kind === "direct" && others.length === 1 ? others[0]! : null;
+};
+
+/** Beside their name: "Online", "Abwesend bis 14:30". */
+const PresenceLine = ({ id }: { id: string }) => {
+  const presence = usePresence(id);
+  return presence ? presenceText(presence, new Date()) : null;
+};
+
+const Subtitle = (props: {
+  channel: ChannelSummary;
+  me: string;
+  nameOf: (id: string) => string;
+}) => {
+  const partner = partnerOf(props.channel, props.me);
+  return partner ? <PresenceLine id={partner} /> : subtitle(props.channel, props.me, props.nameOf);
 };
 
 const typingLine = (names: string[]) =>
@@ -58,13 +73,11 @@ const carriesFiles = (event: DragEvent) => event.dataTransfer.types.includes("Fi
 
 export const Conversation = ({
   channel,
-  online,
   messageId,
   threadId,
   onEdit,
 }: {
   channel: ChannelSummary;
-  online: string[];
   /** A message to show, e.g. the one a task was made from. */
   messageId?: string;
   /** The message whose thread is open. */
@@ -208,7 +221,7 @@ export const Conversation = ({
               />
             ) : null}
             <span className="truncate text-[12px] text-muted">
-              {subtitle(channel, me, nameOf, online)}
+              <Subtitle channel={channel} me={me} nameOf={nameOf} />
             </span>
           </div>
           <CallButtons channel={channel} />

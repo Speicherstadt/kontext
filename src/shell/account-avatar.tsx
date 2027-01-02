@@ -1,12 +1,16 @@
 /**
  * The user's avatar in the rail and the tab bar, ringed by how full their mailbox is: a thin
- * track, filled in the accent colour, yellow from 80 %, red from 95 % (src/lib/storage.ts).
+ * track, filled in the accent colour, yellow from 80 %, red from 95 % (src/lib/storage.ts); at its
+ * edge what the colleagues see of one's presence.
  */
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@/auth/auth";
 import { useSession } from "@/auth/session";
 import { Avatar } from "@/components/ui/avatar";
+import { useMe } from "@/directory/queries";
 import { useOwnPhoto } from "@/features/photos/queries";
+import { PresenceBadge } from "@/features/presence/presence-badge";
+import { usePresence } from "@/features/presence/queries";
 import { CAPABILITIES } from "@/jmap/client";
 import { getQuota, type Quota } from "@/jmap/mail";
 import { cn } from "@/lib/cn";
@@ -43,6 +47,7 @@ const TONE = { normal: "text-accent", warn: "text-warn", full: "text-danger" } a
 export const AccountAvatar = ({ name, size }: { name: string; size: number }) => {
   const quota = useOwnQuota();
   const photo = useOwnPhoto().url;
+  const presence = usePresence(useMe());
   const level = quota ? storageLevel(quota.used, quota.limit) : undefined;
   const stroke = size > 28 ? 2.5 : 2;
   const outer = size + 2 * (stroke + 2);
@@ -83,6 +88,7 @@ export const AccountAvatar = ({ name, size }: { name: string; size: number }) =>
       <span className="absolute inset-0 flex items-center justify-center">
         <Avatar name={name} photo={photo} size={size} />
       </span>
+      <PresenceBadge presence={presence} avatar={outer} />
     </span>
   );
 };

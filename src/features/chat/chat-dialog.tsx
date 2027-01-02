@@ -10,7 +10,7 @@ import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { CheckboxField } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
-import { ColleagueAvatar } from "@/features/photos/colleague-avatar";
+import { PersonAvatar, PresenceText } from "@/features/presence/person-avatar";
 import { type Channel, channelName, type Person } from "@/lib/chat";
 import { cn } from "@/lib/cn";
 import { m } from "@/paraglide/messages";
@@ -72,8 +72,11 @@ const PersonPicker = ({
                 checked={on}
                 onChange={() => onToggle(person.id)}
               />
-              <ColleagueAvatar id={person.id} name={person.name} size={26} />
-              <span className="flex-1">{person.name}</span>
+              <PersonAvatar id={person.id} name={person.name} size={26} />
+              <span className="flex-1">
+                {person.name}
+                <PresenceText id={person.id} />
+              </span>
               {on ? <Check size={16} className="text-accent" aria-hidden="true" /> : null}
             </label>
           );
