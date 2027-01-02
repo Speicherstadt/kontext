@@ -120,6 +120,100 @@ test.describe("Kleiner Monat", () => {
     await expect(mini(page, TODAY)).toBeVisible();
   });
 
+  for (const date of ["", "?date=2026-09-15"])
+    test(`„Heute“ blättert zu heute zurück, mit Klick und Taste T (/calendar${date})`, async ({
+      page,
+    }) => {
+      const next = page.getByRole("button", { name: "Nächster Monat" });
+      const away = async () => {
+        await next.click();
+        await next.click();
+        await next.click();
+        await expect(mini(page, TODAY)).toHaveCount(0);
+      };
+      await open(page, date);
+      await away();
+      await page.getByRole("link", { name: "Heute", exact: true }).click();
+      await expect(mini(page, TODAY)).toBeVisible();
+      // Heute ist jetzt gewählt, am gewählten Tag ändert die Taste also nichts.
+      await away();
+      await page.locator('[data-mini-day][tabindex="0"]').focus();
+      await page.keyboard.press("t");
+      await expect(mini(page, TODAY)).toBeFocused();
+      await page.keyboard.press("ArrowRight");
+      await expect(mini(page, "2026-10-29")).toBeFocused();
+    });
+
+  test("behält den Fokus, wenn die Taste T auch den gewählten Tag wechselt", async ({ page }) => {
+    await open(page, "?date=2026-07-15");
+    await mini(page, "2026-07-15").focus();
+    await page.keyboard.press("t");
+    await expect(mini(page, TODAY)).toHaveAttribute("data-on", "true");
+    await expect(mini(page, TODAY)).toBeFocused();
+  });
+
+  test("nimmt den Fokus mit der Taste T auch von einem Tag im selben Blatt mit", async ({
+    page,
+  }) => {
+    await open(page, "");
+    await mini(page, TODAY).focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(mini(page, "2026-10-27")).toBeFocused();
+    await page.keyboard.press("t");
+    await expect(mini(page, TODAY)).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(mini(page, "2026-10-29")).toBeFocused();
+  });
+
+  test("holt mit der Taste T den Fokus nicht zurück, wenn man daneben geklickt hat", async ({
+    page,
+  }) => {
+    await open(page, "");
+    await mini(page, TODAY).focus();
+    await page.locator("aside").getByText("Oktober 2026", { exact: true }).click();
+    await expect(mini(page, TODAY)).not.toBeFocused();
+    await page.keyboard.press("t");
+    await expect(page.locator("[data-mini-day]:focus")).toHaveCount(0);
+  });
+
+  test("bleibt stehen, wenn „Heute“ mit Strg in einem neuen Tab aufgeht", async ({ page }) => {
+    await open(page, "?date=2026-07-15");
+    await expect(mini(page, "2026-07-15")).toBeVisible();
+    const tab = page.context().waitForEvent("page");
+    await page
+      .getByRole("link", { name: "Heute", exact: true })
+      .click({ modifiers: ["ControlOrMeta"] });
+    await tab;
+    await expect(page).toHaveURL(/date=2026-07-15/);
+    await expect(mini(page, "2026-07-15")).toBeVisible();
+  });
+
+  test("bleibt beim geblätterten Monat, wenn man einen Termin öffnet", async ({ page }) => {
+    const client = jmapAs("jonas");
+    const accountId = await personalAccountId("jonas");
+    const [calendar] = await listCalendars(client, accountId);
+    const title = unique("Kleiner Monat");
+    const id = await createEvent(client, accountId, calendar!.id, {
+      title,
+      start: "2026-10-29T10:00:00",
+      timeZone: "Europe/Berlin",
+      duration: "PT1H",
+    });
+    try {
+      await open(page, "");
+      await page.getByRole("button", { name: "Nächster Monat" }).click();
+      await page.getByRole("button", { name: "Nächster Monat" }).click();
+      await page.locator('[data-day="2026-10-29"]').getByText(title).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await expect(mini(page, TODAY)).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(mini(page, TODAY)).toHaveCount(0);
+    } finally {
+      await deleteEvent(client, accountId, id);
+    }
+  });
+
   test("hebt auch auf dem Band den Tag unter der Maus hervor", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await open(page, "?view=week&date=2026-10-14");

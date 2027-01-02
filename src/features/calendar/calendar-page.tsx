@@ -12,7 +12,7 @@ import {
   Search as SearchIcon,
   Settings2,
 } from "lucide-react";
-import { useState } from "react";
+import { useReducer, useState } from "react";
 import { SearchField } from "@/components/search-field";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Button } from "@/components/ui/button";
@@ -116,6 +116,28 @@ const Loading = () => (
   </div>
 );
 
+/** In der Seitenleiste: die ersten offenen Einladungen des gezeigten Zeitraums. */
+const OpenInvitations = ({ invitations }: { invitations: CalendarEvent[] }) => (
+  <div className="mt-auto flex flex-col gap-2 rounded-xl border border-border bg-bg px-3.5 py-3">
+    <span className="text-[12px] text-muted">
+      {invitations.length === 1 ? "1 offene Einladung" : `${invitations.length} offene Einladungen`}
+    </span>
+    {invitations.slice(0, 3).map((event) => (
+      <Link
+        key={event.id}
+        to="/calendar"
+        search={(prev) => ({ ...prev, event: event.id })}
+        className="flex flex-col text-fg no-underline"
+      >
+        <span className="font-medium">{event.title}</span>
+        <span className="text-[13px] text-muted">
+          {toLocal(eventTimes(event).start).slice(0, 16).replace("T", " ")}
+        </span>
+      </Link>
+    ))}
+  </div>
+);
+
 const weekFrom = (first: string): string[] =>
   Array.from({ length: 7 }, (_, index) => addDays(first, index));
 
@@ -155,6 +177,8 @@ export const CalendarPage = ({ search }: { search: Search }) => {
   const birthdays = useBirthdayEvents(from, to);
   const events = birthdays.length ? [...stored, ...birthdays] : stored;
   const [managing, setManaging] = useState(false);
+  /** Zählt jedes „Heute“: Ist heute schon gewählt, ändert sich sonst nichts für den kleinen Monat. */
+  const [resets, resetMonth] = useReducer((count: number) => count + 1, 0);
   const [words, setWords] = useSearchWords(search.q);
   /** Phone: the search field shows after a tap on the magnifier. */
   const [searchOpen, setSearchOpen] = useState(false);
@@ -180,7 +204,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
       calendars,
     });
   const step = (direction: 1 | -1) => go({ date: move(view, selected, direction) });
-  useCalendarKeys({ selected, phone, go, step, print });
+  useCalendarKeys({ selected, phone, go, step, print, resetMonth });
 
   const canMove = (event: CalendarEvent) =>
     mayEdit(calendarOf(calendars, event), event, mine) && !eventTimes(event).allDay;
@@ -261,7 +285,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
             <ChevronLeft size={16} />
           </Link>
         </Button>
-        <TodayButton />
+        <TodayButton onToday={resetMonth} />
         <Button asChild variant="ghost" size="iconSm" aria-label={m.calendar_next()}>
           <Link to="/calendar" search={(prev) => ({ ...prev, date: move(view, selected, 1) })}>
             <ChevronRight size={16} />
@@ -333,30 +357,14 @@ export const CalendarPage = ({ search }: { search: Search }) => {
             {m.calendar_new()}
           </Link>
         </Button>
-        <MiniMonth selected={selected} today={today} shown={view === "month" ? [] : days} />
+        <MiniMonth
+          selected={selected}
+          today={today}
+          shown={view === "month" ? [] : days}
+          resets={resets}
+        />
         <CalendarList onManage={() => setManaging(true)} />
-        {invitations.length > 0 ? (
-          <div className="mt-auto flex flex-col gap-2 rounded-xl border border-border bg-bg px-3.5 py-3">
-            <span className="text-[12px] text-muted">
-              {invitations.length === 1
-                ? "1 offene Einladung"
-                : `${invitations.length} offene Einladungen`}
-            </span>
-            {invitations.slice(0, 3).map((event) => (
-              <Link
-                key={event.id}
-                to="/calendar"
-                search={(prev) => ({ ...prev, event: event.id })}
-                className="flex flex-col text-fg no-underline"
-              >
-                <span className="font-medium">{event.title}</span>
-                <span className="text-[13px] text-muted">
-                  {toLocal(eventTimes(event).start).slice(0, 16).replace("T", " ")}
-                </span>
-              </Link>
-            ))}
-          </div>
-        ) : null}
+        {invitations.length > 0 ? <OpenInvitations invitations={invitations} /> : null}
       </aside>
       <main className="flex h-full min-w-0 flex-1 flex-col">
         {header}

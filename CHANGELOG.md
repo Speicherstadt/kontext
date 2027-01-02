@@ -49,6 +49,8 @@ Versions without an entry are left out.
   (installation guide, "Links for people outside").
 - Calendar: with Stalwart 1.4.0, saving an appointment keeps the organizer's own “tentative” or “declined”, and
   importing a file counts an appointment that is already there as skipped, not as failed.
+- Calendar: “Today” and its key T bring the small month in the sidebar back to today, too. Before, it stayed on the
+  month you had paged to if today was already selected.
 - Team chat by keyboard: after editing a message or “Turn into task”, the focus is back on the message's
   “Message actions” button instead of at the top of the page. On the phone, a thread opens with the focus on
   “Back to conversation”. In every area, closing a dialog opened from a “…” menu returns the focus to the menu's
