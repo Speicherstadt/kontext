@@ -188,6 +188,12 @@ test.describe("Telefonie über die Telefonbox", () => {
     await expect(panel(page)).toBeVisible();
     // Rundum gleich viel Platz, auch oben und unten (#885).
     await expect(panel(page)).toHaveCSS("padding", "20px");
+    // Auch am Handy, wo es den Bildschirm füllt.
+    const desktop = page.viewportSize()!;
+    await page.setViewportSize({ width: 412, height: 839 });
+    await expect(panel(page)).toHaveCSS("width", "412px");
+    await expect(panel(page)).toHaveCSS("padding", "20px");
+    await page.setViewportSize(desktop);
     await expect(panel(page).getByRole("status")).toHaveText(/^\d+:\d\d$/, { timeout: 15_000 });
     await expect(anna.page.getByRole("dialog", { name: /^Anruf von/ })).toHaveCount(0);
     expect((await box.state()).commands).toContainEqual(
