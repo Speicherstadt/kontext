@@ -1,9 +1,8 @@
 /**
  * The small month in the calendar's sidebar: the chosen day is filled, the days the view shows are
- * tinted, today more so, and a dot marks the days with appointments (DESIGN.md, „Tage im
- * Kalender“). One stop for Tab, as the ARIA grid pattern has it: the arrow keys go from day to day
- * (up and down by a week), Page Up and Page Down to the 1st of the month before or after, Enter
- * shows the day.
+ * tinted, today more so (DESIGN.md, „Tage im Kalender“). One stop for Tab, as the ARIA grid pattern
+ * has it: the arrow keys go from day to day (up and down by a week), Page Up and Page Down to the
+ * 1st of the month before or after, Enter shows the day.
  */
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -13,9 +12,7 @@ import { weekdayHeads } from "@/lib/format";
 import { addDays, addMonths, weekStart } from "@/lib/jscalendar";
 import { LOCALE } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
-import { busyDays } from "./busy-days";
 import { markColor, useDayMarks } from "./day-marks";
-import { useEvents } from "./queries";
 import { fullDay } from "./view-title";
 
 const monthTitle = new Intl.DateTimeFormat(LOCALE, {
@@ -78,22 +75,9 @@ const dayColor = ({ selected, today, inMonth, shown }: DayState): string =>
     markColor({ selected, today }) ?? (inMonth ? "text-fg" : "text-muted dark:text-muted/80"),
   );
 
-type DayProps = DayState & {
-  day: string;
-  busy: boolean;
-  tabStop: boolean;
-  describedBy: string | undefined;
-};
+type DayProps = DayState & { day: string; tabStop: boolean; describedBy: string | undefined };
 
-/** In der Farbe der Zahl; ein Rahmen statt einer Fläche, die erzwungene Farben wegnähmen. */
-const BusyDot = () => (
-  <span
-    data-busy
-    className="absolute top-[calc(50%+7px)] left-1/2 -translate-x-1/2 rounded-full border-2 border-current"
-  />
-);
-
-const MiniDay = ({ day, busy, tabStop, describedBy, ...state }: DayProps) => (
+const MiniDay = ({ day, tabStop, describedBy, ...state }: DayProps) => (
   <Link
     to="/calendar"
     search={(prev) => ({ ...prev, date: day })}
@@ -105,12 +89,11 @@ const MiniDay = ({ day, busy, tabStop, describedBy, ...state }: DayProps) => (
     // Mit erzwungenen Farben der Rahmen (styles.css); aria-current meint hier heute.
     data-on={state.selected || undefined}
     className={cn(
-      "relative flex h-7 items-center justify-center rounded-md font-mono no-underline pointer-coarse:h-11",
+      "flex h-7 items-center justify-center rounded-md font-mono no-underline pointer-coarse:h-11",
       dayColor(state),
     )}
   >
     {Number(day.slice(8))}
-    {busy ? <BusyDot /> : null}
   </Link>
 );
 
@@ -136,10 +119,7 @@ export const MiniMonth = ({ selected, today, shown }: Props) => {
   const first = weekStart(month);
   const cells = Array.from({ length: 42 }, (_, i) => addDays(first, i));
   const band = new Set(shown);
-  // Das Blatt zeigt mehr Tage, als die Ansicht daneben lädt, und blättert für sich.
-  const { data: events } = useEvents(cells[0]!, cells[41]!);
-  const busy = busyDays(cells, events);
-  const { hints, describedBy } = useDayMarks({ selected, today, busy });
+  const { hints, describedBy } = useDayMarks({ selected, today });
   // The one day Tab stops at: the one the arrows went to, else the shown day, else the 1st.
   const [current, setCurrent] = useState<string | null>(null);
   // A day chosen another way (clicked, or from the URL) is where the arrows start again, in its
@@ -194,7 +174,6 @@ export const MiniMonth = ({ selected, today, shown }: Props) => {
               today={day === today}
               inMonth={day.slice(0, 7) === month.slice(0, 7)}
               shown={band.has(day)}
-              busy={busy.has(day)}
               tabStop={day === tabStop}
               describedBy={describedBy(day)}
             />

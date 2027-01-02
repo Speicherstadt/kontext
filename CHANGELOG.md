@@ -17,10 +17,9 @@ Versions without an entry are left out.
 - Calendar: with Stalwart 1.4.0, saving an appointment keeps the organizer's own “tentative” or “declined”, and
   importing a file counts an appointment that is already there as skipped, not as failed.
 - Calendar: the day you picked is now filled in the small month, in the week and in the month; before, it was nowhere
-  to be seen. Today has a light blue background. In the small month a tint shows the days of the current view, and a
-  dot marks the days with events. Creating an event in the week selects its day, so “New event” goes on there. The
-  focus stays in the small month when you pick a day in another month, screen readers hear “Selected”, “Today” and
-  “Has events”, and the days are taller on tablets.
+  to be seen. Today has a light blue background. In the small month a tint shows the days of the current view.
+  Creating an event in the week selects its day, so “New event” goes on there. The focus stays in the small month when
+  you pick a day in another month, screen readers hear “Selected” and “Today”, and the days are taller on tablets.
 - Mail on the phone: a draft opens at the top and without the keyboard, and the address, its label and “Cc / Bcc” stand
   in one line again. “Reply to” comes with “Cc / Bcc”. On every screen, a reply reopened from Drafts goes on above the
   quote, not behind it.

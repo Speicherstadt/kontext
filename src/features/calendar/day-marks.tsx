@@ -1,7 +1,6 @@
 /**
- * „Heute“, „Ausgewählt“ und „Hat Termine“ an einem Tag für Screenreader. `aria-current` allein
- * reicht nicht: Der Router setzt es am Link des gewählten Tages auf „page“ und überschreibt dabei
- * `date` (heute).
+ * „Heute“ und „Ausgewählt“ an einem Tag für Screenreader. `aria-current` allein reicht nicht: Der
+ * Router setzt es am Link des gewählten Tages auf „page“ und überschreibt dabei `date` (heute).
  */
 import { type ReactNode, useId } from "react";
 import { m } from "@/paraglide/messages";
@@ -12,18 +11,11 @@ type Marks = {
   describedBy: (day: string) => string | undefined;
 };
 
-type Days = { selected?: string; today: string; busy?: ReadonlySet<string> };
-
-export const useDayMarks = ({ selected, today, busy }: Days): Marks => {
+export const useDayMarks = ({ selected, today }: { selected?: string; today: string }): Marks => {
   const id = useId();
   const marks = [
-    { id: `${id}today`, on: (day: string) => day === today, text: m.calendar_today() },
-    { id: `${id}selected`, on: (day: string) => day === selected, text: m.calendar_selected_day() },
-    {
-      id: `${id}busy`,
-      on: (day: string) => busy?.has(day) ?? false,
-      text: m.calendar_has_events(),
-    },
+    { id: `${id}today`, day: today, text: m.calendar_today() },
+    { id: `${id}selected`, day: selected, text: m.calendar_selected_day() },
   ];
   return {
     hints: marks.map((mark) => (
@@ -33,7 +25,7 @@ export const useDayMarks = ({ selected, today, busy }: Days): Marks => {
     )),
     describedBy: (day) =>
       marks
-        .filter((mark) => mark.on(day))
+        .filter((mark) => mark.day === day)
         .map((mark) => mark.id)
         .join(" ") || undefined,
   };

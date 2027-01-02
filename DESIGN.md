@@ -227,8 +227,6 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   gefüllt (`--accent-fill`). So im kleinen Monat, über der Woche und im Monat (`markColor` in `day-marks.tsx`).
   - Kleiner Monat (`mini-month.tsx`): Ein Band in `bg-accent/10` zeigt die Tage der Ansicht daneben, im Monat keins
     (es wäre das ganze Blatt). Dunkler darf das Band nicht sein, sonst fällt Nebentext darauf unter 4,5:1.
-  - Ein Punkt unter der Zahl heißt im kleinen Monat: An dem Tag liegt ein Termin. Er hat die Farbe der Zahl, denn Blau
-    heißt heute. Geburtstage und Aufgaben zählen nicht.
   - Über einem einzelnen Tag ist nichts gefüllt: Er ist immer der gewählte.
   - Wochenleiste am Handy: heute in `--accent`, der gewählte Tag immer in `--primary`.
   - Abweichend füllt die Datumsauswahl in Formularen (`month-grid.tsx`) den gewählten Tag immer in `--accent-fill`.

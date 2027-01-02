@@ -1,13 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
-import { listCalendars } from "../src/jmap/calendar";
-import { createEvent, deleteEvent } from "../src/jmap/calendar-write";
-import { jmapAs, login, personalAccountId, unique } from "./helpers";
+import { login } from "./helpers";
 
 /**
  * Der kleine Monat in der Seitenleiste: gefüllt der gewählte Tag, blau getönt die gezeigten Tage,
- * heute blau auf getönter Fläche, ein Punkt an Tagen mit Terminen (DESIGN.md, „Tage im
- * Kalender“). Heute ist immer Mittwoch, der 28. Oktober 2026; der November beginnt im Blatt mit
- * Montag, dem 26. Oktober.
+ * heute blau auf getönter Fläche (DESIGN.md, „Tage im Kalender“). Heute ist immer Mittwoch, der
+ * 28. Oktober 2026; der November beginnt im Blatt mit Montag, dem 26. Oktober.
  */
 const TODAY = "2026-10-28";
 const CLEAR = "rgba(0, 0, 0, 0)";
@@ -119,41 +116,6 @@ test.describe("Kleiner Monat", () => {
     await expect(mini(page, TODAY)).toHaveCount(0);
     await page.getByRole("link", { name: "Heute", exact: true }).click();
     await expect(mini(page, TODAY)).toBeVisible();
-  });
-
-  test("setzt einen Punkt unter Tage mit Terminen, auch in einem anderen Monat", async ({
-    page,
-  }) => {
-    const client = jmapAs("jonas");
-    const accountId = await personalAccountId("jonas");
-    const [calendar] = await listCalendars(client, accountId);
-    const dot = (day: string) => mini(page, day).locator("[data-busy]");
-    // Zwei Tage lang: Jeder hat einen Punkt, der Tag danach keinen.
-    const events = [
-      { start: "2026-10-20T22:00:00", duration: "PT4H" },
-      { start: "2026-11-17T10:00:00", duration: "PT1H" },
-    ].map((time) => ({ title: unique("Punkt"), timeZone: "Europe/Berlin", ...time }));
-    const ids = await Promise.all(
-      events.map((event) => createEvent(client, accountId, calendar!.id, event)),
-    );
-    try {
-      // Die Ansicht daneben lädt nur ihre Woche.
-      await open(page, "?view=day&date=2026-10-07");
-      await expect(dot("2026-10-20")).toBeVisible();
-      await expect(dot("2026-10-21")).toBeVisible();
-      await expect(dot("2026-10-22")).toHaveCount(0);
-      await expect(mini(page, "2026-10-20")).toHaveAccessibleDescription("Hat Termine");
-      await expect(mini(page, "2026-10-22")).toHaveAccessibleDescription("");
-      await page.getByRole("button", { name: "Nächster Monat" }).click();
-      await expect(dot("2026-11-17")).toBeVisible();
-      await expect(dot("2026-11-18")).toHaveCount(0);
-      // Gelöscht verschwindet der Punkt, ohne neu zu laden.
-      await deleteEvent(client, accountId, ids[1]!);
-      await expect(dot("2026-11-17")).toHaveCount(0);
-    } finally {
-      await deleteEvent(client, accountId, ids[0]!);
-      await deleteEvent(client, accountId, ids[1]!).catch(() => undefined);
-    }
   });
 
   test("hebt auch auf dem Band den Tag unter der Maus hervor", async ({ page }) => {
