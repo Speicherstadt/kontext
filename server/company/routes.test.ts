@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { KONTEXT } from "../../src/lib/app-identity";
 import { type OpenDeadlines, withDeadline } from "../../src/lib/open-deadline";
 import { type SentCopy, withSentCopy } from "../../src/lib/sent-copy";
 import { EMPTY_BOOK } from "../../src/lib/signature-book";
@@ -200,6 +201,7 @@ const setup = (
         trusted = [...new Set([...trusted, domain])].sort();
       },
     },
+    appIdentity: { read: async () => KONTEXT, save: async () => {} },
     senderLogos: {
       enabled: async () => logos,
       setEnabled: async (enabled) => {

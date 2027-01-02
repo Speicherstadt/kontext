@@ -65,13 +65,14 @@ const ColorChoice = ({
 const AppIdentityForm = ({ saved }: { saved: AppIdentity }) => {
   const toast = useToast();
   const queryClient = useQueryClient();
-  const [name, setName] = useState(saved.name);
-  const [color, setColor] = useState(saved.color);
+  // Nur was sich hier ändert: Den Rest kann inzwischen jemand anderes gespeichert haben.
+  const [changed, setChanged] = useState<Partial<AppIdentity>>({});
+  const { name, color } = { ...saved, ...changed };
   const save = useMutation({
     mutationFn: saveAppIdentity,
     onSuccess: (identity) => {
       queryClient.setQueryData(APP_IDENTITY_KEY, identity);
-      setName(identity.name);
+      setChanged({});
       toast.show(m.company_saved());
     },
     onError: (error) => toast.show(m.common_error({ message: error.message }), "error"),
@@ -92,10 +93,10 @@ const AppIdentityForm = ({ saved }: { saved: AppIdentity }) => {
           value={name}
           maxLength={APP_NAME_MAX}
           autoComplete="off"
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => setChanged({ ...changed, name: event.target.value })}
         />
       </Field>
-      <ColorChoice chosen={color} onChange={setColor} />
+      <ColorChoice chosen={color} onChange={(next) => setChanged({ ...changed, color: next })} />
       <p className="m-0 text-[13px] text-muted">{m.company_app_installed()}</p>
       <div>
         <Button type="submit" variant="primary" disabled={save.isPending || !typed || isSaved}>

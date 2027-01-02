@@ -11,7 +11,7 @@ export const appIdentityRoutes = ({ appIdentity }: CompanyDeps) => {
   const app = new Hono<Env>();
   app.put("/", async (c) => {
     const body = await bodyOf(c, appIdentitySchema);
-    if (!body || !appIdentity) return bad("Angaben unvollständig.");
+    if (!body) return bad("Angaben unvollständig.");
     await appIdentity.save(body);
     return c.json(body);
   });

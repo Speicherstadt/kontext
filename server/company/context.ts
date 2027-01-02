@@ -41,7 +41,7 @@ export type CompanyDeps = {
   /** Logos der Absender (sender-logos.ts): der Schalter. */
   senderLogos?: Pick<import("../logos/store").LogoStore, "enabled" | "setEnabled">;
   /** App-Name und Symbol dieser Instanz (app-identity.ts). */
-  appIdentity?: import("../app-identity/store").AppIdentityStore;
+  appIdentity: import("../app-identity/store").AppIdentityStore;
   /** S/MIME authorities the company trusts beyond Mozilla's list (smime/authorities.ts). */
   smimeAuthorities?: import("../smime/authorities").AuthorityStore;
   /** What each person entered for the signature ([Telefon], [Mobil] …). */
