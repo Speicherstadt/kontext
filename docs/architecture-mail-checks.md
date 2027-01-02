@@ -130,15 +130,19 @@ mail is verified only by DMARC or an aligned DKIM signature, not by SPF.
 
 ### First contact { #erster-kontakt }
 
-“First contact” (`src/lib/first-contact.ts`) uses the same header: only a mail with `Authentication-Results`
+“First contact” (`src/lib/sender-history.ts`) uses the same header: only a mail with `Authentication-Results`
 on top, from no colleague (principal), own address or contact, can be one.
 
 - For each such sender among the loaded mails of the list the app asks once whether the account has an older
   mail from or to the address: an `Email/query` with `from`/`to`/`cc`/`bcc` and `before`, `limit: 1` (RFC 8621
   §4.4), about the sender's oldest loaded mail; with `inMailboxOtherThan` the spam folder, so a mail that lies
   only there is no contact (the trash still is one).
+- “Earlier mail in Spam” belongs to the same question: one `Email/query` per account on the spam folder
+  (`inMailbox`, `from` any of the senders, oldest first, at most 200) with `Email/get` for `from` and `receivedAt`.
+  Every later mail from that exact address gets the label, not one that lies in spam itself. Moving mail into or out
+  of spam and emptying it ask again.
 - The rows ask together (`src/lib/batched.ts`), so loading a page costs one request, one more for every
-  further 16 senders (Stalwart's default `maxMethodCalls`), and the answers are cached per account, address
+  further 16 calls (Stalwart's default `maxMethodCalls`), and the answers are cached per account, address
   and date; the reading pane reuses them.
 - Stalwart answers these filters from its full-text index (`crates/email/src/message/query/filter.rs`), which
   it fills in the background: a reply sent seconds ago may not count yet.

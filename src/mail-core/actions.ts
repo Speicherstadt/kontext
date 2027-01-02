@@ -21,6 +21,7 @@ import { type Assignment, finishedByArchiving, withAssignment } from "@/lib/assi
 import { findRole } from "@/lib/mailboxes";
 import { type MailMove, reverseMove, stillMoved } from "@/lib/undo-move";
 import { adjustUnreadCounts, mailboxesKey, patchCachedEmails } from "@/mail-core/accounts";
+import { refreshSenderHistory } from "@/mail-core/sender-history";
 import { m } from "@/paraglide/messages";
 import { useRemoveMutation, useWaiting } from "./scheduled-mails";
 
@@ -144,8 +145,14 @@ const useMoveMutation = () => {
     onMutate: ({ accountId, ids }) => patchCachedEmails(queryClient, accountId, ids, () => null),
     // Not awaited: mutateAsync would wait for every list to load again, and the notice with
     // "Rückgängig" and `z` (undo.ts) would come only after it.
-    onSettled: (_data, _error, { accountId }) => {
+    onSettled: (_data, _error, { accountId, from, to }) => {
       void queryClient.invalidateQueries({ queryKey: [accountId] });
+      // „Frühere Mails im Spam“ an den übrigen Mails des Absenders.
+      const junk = findRole(
+        queryClient.getQueryData<Mailbox[]>(mailboxesKey(accountId)) ?? [],
+        "junk",
+      )?.id;
+      if (junk && (from === junk || to === junk)) void refreshSenderHistory(queryClient, accountId);
     },
   });
 };

@@ -40,7 +40,7 @@ vi.mock("@/mail-core/own-addresses", () => ({
   useOwnAddresses: () => ({ of: () => stub.own }),
   useBadgeAddresses: () => () => stub.badge,
 }));
-vi.mock("@/mail-core/first-contact", () => ({ useFirstContact: () => false }));
+vi.mock("@/mail-core/sender-history", () => ({ useSenderHistory: () => ({}) }));
 vi.mock("../categories/category-chips", () => ({ CategoryChips: stub.none }));
 vi.mock("../categories/queries", () => ({ useCategories: () => [] }));
 vi.mock("../chat/discussed-notice", () => ({ DiscussedNotice: stub.none }));

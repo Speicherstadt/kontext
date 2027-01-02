@@ -137,12 +137,12 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   (12 px) und Text (11 px, 18 px hoch). Keine eigenen Pillen daneben bauen.
   - **Töne:** `danger` für Täuschung („Ähnliche Domain“, „Name passt nicht“), `warn` für Vorsicht („Extern“, geplanter
     Versand), `accent` für Zusammenhänge („Aus Mail“, Wiedervorlage), `neutral` für alles ohne Wertung („Erster
-    Kontakt“). Neutral trägt `--border` auf `--bg` statt `--subtle`: `--subtle` ist gleich `--hover` und verschwände auf
+    Kontakt“, „Frühere Mails im Spam“). Neutral trägt `--border` auf `--bg` statt `--subtle`: `--subtle` ist gleich `--hover` und verschwände auf
     der Zeile unter der Maus; für die Abzeichen mit Adresse gilt dasselbe. Geprüft in `mark-contrast.test.ts`.
   - **Erklärung** nie als `title`. In einem Link oder Knopf `Mark` oder `MarkSymbol`: `Tooltip` und `sr-only`-Text, kein
     Knopf darin. Beim Lesen `ExplainedMark`: ein Knopf, der sie auch beim Antippen zeigt.
-  - **Platz:** Eine Marke am Absender wird nie abgeschnitten. In der Liste zeigen neutrale ab der zweiten Marke mit Text nur ihr
-    Symbol (`lib/sender-marks.ts`), `danger` behält den Text. Beim Lesen kürzt sich der Name, und die Marken brechen um
+  - **Platz:** Eine Marke am Absender wird nie abgeschnitten. In der Liste behält nur die
+    erste ihren Text, `danger` steht immer vorn; die übrigen zeigen ihr Symbol (`lib/sender-marks.ts`). Beim Lesen kürzt sich der Name, und die Marken brechen um
     (6 px Zeilenabstand, damit jede mit der Maus für sich zu treffen ist).
 - **Bilder neben Namen (`src/components/ui/avatar.tsx`):** Personen sind rund, Firmenlogos eckig (`rounded-md`), damit man
   beides unterscheidet; Logos stehen auch im Dunkelmodus auf Weiß, weil sie dafür gemacht sind.

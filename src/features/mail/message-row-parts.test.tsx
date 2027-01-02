@@ -38,6 +38,7 @@ const renderLine = (row: Row, addressedTo?: string) =>
         shared={false}
         addressedTo={addressedTo}
         hasTask={false}
+        history={{ firstContact: false, earlierSpam: false }}
         categories={[]}
       />
     </a>,

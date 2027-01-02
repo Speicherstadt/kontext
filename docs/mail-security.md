@@ -90,6 +90,14 @@ Hovering or, when reading, tapping it says “No mails with this address so far�
 
 [How the check works](architecture-mail-checks.md#erster-kontakt)
 
+## “Earlier mail in Spam” { #earlier-spam }
+
+This neutral label beside a sender says that an older mail from the same address already lies in Spam.
+
+- **No verdict:** the new mail stays where it is. A customer's first inquiry may have landed in Spam by mistake.
+- **When reading,** click or tap the label: “Show in Spam” lists the mails from that address there.
+- **Only outside mail** gets it, as with “First contact”; if all earlier mail is in Spam, both labels appear.
+
 ## Spam and phishing { #spam }
 
 - **Mark as spam** (`!`) or “Not spam”: the filter learns from both.

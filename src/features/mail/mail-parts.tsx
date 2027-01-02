@@ -22,8 +22,8 @@ import { readingOffline } from "@/lib/reading-offline";
 import { signedOverEncrypted, smimeKind } from "@/lib/smime";
 import { tasksOfMail } from "@/lib/tasks";
 import { useEmailActions } from "@/mail-core/actions";
-import { useFirstContact } from "@/mail-core/first-contact";
 import { useBadgeAddresses } from "@/mail-core/own-addresses";
+import { useSenderHistory } from "@/mail-core/sender-history";
 import { m } from "@/paraglide/messages";
 import { CategoryChips } from "../categories/category-chips";
 import { useCategories } from "../categories/queries";
@@ -161,7 +161,7 @@ export const SenderLine = ({
   actions,
 }: View & DetailsToggle & { marks?: ReactNode; actions?: ReactNode }) => {
   const picture = useSenderPicture(email, email.from?.[0]);
-  const firstContact = useFirstContact(accountId, email);
+  const history = useSenderHistory(accountId, email);
   return (
     // Das Datum weicht, wo die Karte schmal ist: Sonst stünde es über den Marken.
     <div className="@container flex items-center gap-3">
@@ -172,7 +172,7 @@ export const SenderLine = ({
           <SenderMarks
             from={email.from?.[0]}
             authenticationResults={email.authenticationResults}
-            firstContact={firstContact}
+            history={history}
           />
           {marks}
         </span>

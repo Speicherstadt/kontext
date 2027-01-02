@@ -23,6 +23,7 @@ import { listDate } from "@/lib/format";
 import { encryptedPreview } from "@/lib/pgp-mail";
 import type { Picture } from "@/lib/photo";
 import { sendTimeLabel } from "@/lib/schedule";
+import type { SenderHistory } from "@/mail-core/sender-history";
 import { m } from "@/paraglide/messages";
 import { CategoryChips } from "../categories/category-chips";
 import type { Row } from "./list-frame";
@@ -301,7 +302,7 @@ export const MarksLine = ({
   noted = false,
   overdue = 0,
   addressedTo,
-  firstContact,
+  history,
   hasTask,
   categories,
   openedPreview,
@@ -316,7 +317,7 @@ export const MarksLine = ({
   /** Open for more than this many working days (overdue.tsx). */
   overdue?: number;
   addressedTo?: string | null;
-  firstContact?: boolean;
+  history: SenderHistory;
   hasTask: boolean;
   categories: Category[];
   openedPreview?: string | null;
@@ -327,7 +328,7 @@ export const MarksLine = ({
     <ListSenderMarks
       from={row.email.from?.[0]}
       authenticationResults={row.email["header:Authentication-Results:asText:all"]}
-      firstContact={Boolean(firstContact)}
+      history={history}
     />
     {readers}
     {overdue ? <OverdueMark days={overdue} /> : null}

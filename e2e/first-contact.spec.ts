@@ -1,7 +1,15 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { assertSetOk } from "../src/jmap/client";
-import { address, jmapAs, login, mailboxWithRole, personalAccountId, unique } from "./helpers";
+import {
+  address,
+  jmapAs,
+  login,
+  mailboxWithRole,
+  mailsWithSubject,
+  personalAccountId,
+  unique,
+} from "./helpers";
 import { atRest } from "./motion";
 import { deliverMail } from "./protocols";
 
@@ -176,6 +184,103 @@ test.describe("Hinweis „Erster Kontakt“", () => {
       await atRest(page);
       const { violations } = await new AxeBuilder({ page })
         .include("main li[aria-current='true'] header")
+        .include('ul[aria-label="Posteingang"]')
+        .withRules(["color-contrast"])
+        .analyze();
+      expect(violations).toEqual([]);
+    });
+  }
+});
+
+test.describe("Hinweis „Frühere Mails im Spam“", () => {
+  const LABEL = "Frühere Mails im Spam";
+
+  /** Eine ältere Mail der Adresse im Spam, dann eine neue, wie aus dem Internet. */
+  const spamThenMail = async () => {
+    const sender = newAddress("nora");
+    const spam = unique("Gewinnspiel");
+    const subject = unique("Anfrage nach Spam");
+    const client = jmapAs("max");
+    const accountId = await personalAccountId("max");
+    const junk = await mailboxWithRole(client, accountId, "junk");
+    assertSetOk(
+      await client.call("Email/set", {
+        accountId,
+        create: {
+          m: {
+            mailboxIds: { [junk]: true },
+            from: [{ name: "Nora Neumann", email: sender }],
+            to: [{ name: null, email: address("max") }],
+            subject: spam,
+            receivedAt: new Date(Date.now() - 3_600_000).toISOString(),
+            bodyValues: { b: { value: "Sie haben gewonnen." } },
+            textBody: [{ partId: "b", type: "text/plain" }],
+          },
+        },
+      }),
+      "Email/set",
+    );
+    await indexed("from", sender, 1);
+    await deliverFrom(sender, subject);
+    return { spam, subject };
+  };
+
+  /** Die Zeile und die offene Mail tragen die Marke; angetippt führt sie zu der im Spam. */
+  const showsAndLeadsToSpam = async (page: Page) => {
+    const { spam, subject } = await spamThenMail();
+    await login(page, "max");
+    // In der Liste ausgeschrieben, „Erster Kontakt“ daneben nur als Symbol mit Screenreader-Text.
+    await expect(row(page, subject).getByText(LABEL, { exact: true })).toBeVisible();
+    await expect(row(page, subject)).toContainText("Bisher keine Mails mit dieser Adresse");
+    await open(page, subject);
+    const header = page.locator("main li[aria-current='true'] header");
+    await expect(mark(header)).toBeVisible();
+    await header.getByRole("button", { name: LABEL, exact: true }).click();
+    const explained = page.getByRole("dialog", { name: LABEL });
+    await expect(explained).toContainText("Von dieser Adresse liegen schon Mails im Spam");
+    await explained.getByRole("link", { name: "Im Spam ansehen" }).click();
+    await expect(page.getByRole("link").filter({ hasText: spam })).toBeVisible();
+    await expect(page.getByRole("link").filter({ hasText: subject })).toHaveCount(0);
+    return subject;
+  };
+
+  test("steht in Liste und Leseansicht, führt dorthin und stuft nichts ein", async ({ page }) => {
+    const subject = await showsAndLeadsToSpam(page);
+    const client = jmapAs("max");
+    const accountId = await personalAccountId("max");
+    const [mail] = await mailsWithSubject<{
+      mailboxIds: Record<string, boolean>;
+      keywords: Record<string, boolean>;
+    }>(client, accountId, [subject], ["mailboxIds", "keywords"]);
+    const inbox = await mailboxWithRole(client, accountId, "inbox");
+    expect(mail!.mailboxIds).toEqual({ [inbox]: true });
+    expect(mail!.keywords.$junk).toBeUndefined();
+  });
+
+  test("steht auch am Handy in Liste und Leseansicht @phone", async ({ page }) => {
+    await showsAndLeadsToSpam(page);
+  });
+
+  test("steht nicht an einer Mail ohne frühere im Spam", async ({ page }) => {
+    const { first } = await twoFromNewSender();
+    await login(page, "max");
+    await expect(mark(row(page, first))).toBeVisible();
+    await expect(row(page, first)).not.toContainText(LABEL);
+  });
+
+  for (const theme of ["light", "dark"] as const) {
+    test(`ist im ${theme === "light" ? "hellen" : "dunklen"} Design lesbar`, async ({ page }) => {
+      const { subject } = await spamThenMail();
+      await page.emulateMedia({ colorScheme: theme });
+      await login(page, "max");
+      await open(page, subject);
+      const header = page.locator("main li[aria-current='true'] header");
+      await header.getByRole("button", { name: LABEL, exact: true }).click();
+      await expect(page.getByRole("dialog", { name: LABEL })).toBeVisible();
+      await atRest(page);
+      const { violations } = await new AxeBuilder({ page })
+        .include("main li[aria-current='true'] header")
+        .include(`[role="dialog"]`)
         .include('ul[aria-label="Posteingang"]')
         .withRules(["color-contrast"])
         .analyze();

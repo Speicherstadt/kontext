@@ -10,7 +10,7 @@ How the features are built is described under [Reading mail](https://kontext.ema
 
 - In a full row the badge keeps the name up to the @ (“info@…”); its tooltip and a screen reader give the whole address. Categories after it shorten to “● Wa…” instead; only in the narrowest list, next to a task or “First contact”, is even that cut off. [More](../architecture-other-mailboxes.md#alle-posteingange)
 - In a full row the badge shortens, the part before the @ first, so that a few letters of the preview stay; in the narrowest list, next to “First contact”, the preview still gives way.
-- Next to “Lookalike domain” or “Name mismatch”, “First contact” shows only its icon in the list, so that neither is cut off.
+- Only the first of a sender's labels keeps its text in the list (“Lookalike domain” or “Name mismatch”, then “Earlier mail in Spam”, then “First contact”); the others show their icon, so that none is cut off.
 
 ## Line colors
 
