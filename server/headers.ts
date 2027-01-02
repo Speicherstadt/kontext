@@ -15,6 +15,8 @@ export const appPolicy = (urls: { schreibzeug?: string; livekit?: string } = {})
   [
     "default-src 'self'",
     "img-src 'self' data: blob: https:",
+    // blob: für vertrauliche Sprachnachrichten, die erst der Browser entschlüsselt.
+    "media-src 'self' blob:",
     "style-src 'self' 'unsafe-inline'",
     `frame-src 'self' blob:${source(urls.schreibzeug)}`,
     `connect-src 'self'${socketSource(urls.livekit)}`,
