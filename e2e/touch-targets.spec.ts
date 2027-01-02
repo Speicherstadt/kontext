@@ -90,6 +90,12 @@ const ringBelow = async (page: Page, entry: Locator) => {
   );
 };
 
+/** Ob die App-Leiste scrollt und ob sie dann unten ausblendet. */
+const fades = (bar: HTMLElement | SVGElement) => ({
+  scrolls: bar.scrollHeight > bar.clientHeight,
+  fade: getComputedStyle(bar, "::after").position === "sticky",
+});
+
 const noSidewaysScroll = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>("body *")]
@@ -348,6 +354,60 @@ test.describe("Tippziele am Tablet", () => {
     expect(fade).toEqual({ position: "sticky", height: 40 });
     const menu = (await apps.getByRole("button", { name: /^jonas@/ }).boundingBox())!;
     expect(menu.y + menu.height).toBeLessThanOrEqual(390 - fade.height);
+  });
+
+  test("nach dem Drehen ins Querformat steht der offene Bereich in der App-Leiste im Bild", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await loginAt(page, "/settings", "jonas");
+    // Hochkant ist die Leiste ausgeblendet, aber schon da; gedreht wird erst, wenn alle Einträge da sind.
+    await expect(page.locator("nav a[href='/admin']")).toBeAttached();
+    await page.setViewportSize({ width: 844, height: 390 });
+    const apps = page.getByRole("navigation", { name: "Apps" });
+    const open = apps.getByRole("link", { name: "Einstellungen", exact: true });
+    await expect(open).toBeInViewport({ ratio: 1 });
+  });
+
+  test("der offene Bereich liegt nicht unter dem Streifen und kommt auch per Kürzel ins Bild", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await loginAt(page, "/settings", "jonas");
+    const apps = page.getByRole("navigation", { name: "Apps" });
+    await expect(apps.getByRole("link", { name: "Verwaltung", exact: true })).toBeVisible();
+    const settings = apps.getByRole("link", { name: "Einstellungen", exact: true });
+    const open = (await settings.boundingBox())!;
+    expect(open.y + open.height).toBeLessThanOrEqual(390 - 40);
+    await page.keyboard.press("1");
+    const mail = apps.getByRole("link", { name: /^Mail/ });
+    await expect(mail).toHaveAttribute("aria-current", "page");
+    await expect(mail).toBeInViewport({ ratio: 1 });
+  });
+
+  test("die App-Leiste blendet nur aus, wenn sie scrollt, auch über der Bildschirmtastatur", async ({
+    page,
+  }) => {
+    await loginAt(page, "/mail", "jonas");
+    const apps = page.getByRole("navigation", { name: "Apps" });
+    await expect(apps.getByRole("link", { name: "Verwaltung", exact: true })).toBeVisible();
+    for (const [height, scrolls] of [
+      [740, false],
+      [650, true],
+    ] as const) {
+      await page.setViewportSize({ width: 1180, height });
+      await expect
+        .poll(() => apps.evaluate(fades), String(height))
+        .toEqual({ scrolls, fade: scrolls });
+    }
+    // iPad: Die Tastatur verkleinert nur den sichtbaren Ausschnitt (use-visible-height.ts).
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.evaluate(() => {
+      Object.defineProperty(window.visualViewport!, "height", { value: 420, configurable: true });
+      window.visualViewport!.dispatchEvent(new Event("resize"));
+    });
+    await expect.poll(async () => (await apps.boundingBox())!.height).toBe(420);
+    expect(await apps.evaluate(fades)).toEqual({ scrolls: true, fade: true });
   });
 
   test.describe("mit Tastatur", () => {

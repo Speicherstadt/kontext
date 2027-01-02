@@ -23,6 +23,7 @@ import {
   MenuTrigger,
 } from "@/components/ui/menu";
 import { Tooltip } from "@/components/ui/tooltip";
+import { useMediaQuery } from "@/components/use-media-query";
 import { useShortcuts } from "@/components/use-shortcuts";
 import { useVisibleHeight } from "@/components/use-visible-height";
 import { useFrameState } from "@/features/documents/frame-store";
@@ -105,14 +106,18 @@ const railLabel = (to: string, label: string, badges: AppBadges, unsavedDocument
 const railFade =
   "flat-touch:scroll-pb-10 flat-touch:pb-0 flat-touch:after:pointer-events-none flat-touch:after:sticky flat-touch:after:bottom-0 flat-touch:after:h-10 flat-touch:after:w-full flat-touch:after:shrink-0 flat-touch:after:bg-linear-to-t flat-touch:after:from-side flat-touch:after:to-transparent";
 
-/** Holt den offenen Bereich ins Bild, auch wenn sein Eintrag (Telefon, Verwaltung) erst nachkommt. */
+/**
+ * Holt den offenen Bereich ins Bild, auch wenn sein Eintrag (Telefon, Verwaltung) erst nachkommt oder die
+ * Leiste erst nach dem Drehen ins Querformat da ist.
+ */
 const useOpenEntryInView = (pathname: string, entries: number) => {
   const rail = useRef<HTMLElement>(null);
   const app = pathname.split("/")[1];
-  // biome-ignore lint/correctness/useExhaustiveDependencies: nur bei einem anderen Bereich oder neuen Einträgen
+  const shown = useMediaQuery("(min-width: 768px)");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: nur bei einem anderen Bereich, neuen Einträgen oder einer neuen Leiste
   useLayoutEffect(() => {
     rail.current?.querySelector("[aria-current='page']")?.scrollIntoView({ block: "nearest" });
-  }, [app, entries]);
+  }, [app, entries, shown]);
   return rail;
 };
 
@@ -132,7 +137,7 @@ const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
       data-app-bar
       // Im flachen Fenster scrollt die Leiste; mit der Maus werden die Einträge vorher niedriger.
       className={cn(
-        "hidden h-full w-[60px] shrink-0 flex-col items-center gap-1.5 pointer-coarse:gap-0.5 scroll-py-2 overflow-y-auto overscroll-contain border-r border-border bg-side py-3.5 md:flex",
+        "flex h-full flex-col items-center gap-1.5 pointer-coarse:gap-0.5 scroll-py-2 overflow-y-auto overscroll-contain border-r border-border bg-side py-3.5",
         railFade,
       )}
     >
@@ -270,7 +275,9 @@ const ShellFrame = ({ children, bell, notice }: ShellProps) => {
       <OfflineBar />
       {notice}
       <div className="flex min-h-0 flex-1">
-        <Rail onHelp={() => setHelp(true)} bell={bell} />
+        <div className="hidden w-[60px] shrink-0 [container-type:size] md:block">
+          <Rail onHelp={() => setHelp(true)} bell={bell} />
+        </div>
         <div className="flex min-w-0 flex-1">
           <TabBarProvider tabBar={<ShellTabBar />}>{children}</TabBarProvider>
         </div>
