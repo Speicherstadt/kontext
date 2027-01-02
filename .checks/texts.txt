@@ -48,4 +48,3 @@
 2 src/lib/smime-crypto.ts
 1 src/lib/smime.ts
 1 src/pwa/share-cache.ts
-2 src/shell/app-shell.tsx

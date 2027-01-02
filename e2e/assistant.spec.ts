@@ -31,7 +31,7 @@ test.describe("Assistent im Chat", () => {
     await expect(page.getByRole("navigation", { name: "Kanäle" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Assistent" })).toHaveCount(0);
 
-    await page.goto("/settings?section=company-chat");
+    await page.goto("/admin?section=company-chat");
     await page.getByLabel("API-Schlüssel").fill("sk-ant-api03-e2e-nur-ein-test-schluessel-ABCD");
     await choose(page.getByLabel("Modell"), "Claude Haiku 5.5 – günstiger, einfacher");
     try {
@@ -47,7 +47,7 @@ test.describe("Assistent im Chat", () => {
       await page.goto("/chat");
       await expect(page.getByRole("link", { name: "Assistent" })).toBeVisible();
     } finally {
-      await page.goto("/settings?section=company-chat");
+      await page.goto("/admin?section=company-chat");
       await page.getByRole("button", { name: "Assistent entfernen" }).click();
       await expect(page.getByRole("status")).toHaveText("Der Assistent ist entfernt");
     }

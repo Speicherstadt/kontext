@@ -115,7 +115,7 @@ test("die Logos sind aus, bis die Firmenverwaltung sie einschaltet", async ({ pa
       return { ...setting, image: image.status };
     });
   expect(await state()).toEqual({ enabled: false, image: 404 });
-  await page.goto("/settings?section=company-external");
+  await page.goto("/admin?section=company-external");
   const control = page.getByRole("switch", { name: "Logos der Absender zeigen" });
   await expect(control).toHaveAttribute("aria-checked", "false");
   await expect(control).toHaveAccessibleDescription(/fragt der Server die Websites der Absender/);

@@ -63,7 +63,7 @@ test.describe("Zugriff entzogen, ohne neu zu laden", () => {
     const local = `projekt-${Date.now().toString(36)}`;
     const subject = unique("Angefangen");
     try {
-      await loginAt(page, "/settings?section=mailboxes", "jonas");
+      await loginAt(page, "/admin?section=mailboxes", "jonas");
       await page.getByRole("button", { name: "Postfach anlegen" }).click();
       const create = page.getByRole("dialog", { name: "Postfach anlegen" });
       await create.getByLabel("Name vor dem @").fill(local);

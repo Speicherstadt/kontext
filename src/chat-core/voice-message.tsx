@@ -35,11 +35,14 @@ export const decodeVoiceShape = async (bytes: ArrayBuffer): Promise<VoiceShape> 
   return { duration: audio.duration, bars: waveform(audio.getChannelData(0), BARS) };
 };
 
-const useVoiceShape = (fileId: string, url: string | undefined) =>
+/** Die Daten selbst, wo sie schon da sind: Die CSP des Servers lässt `fetch` auf keine `blob:`-Adresse. */
+const voiceBytes = async (url: string, blob: Blob | undefined): Promise<ArrayBuffer> =>
+  (blob ?? (await fetch(url, { credentials: "same-origin" }))).arrayBuffer();
+
+const useVoiceShape = (fileId: string, url: string | undefined, blob: Blob | undefined) =>
   useQuery({
     queryKey: voiceShapeKey(fileId),
-    queryFn: async () =>
-      decodeVoiceShape(await (await fetch(url!, { credentials: "same-origin" })).arrayBuffer()),
+    queryFn: async () => decodeVoiceShape(await voiceBytes(url!, blob)),
     enabled: Boolean(url) && typeof OfflineAudioContext !== "undefined",
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
@@ -106,14 +109,19 @@ const useReleaseOnUnmount = (audio: RefObject<HTMLAudioElement | null>) =>
     };
   }, [audio]);
 
-/** `id` keys the waveform; `label` names it where it is not a chat's voice message (a voicemail). */
+/**
+ * `id` keys the waveform; `blob` is the audio at a local `url` (a confidential message, decrypted);
+ * `label` names it where it is not a chat's voice message (a voicemail).
+ */
 export const VoiceMessage = ({
   id,
   url,
+  blob,
   label,
 }: {
   id: string;
   url: string | undefined;
+  blob?: Blob;
   label?: string;
 }) => {
   const audio = useRef<HTMLAudioElement>(null);
@@ -121,7 +129,7 @@ export const VoiceMessage = ({
   const [position, setPosition] = useState(0);
   const [speed, setSpeed] = useState(1);
   const [mediaDuration, setMediaDuration] = useState(0);
-  const shape = useVoiceShape(id, url);
+  const shape = useVoiceShape(id, url, blob);
   const duration = shape.data?.duration ?? mediaDuration;
   const bars = shape.data?.bars ?? flat;
   const progress = duration > 0 ? Math.min(1, position / duration) : 0;

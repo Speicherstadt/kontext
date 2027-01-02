@@ -18,7 +18,7 @@ Buy it from Stalwart Labs ([pricing](https://stalw.art/pricing/), 30 days to try
 1. In Stalwart's web interface, under *Settings → Enterprise*, enter the key in `licenseKey`.
 2. Reload the settings (action `ReloadSettings`). The log then says “Stalwart Enterprise Edition license key is valid”.
 
-Kontext notices within ten minutes; Company admin shows “Enterprise (license active)” under *Employees* and below it how many mailboxes are in use.
+Kontext notices within ten minutes; *Administration → Employees* shows “Enterprise (license active)” and below it how many mailboxes are in use.
 
 - **Valid for** the domain of the server hostname and a number of mailboxes; Stalwart counts every account, including shared mailboxes and the Kontext server's account.
 - **Above that,** Stalwart rejects new accounts, and Company admin shows Stalwart's message.
@@ -38,7 +38,7 @@ This is optional: without it, Company admin shows only the mailboxes in use. The
 
 On an existing installation only after the [setup command](installation.md#einrichtungsbefehl) has run once more, which gives the role `Kontext-Server` the rights.
 
-- **Restoring deleted items:** Stalwart keeps mails deleted for good as many days as Company admin sets under *Backup* (`archiveDeletedEmailsFor` in *DataRetention*; nothing at the start).
+- **Restoring deleted items:** Stalwart keeps mails deleted for good as many days as set under *Administration → Backup* (`archiveDeletedEmailsFor` in *DataRetention*; nothing at the start).
 - **Who restores:** each person their own and their shared mailboxes' under *Settings → Deleted items*; Company admin those of [every employee](company-server.md#deleted).
 - **Deleted accounts:** delete employees, who stay [restorable](company-employees.md#geloschte-konten) for a while.
 - **Company logo:** the [logo](company-texts.md#firmenlogo) in Stalwart's calendar mails.
@@ -73,7 +73,7 @@ For the mails its spam filter is unsure about, Stalwart additionally asks a lang
 
 This belongs in the privacy notice, along with the provider's data processing agreement (AVV). If you do not want to send any mails outside, use an Ollama server of your own.
 
-Set it up in Company admin under *Email security → AI spam filter*:
+Set it up under *Administration → Email security → AI spam filter*:
 
 1. **Provider:** Anthropic, OpenAI, Google Gemini or an Ollama server of your own.
 2. **Model** (such as `claude-haiku-5-5`) and **API key**; with Ollama, the server's address instead of the key.

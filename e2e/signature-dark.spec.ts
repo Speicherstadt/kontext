@@ -161,7 +161,7 @@ test.describe("Vorschau der Signatur in Hell und Dunkel", () => {
   test("auch an der Firmen-Signatur, mit der Tastatur und mit Bildern als Knöpfen", async ({
     page,
   }) => {
-    await loginAt(page, "/settings?section=company-signature", "jonas");
+    await loginAt(page, "/admin?section=company-signature", "jonas");
     await openSource(page, `${SIGNATURE}<p>[Name] <img src="cid:x" alt="Logo" width="120"></p>`);
     await expect(preview(page)).toContainText("Anna Weber");
     await preview(page).getByRole("button", { name: "Hell", exact: true }).focus();
