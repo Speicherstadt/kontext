@@ -29,7 +29,7 @@ Every mailbox is built the same, your own included:
 On the phone the folders are a screen of their own. The button at the top left of the mail list opens it, and the same
 button closes it again.
 
-- **Filter folders:** type part of a name to find a folder in any mailbox, folded ones too, along with the folders over all mailboxes (such as “All inboxes”) and the categories of the open mailbox.
+- **Filter folders:** type part of a name to find a folder in any mailbox, folded ones too, along with the folders over all mailboxes (such as “All inboxes”), “Sent confidentially” and the categories of the open mailbox.
 - **Mailbox or parent folder:** its name after the folder tells folders with the same name apart, and you can type it too, such as “inbox info”. Folders of your own mailbox show no mailbox.
 - **Back to all folders:** the ✕ in the field.
 

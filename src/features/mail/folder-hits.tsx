@@ -5,6 +5,7 @@
  */
 import { useQueries } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { LockKeyhole } from "lucide-react";
 import type { ReactNode } from "react";
 import { useClient } from "@/auth/auth";
 import { COLOR_DOT } from "@/components/ui/color-choice";
@@ -18,6 +19,7 @@ import { flattenTree, folderPaths, mailboxName } from "@/lib/mailboxes";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { m } from "@/paraglide/messages";
 import { useCategories } from "../categories/queries";
+import { useSecureMessages } from "../secure/queries";
 import { useListedCombined } from "./combined-folder-links";
 import { FLAGGED, flaggedQuery, matchCount } from "./combined-folders";
 import { boxCount, folderIcon } from "./folder-looks";
@@ -40,6 +42,8 @@ type Entry = FolderEntry & {
   mailboxId: string;
   /** Eine Kategorie öffnet die Suche nach ihr. */
   q?: string;
+  /** „Vertraulich gesendet“ liegt in keinem Postfach. */
+  secure?: boolean;
   active: boolean;
 };
 
@@ -124,6 +128,23 @@ const useMailboxEntries = (open: OpenFolder): Entry[] => {
   );
 };
 
+/** „Vertraulich gesendet“, wie in der Seitenleiste nur, wenn es etwas gibt. */
+const useSecureEntries = (): Entry[] => {
+  const secure = useSecureMessages();
+  if (!secure.length) return [];
+  return [
+    {
+      name: m.secure_list_link(),
+      icon: <LockKeyhole size={16} className="shrink-0" />,
+      count: secure.reduce((sum, message) => sum + message.unreadReplies, 0),
+      accountId: "",
+      mailboxId: "secure",
+      secure: true,
+      active: false,
+    },
+  ];
+};
+
 const useCategoryEntries = ({ accountId, view, query }: OpenFolder): Entry[] => {
   const own = useOwnAddresses();
   const account = useMailAccounts().find((candidate) => candidate.id === accountId);
@@ -149,43 +170,62 @@ const useCategoryEntries = ({ accountId, view, query }: OpenFolder): Entry[] => 
   });
 };
 
+const resultText = (count: number, text: string): string => {
+  if (count === 0) return m.mail_folder_filter_none({ text: text.trim() });
+  return count === 1 ? m.search_results_one() : m.search_results({ count });
+};
+
+const Hit = ({
+  hit: { name, place, icon, count, accountId, mailboxId, q, secure, active },
+}: {
+  hit: Entry;
+}) => {
+  const target = secure
+    ? ({ to: "/secure", search: {} } as const)
+    : ({
+        to: "/mail/$accountId/$mailboxId",
+        params: { accountId, mailboxId },
+        search: q ? { q } : {},
+      } as const);
+  return (
+    <li>
+      <Link {...target} aria-current={active ? "page" : undefined} className={navClass(active)}>
+        {icon}
+        <span className={cn("truncate", place ? "max-w-[70%] shrink-0" : "min-w-0")}>{name}</span>
+        {place ? <span className="min-w-0 truncate text-[12px] text-muted">{place}</span> : null}
+        <Count value={count} />
+      </Link>
+    </li>
+  );
+};
+
+/** Bei leerem Feld nur die Statuszeile; die Ordner zeigt dann mail-sidebar.tsx. */
 export const FolderHits = ({ text, open }: { text: string; open: OpenFolder }) => {
   const combined = useCombinedEntries(open.view);
   const mailboxes = useMailboxEntries(open);
+  const secure = useSecureEntries();
   const categories = useCategoryEntries(open);
-  const hits = filterFolders([...combined, ...mailboxes, ...categories], text);
+  const hits = text.trim()
+    ? filterFolders([...combined, ...mailboxes, ...secure, ...categories], text)
+    : null;
   return (
-    <nav aria-label={m.mail_folder_screen()}>
+    <>
+      {/* Immer da, auch leer: Was erst mit seinem Text erscheint, lesen viele Vorleser nicht vor. */}
       <p
         role="status"
-        className={hits.length ? "sr-only" : "m-0 px-2.5 py-3 text-[14px] text-muted"}
+        className={hits?.length === 0 ? "m-0 px-2.5 py-3 text-[14px] text-muted" : "sr-only"}
       >
-        {hits.length === 0
-          ? m.mail_folder_filter_none({ text: text.trim() })
-          : hits.length === 1
-            ? m.search_results_one()
-            : m.search_results({ count: hits.length })}
+        {hits ? resultText(hits.length, text) : null}
       </p>
-      <ul className="m-0 flex list-none flex-col p-0">
-        {hits.map(({ name, place, icon, count, accountId, mailboxId, q, active }) => (
-          <li key={`${accountId}/${mailboxId}/${q ?? ""}`}>
-            <Link
-              to="/mail/$accountId/$mailboxId"
-              params={{ accountId, mailboxId }}
-              search={q ? { q } : {}}
-              aria-current={active ? "page" : undefined}
-              className={navClass(active)}
-            >
-              {icon}
-              <span className="max-w-[70%] shrink-0 truncate">{name}</span>
-              {place ? (
-                <span className="min-w-0 truncate text-[12px] text-muted">{place}</span>
-              ) : null}
-              <Count value={count} />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
+      {hits?.length ? (
+        <nav aria-label={m.mail_folder_screen()}>
+          <ul className="m-0 flex list-none flex-col p-0">
+            {hits.map((hit) => (
+              <Hit key={`${hit.accountId}/${hit.mailboxId}/${hit.q ?? ""}`} hit={hit} />
+            ))}
+          </ul>
+        </nav>
+      ) : null}
+    </>
   );
 };

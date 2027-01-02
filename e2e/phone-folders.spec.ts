@@ -109,6 +109,9 @@ test.describe("Ordner-Bildschirm am Handy @phone", () => {
     await page.locator(OPEN).click();
     const inTree = mailboxNav(page, "jonas").getByRole("link", { name: /^Posteingang/ });
     const text = (await inTree.textContent())!;
+    // Schon vor dem ersten Buchstaben da und dasselbe Element: Sonst läse ein Vorleser sie nicht vor.
+    const status = page.locator('[data-screens] p[role="status"]');
+    await expect(status).toHaveText("");
     await filter(page).fill("posteing");
     const inbox = hits(page).getByRole("link", { name: /^Posteingang/ });
     // Der eigene steht vorn und ohne Postfach; markiert ist er auch hier.
@@ -117,7 +120,7 @@ test.describe("Ordner-Bildschirm am Handy @phone", () => {
     await expect(hits(page).getByRole("link", { name: /^Alle Posteingänge/ })).toBeVisible();
 
     await filter(page).fill("gibtesnicht");
-    await expect(hits(page).getByRole("status")).toHaveText("Kein Ordner passt zu „gibtesnicht“.");
+    await expect(status).toHaveText("Kein Ordner passt zu „gibtesnicht“.");
     await page.getByRole("button", { name: "Filter leeren" }).click();
     await expect(filter(page)).toHaveValue("");
     await expect(filter(page)).toBeFocused();
@@ -141,6 +144,19 @@ test.describe("Ordner-Bildschirm am Handy @phone", () => {
       `in:${address("jonas")} kategorie:"In Bearbeitung"`,
     );
   });
+});
+
+test("bei großer Schrift im Browser hat der Ordner-Bildschirm Kopf und Tab-Leiste", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 900, height: 800 });
+  // Breiten in `rem` folgen der Schriftgröße des Browsers: 900 px sind damit schmaler als `md`.
+  const browser = await page.context().newCDPSession(page);
+  await browser.send("Page.setFontSizes", { fontSizes: { standard: 24 } });
+  await login(page);
+  await page.locator(OPEN).click();
+  await expect(filter(page)).toBeVisible();
+  await expect(page.locator("nav[data-app-bar]:visible")).toBeVisible();
 });
 
 test("ab 768 px bleibt die Seitenleiste mit breitem „Neue Mail“, ohne Filter und Tab-Leiste", async ({

@@ -169,7 +169,7 @@ const CreateFolder = ({
 
 export const MailSidebar = (props: Props) => {
   const { accountId, mailbox, open = false, view, flagged = false, query } = props;
-  const phone = !useMediaQuery("(min-width: 768px)");
+  const phone = useMediaQuery("(width < 48rem)");
   const screen = open && phone;
   const label = useListLabel(props);
   const [text, setText] = useState("");
@@ -183,11 +183,10 @@ export const MailSidebar = (props: Props) => {
         {screen ? <FolderScreenHead accountLabel={label} text={text} onText={setText} /> : null}
         <div className="flex flex-1 flex-col gap-5 px-3 py-4">
           {screen ? null : <ComposeButton {...props} />}
-          {screen && text.trim() ? (
+          {screen ? (
             <FolderHits text={text} open={{ accountId, mailbox, view, flagged, query }} />
-          ) : (
-            <Folders {...props} />
-          )}
+          ) : null}
+          {screen && text.trim() ? null : <Folders {...props} />}
         </div>
       </div>
       {screen ? <TabBar /> : null}
