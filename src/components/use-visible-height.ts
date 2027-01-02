@@ -48,15 +48,24 @@ export const fitAboveKeyboard = (
   return { appHeight: visible.height, keyboardHeight: hidden };
 };
 
+/** Das Element um die Schreibmarke; ohne Schreibmarke das ganze Feld. */
+const caretLine = (field: Element): Element => {
+  const caret = document.getSelection()?.anchorNode;
+  const line = caret instanceof Element ? caret : caret?.parentElement;
+  return line && field.contains(line) ? line : field;
+};
+
 /**
  * Das Feld, in das man tippt, rückt im gekürzten Rahmen (Dialog, Seite) nach: Auf dem iPhone scrollt
  * niemand dorthin. Safari hat stattdessen die Seite verschoben, und die geht oben wieder zurück.
- * Textfelder mit Formatierung (`contenteditable`) scrollen selbst zur Schreibmarke
- * (mail/use-text-in-view.ts).
+ * Eine Mail scrollt im eigenen Rahmen selbst zur Schreibmarke (mail/use-text-in-view.ts); ein anderes
+ * Textfeld mit Formatierung meldet sich mit `data-show-caret`, und die Zeile mit der Schreibmarke rückt
+ * nach.
  */
 const showFocusedField = () => {
   const field = document.activeElement;
   if (field?.matches("input, textarea, select")) field.scrollIntoView({ block: "nearest" });
+  if (field?.matches("[data-show-caret]")) caretLine(field).scrollIntoView({ block: "nearest" });
 };
 
 export const useVisibleHeight = () =>
