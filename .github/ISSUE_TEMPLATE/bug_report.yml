@@ -29,7 +29,7 @@ body:
     attributes:
       label: View
       description: Where in Kontext it happens.
-      placeholder: "Mail → info@ → Posteingang, Kalender (Woche), Einstellungen → Telefonie …"
+      placeholder: "Mail → info@ → Posteingang, Kalender (Woche), Verwaltung → Telefonie …"
     validations:
       required: true
   - type: textarea

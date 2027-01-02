@@ -26,7 +26,7 @@ test.describe("Übertragung", () => {
 
 test.describe("Firmenverwaltung: Sicherheit der Mails", () => {
   test("zeigt je Domain, was fehlt, und was zu tun ist", async ({ page }) => {
-    await loginAt(page, "/settings?section=company-security");
+    await loginAt(page, "/admin?section=company-security");
     // The tests look nothing up on the internet: nothing is set.
     const domain = page.getByRole("region", { name: "weber-haustechnik.test" });
     await expect(domain.getByRole("listitem").filter({ hasText: /^MTA-STS/ })).toContainText(

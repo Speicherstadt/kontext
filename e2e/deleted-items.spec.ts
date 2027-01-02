@@ -130,14 +130,14 @@ test.describe("Gelöschte Elemente", () => {
     page,
   }) => {
     const sent = await enterprise(page, { admin: true, ownId: "x" });
-    await loginAt(page, "/settings?section=employees");
+    await loginAt(page, "/admin?section=employees");
     await page.getByRole("button", { name: /Anna Weber/ }).click();
     await page.getByRole("button", { name: "Gelöschte Elemente von Anna Weber" }).click();
     const dialog = page.getByRole("dialog", { name: "Gelöschte Elemente von Anna Weber" });
     await expect(dialog.getByText("Angebot Wärmepumpe")).toBeVisible();
     await page.keyboard.press("Escape");
 
-    await page.goto("/settings?section=company-backup");
+    await page.goto("/admin?section=company-backup");
     await expect(page.getByTestId("deleted-retention")).toHaveText(
       "Stalwart hebt Gelöschtes 30 Tage auf.",
     );

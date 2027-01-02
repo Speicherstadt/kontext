@@ -7,7 +7,7 @@ description: >-
 
 # Move to Kontext { #umzug-nach-kontext }
 
-Under *Settings → Company → Migration* the boss fetches an employee's data from the old system. A migration can be repeated safely; duplicates are skipped.
+Under *Administration → Migration* the boss fetches an employee's data from the old system. A migration can be repeated safely; duplicates are skipped.
 
 Jump to: [By source](#sources) · [Connect a mailbox](#imap) · [Upload a file](#file) · [Categories](#categories)
 
@@ -22,7 +22,7 @@ Jump to: [By source](#sources) · [Connect a mailbox](#imap) · [Upload a file](
 
 ## Connect a mailbox { #imap }
 
-1. Open *Settings → Company → Migration* and choose “Connect mailbox”.
+1. Open *Administration → Migration* and choose “Connect mailbox”.
 2. Pick the person and the provider.
     - Gmail, GMX and other IMAP: enter the previous email address and (app) password.
     - Microsoft 365: the first time, enter tenant ID, client ID and secret and choose “Check connection and save”; then pick the “Mailbox in Microsoft 365”.

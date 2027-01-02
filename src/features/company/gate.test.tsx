@@ -74,7 +74,7 @@ const serve = (own: Answers = {}): Answers => {
   return answers;
 };
 
-const Navigation = () => (useIsCompanyAdmin() ? <nav>{m.company_heading()}</nav> : null);
+const Navigation = () => (useIsCompanyAdmin() ? <nav>{m.nav_admin()}</nav> : null);
 
 const show = (Section = EmployeesSection) =>
   render(
@@ -315,7 +315,7 @@ describe("Hinweis auf den veralteten Stand", () => {
     answers["GET "] = badGateway;
     answers["GET /me"] = badGateway;
     await createPaul();
-    expect(screen.getByText(m.company_heading())).toBeTruthy();
+    expect(screen.getByRole("navigation", { hidden: true })).toBeTruthy();
   });
 });
 
@@ -334,7 +334,7 @@ describe("Entzogenes Recht", () => {
       await resetAnna();
       expect(screen.getByText(m.company_forbidden())).toBeTruthy();
       expect(document.body.textContent).not.toContain("Anna");
-      expect(screen.queryByText(m.company_heading())).toBeNull();
+      expect(screen.queryByRole("navigation", { hidden: true })).toBeNull();
       answers["GET "] = badGateway;
       // Der Browser ist wieder online: TanStack Query fragt von selbst noch einmal.
       act(() => void window.dispatchEvent(new Event("offline")));

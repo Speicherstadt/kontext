@@ -61,7 +61,7 @@ What the server itself reads. `compose.yaml` sets only the lines under `kontext:
 | `TRUSTED_PROXIES` | empty | trusted proxies for `X-Forwarded-For`, comma-separated IPs or CIDRs; empty: one hop in loopback/private networks |
 | `STALWART_ADMIN_KEY` | empty | API key (`API_…`) or `name:passwort` for Company admin |
 | `DOH_URL` | `https://cloudflare-dns.com/dns-query` | DNS over HTTPS (JSON API) for “Email security” and the S/MIME certificate search |
-| `SMIME_ROOTS` | empty | PEM file with additional S/MIME authorities, such as a public-sector PKI; easier in Company admin under “S/MIME authorities” |
+| `SMIME_ROOTS` | empty | PEM file with additional S/MIME authorities, such as a public-sector PKI; easier under *Administration → S/MIME authorities* |
 | `LIVEKIT_URL` | empty | LiveKit's API as the server reaches it (in Compose `http://livekit:7880`) |
 | `LIVEKIT_API_KEY` | empty | LiveKit key (in Compose `kontext`) |
 | `LIVEKIT_API_SECRET` | empty | LiveKit secret, at least 32 characters; without these three, no calls |

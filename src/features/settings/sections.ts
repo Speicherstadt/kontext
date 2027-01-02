@@ -1,6 +1,9 @@
-/** The sections of the settings, one per `?section=` (src/routes/_app/settings.tsx). */
+/**
+ * Die Bereiche der Einstellungen (`/settings`) und der Verwaltung (`/admin`), je einer pro
+ * `?section=` (src/routes/_app/settings.tsx, admin.tsx).
+ */
 
-export const settingsSections = [
+const ownSections = [
   "profile",
   "signature",
   "accounts",
@@ -17,6 +20,9 @@ export const settingsSections = [
   "appearance",
   "deleted",
   "about",
+] as const;
+
+export const companySections = [
   "employees",
   "mailboxes",
   "resources",
@@ -36,3 +42,17 @@ export const settingsSections = [
   "phone",
   "migration",
 ] as const;
+
+export const settingsSections = [...ownSections, ...companySections] as const;
+
+export type Section = (typeof settingsSections)[number];
+type CompanySection = (typeof companySections)[number];
+
+export const isCompanySection = (section: Section): section is CompanySection =>
+  companySections.some((one) => one === section);
+
+/** Die Seite eines Bereichs, für `<Link>` und `navigate`. */
+export const sectionTarget = (section: Section) =>
+  isCompanySection(section)
+    ? ({ to: "/admin", search: { section } } as const)
+    : ({ to: "/settings", search: { section } } as const);

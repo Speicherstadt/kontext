@@ -86,7 +86,7 @@ const PHISHING =
 
 test.describe("KI-Spamfilter", () => {
   test("ohne Enterprise-Lizenz nur ein Hinweis", async ({ page }) => {
-    await loginAt(page, "/settings?section=company-security");
+    await loginAt(page, "/admin?section=company-security");
     const card = page.getByRole("region", { name: "KI-Spamfilter" });
     await expect(card).toContainText("Braucht Stalwart Enterprise");
     await expect(card.getByRole("switch")).toHaveCount(0);
@@ -96,7 +96,7 @@ test.describe("KI-Spamfilter", () => {
     page,
   }) => {
     const saved = await asEnterprise(page);
-    await loginAt(page, "/settings?section=company-security");
+    await loginAt(page, "/admin?section=company-security");
     const card = page.getByRole("region", { name: "KI-Spamfilter" });
     await card.getByRole("switch", { name: "KI-Spamfilter einschalten" }).click();
     await expect(card.getByLabel("Modell")).toHaveValue("claude-haiku-5-5");

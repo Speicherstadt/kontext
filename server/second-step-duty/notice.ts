@@ -52,7 +52,7 @@ const toPerson = (person: Employee, method: Method, url: string) => [
   "",
   "Waren Sie das, ist nichts zu tun.",
   "",
-  "Waren Sie es nicht, kennt jemand Ihr Passwort. Bitte melden Sie sich gleich bei Ihrer Firmenverwaltung: Sie kann die zweite Stufe zurücksetzen und ein neues Passwort vergeben.",
+  "Waren Sie es nicht, kennt jemand Ihr Passwort. Bitte melden Sie sich gleich bei Ihrem Admin: Er kann die zweite Stufe zurücksetzen und ein neues Passwort vergeben.",
   "",
   url,
 ];
@@ -62,7 +62,7 @@ const toAdmin = (person: Employee, method: Method, url: string) => [
   "",
   "Bis dahin reichte für dieses Konto das Passwort. Fragen Sie im Zweifel kurz nach, ob es die Person selbst war.",
   "",
-  "War sie es nicht: Unter Einstellungen → Mitarbeiter zuerst das Passwort und dann die zweite Stufe der Person zurücksetzen.",
+  "War sie es nicht: Unter Verwaltung → Mitarbeiter zuerst das Passwort und dann die zweite Stufe der Person zurücksetzen.",
   "",
   url,
 ];
@@ -75,9 +75,9 @@ const KIND: Record<NewAppPassword["kind"], string> = {
 /** Was die Person dagegen tut; einen API-Schlüssel zeigt Kontext nicht. */
 const REVOKE: Record<NewAppPassword["kind"], string> = {
   AppPassword:
-    "Ändern Sie es in Kontext unter Einstellungen → Passwort und Sicherheit und widerrufen Sie dort unter „Mailprogramme und Handys“ auch das App-Passwort. Geben Sie bitte auch Ihrer Firmenverwaltung Bescheid.",
+    "Ändern Sie es in Kontext unter Einstellungen → Passwort und Sicherheit und widerrufen Sie dort unter „Mailprogramme und Handys“ auch das App-Passwort. Geben Sie bitte auch Ihrem Admin Bescheid.",
   ApiKey:
-    "Ändern Sie es in Kontext unter Einstellungen → Passwort und Sicherheit und melden Sie sich gleich bei Ihrer Firmenverwaltung: Den Schlüssel kann nur löschen, wer den Mailserver betreibt.",
+    "Ändern Sie es in Kontext unter Einstellungen → Passwort und Sicherheit und melden Sie sich gleich bei Ihrem Admin: Den Schlüssel kann nur löschen, wer den Mailserver betreibt.",
 };
 
 const appPasswordToPerson = (person: Employee, { kind, name }: NewAppPassword, url: string) => [
@@ -95,7 +95,7 @@ const appPasswordToAdmin = (person: Employee, { kind, name }: NewAppPassword, ur
   "",
   "Fragen Sie nach, ob es die Person selbst war. Wenn nicht, kennt jemand das Passwort:",
   "",
-  "1. Unter Einstellungen → Mitarbeiter ein neues Passwort vergeben.",
+  "1. Unter Verwaltung → Mitarbeiter ein neues Passwort vergeben.",
   `2. ${KIND[kind] === KIND.ApiKey ? "Den Schlüssel" : "Das App-Passwort"} löschen lassen, es gilt sonst weiter: am Mailserver durch den Betreiber${kind === "AppPassword" ? ", oder durch die Person unter Einstellungen → Zugänge, sobald sie eine zweite Stufe hat" : ""}.`,
   "",
   url,

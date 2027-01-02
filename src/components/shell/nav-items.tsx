@@ -32,13 +32,13 @@ const PHONE_ITEM = { to: "/phone", label: m.nav_phone, icon: Phone } as const;
 export type NavItem = (typeof NAV_ITEMS)[number] | typeof DOCUMENTS_ITEM | typeof PHONE_ITEM;
 
 /**
- * What the features say about the apps this person has: documents where the server has them, the
- * telephone for whoever may telephone through the box. The app shell (src/shell) provides it, so
- * that the navigation needs no feature and the settings can show it.
+ * Was die Funktionen über die Bereiche dieser Person sagen: Dokumente, wenn der Server sie hat, Telefon,
+ * wer über die Box telefonieren darf, und die Verwaltung mit dem Recht darauf. Die App-Hülle (src/shell)
+ * liefert es, damit die Navigation keine Funktion braucht und die Einstellungen es zeigen können.
  */
-export type NavFacts = { documents: boolean; phone: boolean };
+export type NavFacts = { documents: boolean; phone: boolean; admin: boolean };
 
-const NavFactsContext = createContext<NavFacts>({ documents: false, phone: false });
+const NavFactsContext = createContext<NavFacts>({ documents: false, phone: false, admin: false });
 
 export const NavFactsProvider = ({ facts, children }: { facts: NavFacts; children: ReactNode }) => (
   <NavFactsContext.Provider value={facts}>{children}</NavFactsContext.Provider>
@@ -46,6 +46,9 @@ export const NavFactsProvider = ({ facts, children }: { facts: NavFacts; childre
 
 /** "Telefon" in the rail and on the phone, for whoever may telephone through the box. */
 export const usePhoneNav = (): boolean => useContext(NavFactsContext).phone;
+
+/** „Verwaltung“ in der Leiste und am Handy, für alle mit dem Recht darauf. */
+export const useAdminNav = (): boolean => useContext(NavFactsContext).admin;
 
 /** The apps of the rail and the shortcuts: the core suite, and documents when there are. */
 export const useNavItems = (): readonly NavItem[] =>
