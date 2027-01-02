@@ -25,6 +25,7 @@ const fresh = () => ({
   },
   assigned: { exists: true, mails: [] as unknown[], total: 0, isPending: false, noAnswer: false },
   me: "me",
+  ready: true,
   update: vi.fn(async () => undefined),
   navigate: vi.fn(),
 });
@@ -55,7 +56,7 @@ vi.mock("@/chat-core/use-chat-names", () => ({
   useChatNames: () => ({ me: "me", nameOf: () => "Anna", titleOf: () => "allgemein" }),
 }));
 vi.mock("@/mail-core/accounts", () => ({
-  useMailAccountState: () => ({ ready: true }),
+  useMailAccountState: () => ({ ready: state.current.ready }),
   useAllMailboxes: () => ({}),
   useMailboxesUnanswered: () => false,
 }));
@@ -219,6 +220,34 @@ describe("Startseite", () => {
     state.current.chat = { ...state.current.chat, channels: [unread("a")] };
     rerender(<StartPage />);
     expect(line()).toBe("1 ungelesener Chat");
+  });
+
+  it("nennt keine neuen Mails, wenn alle geladenen mir zugewiesen sind, sondern die zugewiesenen", () => {
+    const mine = Array.from({ length: 20 }, (_, index) =>
+      mail(`${index}`, `Angebot ${index}`, { assignee: "me" }),
+    );
+    state.current.feed.mails = mine;
+    // Die 20 neuesten Ungelesenen sind geladen, es gibt mehr.
+    state.current.feed.mailState.hasMore = true;
+    state.current.assigned = { ...state.current.assigned, mails: mine.slice(0, 5), total: 25 };
+    render(<StartPage />);
+    expect(line()).toBe("25 zugewiesene Mails");
+  });
+
+  it("zählt nichts aus einer ausgeblendeten Kachel", () => {
+    state.current.feed.mails = [mail("1", "Angebot")];
+    state.current.tasks.tasks = [task("Pumpe", "2026-12-14")];
+    tileChoice.set({ order: [], hidden: ["tasks"] });
+    render(<StartPage />);
+    expect(line()).toBe("1 neue Mail");
+  });
+
+  it("wartet nicht auf das Telefon, wenn die Kachel dafür ausgeblendet ist", () => {
+    state.current.feed.mails = [mail("1", "Angebot")];
+    state.current.phone.isPending = true;
+    tileChoice.set({ order: [], hidden: ["calls"] });
+    render(<StartPage />);
+    expect(line()).toBe("1 neue Mail");
   });
 
   it("sagt nicht „Alles erledigt“, solange etwas lädt oder nicht antwortet", () => {
@@ -503,6 +532,25 @@ describe("Größe der Kacheln", () => {
     expect(tile("Verpasste Anrufe").querySelectorAll("li")).toHaveLength(3);
     // Was darin steht, ist noch offen: Kein Satz behauptet, es gäbe nichts.
     expect(within(tile("Verpasste Anrufe")).queryByText("Keine verpassten Anrufe.")).toBeNull();
+  });
+
+  it("hält „Mir zugewiesen“ den Platz, bis feststeht, ob es ein gemeinsames Postfach gibt", () => {
+    tileRows.set({ assigned: 3 });
+    state.current.ready = false;
+    state.current.assigned = { ...state.current.assigned, exists: false };
+    const { rerender } = render(<StartPage />);
+    expect(tile("Mir zugewiesen").querySelectorAll("li")).toHaveLength(3);
+    state.current.ready = true;
+    rerender(<StartPage />);
+    expect(tiles()).not.toContain("Mir zugewiesen");
+  });
+
+  it("behält die Zeilen einer Kachel, deren Quelle diesmal nicht antwortet", () => {
+    tileRows.set({ tasks: 4 });
+    state.current.tasks = { tasks: [], isPending: false, noAnswer: true };
+    state.current.feed.mails = [mail("1", "Angebot")];
+    render(<StartPage />);
+    expect(JSON.parse(localStorage.getItem(ROWS) ?? "")).toMatchObject({ mails: 1, tasks: 4 });
   });
 
   it("zeigt ohne Telefon beim letzten Mal keine Kachel dafür, solange es lädt", () => {
