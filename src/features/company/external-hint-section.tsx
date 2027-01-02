@@ -13,12 +13,12 @@ import { useToast } from "@/components/ui/toast";
 import { parseDomains } from "@/lib/external-hint";
 import {
   EXTERNAL_HINT_KEY,
-  type ExternalHint,
   saveExternalHint,
   saveTrustedDomains,
   useExternalHint,
 } from "@/mail-core/external-hint";
 import { m } from "@/paraglide/messages";
+import type { ExternalHint } from "../../../server/company/external-hint";
 
 export const ExternalHintSection = () => {
   const { data } = useExternalHint();

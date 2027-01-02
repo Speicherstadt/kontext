@@ -14,9 +14,9 @@ import { isFingerPress, isMenuRequest, menuPlace } from "@/components/ui/context
 import { linkWarningStyle } from "@/lib/html";
 import { LINK_WARNING, type LinkTarget } from "@/lib/link-check";
 import { m } from "@/paraglide/messages";
+import { onFrameKey, type Point, trackHovered } from "./link-hover";
 import type { LinkMenuState } from "./link-menu";
-import { originOf, pieceAt, piecesOf, sameBox } from "./link-pieces";
-import type { Box, Hovered } from "./link-status";
+import type { Hovered } from "./link-status";
 import { FOREIGN_LINKS, hrefOf, LINKS, MAIL_LINKS, mailTargets, type Watched } from "./link-target";
 
 /** Worin Links beobachtet werden: das Dokument eines Frames oder ein Element der Seite. */
@@ -140,9 +140,6 @@ export const markLinks = (root: LinkRoot, style: Style) => {
   else mark();
 };
 
-/** Eine Stelle, in den Koordinaten eines Dokuments oder des Fensters. */
-type Point = { x: number; y: number };
-
 /**
  * Meldet, wohin sich die Maus bewegt: Liegen die Stücke eines Links eng übereinander, kommt beim
  * Wechsel zwischen ihnen kein `pointerover`.
@@ -215,53 +212,6 @@ type Reports = {
   setMenu: (menu: LinkMenuState | null) => void;
 };
 
-/**
- * Meldet den Link, für den die Statuszeile steht, und wo er liegt: Links in `box` selbst (`frame`
- * null) stehen schon in den Koordinaten des Fensters, die in einem Frame in seinen. `move` sagt,
- * wohin sich die Maus auf ihm bewegt.
- */
-const trackHovered = (
-  box: Element,
-  frame: Element | null,
-  setHovered: Reports["setHovered"],
-  signal: AbortSignal,
-) => {
-  // let: lebt über die Ereignisse hinweg bis zum Aufräumen; der Link, für den die Zeile steht,
-  // neu gemessen, wenn die Leseansicht unter ihm scrollt. `pointer` bleibt in den Koordinaten
-  // des Fensters: Beim Scrollen ruht die Maus, aber der Frame unter ihr wandert. `pointed` ist das
-  // zuletzt gemeldete Stück.
-  let shown: { link: Element; target: LinkTarget; pointer?: Point; pointed?: Box } | null = null;
-  const inWindow = ({ x, y }: Point): Point => {
-    const { left, top } = originOf(frame);
-    return { x: left + x, y: top + y };
-  };
-  const report = () => {
-    if (!shown) return setHovered(null);
-    const { left, width } = box.getBoundingClientRect();
-    const pieces = piecesOf(shown.link, frame);
-    shown.pointed = shown.pointer && pieceAt(pieces, shown.pointer);
-    setHovered({ target: shown.target, left, width, pieces, pointed: shown.pointed });
-  };
-  const show = (link: Element | null, target: LinkTarget | null, pointer?: Point) => {
-    shown = link && target ? { link, target, pointer: pointer && inWindow(pointer) } : null;
-    report();
-  };
-  // Nur ein anderes Stück meldet neu, sonst zeichnete React bei jeder Mausbewegung.
-  const move = (to: Point) => {
-    if (!shown?.pointer) return;
-    shown.pointer = inWindow(to);
-    const now = pieceAt(piecesOf(shown.link, frame), shown.pointer);
-    if (!sameBox(now, shown.pointed)) report();
-  };
-  // Mausrad oder Scrollbalken bewegen den Link ohne pointerover oder focusin (#479).
-  const measureAgain = () => {
-    if (shown) report();
-  };
-  // Capture: Es scrollt die Leseansicht, nicht das Fenster, und `scroll` steigt nicht auf.
-  window.addEventListener("scroll", measureAgain, { capture: true, passive: true, signal });
-  return { show, move };
-};
-
 /** The frame's documents already watched; every new `srcDoc` brings a new one. */
 const watched = new WeakSet<Document>();
 
@@ -283,6 +233,8 @@ const guardFrame = (
     watchLinks(document, show, setPending);
     watchPointer(document, move);
     watchMenu(document, element, setMenu);
+    // Capture: vor der Kopie, die die App von der Taste bekommt (use-forwarded-keys.ts).
+    document.addEventListener("keydown", onFrameKey, { capture: true });
     watched.add(document);
     // Der Frame kann auch ohne neues `srcDoc` neu laden („Frame neu laden“ im Browser). Legt der
     // Browser die Seite nur zurück (`persisted`), kommt sie mit demselben Dokument wieder.
