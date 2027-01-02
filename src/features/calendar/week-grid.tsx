@@ -164,7 +164,10 @@ export const WeekGrid = ({
           ))}
         </div>
       ) : null}
-      <div ref={scroller} className={cn("min-h-0 flex-1 overflow-y-auto max-lg:pb-24 max-lg:scroll-pb-24", GUTTER)}>
+      <div
+        ref={scroller}
+        className={cn("min-h-0 flex-1 overflow-y-auto max-lg:pb-24 max-lg:scroll-pb-24", GUTTER)}
+      >
         <div
           className={cn("relative grid", draggingClass(Boolean(creating.slot), dragging))}
           style={{ gridTemplateColumns: columns }}
