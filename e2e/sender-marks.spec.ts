@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { address, externalHintOn, login, unique } from "./helpers";
 import { deliverMail } from "./protocols";
@@ -48,12 +49,39 @@ test.describe("Marken neben dem Absender", () => {
     await line.click();
     const mark = firstContact(header(page));
     await mark.hover();
-    await expect(page.getByRole("tooltip")).toHaveText(EXPLANATION);
+    // Was man sieht: Die Vorlese-Kopie (role="tooltip") bleibt leer, die Marke beschreibt sich selbst.
+    await expect(page.locator("[data-radix-popper-content-wrapper]")).toContainText(EXPLANATION);
     await mark.press("Enter");
     await expect(explained(page)).toHaveText(EXPLANATION);
     await page.keyboard.press("Escape");
     await expect(explained(page)).toHaveCount(0);
     await expect(mark).toBeFocused();
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
+  });
+
+  test("stehen auch in schmaler Leseansicht frei, mit eigener Zielgröße", async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 800 });
+    const line = await fromNewSender(page, "max");
+    await line.click();
+    for (const name of ["Extern", "Erster Kontakt"]) {
+      const mark = header(page).getByRole("button", { name, exact: true });
+      // Jeder Punkt der Marke gehört ihr, auch das rechte Ende neben Datum und Aktionen.
+      await expect
+        .poll(() =>
+          mark.evaluate((element) => {
+            const { left, top, width, height } = element.getBoundingClientRect();
+            return [0.1, 0.5, 0.9].every((part) =>
+              element.contains(document.elementFromPoint(left + width * part, top + height / 2)),
+            );
+          }),
+        )
+        .toBe(true);
+    }
+    const { violations } = await new AxeBuilder({ page })
+      .include("main li[aria-current='true'] header")
+      .withRules(["target-size"])
+      .analyze();
+    expect(violations).toEqual([]);
   });
 
   test.describe("auf schmalem Handy", () => {

@@ -44,7 +44,7 @@ for (const [theme, t] of Object.entries(themes)) {
         const { surface, alpha, text, border } = coloursOf(tone);
         const ground = over(rgb(t[surface]!), row, alpha);
         expect(contrast(rgb(t[text]!), ground)).toBeGreaterThanOrEqual(4.5);
-        const edge = border ? rgb(t[border]!) : ground;
+        const edge = border && border !== "transparent" ? rgb(t[border]!) : ground;
         expect(Math.max(contrast(ground, row), contrast(edge, row))).toBeGreaterThanOrEqual(
           VISIBLE,
         );

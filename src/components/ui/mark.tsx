@@ -14,16 +14,20 @@ import { Tooltip } from "./tooltip";
 
 export type MarkTone = "neutral" | "accent" | "warn" | "danger";
 
-/** Neutral mit Rahmen auf `bg`: `bg-subtle` verschwände auf einer Zeile unter der Maus (`--hover`). */
+/**
+ * Neutral mit Rahmen auf `bg`: `bg-subtle` verschwände auf einer Zeile unter der Maus (`--hover`).
+ * Die übrigen tragen ihn durchsichtig: Mit erzwungenen Farben, die jede Tönung entfernen, zeichnet
+ * ihn der Browser, und die Warnung wirkt nicht schwächer als der neutrale Hinweis.
+ */
 export const markStyle = cva(
-  "inline-flex h-[18px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-1.5 text-[11px] font-medium",
+  "inline-flex h-[18px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-1.5 text-[11px] font-medium",
   {
     variants: {
       tone: {
-        neutral: "border border-border bg-bg text-muted",
-        accent: "bg-accent/10 text-accent-ink",
-        warn: "bg-warn/10 text-warn",
-        danger: "bg-danger/10 text-danger",
+        neutral: "border-border bg-bg text-muted",
+        accent: "border-transparent bg-accent/10 text-accent-ink",
+        warn: "border-transparent bg-warn/10 text-warn",
+        danger: "border-transparent bg-danger/10 text-danger",
       },
     },
     defaultVariants: { tone: "neutral" },
@@ -92,18 +96,30 @@ export const ExplainedMark = ({
   more?: ReactNode;
 }) => {
   const [open, setOpen] = useState(false);
+  // Nach dem Schließen kehrt der Fokus hierher zurück und öffnete den Hinweis mit demselben Text
+  // gleich wieder: erst, wenn Fokus oder Maus die Marke verlassen hatten.
+  const [explained, setExplained] = useState(false);
   const hintId = useId();
+  const change = (next: boolean) => {
+    setOpen(next);
+    if (next) setExplained(true);
+  };
+  const forget = () => {
+    if (!open) setExplained(false);
+  };
   return (
-    <PopoverRoot open={open} onOpenChange={setOpen}>
-      <Tooltip label={open ? undefined : hint}>
+    <PopoverRoot open={open} onOpenChange={change}>
+      <Tooltip label={open || explained ? undefined : hint} described>
         <PopoverTrigger
           type="button"
           aria-describedby={hintId}
+          onBlur={forget}
+          onPointerLeave={forget}
           // Nicht `tap-area` (44 px): Marken brechen übereinander um, ihre Flächen überlappten, und ein
-          // Tipp träfe die Nachbarin. So sind es 26 px (WCAG 2.5.8: 24), bei 8 px Zeilenabstand.
+          // Tipp träfe die Nachbarin. So sind es 26 px (WCAG 2.5.8: 24), bei 8 px Zeilenabstand (gerechnet ab der Innenkante des Rahmens).
           className={cn(
             markStyle({ tone }),
-            "relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1",
+            "relative hover:border-current pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-[5px]",
           )}
         >
           <MarkText {...text} />
@@ -120,7 +136,7 @@ export const ExplainedMark = ({
         aria-label={text.children}
         className="z-50 flex max-w-72 flex-col items-start gap-1 rounded-lg border border-border bg-bg px-3 py-2 text-[13px] text-fg shadow-lg"
       >
-        <p className="m-0">{hint}</p>
+        <p className="m-0 text-balance">{hint}</p>
         {more}
       </PopoverContent>
     </PopoverRoot>

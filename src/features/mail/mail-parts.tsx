@@ -163,10 +163,11 @@ export const SenderLine = ({
   const picture = useSenderPicture(email, email.from?.[0]);
   const firstContact = useFirstContact(accountId, email);
   return (
-    <div className="flex items-center gap-3">
+    // Das Datum weicht, wo die Karte schmal ist: Sonst stünde es über den Marken.
+    <div className="@container flex items-center gap-3">
       <Avatar name={displayName(email.from?.[0])} {...picture} size={38} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 pointer-coarse:gap-y-2">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 pointer-coarse:mb-1 pointer-coarse:gap-y-2">
           <span className="truncate font-medium">{displayName(email.from?.[0])}</span>
           <SenderMarks
             from={email.from?.[0]}
@@ -203,12 +204,12 @@ export const SenderLine = ({
       {actions ? (
         <div className="flex shrink-0 flex-col items-end gap-1 self-start">
           {actions}
-          <span className="hidden text-[12px] text-muted sm:block">
+          <span className="hidden text-[12px] text-muted @[28rem]:block">
             {readingDate(email.receivedAt)}
           </span>
         </div>
       ) : (
-        <span className="hidden shrink-0 text-[13px] text-muted sm:block">
+        <span className="hidden shrink-0 text-[13px] text-muted @[28rem]:block">
           {readingDate(email.receivedAt)}
         </span>
       )}

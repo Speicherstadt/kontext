@@ -136,8 +136,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
     der Zeile unter der Maus; für die Abzeichen mit Adresse gilt dasselbe. Geprüft in `mark-contrast.test.ts`.
   - **Erklärung** nie als `title`. In einem Link oder Knopf `Mark` oder `MarkSymbol`: `Tooltip` und `sr-only`-Text, kein
     Knopf darin. Beim Lesen `ExplainedMark`: ein Knopf, der sie auch beim Antippen zeigt.
-  - **Platz:** Eine Marke wird nie abgeschnitten. In der Liste zeigen neutrale ab der zweiten Marke mit Text nur ihr
-    Symbol (`lib/sender-marks.ts`), `danger` behält den Text. Beim Lesen kürzt sich der Name, und die Marken brechen um.
+  - **Platz:** Eine Marke am Absender wird nie abgeschnitten. In der Liste zeigen neutrale ab der zweiten Marke mit Text nur ihr
+    Symbol (`lib/sender-marks.ts`), `danger` behält den Text. Beim Lesen kürzt sich der Name, und die Marken brechen um
+    (6 px Zeilenabstand, damit jede mit der Maus für sich zu treffen ist).
 - **Bilder neben Namen (`src/components/ui/avatar.tsx`):** Personen sind rund, Firmenlogos eckig (`rounded-md`), damit man
   beides unterscheidet; Logos stehen auch im Dunkelmodus auf Weiß, weil sie dafür gemacht sind.
 - **Felder mit Hinweis oder Fehler (`src/components/ui/field.tsx`):** `Field` hält Label, Feld, Hinweis und Fehler
@@ -165,6 +166,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
     Fläche wird zum Nachbarn hin begrenzt (`pointer-coarse:after:left-0`, so bei „Später senden“ neben „Senden“; in der
     Auswahlleiste endet jede in der Lücke), oder der Nachbar liegt darüber (`relative`, so das Feld hinter dem × einer
     Adresse).
+  - **Ausnahme Marken** (`ExplainedMark`): 26 px hoch. Sie brechen übereinander um, mit 44 px träfe ein Tipp die
+    Nachbarin; WCAG 2.5.8 verlangt 24 px, und hinter dem Tipp steht nur eine Erklärung.
   - **Behälter mit `overflow`** schneiden die Fläche ab: Eine Leiste, die seitlich scrollt, ist deshalb bei Touch
     selbst 44 px hoch. In der App-Leiste sind die Einträge bei Touch wirklich 44 × 44 px groß (das
     Benutzermenü über `tap-area`) und rücken enger zusammen; reicht die Höhe nicht, scrollt sie und
@@ -261,8 +264,7 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   stehen in `--fg` (13 px, am Handy 14 px, 500) statt wie in anderen Seitenleisten in 12 px und `--muted`: Die Liste
   ist so lang, dass man sie an den Gruppen überfliegt. Die Verwaltung ist gleich aufgebaut.
 - **„Extern“ in der Mailliste:** nur der Globus in `--muted` mit `Tooltip` und `sr-only`-Text, denn fast jede Mail trägt
-  ihn; ausgeschrieben beim Lesen. Sicherheitshinweise („Erster Kontakt“, „Ähnliche Domain“, „Name passt nicht“)
-  behalten in der Liste ihren Text.
+  ihn; ausgeschrieben beim Lesen. Für die übrigen gilt „Marken → Platz“.
 - **Termine im Zeitraster:** nur ganze Zeilen. Was in der Höhe nicht passt (zuerst der Ort, dann die Zeit), fehlt
   ganz; eine Stunde zeigt Titel, Zeit und Ort.
 - **Tage im Kalender:** Gefüllt heißt gewählt (`bg-primary text-onprimary`), dort beginnt „Neuer Termin“. Blau heißt

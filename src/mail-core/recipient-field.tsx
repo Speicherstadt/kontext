@@ -150,7 +150,6 @@ const Chips = ({
       return (
         <span
           key={address.email}
-          title={address.email}
           className={cn(
             // `relative`: über der Tippfläche des × davor, sonst entfernte ein Tipp hier jene Adresse.
             "relative inline-flex h-6 cursor-default min-w-0 items-center gap-1 rounded-full border pr-1 pl-2.5 text-[13px]",
@@ -162,7 +161,9 @@ const Chips = ({
           {external ? <ExternalGlobe /> : null}
           {/* One line: a long address is cut short (the whole one is in the title), not wrapped
               out of the chip. */}
-          <span className="min-w-0 truncate">{displayName(address)}</span>
+          <span title={address.email} className="min-w-0 truncate">
+            {displayName(address)}
+          </span>
           <button
             type="button"
             aria-label={

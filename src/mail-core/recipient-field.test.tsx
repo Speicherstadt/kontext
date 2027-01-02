@@ -201,6 +201,8 @@ describe("RecipientField", () => {
       expect(screen.getByRole("button", { name: "anna@weber.test entfernen" })).toBeTruthy();
       expect(screen.getByRole("button", { name: "info@braun-steuer.test entfernen" })).toBeTruthy();
       expect(screen.getAllByText("Extern · Außerhalb der Firma")).toHaveLength(1);
+      // Sonst zeigte der Browser am Globus zusätzlich den title des Chips.
+      expect(screen.getByText("Extern · Außerhalb der Firma").closest("[title]")).toBeNull();
     });
 
     it("marks nothing while the hint is off", () => {

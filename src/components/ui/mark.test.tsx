@@ -36,6 +36,33 @@ describe("ExplainedMark", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("zeigt die Erklärung nach Esc nicht gleich wieder als Hinweis, beim nächsten Fokus schon", async () => {
+    render(<ExplainedMark hint={HINT}>Erster Kontakt</ExplainedMark>);
+    const mark = screen.getByRole("button", { name: "Erster Kontakt" });
+    act(() => mark.focus());
+    fireEvent.click(mark);
+    await settled();
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await settled();
+    expect(document.activeElement).toBe(mark);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    act(() => mark.blur());
+    act(() => mark.focus());
+    expect(screen.getByRole("tooltip")).toBeTruthy();
+  });
+
+  it("wird mit offenem Hinweis nicht doppelt beschrieben", () => {
+    render(<ExplainedMark hint={HINT}>Erster Kontakt</ExplainedMark>);
+    const mark = screen.getByRole("button", { name: "Erster Kontakt" });
+    act(() => mark.focus());
+    const spoken = mark
+      .getAttribute("aria-describedby")!
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent?.trim())
+      .filter(Boolean);
+    expect(spoken).toEqual([HINT]);
+  });
+
   it("beschreibt sich einem Screenreader auch ungeöffnet", () => {
     render(<ExplainedMark hint={HINT}>Erster Kontakt</ExplainedMark>);
     const mark = screen.getByRole("button", { name: "Erster Kontakt" });
