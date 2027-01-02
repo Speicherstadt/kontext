@@ -81,8 +81,8 @@ test.describe("Klickflächen mit der Maus", () => {
   }) => {
     await loginAt(page, "/calendar?event=new&start=2026-10-28T14:00");
     const field = page.getByRole("dialog").getByRole("combobox", { name: "Teilnehmer" });
-    const box = (await field.locator("..").boundingBox())!;
-    await page.mouse.click(box.x + 4, box.y + box.height / 2);
+    // `click` wartet, bis der Dialog steht; 4 px vom Rand liegt der Kasten, nicht das Feld darin.
+    await field.locator("..").click({ position: { x: 4, y: 18 } });
     await expect(field).toBeFocused();
   });
 });
