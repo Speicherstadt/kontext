@@ -255,12 +255,19 @@ test.describe("Signatur als HTML", () => {
     await gap.click();
     // Rollt die Seite, bleibt das Menü am Bild.
     const menu = page.getByRole("menu");
-    const between = async () => {
-      const [list, picture] = [(await menu.boundingBox())!, (await gap.boundingBox())!];
-      // Darüber oder darunter, je nach Platz.
-      return Math.max(list.y - (picture.y + picture.height), picture.y - (list.y + list.height));
-    };
-    await expect.poll(between).toBeLessThan(12);
+    const expectMenuAtPicture = () =>
+      expect(async () => {
+        const [list, picture] = [(await menu.boundingBox())!, (await gap.boundingBox())!];
+        // Darüber oder darunter, je nach Platz.
+        const between = Math.max(
+          list.y - (picture.y + picture.height),
+          picture.y - (list.y + list.height),
+        );
+        // Beides an derselben Messung: Bis das Menü nachrückt, überdeckt es das Bild (unter 0).
+        expect(between).toBeGreaterThanOrEqual(0);
+        expect(between).toBeLessThan(12);
+      }).toPass({ timeout: 5_000 });
+    await expectMenuAtPicture();
     const top = (await gap.boundingBox())!.y;
     await gap.evaluate((element) => {
       const { host } = element.getRootNode() as ShadowRoot;
@@ -269,8 +276,7 @@ test.describe("Signatur als HTML", () => {
       for (const box of ancestors(host)) box.scrollTop += 120;
     });
     expect((await gap.boundingBox())!.y).toBeLessThan(top - 50);
-    await expect.poll(between).toBeLessThan(12);
-    expect(await between()).toBeGreaterThanOrEqual(0);
+    await expectMenuAtPicture();
     await page.getByRole("menuitem", { name: "Aus der Zwischenablage einfügen" }).click();
     await expect(placed).toBeVisible();
     await expect.poll(() => shownWidth(page, preview)).toBe(132);
