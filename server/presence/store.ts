@@ -2,14 +2,13 @@
  * The status people chose, and who has a phone that gets notifications, from Kontext's SQLite. The
  * table is called `phone_status` because only telephony knew a status once.
  */
-import { and, eq, gt } from "drizzle-orm";
-import { deviceOf } from "../access/devices";
+import { and, eq, gt, like, or } from "drizzle-orm";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
 import type { PersonStatus } from "../model/presence";
 import type { SecondStepGate } from "../second-step-gate/gate";
 
-/** What `deviceOf` calls a phone or a tablet; an iPad calls itself a Mac and is not told apart. */
+/** How a phone or a tablet names itself; an iPad that calls itself a Mac is not told apart. */
 const MOBILE_SYSTEMS = ["iPhone", "iPad", "Android"];
 
 /** `open`: without the sessions locked from the cut-off date on (server/second-step-gate). */
@@ -44,10 +43,9 @@ export const createPresenceStore = (
   /** Whose phone gets notifications: a push subscription made in a session on a phone. */
   onMobile: async (now = new Date()): Promise<string[]> => {
     const rows = await db
-      .select({
+      .selectDistinct({
         memberId: schema.pushSubscriptions.memberId,
         sessionId: schema.pushSubscriptions.sessionId,
-        userAgent: schema.session.userAgent,
       })
       .from(schema.pushSubscriptions)
       .innerJoin(
@@ -55,11 +53,10 @@ export const createPresenceStore = (
         and(
           eq(schema.session.id, schema.pushSubscriptions.sessionId),
           gt(schema.session.expiresAt, now),
+          or(...MOBILE_SYSTEMS.map((name) => like(schema.session.userAgent, `%${name}%`))),
         ),
       );
-    const phones = (await open(rows)).filter(({ userAgent }) =>
-      MOBILE_SYSTEMS.includes(deviceOf(userAgent).system ?? ""),
-    );
+    const phones = await open(rows);
     return [...new Set(phones.map(({ memberId }) => memberId))];
   },
 });

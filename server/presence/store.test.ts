@@ -41,6 +41,20 @@ describe("createPresenceStore", () => {
     expect(await createPresenceStore(db).onMobile()).toEqual(["anna"]);
   });
 
+  it("looks at a phone once, however many subscriptions it has", async () => {
+    const { db, device } = setup();
+    await device("s1", "anna", IPHONE, true);
+    const keys = { p256dh: "p", auth: "a" };
+    await createPushStore(db).save({ endpoint: "https://push.test/again", keys }, "anna", "s1");
+    const seen: unknown[] = [];
+    const store = createPresenceStore(db, async (rows) => {
+      seen.push(...rows);
+      return rows;
+    });
+    expect(await store.onMobile()).toEqual(["anna"]);
+    expect(seen).toEqual([{ memberId: "anna", sessionId: "s1" }]);
+  });
+
   it("leaves out sessions that ended or are locked", async () => {
     const { sqlite, db, device } = setup();
     await device("s1", "anna", IPHONE, true);
