@@ -1,6 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { assertSetOk } from "../src/jmap/client";
-import { berlinClock, berlinDay } from "./berlin";
+import { addDays, berlinClock, berlinDay } from "./berlin";
 import {
   addAttendees,
   choose,
@@ -586,6 +586,50 @@ test.describe("Kalender", () => {
     await dialog.getByLabel("Ende Uhrzeit").fill("09:00");
     await dialog.getByRole("button", { name: "Speichern" }).click();
     await expect(dialog.getByRole("alert")).toHaveText("Das Ende liegt vor dem Beginn.");
+  });
+});
+
+test.describe("Blättern im kleinen Monat", () => {
+  /** Der Kalender am Tag der Testdaten, der kleine Monat zwei Monate weiter; gibt heute zurück. */
+  const twoMonthsOn = async (page: Page) => {
+    const today = await seedDay();
+    await login(page);
+    await atSeedDay(page);
+    await page.goto("/calendar");
+    await expect(miniDay(page, today)).toBeVisible();
+    await page.getByRole("button", { name: "Nächster Monat" }).click();
+    await page.getByRole("button", { name: "Nächster Monat" }).click();
+    await expect(miniDay(page, today)).toHaveCount(0);
+    return today;
+  };
+  const miniDay = (page: Page, day: string) => page.locator(`[data-mini-day="${day}"]`);
+
+  test("„Heute“ zeigt wieder den Monat mit heute, auch wenn heute schon gewählt ist", async ({
+    page,
+  }) => {
+    const today = await twoMonthsOn(page);
+    await page.getByRole("link", { name: "Heute", exact: true }).click();
+    await expect(miniDay(page, today)).toBeVisible();
+  });
+
+  test("die Taste T holt auch den Fokus zu heute zurück", async ({ page }) => {
+    const today = await twoMonthsOn(page);
+    await page.locator('[data-mini-day][tabindex="0"]').focus();
+    await page.keyboard.press("t");
+    await expect(miniDay(page, today)).toBeFocused();
+    // Von dort geht es mit den Pfeilen weiter.
+    await page.keyboard.press("ArrowRight");
+    await expect(miniDay(page, addDays(today, 1))).toBeFocused();
+  });
+
+  test("einen Termin zu öffnen und zu schließen lässt den Monat stehen", async ({ page }) => {
+    const today = await twoMonthsOn(page);
+    await page.locator(`[data-day="${today}"]`).getByText("Baubesprechung Hoffmann").click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(miniDay(page, today)).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(miniDay(page, today)).toHaveCount(0);
   });
 });
 

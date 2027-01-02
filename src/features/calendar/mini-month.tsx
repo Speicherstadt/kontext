@@ -42,7 +42,31 @@ export const dayAfterKey = (day: string, key: string): string | null => {
   return move.months ? addMonths(day, move.months) : addDays(day, move.days ?? 0);
 };
 
-export const MiniMonth = ({ selected, today }: { selected: string; today: string }) => {
+/**
+ * Der Fokus geht zum Tab-Stopp: nach einer Taste (`moved`) und wenn sein Tag aus dem Blatt fiel.
+ * Dann steht `held` noch, denn React meldet kein `blur` für ein Element, das es selbst entfernt.
+ */
+const useDayFocus = (tabStop: string) => {
+  const grid = useRef<HTMLDivElement>(null);
+  const moved = useRef(false);
+  const held = useRef(false);
+  useEffect(() => {
+    const lost = held.current && document.activeElement === document.body;
+    if (!moved.current && !lost) return;
+    moved.current = false;
+    grid.current?.querySelector<HTMLElement>(`[data-mini-day="${tabStop}"]`)?.focus();
+  });
+  return { grid, moved, held };
+};
+
+type Props = {
+  selected: string;
+  today: string;
+  /** Steigt mit jedem „Heute“; dann zeigt der kleine Monat wieder heute. */
+  resets: number;
+};
+
+export const MiniMonth = ({ selected, today, resets }: Props) => {
   const [month, setMonth] = useState(`${selected.slice(0, 7)}-01`);
   const first = weekStart(month);
   const cells = Array.from({ length: 42 }, (_, i) => addDays(first, i));
@@ -55,14 +79,15 @@ export const MiniMonth = ({ selected, today }: { selected: string; today: string
     setShown(selected);
     setCurrent(null);
   }
+  // „Heute“ gilt auch, wenn heute schon gewählt ist und nur der kleine Monat weitergeblättert war.
+  const [seenResets, setSeenResets] = useState(resets);
+  if (seenResets !== resets) {
+    setSeenResets(resets);
+    setCurrent(today);
+    setMonth(`${today.slice(0, 7)}-01`);
+  }
   const tabStop = [current, selected].find((day) => day && cells.includes(day)) ?? month;
-  const grid = useRef<HTMLDivElement>(null);
-  const moved = useRef(false);
-  useEffect(() => {
-    if (!moved.current) return;
-    moved.current = false;
-    grid.current?.querySelector<HTMLElement>(`[data-mini-day="${tabStop}"]`)?.focus();
-  });
+  const { grid, moved, held } = useDayFocus(tabStop);
   const onKeyDown = (event: KeyboardEvent) => {
     const next = dayAfterKey(tabStop, event.key);
     if (!next) return;
@@ -101,6 +126,12 @@ export const MiniMonth = ({ selected, today }: { selected: string; today: string
       <div
         ref={grid}
         onKeyDown={onKeyDown}
+        onFocus={() => {
+          held.current = true;
+        }}
+        onBlur={() => {
+          held.current = false;
+        }}
         className="grid grid-cols-7 gap-0.5 text-center text-[12px]"
       >
         {WEEKDAYS.map((day) => (
