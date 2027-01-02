@@ -30,6 +30,8 @@ Versions without an entry are left out.
   proxy sets a policy of its own, add `media-src 'self' blob:` to it.
 - Documents: when you choose a file or folder (in an appointment, task, contact, chat or mail), the path above the list
   names the open folder once, not twice.
+- Backup: when a backup fails, `kontext-backup.service` now fails too, so `systemctl --failed`, `OnFailure=` and a
+  monitoring of the units notice it. Before, only Administration showed it (#838).
 - Mail on the phone: while you write, you see your text above the keyboard again. Addresses and subject scroll away
   with it, “Send” and the attached files stay, and the formatting bar is one row that scrolls sideways. Before, a
   reply could leave no room for the text at all (#849).
