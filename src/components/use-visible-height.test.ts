@@ -143,6 +143,27 @@ describe("useVisibleHeight", () => {
     expect(field.scrollIntoView).toHaveBeenCalledOnce();
   });
 
+  it("holt in einem langen Textfeld mit Formatierung die Zeile mit der Schreibmarke in Sicht", () => {
+    document.body.innerHTML =
+      '<div contenteditable="true" tabindex="0" data-show-caret><p>Jonas Weber</p><p>Werkstatt</p><p>Kiel</p></div>';
+    const field = document.body.firstElementChild as HTMLElement;
+    field.focus();
+    document.getSelection()?.setPosition(field.children[1]!.firstChild, 4);
+    const shown: (string | null)[] = [];
+    const viewport = Object.assign(new EventTarget(), { height: 844, offsetTop: 0, scale: 1 });
+    vi.stubGlobal("visualViewport", viewport);
+    vi.spyOn(root, "clientHeight", "get").mockReturnValue(844);
+    const { unmount } = renderHook(() => useVisibleHeight());
+    for (const element of [field, ...field.children])
+      element.scrollIntoView = () => shown.push(element.textContent);
+    viewport.height = 508;
+    viewport.dispatchEvent(new Event("resize"));
+    unmount();
+    document.body.innerHTML = "";
+    // Das ganze Feld kann höher sein als der Platz über der Tastatur.
+    expect(shown).toEqual(["Werkstatt"]);
+  });
+
   it("scrollt nicht ohne Tastatur und nicht im Textfeld mit Formatierung", () => {
     expect(scrolledFor("<input>", 844)).toEqual([]);
     expect(scrolledFor('<div contenteditable="true" tabindex="0"></div>', 508)).toEqual([]);
