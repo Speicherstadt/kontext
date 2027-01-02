@@ -1,7 +1,6 @@
 /** „Verpasste Anrufe“: wer angerufen hat, auf welcher Leitung, ob eine Nachricht da ist. */
 import { Link } from "@tanstack/react-router";
 import { PhoneMissed } from "lucide-react";
-import { cn } from "@/lib/cn";
 import { listDate } from "@/lib/format";
 import { type PhoneCall, readableNumber } from "@/lib/phone";
 import { TILE_ROWS } from "@/lib/start-tiles";
@@ -29,12 +28,7 @@ const CallRow = ({ call, now }: { call: PhoneCall; now: Date }) => {
         </RowIcon>
         <RowText>
           <RowName className="font-medium">{caller.name}</RowName>
-          <RowMain
-            className={cn(
-              "truncate text-[13px] text-muted md:flex md:gap-4",
-              !number && !about && "hidden",
-            )}
-          >
+          <RowMain className="truncate text-[13px] text-muted md:flex md:gap-4">
             <span className="md:w-32 md:shrink-0 md:truncate">{number}</span>
             {number && about ? <span className="md:hidden"> · </span> : null}
             <span className="md:min-w-0 md:truncate">{about}</span>

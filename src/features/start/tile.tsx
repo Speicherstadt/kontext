@@ -63,8 +63,10 @@ export const Tile = ({
   /** Die Zeilen, jede ein `<li>`. */
   children: ReactNode;
 }) => {
-  const rows = Children.count(children);
-  const waits = isPending && !noAnswer && !rows;
+  // Erst wenn alle Postfächer oder Kalender geantwortet haben: Sonst schrumpfte die Kachel auf die erste
+  // Antwort und schöbe beim Wachsen weg, was man gerade antippt.
+  const waits = isPending && !noAnswer;
+  const rows = waits ? 0 : Children.count(children);
   const isEmpty = !rows && !noAnswer && (!waits || expected === 0);
   return (
     <section aria-label={title} className={TILE}>
@@ -78,10 +80,10 @@ export const Tile = ({
             {title}
           </h2>
           {/* Enger als der Titel: So ist die Kopfzeile mit und ohne Zähler gleich hoch. */}
-          {count ? (
+          {count && !waits ? (
             <span className="font-mono text-[12px] leading-4 font-normal text-muted">{count}</span>
           ) : null}
-          {note ? (
+          {note && !waits ? (
             <span className="text-[12px] leading-4 font-normal text-muted">{note}</span>
           ) : null}
           {isEmpty ? (

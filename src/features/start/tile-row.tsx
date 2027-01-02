@@ -37,9 +37,11 @@ export const RowName = ({ children, className }: { children: ReactNode; classNam
   <span className={cn("min-w-0 truncate", FIRST_COLUMN, className)}>{children}</span>
 );
 
-/** Worum es geht: am Handy die zweite Zeile, ab `md` die Mitte. */
+/** Worum es geht: am Handy die zweite Zeile, ab `md` die Mitte; beides auch leer, damit jede Zeile gleich ist. */
 export const RowMain = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <span className={cn("col-span-2 row-start-2 min-w-0 md:flex-1", className)}>{children}</span>
+  <span className={cn("col-span-2 row-start-2 min-h-5 min-w-0 md:flex-1", className)}>
+    {children}
+  </span>
 );
 
 /** Rechts am Rand: Zeichen und Zeit. */

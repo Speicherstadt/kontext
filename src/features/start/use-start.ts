@@ -111,11 +111,13 @@ export const useStart = () => {
   const calls = missedCalls(phone.calls, now);
   const channels = unreadChannels(chat.channels);
 
+  const session: SourceState = { isPending: !me, noAnswer: false };
   const sources: Record<StartTile, SourceState> = {
     // Ohne Sitzung gibt es noch keine Kalender, die antworten könnten: Das ist kein leerer Tag.
-    events: either({ isPending: !me, noAnswer: false }, feed.eventState),
+    events: either(session, feed.eventState),
     mails: either(boxes, feed.mailState),
-    tasks: taskState,
+    // Ebenso: Welche Aufgaben die eigenen sind, sagt erst die Sitzung.
+    tasks: either(session, taskState),
     assigned: either(boxes, assigned),
     calls: { isPending: phone.isPending, noAnswer: phone.noAnswer },
     chat: chat,
