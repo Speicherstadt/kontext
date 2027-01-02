@@ -8,6 +8,8 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Caddy's log names video meetings and answers to invitations without the secret part of their address, as it already
+  does for calendar links. Reload Caddy after the update.
 - Controls react up to their drawn edge, most noticeably with the mouse: the day/week/month switch in the calendar and
   the other switches like it, task rows in lists and in the calendar's list, shared mailboxes in the administration,
   and the attendees and resources of an appointment.
