@@ -15,10 +15,10 @@ import {
   type Span,
   timeLabel,
 } from "@/lib/jscalendar";
-import { LOCALE } from "@/lib/locale";
 import { type DayTask, dueMinutes, tasksOnDay } from "@/lib/task-context";
 import { DEFAULT_WORK_HOURS, offHours, type WorkHours } from "@/lib/work-hours";
 import { m } from "@/paraglide/messages";
+import { DayHeads } from "./day-heads";
 import { EventLink } from "./event-link";
 import { EventMenu } from "./event-menu";
 import { calendarColor, eventClass } from "./event-style";
@@ -49,8 +49,6 @@ const HOUR_LINES = {
   backgroundSize: `100% ${HOUR_HEIGHT}px`,
 };
 
-const dayName = new Intl.DateTimeFormat(LOCALE, { weekday: "short", timeZone: "UTC" });
-
 const useNow = (): Date => {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -62,6 +60,8 @@ const useNow = (): Date => {
 
 type Props = {
   days: string[];
+  /** The chosen day, marked above its column; without it none is. */
+  selected?: string;
   events: CalendarEvent[];
   /** Tasks due: at their time in the grid, without one with the all-day appointments. */
   tasks?: DayTask[];
@@ -103,6 +103,7 @@ const withinDay = (event: CalendarEvent): boolean => {
 
 export const WeekGrid = ({
   days,
+  selected,
   events,
   tasks = [],
   isInvitation,
@@ -141,31 +142,7 @@ export const WeekGrid = ({
         style={{ gridTemplateColumns: columns }}
       >
         <span />
-        {days.map((day) => {
-          const isToday = day === today;
-          return (
-            <Link
-              key={day}
-              data-day-header={day}
-              to="/calendar"
-              search={(prev) => ({ ...prev, date: day, view: "day" })}
-              // The row clips what lies outside the link: the focus ring sits inside it.
-              className="flex items-baseline gap-1.5 border-l border-border px-2 py-2.5 text-fg no-underline focus-visible:-outline-offset-2"
-            >
-              <span className="text-[12px] text-muted">
-                {dayName.format(new Date(`${day}T12:00:00Z`)).replace(".", "")}
-              </span>
-              <span
-                className={cn(
-                  "inline-flex size-7 items-center justify-center rounded-full text-[16px] font-medium",
-                  isToday && "bg-accent-fill text-white",
-                )}
-              >
-                {Number(day.slice(8))}
-              </span>
-            </Link>
-          );
-        })}
+        <DayHeads days={days} today={today} selected={selected} />
       </div>
       {hasAllDay ? (
         <div className={FIXED_ROW} style={{ gridTemplateColumns: columns }}>
@@ -311,6 +288,8 @@ const HourLinks = ({ day }: { day: string }) =>
       to="/calendar"
       search={(prev) => ({
         ...prev,
+        // Wer hier einen Termin anlegt, ist an diesem Tag: Er ist danach der gewählte.
+        date: day,
         event: "new",
         start: `${day}T${timeLabel(hour * 60)}`,
       })}

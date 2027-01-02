@@ -46,6 +46,28 @@ describe("deputy", () => {
     expect(deputyRights("calendar", "read")).toEqual(rightsFor("read", "calendar"));
   });
 
+  // Stalwart 1.4.0 nimmt Notizen und Zuweisung beim Verschieben nur mit diesem Recht mit (#870).
+  it("gives the right to notes and assignments to „Bearbeiten“ only", () => {
+    expect(deputyRights("mailbox", "edit").maySetMetadata).toBe(true);
+    expect(deputyRights("mailbox", "read").maySetMetadata).toBe(false);
+  });
+
+  it("still shows a share from before as „Bearbeiten“, and sharing again adds the right", () => {
+    // Was Stalwart 1.4.0 für eine solche Freigabe antwortet: das neue Recht ist false.
+    const before = { ...deputyRights("mailbox", "edit"), maySetMetadata: false };
+    expect(accessIn("mailbox", before)).toBe("edit");
+    const current = objects();
+    for (const mailbox of current.mailbox) mailbox.shareWith = { max: before };
+    expect(deputyOverview(current)[0]!.kinds.mailbox).toEqual({
+      level: "edit",
+      count: 2,
+      total: 2,
+    });
+    expect(grantPatches(current, "max", "edit", ["mailbox"]).mailbox.inbox).toEqual({
+      "shareWith/max": { ...before, maySetMetadata: true },
+    });
+  });
+
   it("grants the chosen level on every object of the ticked kinds only", () => {
     const patches = grantPatches(objects(), "max", "read", ["mailbox", "calendar"]);
     expect(Object.keys(patches.mailbox)).toEqual(["inbox", "sent"]);

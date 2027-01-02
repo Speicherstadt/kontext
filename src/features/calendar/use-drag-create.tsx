@@ -44,7 +44,7 @@ export const useDragCreate = (hourHeight: number, scroller: RefObject<HTMLElemen
     onDrop: (_, dropped) =>
       void navigate({
         to: "/calendar",
-        search: (prev) => ({ ...prev, event: "new", ...slotTimes(dropped) }),
+        search: (prev) => ({ ...prev, date: dropped.day, event: "new", ...slotTimes(dropped) }),
       }),
     draggingClass: () => DRAGGING_CLASS.create,
   });

@@ -15,6 +15,7 @@ import {
   setAssignment,
   setKeyword,
 } from "@/jmap/mail";
+import { loadMoveLoss } from "@/jmap/move-loss";
 import type { EmailDetail, EmailSummary, Mailbox } from "@/jmap/types";
 import { type Assignment, finishedByArchiving, withAssignment } from "@/lib/assignment";
 import { findRole } from "@/lib/mailboxes";
@@ -192,9 +193,13 @@ export const useMailActions = () => {
     /** A category (its keyword) on or off. */
     setCategory: (accountId: string, ids: string[], category: string, on: boolean) =>
       keyword.mutateAsync({ accountId, ids, keyword: category, on }),
+    /** Was `moveTo` mit diesem Ziel verlöre; im selben Postfach bleiben Notizen und Zuweisung. */
+    lossOnMove: async (accountId: string, ids: string[], target: MoveTarget) =>
+      target.accountId === accountId ? null : loadMoveLoss(client, { accountId, ids }, target),
     /**
      * Into a folder of this or of another mailbox (`target.accountId`). Within the mailbox it
      * answers with the move, for "Rückgängig"; a copy into another mailbox has new ids, no way back.
+     * Ask about `lossOnMove` first (features/mail/move-mails.ts).
      */
     moveTo: async (
       accountId: string,
@@ -277,8 +282,6 @@ export const useEmailActions = (accountId: string) => {
     setCategory: (ids: string[], category: string, on: boolean) =>
       actions.setCategory(accountId, ids, category, on),
     assign: (id: string, next: Assignment) => actions.assign(accountId, id, next),
-    moveTo: (emails: EmailSummary[], from: string, target: MoveTarget) =>
-      actions.moveTo(accountId, emails, from, target),
     archive: (ids: string[], from: string, options?: ArchiveOptions) =>
       actions.archive(accountId, ids, from, options),
     markSpam: (ids: string[], from: string, spam: boolean) =>

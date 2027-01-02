@@ -140,10 +140,10 @@ test.describe("Dokumente in Chat, Aufgaben, Terminen und Kontakten", () => {
     await openInquiry(page);
     await page.getByRole("button", { name: "„Grundriss-EG.svg“ in Dokumente ablegen" }).click();
     const dialog = page.getByRole("dialog", { name: "In Dokumente ablegen" });
-    // It opens in the mailbox's own folder.
-    await expect(dialog.getByRole("navigation", { name: "Ordnerpfad" })).toContainText(
-      address("info"),
-    );
+    // It opens in the mailbox's own folder, named once in the path.
+    await expect(
+      dialog.getByRole("navigation", { name: "Ordnerpfad" }).getByRole("button"),
+    ).toHaveText(["Meine Dateien", address("info")]);
     await dialog.getByRole("button", { name: "Hier ablegen" }).click();
     await expect(page.getByText("„Grundriss-EG.svg“ liegt jetzt in Dokumente")).toBeVisible();
 

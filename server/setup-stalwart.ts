@@ -18,7 +18,6 @@ import { createRequest } from "./company/management";
 import { randomSecret } from "./secrets";
 import { ensureBookingAndPollsOff } from "./stalwart-scheduling";
 import {
-  checkPasskeyRights,
   ensureDirectoryQueries,
   ensureFreeBusySharing,
   ensureOAuthClient,
@@ -27,6 +26,7 @@ import {
   envLine,
 } from "./stalwart-setup";
 import { ensureStorage } from "./stalwart-storage";
+import { checkUserRights } from "./stalwart-user-rights";
 
 const { values: args } = parseArgs({
   options: { domain: { type: "string" }, recode: { type: "boolean", default: false } },
@@ -109,9 +109,9 @@ const main = async (): Promise<number> => {
   const role = await attempt(() => ensureRole(request));
   if (!role.ok) return report(role.error);
   console.log(role.value.message);
-  const passkeys = await attempt(() => checkPasskeyRights(request));
-  if (!passkeys.ok) return report(passkeys.error);
-  console.log(passkeys.value);
+  const rights = await attempt(() => checkUserRights(request));
+  if (!rights.ok) return report(rights.error);
+  console.log(rights.value);
   const account = await attempt(() =>
     ensureServerAccount(request, asAccount, {
       roleId: role.value.id,

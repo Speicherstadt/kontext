@@ -42,6 +42,7 @@ describe("useDragCreate", () => {
     const { search } = navigate.mock.calls[0]![0] as { search: (prev: object) => object };
     expect(search({ view: "day" })).toEqual({
       view: "day",
+      date: "2026-12-22",
       event: "new",
       start: "2026-12-22T10:00",
       end: "2026-12-22T10:45",

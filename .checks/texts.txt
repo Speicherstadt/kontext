@@ -5,7 +5,6 @@
 1 src/demo/team.ts
 1 src/features/calendar/calendar-page.tsx
 1 src/features/calendar/event-details.tsx
-2 src/features/calendar/mini-month.tsx
 1 src/features/calendar/split-series.ts
 1 src/features/calendar/time-fields.tsx
 1 src/features/chat/confidential.tsx
@@ -48,4 +47,3 @@
 2 src/lib/smime-crypto.ts
 1 src/lib/smime.ts
 1 src/pwa/share-cache.ts
-2 src/shell/app-shell.tsx

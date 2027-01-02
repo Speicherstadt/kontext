@@ -13,7 +13,6 @@ import {
   RETIRED_SERVER_RIGHTS,
   ROLE_FALLBACKS,
   type Role,
-  userRightsMessage,
 } from "./stalwart-rights";
 
 /** One management request (x:<Object>/get|set), as the admin or as the Kontext server. */
@@ -326,24 +325,6 @@ export const ensureRole = async (
   if (!result.ok) return fail(`Rolle „${ROLE_NAME}“: ${result.error}`);
   const id = result.value.created?.role?.id ?? roles.find((r) => r.description === ROLE_NAME)?.id;
   return id ? ok({ id, message }) : fail(`Rolle „${ROLE_NAME}“ nicht angelegt.`);
-};
-
-/** Reads the default user roles and says whether they allow passkeys; changes nothing. */
-export const checkPasskeyRights = async (request: Request): Promise<Result<string>> => {
-  const [auth] = await getList<{ defaultUserRoleIds?: Record<string, boolean> }>(request, [
-    "x:Authentication/get",
-    { ids: ["singleton"], properties: ["defaultUserRoleIds"] },
-    "0",
-  ]);
-  const roles = await getList<Role>(request, [
-    "x:Role/get",
-    {
-      ids: null,
-      properties: ["description", "roleIds", "enabledPermissions", "disabledPermissions"],
-    },
-    "0",
-  ]);
-  return ok(userRightsMessage(roles, Object.keys(auth?.defaultUserRoleIds ?? {})));
 };
 
 const applyRole = async (request: Request, plan: Plan, hint?: string) => ({
