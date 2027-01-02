@@ -5,9 +5,13 @@
  *   #448), „Name passt nicht“, wenn der Name eines Kollegen von fremder Adresse kommt (immer);
  * - sonst „Extern“ für einen von außen, solange der Hinweis an ist;
  * - neutral „Erster Kontakt“ für einen, mit dem das Postfach noch keine Mail hatte
- *   (mail-core/first-contact.ts): meist ein neuer Kunde, keine Warnung.
+ *   (mail-core/sender-history.ts): meist ein neuer Kunde, keine Warnung;
+ * - neutral „Frühere Mails im Spam“, wenn dort schon eine ältere von ihm liegt. Auch das wertet
+ *   nicht: Im Spam kann die erste Anfrage eines Kunden gelandet sein.
  */
-import { Globe, Handshake, type LucideIcon, ShieldAlert } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Globe, Handshake, History, type LucideIcon, ShieldAlert } from "lucide-react";
+import type { ReactNode } from "react";
 import { ExplainedMark, Mark, MarkSymbol, type MarkTone } from "@/components/ui/mark";
 import { useColleagueNames } from "@/directory/queries";
 import { impersonatedColleague } from "@/lib/colleague-name";
@@ -21,6 +25,7 @@ import {
   useShieldedDomains,
   useTrustedDomains,
 } from "@/mail-core/external-hint";
+import type { SenderHistory } from "@/mail-core/sender-history";
 import type { EmailAddress } from "@/model/jmap";
 import { m } from "@/paraglide/messages";
 
@@ -28,7 +33,7 @@ type Props = {
   from: EmailAddress | undefined;
   /** What the mail server found (lib/sender-check.ts): a trusted domain counts only if confirmed. */
   authenticationResults: string[] | null | undefined;
-  firstContact: boolean;
+  history: SenderHistory;
 };
 
 type SenderMark = {
@@ -37,13 +42,24 @@ type SenderMark = {
   tone: MarkTone;
   label: string;
   hint: string;
+  /** Beim Lesen unter der Erklärung. */
+  more?: ReactNode;
 };
 
+/** Zur Suche nach den Mails des Absenders im Spam. */
+const SpamLink = ({ address }: { address: string }) => (
+  <Link
+    to="/mail/$accountId/$mailboxId"
+    params={{ accountId: "all", mailboxId: "search" }}
+    search={{ q: m.mail_earlier_spam_search({ address }) }}
+    className="tap-area text-accent-ink hover:underline"
+  >
+    {m.mail_earlier_spam_show()}
+  </Link>
+);
+
 /** Was die rote Marke sagt, wenn der Absender nur vorgibt. */
-const useWarning = ({
-  from,
-  authenticationResults,
-}: Omit<Props, "firstContact">): SenderMark | null => {
+const useWarning = ({ from, authenticationResults }: Omit<Props, "history">): SenderMark | null => {
   const domain = domainOf(from?.email ?? "");
   const trusted = trustedFor(parseSenderCheck(authenticationResults), domain, useTrustedDomains());
   const resembles = lookalikeOf(domain, useShieldedDomains(), trusted);
@@ -60,7 +76,7 @@ const useWarning = ({
   return null;
 };
 
-const useSenderMarks = ({ firstContact, ...sender }: Props): SenderMark[] => {
+const useSenderMarks = ({ history, ...sender }: Props): SenderMark[] => {
   const inside = useInsideDomains();
   const warning = useWarning(sender);
   const address = sender.from?.email;
@@ -78,14 +94,28 @@ const useSenderMarks = ({ firstContact, ...sender }: Props): SenderMark[] => {
           } as const,
         ]
       : []),
-    ...(firstContact
+    ...(history.earlierSpam && address
+      ? [
+          {
+            kind: "earlierSpam",
+            icon: History,
+            tone: "neutral",
+            label: m.mail_earlier_spam(),
+            hint: m.mail_earlier_spam_title(),
+            more: <SpamLink address={address} />,
+          } as const,
+        ]
+      : []),
+    ...(history.firstContact
       ? [
           {
             kind: "firstContact",
             icon: Handshake,
             tone: "neutral",
             label: m.mail_first_contact(),
-            hint: m.mail_first_contact_title(),
+            hint: history.earlierSpam
+              ? m.mail_first_contact_title_spam()
+              : m.mail_first_contact_title(),
           } as const,
         ]
       : []),
@@ -96,7 +126,7 @@ const useSenderMarks = ({ firstContact, ...sender }: Props): SenderMark[] => {
 export const ListSenderMarks = (props: Props) => {
   const marks = useSenderMarks(props);
   const symbols = symbolsInList(marks.map(({ kind }) => kind));
-  return marks.map(({ kind, label, ...mark }) =>
+  return marks.map(({ kind, label, more: _more, ...mark }) =>
     symbols.has(kind) ? (
       <MarkSymbol key={kind} icon={mark.icon} hint={`${label} · ${mark.hint}`} />
     ) : (

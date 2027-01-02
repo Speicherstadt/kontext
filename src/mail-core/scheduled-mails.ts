@@ -15,6 +15,7 @@ import type { Mailbox } from "@/jmap/types";
 import { findRole } from "@/lib/mailboxes";
 import type { MailMove } from "@/lib/undo-move";
 import { mailboxesKey, patchCachedEmails } from "@/mail-core/accounts";
+import { refreshAfterMove } from "@/mail-core/sender-history";
 import { m } from "@/paraglide/messages";
 
 type Mails = { accountId: string; ids: string[] };
@@ -124,8 +125,9 @@ export const useRemoveMutation = () => {
     },
     onMutate: ({ accountId, ids }) => patchCachedEmails(queryClient, accountId, ids, () => null),
     // Nicht abgewartet, wie beim Verschieben (mail-core/actions.ts).
-    onSettled: (_data, _error, { accountId }) => {
+    onSettled: (_data, _error, { accountId, from }) => {
       void queryClient.invalidateQueries({ queryKey: [accountId] });
+      refreshAfterMove(queryClient, accountId, [from]);
     },
   });
 };

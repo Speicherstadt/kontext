@@ -24,6 +24,7 @@ import { rowClick } from "@/lib/selection";
 import { directionOf, type SwipeAction, withoutArchive } from "@/lib/swipe";
 import { tasksOfMail } from "@/lib/tasks";
 import { useOpenedPreview, useShownSubject } from "@/mail-core/opened-mails";
+import { NO_HISTORY, type SenderHistory } from "@/mail-core/sender-history";
 import { useSwipeSettings } from "@/mail-core/swipe-settings";
 import { m } from "@/paraglide/messages";
 import { useCategoryMap } from "../categories/queries";
@@ -59,8 +60,8 @@ type Props = {
   allMine?: boolean;
   /** The own address it went to, if not the main one (lib/own-addresses.ts `addressBadge`). */
   addressedTo?: string | null;
-  /** The first mail from a sender from outside (mail-core/first-contact.ts). */
-  firstContact?: boolean;
+  /** What the account had with a sender from outside before (mail-core/sender-history.ts). */
+  history?: SenderHistory;
   /** Grouped as conversations: the conversation this line stands for. */
   group?: Group;
   /** Open for more than this many working days; the deadline of its shared mailbox. */
@@ -177,7 +178,7 @@ export const MessageRow = ({
   shared = false,
   allMine = false,
   addressedTo,
-  firstContact,
+  history = NO_HISTORY,
   group,
   overdue,
   pictureOf,
@@ -277,7 +278,7 @@ export const MessageRow = ({
                 overdue={overdue}
                 noted={group ? group.noted : notesOf(email).length > 0}
                 addressedTo={addressedTo}
-                firstContact={firstContact}
+                history={history}
                 hasTask={hasTask}
                 categories={categories}
                 openedPreview={openedPreview}

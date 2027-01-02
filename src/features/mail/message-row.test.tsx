@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EmailSummary } from "@/jmap/types";
 import type { Picture, PictureKey } from "@/lib/photo";
 import type { SwipeAction } from "@/lib/swipe";
+import type { SenderHistory } from "@/mail-core/sender-history";
 import { MessageRow } from "./message-row";
 import { useSwipeAction } from "./swipe-action";
 import type { Group } from "./use-thread-info";
@@ -103,6 +104,7 @@ const Row = ({
   selected = false,
   pictureOf = () => ({}),
   menu = null,
+  history,
 }: {
   email: EmailSummary;
   group?: Group;
@@ -113,6 +115,7 @@ const Row = ({
   selected?: boolean;
   pictureOf?: (person: PictureKey) => Picture;
   menu?: ReactNode;
+  history?: SenderHistory;
 }) => {
   // Wired as list-frame.tsx wires it.
   const swipe = useSwipeAction("inbox");
@@ -131,6 +134,7 @@ const Row = ({
       pictureOf={pictureOf}
       onSwipe={onSwipe ?? ((action) => swipe("a1", email, action, group))}
       menu={menu}
+      history={history}
     />
   );
 };
@@ -268,6 +272,18 @@ describe("MessageRow from outside the company", () => {
       />,
     );
     expect(screen.queryByText("Name passt nicht")).toBeNull();
+  });
+});
+
+describe("MessageRow mit früheren Mails im Spam", () => {
+  it("nennt beide neutralen Marken, ausgeschrieben nur die erste", () => {
+    render(<Row email={mail()} history={{ firstContact: true, earlierSpam: true }} />);
+    expect(screen.getByText("Frühere Mails im Spam").className).not.toContain("sr-only");
+    expect(screen.queryByText("Erster Kontakt")).toBeNull();
+    expect(line().textContent).toContain(
+      "Erster Kontakt · Außer im Spam bisher keine Mails mit dieser Adresse",
+    );
+    expect(line().querySelector("a, button")).toBeNull();
   });
 });
 

@@ -12,6 +12,7 @@ import { useToast } from "@/components/ui/toast";
 import { emptyMailbox } from "@/jmap/empty-mailbox";
 import type { Mailbox } from "@/jmap/types";
 import { mailboxRights } from "@/lib/mailboxes";
+import { refreshSenderHistory } from "@/mail-core/sender-history";
 import { m } from "@/paraglide/messages";
 
 /** Only for Spam and Papierkorb with mails in them, and where the user may delete. */
@@ -39,6 +40,7 @@ export const EmptyFolder = ({ accountId, mailbox }: { accountId: string; mailbox
       toast.show(m.common_error({ message: (error as Error).message }), "error");
     } finally {
       setBusy(false);
+      if (!trash) void refreshSenderHistory(queryClient, accountId);
       await queryClient.invalidateQueries({ queryKey: [accountId] });
     }
   };

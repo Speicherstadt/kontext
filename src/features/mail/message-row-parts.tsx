@@ -23,6 +23,7 @@ import { listDate } from "@/lib/format";
 import { encryptedPreview } from "@/lib/pgp-mail";
 import type { Picture } from "@/lib/photo";
 import { sendTimeLabel } from "@/lib/schedule";
+import type { SenderHistory } from "@/mail-core/sender-history";
 import { m } from "@/paraglide/messages";
 import { CategoryChips } from "../categories/category-chips";
 import type { Row } from "./list-frame";
@@ -157,10 +158,12 @@ export const TopLine = ({
 /**
  * Ein Abzeichen mit Adresse. Ein Grid, keine Flexbox: Seine letzte Spalte schrumpft bis auf die
  * Mindestbreite, die sie bekommt, das Abzeichen in der Zeile nicht weiter. Eine Flexbox zählte die
- * ganze Adresse als Mindestbreite und schrumpfte nie, mit `min-w-0` dagegen bis auf nichts.
+ * ganze Adresse als Mindestbreite und schrumpfte nie, mit `min-w-0` dagegen bis auf nichts. Die
+ * eigene Zeilenhöhe hält es mit Rahmen bei 18 px wie die Marken: Auf der Startseite erbte es 20 px,
+ * und mit dem Rahmen wurde die Zeile höher als ihr Platzhalter.
  */
 const BADGE =
-  "grid items-center gap-1 rounded-md border border-border bg-bg px-1.5 text-[11px] font-medium text-muted";
+  "grid items-center gap-1 rounded-md border border-border bg-bg px-1.5 text-[11px] leading-4 font-medium text-muted";
 
 /**
  * Die eigene Adresse, an die eine Mail ging, wenn es nicht die Hauptadresse des Postfachs ist. Wird
@@ -301,7 +304,7 @@ export const MarksLine = ({
   noted = false,
   overdue = 0,
   addressedTo,
-  firstContact,
+  history,
   hasTask,
   categories,
   openedPreview,
@@ -316,7 +319,7 @@ export const MarksLine = ({
   /** Open for more than this many working days (overdue.tsx). */
   overdue?: number;
   addressedTo?: string | null;
-  firstContact?: boolean;
+  history: SenderHistory;
   hasTask: boolean;
   categories: Category[];
   openedPreview?: string | null;
@@ -327,7 +330,7 @@ export const MarksLine = ({
     <ListSenderMarks
       from={row.email.from?.[0]}
       authenticationResults={row.email["header:Authentication-Results:asText:all"]}
-      firstContact={Boolean(firstContact)}
+      history={history}
     />
     {readers}
     {overdue ? <OverdueMark days={overdue} /> : null}

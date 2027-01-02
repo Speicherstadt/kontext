@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { SUMMARY_PROPERTIES } from "@/jmap/mail";
 import { ASSIGNMENT_NAMESPACE, assignmentOf, assignmentPatch } from "@/lib/assignment";
-import { earlierMailsFilter } from "@/lib/first-contact";
 import { notePatch, notesOf } from "@/lib/mail-notes";
 import { AUTOMATIC_HEADERS } from "@/lib/overdue";
+import { earlierMailsFilter } from "@/lib/sender-history";
 import type { EmailSummary } from "@/model/jmap";
 import { emailGet, emailQuery, emailSet, matches } from "./emails";
 import { applyPatch } from "./methods";

@@ -19,8 +19,8 @@ import { cn } from "@/lib/cn";
 import { type MailAccount, mailboxNotice } from "@/lib/mail-accounts";
 import { addressBadge } from "@/lib/own-addresses";
 import { anyScheduled, groupsOf, pickKey } from "@/lib/selection";
-import { useListFirstContacts } from "@/mail-core/first-contact";
 import { useBadgeAddresses } from "@/mail-core/own-addresses";
+import { useListSenderHistories } from "@/mail-core/sender-history";
 import { useThreadView } from "@/mail-core/thread-view";
 import { m } from "@/paraglide/messages";
 import { useFileDrop } from "./eml-import";
@@ -229,15 +229,14 @@ const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: str
       .filter((account) => account.isPersonal)
       .map((account) => account.id),
   );
-  const firstContacts = useListFirstContacts(rows.map((row) => [accountOf(row), row.email]));
-  return { ...threads, swipe, isScheduled, pictureOf, personal, addressesOf, firstContacts };
+  const historyOf = useListSenderHistories(rows.map((row) => [accountOf(row), row.email]));
+  return { ...threads, swipe, isScheduled, pictureOf, personal, addressesOf, historyOf };
 };
 
 /** The rows the virtualizer shows, each with its heading where a part of the list begins. */
 const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor }: RowsProps) => {
   const { rows, title, search, dragMail } = props;
-  const { swipe, isScheduled, answers, groups, pictureOf, personal, addressesOf, firstContacts } =
-    info;
+  const { swipe, isScheduled, answers, groups, pictureOf, personal, addressesOf, historyOf } = info;
   return (
     <ul
       aria-label={title}
@@ -278,7 +277,7 @@ const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor
               addressedTo={
                 props.showRecipient ? null : addressBadge(row.email, addressesOf(accountOf(row)))
               }
-              firstContact={firstContacts.has(key)}
+              history={historyOf(key)}
               pictureOf={pictureOf}
               onSwipe={(action) => swipe(accountOf(row), row.email, action, groups.get(key))}
               scheduled={isScheduled(row)}

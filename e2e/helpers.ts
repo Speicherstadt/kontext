@@ -336,7 +336,7 @@ export const addMail = async (
   html?: string,
   /**
    * Wie aus dem Internet: mit dem `Authentication-Results`, das Stalwart nur solchen Mails gibt.
-   * Ohne ihn gibt es keinen Hinweis „Erster Kontakt“ (lib/first-contact.ts).
+   * Ohne ihn gibt es keinen Hinweis „Erster Kontakt“ (lib/sender-history.ts).
    */
   fromOutside = false,
 ) => {
