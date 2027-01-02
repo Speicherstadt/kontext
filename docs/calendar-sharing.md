@@ -67,14 +67,14 @@ A link lets someone outside subscribe to a calendar, for example your tax adviso
 | Shows | What people see |
 | --- | --- |
 | *Busy times only* (default) | when you are busy, no titles, places or notes |
-| *With details* | also title, place and notes; private events only as busy |
+| *With details* | also title, place, notes, categories and the link to a video meeting; private events only as busy |
 
 - **Anyone with the address** sees the calendar, so treat it like a password.
 - **Never shown:** attendees, and events another program marked as confidential.
 - **Past events:** up to about a year back.
 - **Last fetched** tells you whether a link is still used; it is updated at most once an hour.
 - **New address:** the old one stops working at once. Use it if the address got into the wrong hands.
-- **Calendars of info@ & Co:** all members see and manage the same links.
+- **Calendars of info@ & Co:** all members see and manage the same links. They keep working when someone leaves the mailbox; if that person knew the address, give the link a new one.
 - **Entry missing?** Your server is older than Stalwart 1.4.0, lacks the rights or has the links turned off ([for administrators](installation-updates.md#calendar-links)).
 
 [How links work](architecture-calendar-sharing.md#calendar-links)

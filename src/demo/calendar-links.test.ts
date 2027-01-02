@@ -41,16 +41,16 @@ describe("calendar links in the demo", () => {
       detail: "busy",
       lastDay: "",
     });
-    const [link] = await listCalendarLinks(client, "info", calendarId);
+    const [link] = await listCalendarLinks(client, "info");
     expect(link).toMatchObject({ label: "Steuerberater", detail: "busy", lastUsedAt: null });
     expect(link!.url).toMatch(/^https:\/\/kontext\.weber-haustechnik\.test\/calfeed\/[\w-]+\.ics$/);
 
     await renewCalendarLink(client, "info", link!.id);
-    const [renewed] = await listCalendarLinks(client, "info", calendarId);
+    const [renewed] = await listCalendarLinks(client, "info");
     expect(renewed).toMatchObject({ id: link!.id, label: "Steuerberater" });
     expect(renewed!.url).not.toBe(link!.url);
 
     await deleteCalendarLink(client, "info", link!.id);
-    expect(await listCalendarLinks(client, "info", calendarId)).toEqual([]);
+    expect(await listCalendarLinks(client, "info")).toEqual([]);
   });
 });

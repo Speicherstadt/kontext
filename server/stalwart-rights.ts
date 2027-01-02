@@ -130,6 +130,9 @@ export const KONTEXT_SERVER_RIGHTS = [
   ...DELETED_ACCOUNT_RIGHTS,
   ...SSO_RIGHTS,
   ...EXCHANGE_RIGHTS,
+  // Kalender-Links für Externe an- und abschalten (company/calendar-links.ts).
+  "sysCalendarGet",
+  "sysCalendarUpdate",
   "impersonate",
 ] as const;
 
@@ -247,9 +250,9 @@ export const CALENDAR_LINK_RIGHTS = [
 
 export const CALENDAR_LINK_RIGHTS_HINT =
   "Hinweis: Den Standardrollen für Benutzer oder Gruppen fehlen Rechte für Kalender-Links " +
-  "(calendarLinkPublish, sysCalendarLink…; Stalwart wurde von einer Version vor 1.4.0 " +
-  "aktualisiert); ohne sie fehlt an Kalendern „Link für Externe“. Wer das nutzen will, startet " +
-  "Stalwart einmal mit STALWART_UPDATE_ROLE_PERMISSIONS=true und entfernt danach die Variable. " +
+  "(calendarLinkPublish, sysCalendarLink…; neu in Stalwart 1.4.0, auf einem früher " +
+  "eingerichteten Server nicht dabei); ohne sie fehlt an Kalendern „Link für Externe“. Wer das " +
+  "nutzen will, startet Stalwart 1.4.0 einmal mit STALWART_UPDATE_ROLE_PERMISSIONS=true und entfernt danach die Variable. " +
   "Zurück auf 1.3.2 geht es dann nur noch mit einem Backup " +
   "(docs/installation-updates.md, Stalwart 1.4.0).";
 

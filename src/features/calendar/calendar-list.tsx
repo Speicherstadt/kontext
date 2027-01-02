@@ -22,6 +22,7 @@ import { everyoneAccess, sharedWith } from "@/lib/sharing";
 import { m } from "@/paraglide/messages";
 import { BirthdaysToggle } from "./birthdays";
 import { type CalendarActions, CalendarDialogs, useCalendarActions } from "./calendar-actions";
+import { useIsPublished } from "./calendar-links-queries";
 import { CalendarMenu } from "./calendar-menu";
 import { useAddHolidays } from "./holiday-queries";
 import { IcsImport } from "./ics-import";
@@ -83,9 +84,9 @@ const Row = ({ calendar, manage }: { calendar: CalendarRef; manage: boolean }) =
     setVisible.mutate({ calendar, visible: shown });
   };
   const line = (
-    // Am Handy stehen die Knöpfe unter dem Namen: Daneben bliebe ihm kein Platz.
+    // Am Handy brechen viele Knöpfe unter den Namen um: Daneben bliebe ihm kein Platz.
     <li className="flex min-h-8 pointer-coarse:min-h-11 items-center gap-x-2.5 max-md:flex-wrap">
-      <label className="flex pointer-coarse:min-h-11 min-w-0 flex-1 items-center gap-2.5 max-md:basis-full">
+      <label className="flex pointer-coarse:min-h-11 min-w-0 flex-1 items-center gap-2.5 max-md:min-w-[55%]">
         <Checkbox
           checked={visible}
           aria-label={m.calendar_show({ name: calendar.name })}
@@ -199,6 +200,7 @@ const ManageButtons = ({ name, actions }: { name: string; actions: CalendarActio
 const SharedWith = ({ calendar }: { calendar: CalendarRef }) => {
   const { data: principals = [] } = usePrincipals();
   const { colleagues } = useColleagues();
+  const published = useIsPublished(calendar);
   const shareWith = calendar.calendar.shareWith;
   const names = sharedWith(shareWith).map((id) => {
     const principal = principals.find((p) => p.id === id);
@@ -212,6 +214,7 @@ const SharedWith = ({ calendar }: { calendar: CalendarRef }) => {
   const parts = [
     names.length ? m.calendar_shared_with({ names: names.join(", ") }) : "",
     everyone ? m.calendar_availability_everyone() : "",
+    published ? m.calendar_link() : "",
   ].filter(Boolean);
   return (
     <span className="truncate text-[12px] text-muted">

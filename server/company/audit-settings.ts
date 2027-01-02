@@ -61,6 +61,7 @@ const SECURITY: Record<string, Describe> = {
   ]),
   "DELETE /encryption-gateway/keys/:id": removal("security.gatewayKeyRemove"),
   "PUT /exchange": setting("security.exchange", (facts) => [enabled(facts)]),
+  "PUT /calendar-links": setting("security.calendarLinks", (facts) => [enabled(facts)]),
   "PUT /phishing-report": setting("security.phishing", ({ body }) => [
     stored(body.address),
     detail("address", body.address),

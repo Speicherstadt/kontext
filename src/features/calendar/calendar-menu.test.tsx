@@ -23,7 +23,10 @@ vi.mock("./mutations", () => ({
 }));
 // Ob Stalwart Links für Externe erlaubt (calendar-links-queries.test.tsx).
 const offersLinks = vi.hoisted(() => vi.fn(() => false));
-vi.mock("./calendar-links-queries", () => ({ useOffersLinks: offersLinks }));
+vi.mock("./calendar-links-queries", () => ({
+  useOffersLinks: offersLinks,
+  useIsPublished: () => false,
+}));
 vi.mock("@/auth/auth", () => ({ useClient: () => ({ call: vi.fn() }) }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show: vi.fn() }) }));
 vi.mock("@/directory/queries", () => ({

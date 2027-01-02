@@ -11,7 +11,7 @@ import { assertSetOk, assertSetOrGone, CAPABILITIES, isJmapError, type JmapClien
 const STALWART = [CAPABILITIES.core, CAPABILITIES.stalwart];
 const WHAT = "Kalender-Link";
 
-/** `busy`: nur wann belegt ist; `full`: auch Titel, Ort und Notizen. */
+/** `busy`: nur wann belegt ist; `full`: auch Titel, Ort, Notizen und Videobesprechung. */
 export type LinkDetail = "busy" | "full";
 
 export type CalendarLink = {
@@ -57,20 +57,17 @@ export const calendarLinksAvailable = async (
   }
 };
 
-/** Die Links eines Kalenders, der neueste zuerst. */
+/** Die Links aller Kalender eines Kontos, der neueste zuerst. */
 export const listCalendarLinks = async (
   client: JmapClient,
   accountId: string,
-  calendarId: string,
 ): Promise<CalendarLink[]> => {
   const { list } = await client.call<{ list: CalendarLink[] }>(
     "x:CalendarLink/get",
     { accountId, ids: null, properties: PROPERTIES },
     STALWART,
   );
-  return list
-    .filter((link) => link.calendarId === calendarId)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 };
 
 export type NewCalendarLink = {
@@ -87,25 +84,33 @@ const utc = (date: Date) => date.toISOString().replace(/\.\d{3}Z$/, "Z");
 /** Der Link gilt den ganzen letzten Tag, läuft also mit dem Beginn des nächsten ab. */
 const expiryAfter = (lastDay: string) => utc(fromLocal(`${addDays(lastDay, 1)}T00:00:00`));
 
+/** Ob über den Link noch jemand etwas sieht (`is_expired` in publish.rs). */
+export const isLive = ({ expiresAt }: CalendarLink, now: Date): boolean =>
+  !expiresAt || new Date(expiresAt).getTime() > now.getTime();
+
 /** Umgekehrt: der letzte Tag, an dem ein Link gilt. */
 export const lastDayOf = (expiresAt: string): string =>
   dateKey(new Date(new Date(expiresAt).getTime() - 1));
 
+/** Zurück kommt die ID des neuen Links. */
 export const createCalendarLink = async (
   client: JmapClient,
   accountId: string,
   { calendarId, label, detail, lastDay }: NewCalendarLink,
-): Promise<void> => {
+): Promise<string | undefined> => {
   const link = {
     calendarId,
     label: label.trim(),
     detail,
     ...(lastDay ? { expiresAt: expiryAfter(lastDay) } : {}),
   };
-  assertSetOk(
-    await client.call("x:CalendarLink/set", { accountId, create: { l: link } }, STALWART),
-    WHAT,
+  const result = await client.call<{ created?: Record<string, { id: string }> }>(
+    "x:CalendarLink/set",
+    { accountId, create: { l: link } },
+    STALWART,
   );
+  assertSetOk(result, WHAT);
+  return result.created?.l?.id;
 };
 
 /** Gibt dem Link eine neue Adresse; die alte antwortet danach mit 404. */

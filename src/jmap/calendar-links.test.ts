@@ -79,15 +79,11 @@ describe("listCalendarLinks", () => {
     url: `https://kontext.firma.de/calfeed/${id}-secret.ics`,
   });
 
-  it("returns the links of one calendar, the newest first", async () => {
+  it("returns all links of the account, the newest first", async () => {
     const { client, calls } = answering({
-      list: [
-        link("old", "b", "2027-01-01T08:00:00Z"),
-        link("other", "c", "2027-01-03T08:00:00Z"),
-        link("new", "b", "2027-01-02T08:00:00Z"),
-      ],
+      list: [link("old", "b", "2027-01-01T08:00:00Z"), link("new", "b", "2027-01-02T08:00:00Z")],
     });
-    expect((await listCalendarLinks(client, "d", "b")).map((l) => l.id)).toEqual(["new", "old"]);
+    expect((await listCalendarLinks(client, "d")).map((l) => l.id)).toEqual(["new", "old"]);
     expect(calls[0]![1]).toMatchObject({ accountId: "d", ids: null });
   });
 });

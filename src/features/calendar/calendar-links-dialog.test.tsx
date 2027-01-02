@@ -44,7 +44,10 @@ describe("the links of a calendar for people outside", () => {
     call.mockReset();
     shown.mockReset();
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
 
   it("says that a link has expired", async () => {
     open([link({ expiresAt: "2026-06-30T22:00:00Z" })]);
@@ -66,6 +69,39 @@ describe("the links of a calendar for people outside", () => {
     expect((screen.getByLabelText("Bezeichnung") as HTMLInputElement).value).toBe("");
   });
 
+  // Der Juni hat 30 Tage: Das Feld verwirft den Text, ein Link ohne Ablauf wäre das Gegenteil.
+  it("creates nothing when the typed last day does not exist, and says so", async () => {
+    open([], { created: { l: { id: "l2" } } });
+    const day = screen.getByRole("combobox", { name: /^Gültig bis/ });
+    fireEvent.focus(day);
+    fireEvent.change(day, { target: { value: "31.06.2027" } });
+    fireEvent.blur(day);
+    create("Verein");
+    expect((await screen.findByRole("alert")).textContent).toContain("Diesen Tag gibt es nicht");
+    expect(document.activeElement).toBe(day);
+    expect(call.mock.calls.filter(([method]) => method === "x:CalendarLink/set")).toEqual([]);
+
+    // Gelesen und das Feld leer gelassen: dann ohne Ablauf.
+    fireEvent.blur(day);
+    create("Verein");
+    await vi.waitFor(() => expect(shown).toHaveBeenCalledWith("Link angelegt"));
+  });
+
+  it("says in which year a link was last fetched", async () => {
+    open([link({ lastUsedAt: "2025-10-29T16:24:00Z" })]);
+    const row = await screen.findByRole("listitem");
+    expect(row.textContent).toContain("zuletzt abgerufen am 29.10.2025");
+  });
+
+  it("calls a link valid on its last day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-01-02T10:00:00+01:00"));
+    // Läuft am 03.01. um 00:00 in Berlin ab.
+    open([link({ expiresAt: "2027-01-02T23:00:00Z" })]);
+    const row = await screen.findByRole("listitem");
+    expect(row.textContent).toContain("gültig bis 02.01.2027");
+  });
+
   it("explains when no more links are allowed and keeps what was typed", async () => {
     open([], { notCreated: { l: { type: "overQuota" } } });
     create("Verein");
@@ -73,10 +109,17 @@ describe("the links of a calendar for people outside", () => {
     expect((screen.getByLabelText("Bezeichnung") as HTMLInputElement).value).toBe("Verein");
   });
 
-  it("reports a clipboard the browser does not give instead of claiming a copy", async () => {
+  it("shows the whole address to select when the browser refuses the clipboard", async () => {
     open([link({})]);
     fireEvent.click(await screen.findByRole("button", { name: "Adresse kopieren: Steuerberater" }));
-    await vi.waitFor(() => expect(shown).toHaveBeenCalledWith(expect.anything(), "error"));
-    expect(shown).not.toHaveBeenCalledWith("Adresse kopiert");
+    expect((await screen.findByRole("alert")).textContent).toContain("Markieren Sie die Adresse");
+    expect(screen.getByText("https://kontext.firma.test/calfeed/l1-geheim.ics")).toBeTruthy();
+    expect(shown).not.toHaveBeenCalled();
+  });
+
+  it("leaves out links to other calendars of the account", async () => {
+    open([link({}), link({ id: "l2", calendarId: "c", label: "Anderer" })]);
+    await screen.findByText("Steuerberater");
+    expect(screen.queryByText("Anderer")).toBeNull();
   });
 });

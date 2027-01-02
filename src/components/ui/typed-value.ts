@@ -35,11 +35,13 @@ export const useTypedValue = (
       const next = complete(text);
       if (next !== null) emit(next);
     },
-    settle: () => {
-      if (draft === null) return;
+    /** Gibt false zurück, wenn der getippte Text kein Wert war und verworfen wurde. */
+    settle: (): boolean => {
+      if (draft === null) return true;
       const next = draft.trim() ? loose(draft) : "";
       if (next !== null) emit(next);
       setDraft(null);
+      return next !== null;
     },
     /** A value chosen another way (the calendar, the list): the field shows it. */
     choose: (next: string) => {

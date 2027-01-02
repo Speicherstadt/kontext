@@ -5,7 +5,7 @@
  * (src/jmap/calendar-links.ts).
  */
 import { Copy, RefreshCw, Trash2 } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
 import { DateInput } from "@/components/ui/date-input";
@@ -17,8 +17,8 @@ import { useToast } from "@/components/ui/toast";
 import { useErrorToast } from "@/components/use-error-toast";
 import { type CalendarLink, type LinkDetail, lastDayOf } from "@/jmap/calendar-links";
 import { isJmapError } from "@/jmap/client";
+import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/date-field";
-import { noteDate } from "@/lib/format";
 import { dateKey } from "@/lib/jscalendar";
 import { LOCALE } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
@@ -40,7 +40,11 @@ const linkState = ({ detail, expiresAt, lastUsedAt }: CalendarLink): string => {
   return [
     DETAIL[detail].label(),
     lastDay ? expiry({ date: formatDate(lastDay, LOCALE) }) : "",
-    lastUsedAt ? m.calendar_link_used({ when: noteDate(lastUsedAt) }) : m.calendar_link_unused(),
+    lastUsedAt
+      ? m.calendar_link_used({
+          date: formatDate(dateKey(new Date(lastUsedAt)), LOCALE),
+        })
+      : m.calendar_link_unused(),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -48,23 +52,33 @@ const linkState = ({ detail, expiresAt, lastUsedAt }: CalendarLink): string => {
 
 const LinkRow = ({
   link,
+  isNew,
+  busy,
   onRenew,
   onRemove,
 }: {
   link: CalendarLink;
+  /** Gerade angelegt: Der Fokus geht auf „Adresse kopieren“, den nächsten Schritt. */
+  isNew: boolean;
+  /** Wird gerade erneuert oder gelöscht. */
+  busy: boolean;
   onRenew: () => void;
   onRemove: () => void;
 }) => {
   const confirm = useConfirm();
   const toast = useToast();
-  const fail = useErrorToast();
+  const copyButton = useRef<HTMLButtonElement>(null);
+  const [copyFailed, setCopyFailed] = useState(false);
+  useEffect(() => {
+    if (isNew) copyButton.current?.focus();
+  }, [isNew]);
   const name = link.label || DETAIL[link.detail].label();
   const copy = () =>
-    // Ohne sicheren Kontext gibt es keine Zwischenablage; auch das meldet die Kette.
+    // Ohne sicheren Kontext gibt es keine Zwischenablage; dann steht die Adresse zum Markieren da.
     Promise.resolve()
       .then(() => navigator.clipboard.writeText(link.url))
       .then(() => toast.show(m.calendar_link_copied()))
-      .catch(fail);
+      .catch(() => setCopyFailed(true));
   const askRenew = async () => {
     const yes = await confirm({
       title: m.calendar_link_renew_confirm({ name }),
@@ -83,13 +97,27 @@ const LinkRow = ({
     if (yes) onRemove();
   };
   return (
-    <li className="flex items-center gap-2.5 border-b border-border py-2 first:pt-0">
+    <li
+      aria-busy={busy}
+      className={cn(
+        "flex items-center gap-2.5 border-b border-border py-2 first:pt-0",
+        busy && "opacity-60",
+      )}
+    >
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-medium">{name}</span>
+        <span className="font-medium break-words">{name}</span>
         <span className="text-[12px] text-muted">{linkState(link)}</span>
-        <span className="truncate font-mono text-[12px] text-muted select-all">{link.url}</span>
+        {copyFailed ? (
+          <>
+            <span role="alert" className="text-[12px] text-danger">
+              {m.calendar_link_copy_failed()}
+            </span>
+            <span className="font-mono text-[12px] break-all select-all">{link.url}</span>
+          </>
+        ) : null}
       </span>
       <Button
+        ref={copyButton}
         variant="ghost"
         size="iconSm"
         onClick={() => void copy()}
@@ -121,29 +149,40 @@ const LinkRow = ({
 };
 
 /** Stalwart erlaubt ab Werk 50 Links je Konto (`maxCalendarLinks`) und nennt sonst nur den Typ. */
-const problemOf = (error: Error): string =>
-  isJmapError(error) && error.type === "overQuota"
-    ? m.calendar_link_limit()
-    : m.common_error({ message: error.message });
+const problemOf = (error: Error): string => {
+  const type = isJmapError(error) ? error.type : "";
+  if (type === "overQuota") return m.calendar_link_limit();
+  // Seit dem Öffnen abgeschaltet, etwa in der Verwaltung.
+  if (type === "forbidden") return m.calendar_link_forbidden();
+  return m.common_error({ message: error.message });
+};
 
 const EMPTY = { label: "", detail: "busy" as LinkDetail, lastDay: "" };
 
 const NewLink = ({
   create,
+  onCreated,
   onClose,
 }: {
   create: ReturnType<typeof useCalendarLinks>["create"];
+  onCreated: (id: string | undefined) => void;
   onClose: () => void;
 }) => {
   const toast = useToast();
   const [input, setInput] = useState(EMPTY);
+  // „31.06.“ verwirft das Feld; ohne Meldung entstünde ein Link ohne Ablauf.
+  const [dayRead, setDayRead] = useState(true);
+  const dayField = useId();
   const change = (part: Partial<typeof EMPTY>) => setInput((current) => ({ ...current, ...part }));
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!input.label.trim()) return;
+    // Gesperrt wird der Knopf nie, sonst verlöre er den Fokus.
+    if (!input.label.trim() || create.isPending) return;
+    if (!dayRead) return document.getElementById(dayField)?.focus();
     create.mutate(input, {
-      onSuccess: () => {
+      onSuccess: (id) => {
         setInput(EMPTY);
+        onCreated(id);
         toast.show(m.calendar_link_created());
       },
     });
@@ -157,6 +196,8 @@ const NewLink = ({
           onChange={(e) => change({ label: e.target.value })}
           placeholder={m.calendar_link_label_placeholder()}
           maxLength={100}
+          autoComplete="off"
+          required
         />
       </Label>
       <Field label={m.calendar_link_detail()} hint={DETAIL[input.detail].hint()}>
@@ -166,14 +207,18 @@ const NewLink = ({
           options={DETAILS.map((value) => ({ value, label: DETAIL[value].label() }))}
         />
       </Field>
-      <Label>
-        {m.calendar_link_last_day()}
+      <Field
+        label={m.calendar_link_last_day()}
+        error={dayRead ? undefined : m.calendar_link_no_day()}
+      >
         <DateInput
+          id={dayField}
+          onSettled={setDayRead}
           value={input.lastDay}
           onChange={(lastDay) => change({ lastDay })}
           min={dateKey(new Date())}
         />
-      </Label>
+      </Field>
       {create.error ? (
         <p role="alert" className="m-0 text-[13px] text-danger">
           {problemOf(create.error)}
@@ -183,7 +228,7 @@ const NewLink = ({
         <Button variant="ghost" onClick={onClose}>
           {m.common_close()}
         </Button>
-        <Button type="submit" variant="primary" disabled={create.isPending || !input.label.trim()}>
+        <Button type="submit" variant="primary">
           {m.calendar_link_create()}
         </Button>
       </DialogActions>
@@ -199,6 +244,7 @@ export const CalendarLinksDialog = ({
   onClose: () => void;
 }) => {
   const { links, create, renew, remove } = useCalendarLinks(calendar);
+  const [created, setCreated] = useState<string>();
   const toast = useToast();
   const fail = useErrorToast();
   return (
@@ -208,6 +254,7 @@ export const CalendarLinksDialog = ({
       title={m.calendar_link_title({ name: calendar.name })}
       description={m.calendar_link_hint()}
     >
+      {links.isPending ? <p className="m-0 text-[14px] text-muted">{m.common_loading()}</p> : null}
       {links.error ? (
         <p role="alert" className="m-0 text-[13px] text-danger">
           {m.common_error({ message: links.error.message })}
@@ -219,18 +266,25 @@ export const CalendarLinksDialog = ({
             <LinkRow
               key={link.id}
               link={link}
+              busy={[renew, remove].some((step) => step.isPending && step.variables === link.id)}
+              isNew={link.id === created}
               onRenew={() =>
                 renew.mutate(link.id, {
                   onSuccess: () => toast.show(m.calendar_link_renewed()),
                   onError: fail,
                 })
               }
-              onRemove={() => remove.mutate(link.id, { onError: fail })}
+              onRemove={() =>
+                remove.mutate(link.id, {
+                  onSuccess: () => toast.show(m.calendar_link_deleted()),
+                  onError: fail,
+                })
+              }
             />
           ))}
         </ul>
       ) : null}
-      <NewLink create={create} onClose={onClose} />
+      <NewLink create={create} onCreated={setCreated} onClose={onClose} />
     </Dialog>
   );
 };

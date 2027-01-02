@@ -9,7 +9,7 @@ description: >-
 
 Protect everyone's mail under *Administration → Email security*.
 
-Jump to: [External hint](#external) · [Phishing reports](#phishing) · [Domain check](#check) · [Encryption](#encryption) · [Exchange](#exchange-und-activesync-beta)
+Jump to: [External hint](#external) · [Calendar links](#calendar-links) · [Phishing reports](#phishing) · [Domain check](#check) · [Encryption](#encryption) · [Exchange](#exchange-und-activesync-beta)
 
 ## External recipients and lookalikes { #external }
 
@@ -36,6 +36,13 @@ Off until you turn on “Show sender logos” on the same page. Kontext then sho
 - **The server asks** the senders' websites for this.
 - **Who sees which:** partner and trusted domains count for everyone, domains in a shared address book for those who can see it. A contact in an address book you share with nobody does not count.
 - **Turned off,** the server asks no website and deletes the stored logos.
+
+## Calendar links for people outside { #calendar-links }
+
+People can give someone without an account a [link to a calendar](calendar-sharing.md#link). “Allow links for people outside” under *Administration → External recipients* turns this on or off for the whole company; it is on by default.
+
+- **Turned off,** no link answers any more, also those of shared mailboxes, and nobody can create one.
+- **Turned on again,** the existing links work as before.
 
 ## Report phishing { #phishing }
 

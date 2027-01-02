@@ -30,6 +30,11 @@ export type DateInputProps = {
   min?: string;
   max?: string;
   className?: string;
+  /**
+   * Beim Verlassen: ob der getippte Text ein Tag war. Sonst ist er verworfen („31.06.“), und wo ein
+   * leeres Feld etwas anderes bedeutet, muss das Formular es sagen.
+   */
+  onSettled?: (read: boolean) => void;
 };
 
 /** What the form says about a day outside min and max; "" when it is fine. */
@@ -47,6 +52,7 @@ const DateField = ({
   max,
   className,
   disabled,
+  onSettled,
   ...input
 }: DateInputProps) => {
   const today = dateKey(new Date());
@@ -89,7 +95,10 @@ const DateField = ({
             value={field.text}
             disabled={disabled}
             onChange={(event) => field.type(event.target.value)}
-            onBlur={field.settle}
+            onBlur={() => {
+              const read = field.settle();
+              onSettled?.(read);
+            }}
             onKeyDown={onKeyDown}
             className="h-full pr-9 tabular-nums"
           />
@@ -141,7 +150,8 @@ const DateField = ({
 export const DateInput = (props: DateInputProps) => {
   const native = useNativePicker();
   if (!native) return <DateField {...props} />;
-  const { value, onChange, className, ...input } = props;
+  // Der Browser lässt mit halb getipptem Tag kein Formular durch (`badInput`).
+  const { value, onChange, className, onSettled: _, ...input } = props;
   return (
     <Input
       type="date"

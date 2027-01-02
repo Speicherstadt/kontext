@@ -35,6 +35,11 @@ describe("Rechte für Kalender-Links in den Standardrollen", () => {
     expect(message(all, group)).toBe(CALENDAR_LINK_RIGHTS_HINT);
   });
 
+  it("gibt den Hinweis, wenn nur der Rolle der Benutzer ein Recht fehlt", () => {
+    const { sysCalendarLinkDestroy: _, ...user } = all;
+    expect(message(user, all)).toBe(CALENDAR_LINK_RIGHTS_HINT);
+  });
+
   it("liest beide Standardrollen aus x:Authentication", async () => {
     const answer = (list: unknown[]) => [["ok", { list }, "0"]] as Invocation[];
     const result = await checkUserRights(async (calls: Invocation[]) =>

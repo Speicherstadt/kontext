@@ -217,6 +217,7 @@ describe("Caddy as the HTTP distributor behind a reverse proxy", () => {
       ["kontext.firma.test", "/dav/card/anna", "stalwart:8080"],
       ["kontext.firma.test", "/.well-known/caldav", "stalwart:8080"],
       ["kontext.firma.test", "/mail/config-v1.1.xml", "stalwart:8080"],
+      ["kontext.firma.test", "/calfeed/a1-b2.ics", "stalwart:8080"],
       ["kontext.firma.test", "/.well-known/oauth-protected-resource", "kontext:3000"],
       ["kontext.firma.test", "/EWS/Exchange.asmx", "stalwart:8080"],
       ["kontext.firma.test", "/Microsoft-Server-ActiveSync", "stalwart:8080"],

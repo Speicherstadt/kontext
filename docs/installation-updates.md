@@ -87,13 +87,13 @@ Make a backup, then raise `STALWART_VERSION=1.4.0` in `deploy/.env` (Quadlet: `I
 
 With 1.4.0, people can give someone without an account a [link to a calendar](calendar-sharing.md#link). A server first set up with 1.4.0 offers it right away. One set up earlier lacks the rights in its default roles; the [setup command](installation.md#einrichtungsbefehl) says so (“Hinweis: Den Standardrollen für Benutzer oder Gruppen fehlen Rechte für Kalender-Links”).
 
-1. Make a backup: after this step there is no other way back to 1.3.2.
+1. Make a backup: after step 2 it is the only way back to 1.3.2.
 2. Start Stalwart once with `STALWART_UPDATE_ROLE_PERMISSIONS=true` ([how](#role-permissions)).
 3. Reload Caddy, so that it passes on the links' address (`/calfeed`).
 
 - **The variable** also gives the default roles back rights newer than Stalwart 1.0 that you removed from them. A right listed under the role's `disabledPermissions` stays off.
 - **Own roles** for people need `calendarLinkPublish` and `sysCalendarLinkGet`, `…Query`, `…Create`, `…Update` and `…Destroy`, those for shared mailboxes `calendarLinkPublish`.
-- **Turn them off for the whole company:** in Stalwart, turn off `publishEnable` in the `Calendar` settings. The entry disappears from Kontext and every existing link stops working; turning it on again brings them back.
+- **Turn them off for the whole company:** with the switch under [*Administration → External recipients*](company-email-security.md#calendar-links). The setup command, run after the update, gives the Kontext server the rights for it.
 
 ## Stalwart 1.3.2 { #stalwart-132 }
 

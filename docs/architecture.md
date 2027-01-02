@@ -42,8 +42,8 @@ flowchart TB
   `server/app.ts` assembles the server; the parts (sign-in, company admin, calls, tasks, agents …) are each wired
   up by one file in `server/wiring/`.
 - **Caddy** gets the certificate and forwards everything to the server, CalDAV/CardDAV for
-  mail programs directly to Stalwart (`/dav/cal`, `/dav/card` …, `/.well-known/caldav` and
-  `carddav`); the rest of `/dav` is Kontext's task lists. Under `mta-sts.<domain>` it serves
+  mail programs and [calendar links](architecture-calendar-sharing.md#calendar-links) (`/calfeed`)
+  directly to Stalwart (`/dav/cal`, `/dav/card` …, `/.well-known/caldav` and `carddav`); the rest of `/dav` is Kontext's task lists. Under `mta-sts.<domain>` it serves
   Stalwart's MTA-STS policy, under `openpgpkey.<domain>` Kontext's WKD.
 - **LiveKit** (Apache 2.0, optional) carries the [calls](architecture-calls.md#anrufe) in the chat: an SFU that distributes audio, video
   and shared screens between the browsers.

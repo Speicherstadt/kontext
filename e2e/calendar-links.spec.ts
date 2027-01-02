@@ -40,6 +40,9 @@ const calendarWithEvent = async (mailbox: string, name: string) => {
       timeZone: "Europe/Berlin",
       duration: "PT1H",
       description: "Rabatt besprechen",
+      virtualLocations: {
+        v: { "@type": "VirtualLocation", uri: "https://video.example.test/raum-7" },
+      },
       locations: { a: { "@type": "Location", name: "Hauptstraße 41" } },
       participants: {
         o: {
@@ -111,7 +114,15 @@ test.describe("Link für Externe", () => {
         const busy = await fetchFeed(first);
         expect(busy).toMatchObject({ status: 200, type: expect.stringContaining("text/calendar") });
         expect(busy.text).toContain("BEGIN:VEVENT");
-        for (const secret of ["Hoffmann", "Rabatt", "Hauptstraße", "Gast", "ATTENDEE", name])
+        for (const secret of [
+          "Hoffmann",
+          "Rabatt",
+          "Hauptstraße",
+          "raum-7",
+          "Gast",
+          "ATTENDEE",
+          name,
+        ])
           expect(busy.text).not.toContain(secret);
 
         await dialog.getByRole("button", { name: "Neue Adresse: Steuerberater" }).click();
@@ -121,8 +132,8 @@ test.describe("Link für Externe", () => {
           .click();
         await expect(page.getByRole("status").last()).toHaveText("Neue Adresse vergeben");
         await expect(row).toContainText("zuletzt abgerufen");
-        await expect(row).not.toContainText(new URL(first).pathname);
         const second = await copyAddress(page, dialog, "Steuerberater");
+        expect(second).not.toBe(first);
         expect((await fetchFeed(first)).status).toBe(404);
         expect((await fetchFeed(second)).status).toBe(200);
 
@@ -156,7 +167,7 @@ test.describe("Link für Externe", () => {
         `Mit Details · gültig bis ${lastDay}`,
       );
       const { text } = await fetchFeed(await copyAddress(page, dialog, "Familie"));
-      for (const detail of ["Angebot Hoffmann", "Hauptstraße 41", "Rabatt besprechen"])
+      for (const detail of ["Angebot Hoffmann", "Hauptstraße 41", "Rabatt besprechen", "raum-7"])
         expect(text).toContain(detail);
       for (const guest of ["Petra", "petra.gast", "ATTENDEE"]) expect(text).not.toContain(guest);
     } finally {
@@ -164,15 +175,61 @@ test.describe("Link für Externe", () => {
     }
   });
 
-  test("fehlt, wenn Stalwart die Links abgeschaltet hat; der Rest des Menüs bleibt", async ({
-    page,
-  }) => {
-    const asked = page.waitForResponse((response) =>
-      Boolean(response.request().postData()?.includes("x:CalendarLink/set")),
-    );
-    await publish(false);
+  test("geht mit der Tastatur, und Escape führt zurück zum Kalender", async ({ page }) => {
+    const name = unique("Tastatur");
+    const { remove } = await calendarWithEvent("jonas", name);
     try {
       await loginAt(page, "/calendar");
+      const box = page.getByLabel(`${name} anzeigen`);
+      await box.focus();
+      await page.keyboard.press("Shift+F10");
+      await expect(page.getByRole("menuitemcheckbox", { name: "Anzeigen" })).toBeFocused();
+      const entry = page.getByRole("menuitem", { name: "Link für Externe" });
+      await page.keyboard.press("L");
+      await expect(entry).toBeFocused();
+      await page.keyboard.press("Enter");
+      const dialog = page.getByRole("dialog", { name: `Link für Externe zu „${name}“` });
+      await expect(dialog).toBeVisible();
+      await page.keyboard.press("Tab");
+      await expect(dialog.getByLabel("Bezeichnung")).toBeFocused();
+      await page.keyboard.type("Verein");
+      // Mit dem Knopf statt Enter im Feld: Er darf den Fokus nicht verlieren.
+      await dialog.getByRole("button", { name: "Link anlegen" }).focus();
+      await page.keyboard.press("Enter");
+      await expect(dialog.getByRole("button", { name: "Adresse kopieren: Verein" })).toBeFocused();
+      // Das erste Escape schließt den Hinweis am Knopf, das zweite den Dialog.
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      await expect(box).toBeFocused();
+    } finally {
+      await remove();
+    }
+  });
+
+  test("der Schalter in der Verwaltung schaltet alle Links ab, auch die von info@, und wieder an", async ({
+    page,
+  }) => {
+    const name = unique("Schalter");
+    const { remove } = await calendarWithEvent("info", name);
+    const toggle = page.getByRole("switch", { name: "Links für Externe erlauben" });
+    try {
+      await loginAt(page, "/calendar");
+      const dialog = await openFromMenu(page, name);
+      await createLink(dialog, "Verein");
+      const url = await copyAddress(page, dialog, "Verein");
+      expect((await fetchFeed(url)).status).toBe(200);
+
+      await page.goto("/admin?section=company-external");
+      await expect(toggle).toBeChecked();
+      await toggle.click();
+      await expect(toggle).not.toBeChecked();
+      expect((await fetchFeed(url)).status).toBe(404);
+
+      const asked = page.waitForResponse((response) =>
+        Boolean(response.request().postData()?.includes("x:CalendarLink/set")),
+      );
+      await page.goto("/calendar");
       await asked;
       await page.getByText("Mein Kalender", { exact: true }).click({ button: "right" });
       await expect(page.getByRole("menuitem")).toHaveText([
@@ -181,8 +238,16 @@ test.describe("Link für Externe", () => {
         "Erinnerung",
         "Als .ics exportieren",
       ]);
+
+      await page.goto("/admin?section=company-external");
+      await toggle.click();
+      await expect(toggle).toBeChecked();
+      expect((await fetchFeed(url)).status).toBe(200);
+      await page.goto("/admin?section=company-audit");
+      await expect(page.getByText("Kalender-Links für Externe geändert").first()).toBeVisible();
     } finally {
       await publish(true);
+      await remove();
     }
   });
 
@@ -202,6 +267,10 @@ test.describe("Link für Externe", () => {
       const dialog = page.getByRole("dialog", { name: `Link für Externe zu „${name}“` });
       await createLink(dialog, "Familie");
       expect((await fetchFeed(await copyAddress(page, dialog, "Familie"))).status).toBe(200);
+      await dialog.getByRole("button", { name: "Schließen" }).last().tap();
+      await expect(
+        manage.getByRole("listitem").filter({ hasText: name }).getByText("Link für Externe"),
+      ).toBeVisible();
     } finally {
       await remove();
     }
