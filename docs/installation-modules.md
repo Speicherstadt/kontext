@@ -73,6 +73,17 @@ In the “Location” field of an event, Kontext suggests addresses. For this, t
 - **Own Photon** (for example with only the data for Germany): `PLACES_URL=https://photon.firma.de/api/`.
 - **Fair use:** komoot's public service is meant for moderate use; Kontext queries only after a pause in typing and from three letters on.
 
+## App name and icon { #app-name }
+
+What the installed app, the browser tab and the sign-in page call this server, and the color of its icon. Usually set under [*Administration → App name and icon*](company-texts.md#app-name); what is saved there wins. Without company admin, or as a default, in `.env` or `kontext.env`:
+
+```sh
+KONTEXT_APP_NAME="Kontext Weber"
+KONTEXT_APP_COLOR=blue
+```
+
+Colors: `gray` (default), `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `violet`, `pink`. With any other, or a name over 40 characters, the server does not start and names the variable.
+
 ## Sender logos { #absender-logos }
 
 The Kontext server can fetch the [logos of known companies](architecture-contacts.md#logos) from their websites (https, port 443). This is off, also after an update: without your setting it asks none of them.

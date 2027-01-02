@@ -35,6 +35,7 @@ Look up a setting here. More: [Hardening and blocklists](installation-hardening.
 | `SCHREIBZEUG_CLIENT_SECRET` | empty | secret with which Schreibzeug signs in to Kontext |
 | `SCHREIBZEUG_VERSION` | `latest` | version of the `tristanteu/schreibzeug` image |
 | `PLACES_URL` | Photon by komoot | place suggestions; empty: off ([Location suggestions](installation-modules.md#ortsvorschlage)) |
+| `KONTEXT_APP_NAME`, `KONTEXT_APP_COLOR` | `Kontext`, `gray` | name and icon color of the app, until set in Company admin ([App name and icon](installation-modules.md#app-name)) |
 | `RESTIC_REPOSITORY`, `RESTIC_PASSWORD` | – | target and password of the [backups](installation-backups.md#5-backups) |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | – | keys for an S3 target |
 | `BACKUP_WARN_GB` | `8` | from this backup size on, `backup.sh` writes a warning |
@@ -72,6 +73,8 @@ What the server itself reads. `compose.yaml` sets only the lines under `kontext:
 | `SCHREIBZEUG_CLIENT_ID` | `schreibzeug` | client ID of Schreibzeug (its `OIDC_CLIENT_ID`) |
 | `SCHREIBZEUG_CLIENT_SECRET` | empty | its `OIDC_CLIENT_SECRET`, at least 32 characters |
 | `PLACES_URL` | `https://photon.komoot.io/api/` | Photon for place suggestions; empty: off |
+| `KONTEXT_APP_NAME` | `Kontext` | name of the app, up to 40 characters, until set in Company admin |
+| `KONTEXT_APP_COLOR` | `gray` | color of its icon ([colors](installation-modules.md#app-name)), until set in Company admin |
 | `STATIC_DIR` | empty | the built app; if set, the server serves it as well |
 | `NODE_ENV` | – | `production` in the image; otherwise development values (a fixed secret, admin and LiveKit for development) |
 

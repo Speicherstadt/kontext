@@ -104,6 +104,7 @@ describe("Routen ab dem Stichtag", () => {
 
   it("offen ist nur, was zum Anmelden, Abmelden und Einrichten gehört", () => {
     expect([...OPEN_ROUTES].sort()).toEqual([
+      "GET /api/app",
       "GET /api/auth/get-session",
       "GET /api/auth/sign-in/sso",
       "GET /api/auth/sso/callback",

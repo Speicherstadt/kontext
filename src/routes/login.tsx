@@ -4,6 +4,7 @@ import { type FormEvent, lazy, Suspense, useState } from "react";
 import { type SignInResult, useAuth } from "@/auth/auth";
 import { signedOAuthQuery } from "@/auth/oauth-query";
 import { checkSso, type SsoOutcome, ssoOutcomeOf, startSso } from "@/auth/sso";
+import { AppMark } from "@/components/app-mark";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, Label } from "@/components/ui/input";
@@ -113,15 +114,7 @@ function LoginPage() {
         onSubmit={submit}
         className="flex w-full max-w-sm flex-col gap-5 rounded-2xl border border-border bg-bg p-7 shadow-sm"
       >
-        <div className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="flex size-9 items-center justify-center rounded-[10px] bg-primary text-[16px] font-semibold text-onprimary"
-          >
-            K
-          </span>
-          <span className="text-[18px] font-semibold">{m.app_name()}</span>
-        </div>
+        <AppMark />
         <div className="flex flex-col gap-1">
           <h1 className="m-0 text-[22px] font-semibold">
             {DemoSignIn ? m.demo_title() : m.login_title()}

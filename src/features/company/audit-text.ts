@@ -17,6 +17,7 @@ import type {
   AuditParty,
 } from "../../../server/company/audit-actions";
 import { PROVIDERS } from "../../../server/migration/providers";
+import { appColorText } from "./app-identity";
 import { openDeadlineText } from "./open-deadline-field";
 
 export const AREA_TEXT: Record<AuditArea, () => string> = {
@@ -82,6 +83,7 @@ export const ACTION_TEXT: Record<AuditAction, () => string> = {
   "settings.assistant": m.audit_settings_assistant,
   "settings.assistantRemove": m.audit_settings_assistant_remove,
   "settings.logo": m.audit_settings_logo,
+  "settings.app": m.audit_settings_app,
   "data.backupSettings": m.audit_data_backup_settings,
   "data.backupRun": m.audit_data_backup_run,
   "data.itemsRestore": m.audit_data_items_restore,
@@ -156,6 +158,7 @@ const LABEL: Partial<Record<AuditField, () => string>> = {
   time: m.audit_field_time,
   date: m.audit_field_date,
   secondStep: m.audit_field_second_step,
+  color: m.audit_field_color,
   provider: m.audit_field_provider,
   model: m.audit_field_model,
   address: m.audit_field_address,
@@ -171,6 +174,7 @@ const valueText = ({ field, value }: AuditDetail): string => {
   if (field === "days") return value ? retentionText(Number(value)) : m.audit_field_off();
   if (field === "sentCopy") return SENT_COPY[value as SentCopy]?.() ?? String(value);
   if (field === "openDeadline") return openDeadlineText(Number(value));
+  if (field === "color") return appColorText(String(value));
   if (field === "date") return readingDate(String(value));
   if (field === "secondStep")
     return value === "code" ? m.company_second_step_code() : m.company_second_step_passkey();

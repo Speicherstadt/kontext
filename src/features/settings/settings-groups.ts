@@ -5,6 +5,7 @@
  */
 import {
   Activity,
+  AppWindow,
   ArchiveRestore,
   AtSign,
   BadgeCheck,
@@ -98,6 +99,7 @@ export const COMPANY_GROUPS: SettingsGroup[] = [
   {
     label: m.settings_group_company_look,
     entries: [
+      { id: "company-app", label: m.company_app, icon: AppWindow },
       { id: "company-branding", label: m.company_branding, icon: Stamp },
       { id: "company-signature", label: m.company_signature, icon: Signature },
       { id: "company-legal", label: m.company_legal, icon: Scale },

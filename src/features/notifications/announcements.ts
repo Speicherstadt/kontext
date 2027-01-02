@@ -5,6 +5,7 @@
  */
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef } from "react";
+import { iconAt, shownIdentity } from "@/app-identity/shown";
 import { useClient } from "@/auth/auth";
 import { displayName } from "@/lib/format";
 import { dateKey, locationName, ZONE } from "@/lib/jscalendar";
@@ -28,8 +29,14 @@ export const showNotification = (
   open: (url: string) => void,
 ) => {
   // Android draws the badge (status bar, notification header) from its alpha channel alone: the
-  // opaque app icon became a white square there, so the badge is a white "K" on transparency.
-  const options = { body, tag, icon: "/icon-192.png", badge: "/badge-96.png", data: { url } };
+  // opaque app icon became a white square there, so the badge is a white plane on transparency.
+  const options = {
+    body,
+    tag,
+    icon: iconAt(shownIdentity().color, "icon-192.png"),
+    badge: "/badge-96.png",
+    data: { url },
+  };
   const registration = navigator.serviceWorker?.controller
     ? navigator.serviceWorker.ready
     : Promise.resolve(null);

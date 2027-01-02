@@ -5,6 +5,7 @@
  */
 import { Hono } from "hono";
 import { retentionSchema } from "../chat/chat";
+import { appIdentityRoutes } from "./app-identity";
 import { archiveRoutes } from "./archive-routes";
 import { assistantRoutes } from "./assistant";
 import { createAudit } from "./audit";
@@ -208,6 +209,7 @@ export const createCompanyRoutes = (deps: CompanyDeps) => {
   app.route("/signature", signatureRoutes(deps));
   app.route("/external-hint", externalHintRoutes(deps));
   app.route("/sender-logos", senderLogoRoutes(deps));
+  app.route("/app", appIdentityRoutes(deps));
   app.route("/legal-footer", legalFooterRoutes(deps));
   app.route("/idle-logout", idleLogoutRoutes(deps));
   app.route("/vacation-templates", vacationTemplateRoutes(deps));

@@ -6,6 +6,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Video } from "lucide-react";
 import { type FormEvent, lazy, Suspense, useState } from "react";
+import { useAppIdentity } from "@/app-identity/queries";
+import { AppIcon } from "@/components/app-mark";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
@@ -94,6 +96,7 @@ const Lobby = ({
 };
 
 export const MeetingPage = ({ id }: { id: string }) => {
+  const identity = useAppIdentity();
   const toast = useToast();
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [left, setLeft] = useState(false);
@@ -120,12 +123,7 @@ export const MeetingPage = ({ id }: { id: string }) => {
   return (
     <main className="flex h-dvh flex-col gap-3 bg-bg p-3 text-fg safe-top safe-bottom md:p-5">
       <header className="flex shrink-0 items-center gap-2.5">
-        <div
-          aria-hidden="true"
-          className="flex size-8 items-center justify-center rounded-lg bg-primary text-[13px] font-semibold text-onprimary"
-        >
-          K
-        </div>
+        <AppIcon color={identity.color} className="size-8" />
         <h1 className="m-0 text-[16px] font-semibold">{m.meeting_title()}</h1>
       </header>
       {status === "unavailable" ? (

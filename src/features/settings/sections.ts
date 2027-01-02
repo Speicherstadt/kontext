@@ -37,6 +37,7 @@ export const companySections = [
   "company-backup",
   "company-audit",
   "company-health",
+  "company-app",
   "company-branding",
   "company-sso",
   "phone",

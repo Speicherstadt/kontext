@@ -76,6 +76,22 @@ test.describe("App (PWA)", () => {
     );
   });
 
+  test("hebt weder das Manifest auf noch die großen Symbole in anderen Farben", async ({
+    page,
+  }) => {
+    await controlled(page);
+    const kept = await page.evaluate(async () => {
+      const opened = await Promise.all((await caches.keys()).map((name) => caches.open(name)));
+      const requests = await Promise.all(opened.map((cache) => cache.keys()));
+      return requests.flat().map(({ url }) => new URL(url).pathname);
+    });
+    expect(kept).toEqual(expect.arrayContaining(["/index.html", "/icons/blue/favicon.svg"]));
+    // Name und Symbol der Instanz stehen darin: Eine Änderung soll der Browser ohne neue Version sehen.
+    expect(kept.filter((path) => /^\/(manifest\.webmanifest|icons\/.*\.png)$/.test(path))).toEqual(
+      [],
+    );
+  });
+
   test("lässt die Adresse eines Kalender-Links beim Server", async ({ page }) => {
     await controlled(page);
     const answer = await page.goto("/calfeed/a1-b2.ics");

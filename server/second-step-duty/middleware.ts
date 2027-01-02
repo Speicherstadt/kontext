@@ -13,6 +13,7 @@ import type { SecondStepGate } from "../second-step-gate/gate";
 export const OPEN_ROUTES: ReadonlySet<string> = new Set([
   "GET /healthz",
   "GET /api/version",
+  "GET /api/app",
   "GET /api/auth/get-session",
   "GET /api/auth/sso/callback",
   "GET /api/auth/sign-in/sso",

@@ -123,6 +123,10 @@ const COMPANY_SETTINGS: Record<string, Describe> = {
     renewed(body.apiKey),
   ]),
   "DELETE /assistant": setting("settings.assistantRemove"),
+  "PUT /app": setting("settings.app", ({ body }) => [
+    detail("name", body.name),
+    detail("color", body.color),
+  ]),
   "PUT /branding/logo": setting("settings.logo", ({ body }) => [stored(body.logo)]),
   "PUT /backup/settings": setting("data.backupSettings", (facts) => [
     enabled(facts),

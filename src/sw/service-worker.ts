@@ -18,6 +18,8 @@ import {
   precacheAndRoute,
 } from "workbox-precaching";
 import { NavigationRoute, registerRoute } from "workbox-routing";
+import { askAppIdentity } from "../app-identity/ask";
+import { iconsOf, KONTEXT } from "../lib/app-identity";
 import { subscribeToPush } from "../pwa/push";
 import { isShare, SHARE_CACHE, SHARE_PATH, shareKey } from "../pwa/share-cache";
 
@@ -26,7 +28,14 @@ declare const self: ServiceWorkerGlobalScope & {
 };
 
 cleanupOutdatedCaches();
-precacheAndRoute(self.__WB_MANIFEST);
+/**
+ * Not the web app manifest, which the PWA plugin always adds: The server puts the instance's name and icon into
+ * it, and the browser has to see a change there without waiting for a new version of the app.
+ */
+const PRECACHED = self.__WB_MANIFEST.filter(
+  (entry) => typeof entry === "string" || entry.url !== "manifest.webmanifest",
+);
+precacheAndRoute(PRECACHED);
 
 // Every page of the app is the cached index.html; the server's own paths are not pages.
 registerRoute(
@@ -37,6 +46,7 @@ registerRoute(
       /^\/dav/,
       /^\/calfeed\//,
       /^\/\.well-known/,
+      /^\/manifest\.webmanifest$/,
       new RegExp(`^${SHARE_PATH}`),
     ],
   }),
@@ -119,10 +129,12 @@ self.addEventListener("push", (event) => {
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       // In front, the app shows it in place; a system notification would only interrupt.
       if (windows.some((client) => client.visibilityState === "visible" && client.focused)) return;
+      // The push came from the server; should it not answer now, Kontext's own icon does.
+      const { color } = await askAppIdentity().catch(() => KONTEXT);
       await self.registration.showNotification(notice.title, {
         body: notice.body,
         tag: notice.tag,
-        icon: "/icon-192.png",
+        icon: `${iconsOf(color)}/icon-192.png`,
         badge: "/badge-96.png", // only the alpha counts on Android, see announcements.ts
         data: { url: notice.url },
       });

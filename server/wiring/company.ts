@@ -6,6 +6,7 @@
 
 import { dirname, join } from "node:path";
 import type { Hono } from "hono";
+import type { AppIdentityStore } from "../app-identity/store";
 import type { SessionAccount } from "../categories/routes";
 import type { CategoryStore } from "../categories/store";
 import type { ChatRetention, createChatPruner } from "../chat/retention";
@@ -65,6 +66,7 @@ export type CompanyDeps = {
   signIn: SignIn;
   categories: CategoryStore;
   senderLogos: Logos["senderLogos"];
+  appIdentity: AppIdentityStore;
   smimeAuthorities: AuthorityStore;
   chatRetention: ChatRetention;
   chatPruner: Pick<ReturnType<typeof createChatPruner>, "tick">;
@@ -182,6 +184,7 @@ export const mountCompany = async (app: Hono, deps: CompanyDeps) => {
     settings,
     externalHint: createExternalHintStore(db),
     senderLogos: deps.senderLogos,
+    appIdentity: deps.appIdentity,
     smimeAuthorities: deps.smimeAuthorities,
     signatureDetails,
     migrations,

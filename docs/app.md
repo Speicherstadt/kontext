@@ -24,6 +24,8 @@ Jump to: [Install](#als-app-installieren) · [On the phone](#am-handy) · [Appea
 - **iPhone and iPad:** in Safari tap “Share”, then “Add to Home Screen”. Newer iOS versions only show “Share” after a long tap on the address bar or under “•••”.
 - **PC:** under *Settings → Appearance → App on this device* click “Install as app”, or choose “Install app” in the browser menu.
 
+Several Kontext servers on one device? Each can have [its own name and icon color](company-texts.md#app-name).
+
 Once installed, Kontext has its own window and icon, the number of unread mails on the icon (all inboxes together) and shortcuts for New mail, Calendar and Contacts. You stay signed in until you sign out.
 
 ### Without a network { #ohne-netz }

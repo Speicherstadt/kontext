@@ -9,7 +9,7 @@ Regel kommt im selben Pull Request hierher wie die Änderung, die sie braucht.
 - **Betriebsmodus Operate & Read:** Arbeitswerkzeug für Mail, Kalender, Kontakte, Aufgaben, Chat, Telefonie und
   Dokumente. Ruhe, Scanbarkeit und kurze Wege zählen mehr als Dekoration.
 - **Ruhig und dicht:** klare Linien statt Schatten; Schatten nur an schwebenden Elementen (Dialoge, Popovers, Menüs).
-  Keine Verläufe, außer zum Ausblenden einer Leiste, die zur Seite weitergeht.
+  Keine Verläufe, außer zum Ausblenden einer Leiste, die zur Seite weitergeht, und im App-Symbol.
 - **Eine Hauptaktion je Ansicht** (`primary`); sekundäre Aktionen sind `outline`, `ghost` oder `subtle`, Löschen ist
   `danger`.
 - **Maßstab shadcn/ui (new-york-v4):** Die Höhen der Bausteine (`md` 36 px, `sm` 32 px, Icon-Buttons 36/32 px)
@@ -60,6 +60,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 
 ## Aufbau und Bildschirmgrößen
 
+- **App-Symbol (`src/components/app-mark.tsx`):** das Symbol der Instanz in ihrer Farbe (`dev/icons.ts`), oben in der
+  App-Leiste und mit dem Namen auf den Seiten davor (Anmelden, zweite Stufe, Freigabe). Die Farbe der Oberfläche
+  bleibt Zinc mit blauem Akzent, egal welche das Symbol hat.
 - **App-Leiste links (Desktop):** schmale Navigationsleiste (`src/shell/app-shell.tsx`) für „Start“ (Kürzel `0`) und
   die Module Mail, Kalender, Kontakte, Aufgaben, Chat (`1`–`5`), optional Dokumente/Schreibzeug (`6`) und
   Telefonie sowie Benutzermenü mit Speicherstand und Einstellungen. Wer die Firma verwaltet, hat über
