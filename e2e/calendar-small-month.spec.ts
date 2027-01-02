@@ -152,6 +152,19 @@ test.describe("Kleiner Monat", () => {
     await expect(mini(page, TODAY)).toBeFocused();
   });
 
+  test("nimmt den Fokus mit der Taste T auch von einem Tag im selben Blatt mit", async ({
+    page,
+  }) => {
+    await open(page, "");
+    await mini(page, TODAY).focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(mini(page, "2026-10-27")).toBeFocused();
+    await page.keyboard.press("t");
+    await expect(mini(page, TODAY)).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(mini(page, "2026-10-29")).toBeFocused();
+  });
+
   test("bleibt beim geblätterten Monat, wenn man einen Termin öffnet", async ({ page }) => {
     const client = jmapAs("jonas");
     const accountId = await personalAccountId("jonas");
