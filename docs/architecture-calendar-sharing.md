@@ -98,6 +98,8 @@ the name of an address book (`crates/jmap/src/addressbook/set/patch.rs`).
   therefore goes by the account's type in the directory (`ofColleague`, `src/features/calendar/queries.ts`).
 - **Stalwart administrators** (permission `impersonate`) count as members of every account, so Kontext does not offer
   it to them for a colleague's calendar either; it recognizes them by `mayShare`, which its own sharing never grants.
+  One gap stays: whoever renames a calendar first and becomes an administrator later passes their name and color on with
+  their next change to it, such as hiding it. Nothing in the rights tells this beforehand.
 - **Address books:** only your own can be renamed.
 
 Moving a contact to another address book means
