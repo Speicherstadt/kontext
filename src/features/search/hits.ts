@@ -3,14 +3,25 @@
  * mit denselben Abfragen und Rechten; hier kommen nur wenige je Bereich an.
  */
 import { useNavigate } from "@tanstack/react-router";
-import { CalendarDays, ListChecks, Mail, Search, Settings, User, Users } from "lucide-react";
-import { usePhoneApps } from "@/components/shell/nav-items";
+import {
+  CalendarDays,
+  ListChecks,
+  Mail,
+  Search,
+  Settings,
+  ShieldUser,
+  User,
+  Users,
+} from "lucide-react";
+import { useAdminNav, usePhoneApps } from "@/components/shell/nav-items";
 import { useSettled } from "@/components/use-settled";
 import { useContacts, useContactsAccountId } from "@/contacts-core/queries";
 import { usePeople } from "@/directory/queries";
 import { eventSearch, useEventSearch } from "@/features/calendar/queries";
 import { useMailHits } from "@/features/mail/search-hits";
 import { useVisibleSections } from "@/features/settings/section-list";
+import { sectionTarget } from "@/features/settings/sections";
+import type { SettingsEntry } from "@/features/settings/settings-groups";
 import { useStatusLabel, useTasks } from "@/features/tasks/queries";
 import { containsWords } from "@/lib/contains-words";
 import { displayName, listDate } from "@/lib/format";
@@ -198,29 +209,34 @@ const useTaskHits = (words: string): Source => {
   };
 };
 
-const useSettingsGroup = (text: string): Group => {
+const useSettingsGroups = (text: string): Group[] => {
   const navigate = useNavigate();
   const { own, company: ofCompany } = useVisibleSections();
-  const found = text ? settingHits([...own, ...ofCompany], text) : [];
-  return {
-    id: "settings",
-    label: m.nav_settings(),
-    hits: found.map(({ entry, card }) => ({
+  const groupOf = (id: string, label: string, entries: SettingsEntry[]): Group => ({
+    id,
+    label,
+    hits: (text ? settingHits(entries, text) : []).map(({ entry, card }) => ({
       id: `setting-${entry.id}`,
       title: card ?? entry.label(),
       detail: card ? entry.label() : undefined,
       icon: entry.icon,
       terms: text.split(/\s+/),
-      open: () => navigate({ to: "/settings", search: { section: entry.id } }),
+      open: () => navigate(sectionTarget(entry.id)),
     })),
-  };
+  });
+  return [groupOf("settings", m.nav_settings(), own), groupOf("admin", m.nav_admin(), ofCompany)];
 };
 
 /** Die Bereiche als Sprungziele; ohne Suchtext alle. */
 const useAreas = (text: string): Group => {
   const navigate = useNavigate();
   const apps = usePhoneApps().map(({ to, label, icon }) => ({ to, label: label(), icon }));
-  const areas = [...apps, { to: "/settings" as const, label: m.nav_settings(), icon: Settings }];
+  const admin = useAdminNav();
+  const areas = [
+    ...apps,
+    ...(admin ? [{ to: "/admin" as const, label: m.nav_admin(), icon: ShieldUser }] : []),
+    { to: "/settings" as const, label: m.nav_settings(), icon: Settings },
+  ];
   return {
     id: "areas",
     label: m.search_all_areas(),
@@ -247,11 +263,11 @@ export const useHits = (typed: string): Found => {
   const mail = useMailGroup(asked);
   const events = useEventHits(asked);
   const tasks = useTaskHits(words);
-  const settings = useSettingsGroup(text);
+  const settings = useSettingsGroups(text);
   const areas = useAreas(text);
   const sources = [contacts, mail, events, tasks];
   return {
-    groups: [...sources.map(({ group }) => group), settings, areas].filter(
+    groups: [...sources.map(({ group }) => group), ...settings, areas].filter(
       ({ hits }) => hits.length > 0,
     ),
     searching:

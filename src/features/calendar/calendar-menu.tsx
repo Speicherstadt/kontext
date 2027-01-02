@@ -3,7 +3,7 @@
  * what "Kalender verwalten" offers for it, under the same conditions (calendar-actions.tsx). The
  * rows "Fällige Aufgaben" and "Geburtstage" show or hide, and lead to where their entries are kept.
  */
-import { Bell, Download, Pencil, Share2, Trash2 } from "lucide-react";
+import { Bell, Download, Link, Pencil, Share2, Trash2 } from "lucide-react";
 import type { ReactElement } from "react";
 import { ContextMenu } from "@/components/ui/context-menu";
 import { MenuCheckboxItem, MenuItem, MenuSeparator } from "@/components/ui/menu";
@@ -40,6 +40,11 @@ const CalendarItems = ({ actions, ...shown }: Shown & { actions: CalendarActions
       {can.share ? (
         <MenuItem onSelect={() => open("share")}>
           <Share2 size={16} /> {m.calendar_share()}
+        </MenuItem>
+      ) : null}
+      {can.link ? (
+        <MenuItem onSelect={() => open("link")}>
+          <Link size={16} /> {m.calendar_link()}
         </MenuItem>
       ) : null}
       {can.reminder ? (

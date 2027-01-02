@@ -21,6 +21,12 @@ vi.mock("./mutations", () => ({
     createOne: { mutate: vi.fn(), isPending: false },
   }),
 }));
+// Ob Stalwart Links für Externe erlaubt (calendar-links-queries.test.tsx).
+const offersLinks = vi.hoisted(() => vi.fn(() => false));
+vi.mock("./calendar-links-queries", () => ({
+  useOffersLinks: offersLinks,
+  useIsPublished: () => false,
+}));
 vi.mock("@/auth/auth", () => ({ useClient: () => ({ call: vi.fn() }) }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show: vi.fn() }) }));
 vi.mock("@/directory/queries", () => ({
@@ -47,6 +53,7 @@ const { CalendarList } = await import("./calendar-list");
 afterEach(cleanup);
 beforeEach(() => {
   setVisible.mockReset();
+  offersLinks.mockReset().mockReturnValue(false);
   deleted.mockReset();
   localStorage.clear();
 });
@@ -129,6 +136,21 @@ describe("a calendar's menu in the sidebar", () => {
       "Kalender löschen",
     ]);
     expect(screen.getByRole("menu", { name: "Kalendermenü „Baustellen“" })).toBeTruthy();
+  });
+
+  it("offers a link for people outside where the server allows it", () => {
+    offersLinks.mockReturnValue(true);
+    render(<CalendarList onManage={vi.fn()} />);
+
+    expect(openOn("Baustellen")).toEqual([
+      "Anzeigen",
+      "Name und Farbe",
+      "Teilen",
+      "Link für Externe",
+      "Erinnerung",
+      "Als .ics exportieren",
+      "Kalender löschen",
+    ]);
   });
 
   it("keeps the standard calendar, as Kalender verwalten does", () => {

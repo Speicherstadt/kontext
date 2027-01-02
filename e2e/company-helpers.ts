@@ -21,7 +21,7 @@ export const newEmployee = async (
   fullName: string,
   mailbox?: string,
 ) => {
-  await page.goto("/settings?section=employees");
+  await page.goto("/admin?section=employees");
   await page.getByRole("button", { name: "Mitarbeiter anlegen" }).click();
   const dialog = page.getByRole("dialog", { name: "Mitarbeiter anlegen" });
   await dialog.getByLabel("Name", { exact: true }).fill(fullName);

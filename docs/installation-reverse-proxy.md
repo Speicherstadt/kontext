@@ -7,7 +7,7 @@ description: >-
 
 # Behind an existing reverse proxy { #hinter-einem-reverse-proxy }
 
-If Traefik already holds ports 80 and 443 on the server, as with Coolify, Kontext's Caddy runs only as the distributor over HTTP: no ports 80 and 443 of its own, no certificates. It keeps every way of `deploy/Caddyfile` (`/dav`, autoconfig, Exchange, `/rtc`, MTA-STS, WKD, Schreibzeug, the live streams).
+If Traefik already holds ports 80 and 443 on the server, as with Coolify, Kontext's Caddy runs only as the distributor over HTTP: no ports 80 and 443 of its own, no certificates. It keeps every way of `deploy/Caddyfile` (`/dav`, autoconfig, calendar links, Exchange, `/rtc`, MTA-STS, WKD, Schreibzeug, the live streams).
 
 So Traefik needs one route for all of Kontext's names and gets their certificates. This is described for Compose; the Quadlet files always bring Caddy with ports 80 and 443.
 
@@ -74,6 +74,7 @@ http:
 
 - **Every name Caddy serves** is in the route: `KONTEXT_DOMAIN`, `mta-sts.` and `openpgpkey.` of `MAIL_DOMAIN`, and the name of `SCHREIBZEUG_URL` (only with Documents).
 - **No `compress` or `buffering`** middleware: `/api/live` and `/jmap/eventsource` must arrive unbuffered and uncompressed.
+- **A sign-in in front** of Kontext (forward auth) must leave out `/calfeed/`: [calendar links](calendar-sharing.md#link) are for people without an account.
 - **ActiveSync** keeps a request open for minutes, so leave the entry point's `writeTimeout` at 0 (Traefik's default).
 
 [Backups](installation-backups.md) work as described there; the volumes keep their names.

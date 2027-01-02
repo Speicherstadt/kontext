@@ -140,6 +140,68 @@ describe("design rules", () => {
     expect(offenders(/transition-all|hover:scale/)).toEqual([]);
   });
 
+  describe("Eintritte (DESIGN.md, „Bewegung“)", () => {
+    const css = readFileSync("src/styles.css", "utf8");
+    const keyframes = [...css.matchAll(/@keyframes ([\w-]+) \{([\s\S]*?)\n\}/g)];
+
+    it("bewegen nur `transform` und `opacity` und enden ohne beides", () => {
+      expect(keyframes.length).toBeGreaterThan(0);
+      for (const [, name, body] of keyframes) {
+        const changed = [...body!.matchAll(/^\s+([\w-]+):/gm)].map(([, property]) => property);
+        expect(
+          changed.filter((property) => property !== "transform" && property !== "opacity"),
+          name,
+        ).toEqual([]);
+        // `slide-…` bewegt nur die Bilder zweier Ansichten, die mit der Animation verschwinden.
+        if (!name!.startsWith("slide-")) expect(body, name).not.toMatch(/\bto\b|100%/);
+      }
+      // Ein stehen gebliebenes `transform` lenkte `fixed` und `sticky` darin um.
+      expect(css.match(/animation[^;]*\b(?:both|forwards)\b/g)).toBeNull();
+      const slides = [...css.matchAll(/^(.*)\{\n(?:[^{}]*\n)?\s*animation(?:-name)?: slide-/gm)];
+      expect(slides.length).toBeGreaterThan(0);
+      for (const [, selector] of slides) expect(selector).toContain("::view-transition-");
+    });
+
+    it("geben allem, was über den Ansichten schwebt, einen eigenen Namen", () => {
+      // Ohne ihn läge es am Handy unter den Bildern der gleitenden Ansichten, solange sie gleiten.
+      const floating = allCode().filter(({ text }) => /\benter-(?:notice|pop) fixed\b/.test(text));
+      expect(floating.length).toBeGreaterThan(0);
+      expect(
+        floating
+          .filter(({ text }) => !/\bover-screens-[a-z-]+/.test(text))
+          .map(({ where }) => where),
+      ).toEqual([]);
+      const names = [...css.matchAll(/@utility (over-screens-[\w-]+)/g)].map(([, name]) => name);
+      const used = allCode().flatMap(({ text }) =>
+        [...text.matchAll(/(?<=["'`\s])over-screens-[a-z-]+/g)].map(([name]) => name),
+      );
+      // Ein Name, den zwei zugleich tragen, hebt die ganze Bewegung auf.
+      expect(used.toSorted()).toEqual(names.toSorted());
+    });
+
+    it("kommen aus den Klassen `enter-…`, daneben gibt es nur Pulsieren und Drehen", () => {
+      const defined = new Set(
+        [...css.matchAll(/@utility (enter-[\w-]+)/g)].map(([, name]) => name),
+      );
+      const used = allCode().flatMap(({ where, text }) =>
+        [...text.matchAll(/(?<=["'`\s:])(enter-[a-z-]+)(?=["'`\s])/g)].map(([, name]) => ({
+          where: `${where}: ${name}`,
+          name,
+        })),
+      );
+      expect(new Set(used.map(({ name }) => name))).toEqual(defined);
+      expect(
+        allCode()
+          .filter(({ text }) =>
+            /(?<![\w-])animate-(?!(?:pulse|spin)\b)|@keyframes|\banimation(?:Name)?:|\.animate\(/.test(
+              text,
+            ),
+          )
+          .map(({ where, text }) => `${where}: ${text.trim()}`),
+      ).toEqual([]);
+    });
+  });
+
   it("give a button and a field of the standard size one height and one font size", () => {
     // A form puts them side by side: a 36px button under 40px fields looked lighter than the rest.
     const standard = (file: string, pattern: RegExp) => {
@@ -184,9 +246,29 @@ describe("design rules", () => {
     expect(
       height(
         "src/mail-core/recipient-field.tsx",
-        /boxed \? \(\s*<div className="[^"]*\bmin-h-(\d+)/,
+        /const Box = [\s\S]*?className="relative [^"]*\bmin-h-(\d+)/,
       ),
     ).toBe(height("src/components/ui/input.tsx", /<input[\s\S]*?"h-(\d+) /));
+  });
+
+  it("lassen in einem Umschalter keinen Rand und keine Lücke ohne Ziel (`segments` in styles.css)", () => {
+    const bars = all.filter(({ text }) => /\bflex\b[^"]*\bbg-subtle p-1(?![\w.])/.test(text));
+    expect(bars.length).toBeGreaterThan(5);
+    expect(
+      bars
+        .filter(({ text }) => !/(?<![\w-])segments(?![\w-])/.test(text))
+        .map(({ where }) => where),
+    ).toEqual([]);
+    // Ein <fieldset> legt seinen Inhalt in einen eigenen Kasten, der den Klick am Rand abfängt.
+    const fieldsets = files.filter((file) =>
+      /<fieldset[^>]*\bsegments\b/.test(readFileSync(file, "utf8")),
+    );
+    expect(fieldsets).toEqual([]);
+    // So weit wie der Innenabstand der Leiste (p-1), auch bei größerer Schrift im Browser.
+    const css = readFileSync("src/styles.css", "utf8");
+    expect(css).toMatch(
+      /\.segments > :is\(a, button\)::before \{[^}]*inset: calc\(var\(--spacing\) \* -1\);/,
+    );
   });
 
   /** Bei Touch: DESIGN.md, „Tippziele“. Der Desktop mit Maus bleibt, wie er ist. */

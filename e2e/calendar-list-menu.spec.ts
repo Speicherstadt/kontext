@@ -48,6 +48,7 @@ test.describe("Rechtsklick auf einen Kalender in der Seitenleiste", () => {
       await expect(menu.getByRole("menuitem")).toHaveText([
         "Name und Farbe",
         "Teilen",
+        "Link für Externe",
         "Erinnerung",
         "Als .ics exportieren",
         "Kalender löschen",
@@ -197,7 +198,11 @@ test.describe("Rechtsklick auf einen Kalender in der Seitenleiste", () => {
     await loginAt(page, "/calendar", "anna");
     await page.getByLabel(`${address("info")} anzeigen`).click({ button: "right" });
     const menu = page.getByRole("menu", { name: `Kalendermenü „${address("info")}“` });
-    await expect(menu.getByRole("menuitem")).toHaveText(["Erinnerung", "Als .ics exportieren"]);
+    await expect(menu.getByRole("menuitem")).toHaveText([
+      "Link für Externe",
+      "Erinnerung",
+      "Als .ics exportieren",
+    ]);
   });
 
   test("am Handy: Name und Farbe eines geteilten Kalenders in „Kalender verwalten“ @phone", async ({

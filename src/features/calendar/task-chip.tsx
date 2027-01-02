@@ -72,7 +72,7 @@ export const TaskChip = ({
   stacked = false,
 }: {
   entry: DayTask;
-  /** "sm" in the grids, "md" in the list. */
+  /** "sm" in the grids, "md" in the list, whose `relative` row opens the task all over and shows its focus ring. */
   size?: "sm" | "md";
   /**
    * One of rows right under each other (the all-day row, a month's day): on a phone each row is a
@@ -105,7 +105,7 @@ export const TaskChip = ({
               "group/done flex shrink-0 items-center justify-center",
               size === "sm"
                 ? "-mx-1.5 -my-1 px-1.5 py-1"
-                : "-m-2 p-2 pointer-coarse:-mx-3 pointer-coarse:my-0 pointer-coarse:self-stretch pointer-coarse:px-3",
+                : "relative z-[1] -m-2 p-2 pointer-coarse:-mx-3 pointer-coarse:my-0 pointer-coarse:self-stretch pointer-coarse:px-3",
               touch && "max-md:my-0 max-md:self-stretch max-md:py-0",
             )}
           >
@@ -128,9 +128,11 @@ export const TaskChip = ({
           to="/tasks"
           search={{ task: task.id }}
           className={cn(
-            "flex min-w-0 flex-1 items-baseline gap-1 text-inherit no-underline hover:underline",
+            "flex min-w-0 flex-1 items-baseline gap-1 text-inherit no-underline",
+            size === "sm" && "hover:underline",
             touch && "max-md:self-stretch max-md:items-center",
-            size === "md" && "pointer-coarse:self-stretch pointer-coarse:items-center",
+            size === "md" &&
+              "outline-none after:absolute after:inset-0 pointer-coarse:self-stretch pointer-coarse:items-center",
           )}
         >
           {task.dueTime && !overdue && size === "sm" ? (

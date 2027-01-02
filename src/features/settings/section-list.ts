@@ -1,15 +1,16 @@
 /**
- * Welche Bereiche der Einstellungen jemand sieht: für die Übersicht (settings-nav.tsx) und die Suche
- * über alles (features/search). Ohne die Bereiche selbst, damit die Suche sie nicht mitlädt.
+ * Welche Bereiche der Einstellungen und der Verwaltung jemand sieht: für die Übersichten
+ * (settings-page.tsx) und die Suche über alles (features/search). Ohne die Bereiche selbst, damit die
+ * Suche sie nicht mitlädt.
  */
 import { useStalwartEdition } from "@/company-core/edition";
-import { useIsCompanyAdmin } from "@/company-core/queries";
+import { useAdminRight, useIsCompanyAdmin } from "@/company-core/queries";
 import { useExternalAccounts } from "@/external-accounts/queries";
 import { usePhone } from "@/features/phone/queries";
+import type { Section } from "./sections";
 import {
   COMPANY_GROUPS,
   OWN_GROUPS,
-  type Section,
   type SettingsEntry,
   type SettingsGroup,
 } from "./settings-groups";
@@ -55,6 +56,11 @@ const useSettingsFacts = (): SettingsFacts => ({
   phone: usePhone().enabled,
 });
 
-export const useVisibleGroups = () => visibleGroups(useSettingsFacts());
+/**
+ * Solange die Antwort auf das Recht fehlt, steht die Verwaltung da: Bei einer Störung wäre ihre Übersicht
+ * sonst leer, und ohne das Recht führt die Seite gleich weg (src/routes/_app/admin.tsx).
+ */
+export const useVisibleGroups = () =>
+  visibleGroups({ ...useSettingsFacts(), admin: useAdminRight() !== false });
 
 export const useVisibleSections = () => visibleSections(useSettingsFacts());

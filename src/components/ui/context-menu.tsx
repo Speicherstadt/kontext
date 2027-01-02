@@ -72,6 +72,9 @@ export const menuPlace = (
 
 const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
 
+const firstFocusable = (row: HTMLElement, selector = FOCUSABLE) =>
+  Array.from(row.querySelectorAll<HTMLElement>(selector)).find(takesFocus);
+
 /**
  * What the menu is for and gets the focus back: the link or button clicked or focused inside the
  * element (a folder's row holds its link and "…"; `closest` finds the element itself if it is one),
@@ -82,8 +85,7 @@ const ownerOf = (event: MouseEvent<HTMLElement>): HTMLElement => {
   const row = event.currentTarget;
   const inner = (event.target as HTMLElement).closest<HTMLElement>(FOCUSABLE);
   if (inner && row.contains(inner)) return inner;
-  const first = Array.from(row.querySelectorAll<HTMLElement>(FOCUSABLE)).find(takesFocus);
-  return first ?? row;
+  return firstFocusable(row) ?? row;
 };
 
 /**
@@ -166,9 +168,14 @@ type Props = {
    * selector; fields and marked text always do.
    */
   keep?: string;
+  /**
+   * What gets the focus back instead, as a selector: the same button wherever one clicked, where
+   * the first control would depend on what the element holds (a chat message with or without a link).
+   */
+  returnTo?: string;
 };
 
-export const ContextMenu = ({ menu, label, children, keep }: Props) => {
+export const ContextMenu = ({ menu, label, children, keep, returnTo }: Props) => {
   const [opened, setOpened] = useState<{ place: MenuPlace; owner: HTMLElement } | null>(null);
   /**
    * Whether text was marked as the right button went down: on a Mac the browser marks the word
@@ -191,8 +198,9 @@ export const ContextMenu = ({ menu, label, children, keep }: Props) => {
     // The word the Mac marked goes with it, or the next right-click here would find it marked.
     if (before === false && marksText(event.currentTarget))
       window.getSelection()?.removeAllRanges();
-    const owner = ownerOf(event);
-    setOpened({ place: menuPlace(event.nativeEvent, owner), owner });
+    const clicked = ownerOf(event);
+    const owner = (returnTo && firstFocusable(event.currentTarget, returnTo)) || clicked;
+    setOpened({ place: menuPlace(event.nativeEvent, clicked), owner });
   };
   return (
     <>

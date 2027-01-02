@@ -53,7 +53,7 @@ test.describe("Zweite Stufe als Pflicht", () => {
     test.setTimeout(90_000);
     await login(page, "jonas");
     const boss = await createPerson(page, "Berta Chefin", true);
-    await page.goto("/settings?section=employees");
+    await page.goto("/admin?section=employees");
     const card = page.getByRole("region", { name: "Zweite Stufe für alle" });
     await card.getByRole("button", { name: "Vorschreiben" }).click();
     const dialog = page.getByRole("dialog", { name: "Zweite Stufe vorschreiben" });
@@ -62,7 +62,7 @@ test.describe("Zweite Stufe als Pflicht", () => {
 
     const own = await ownBrowser(browser);
     await signInWithCode(own, boss, await turnOnCode(boss));
-    await own.goto("/settings?section=employees");
+    await own.goto("/admin?section=employees");
     const ownCard = own.getByRole("region", { name: "Zweite Stufe für alle" });
     await ownCard.getByRole("button", { name: "Vorschreiben" }).click();
     const ownDialog = own.getByRole("dialog", { name: "Zweite Stufe vorschreiben" });
@@ -83,11 +83,11 @@ test.describe("Zweite Stufe als Pflicht", () => {
     await notice.getByRole("button", { name: "Hinweis bis morgen schließen" }).click();
     await expect(notice).toHaveCount(0);
 
-    await own.goto("/settings?section=employees");
+    await own.goto("/admin?section=employees");
     await ownCard.getByRole("button", { name: "Ausschalten" }).click();
     await ownCard.getByRole("button", { name: "Ja, weiter" }).click();
     await expect(ownCard).toContainText("Noch freiwillig");
-    await own.goto("/settings?section=company-audit");
+    await own.goto("/admin?section=company-audit");
     await expect(own.getByText("Pflicht zur zweiten Stufe geändert").first()).toBeVisible();
   });
 

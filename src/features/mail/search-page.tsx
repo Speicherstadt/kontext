@@ -53,7 +53,13 @@ export const SearchPage = ({ search }: { search: MailSearch }) => {
       search={search}
       sidebar={
         own ? (
-          <MailSidebar accountId={own.id} mailbox={undefined} view="search" query={search.q} />
+          <MailSidebar
+            accountId={own.id}
+            mailbox={undefined}
+            open={search.folders}
+            view="search"
+            query={search.q}
+          />
         ) : null
       }
       list={

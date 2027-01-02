@@ -1,6 +1,7 @@
 /**
  * What can be done with one calendar, the same in "Kalender verwalten" (its buttons) and on
- * right-click in the sidebar (calendar-menu.tsx): name and colour, share, the default reminder,
+ * right-click in the sidebar (calendar-menu.tsx): name and colour, share, a link for people without
+ * an account, the default reminder,
  * export as .ics, delete. The dialogs live with the calendar's row, not with the menu's items,
  * which are gone once one is chosen.
  */
@@ -16,11 +17,13 @@ import { toCalendarFile } from "@/lib/itip";
 import { m } from "@/paraglide/messages";
 import { ShareDialog } from "../sharing/share-dialog";
 import { CALENDAR_COLORS, calendarChanges } from "./calendar-colors";
+import { CalendarLinksDialog } from "./calendar-links-dialog";
+import { useOffersLinks } from "./calendar-links-queries";
 import { DefaultReminderDialog } from "./default-reminder";
 import { useCalendarMutations } from "./mutations";
 import type { CalendarRef } from "./queries";
 
-export type CalendarDialog = "edit" | "share" | "reminder";
+export type CalendarDialog = "edit" | "share" | "link" | "reminder";
 
 /**
  * Own calendars can be shared and, but for the standard one, deleted; the reminder is for every
@@ -44,6 +47,7 @@ export const calendarActions = (calendar: CalendarRef) => ({
 
 export const useCalendarActions = (calendar: CalendarRef) => {
   const client = useClient();
+  const link = useOffersLinks(calendar);
   const { deleteOne } = useCalendarMutations();
   const confirm = useConfirm();
   const [dialog, setDialog] = useState<CalendarDialog | null>(null);
@@ -73,7 +77,7 @@ export const useCalendarActions = (calendar: CalendarRef) => {
   };
 
   return {
-    can: calendarActions(calendar),
+    can: { ...calendarActions(calendar), link },
     dialog,
     open: setDialog,
     close: () => setDialog(null),
@@ -128,6 +132,7 @@ export const CalendarDialogs = ({
         }}
       />
     );
+  if (dialog === "link") return <CalendarLinksDialog calendar={calendar} onClose={onClose} />;
   if (dialog === "reminder") return <DefaultReminderDialog calendar={calendar} onClose={onClose} />;
   return null;
 };

@@ -109,6 +109,23 @@ Kontext only offers such targets (`src/lib/contact-selection.ts`, `moveTargets`)
 With “Edit” you may change an event in someone else's calendar if you or the calendar's owner organizes it.
 Accepting and declining are only available in your own calendar.
 
+### Links for people outside { #calendar-links }
+
+Stalwart 1.4.0 publishes a calendar as an iCal file at a secret address (`x:CalendarLink`); the browser manages
+the links with the person's token (`src/jmap/calendar-links.ts`). What a link shows is up to Stalwart
+(`crates/groupware/src/calendar/publish.rs`): never attendees, private events only as busy, secret ones not at all.
+
+- **Whether it is offered:** nobody but the admin can read whether links are on (`publishEnable`), nor whether a
+  shared mailbox's role allows them. So Kontext asks Stalwart once per account and page load to create a
+  link for a calendar that does not exist. Stalwart checks the setting and the rights first (`forbidden`), then the calendar
+  (`invalidProperties`; `prepare_link` in `crates/scheduling/src/publish.rs`), so nothing is ever created. Before
+  1.4.0 it answers `unknownMethod`.
+- **For the whole company,** the administration switches `publishEnable` in `x:Calendar` and reloads the settings
+  (`server/company/calendar-links.ts`).
+- **The address** is `/calfeed/<id>-<secret>.ics`. Caddy passes on only files of this form and asks Stalwart for
+  exactly the one it checked; nothing else of Stalwart becomes public.
+- **The service worker** leaves `/calfeed/` alone; otherwise it would open the app instead of the file.
+
 ### Deputy { #vertretung }
 
 *Settings → Deputy* shares all folders of your own mailbox, all your own calendars and address books with a
@@ -119,7 +136,7 @@ before each write the app reloads the objects so that folders created in the mea
 | Level          | Folders (RFC 8621 §2)                                                          | Calendars, address books            |
 | -------------- | ------------------------------------------------------------------------------ | ----------------------------------- |
 | **View**       | `mayReadItems`, `maySetSeen`, `maySetKeywords` (like “View only”; one ACL)     | “View” as above                     |
-| **Edit**       | plus `mayAddItems`, `mayRemoveItems`                                           | “Edit” as above                     |
+| **Edit**       | plus `mayAddItems`, `mayRemoveItems`, `maySetMetadata`                         | “Edit” as above                     |
 
 Creating, renaming, deleting and sharing folders further, and `maySubmit`, stay off: Stalwart only gives
 sender addresses (`Identity/get`) to owners of the account anyway (“You are not an owner of
@@ -128,6 +145,8 @@ account”), so the deputy replies from their own account. The colleague then se
 calendars sees no mailbox; Stalwart then rejects `AddressBook/get` for the account entirely (checked against
 0.16.27).
 
+- `maySetMetadata` lets a moved mail [keep its notes and assignment](architecture-team-mail.md#interne-notizen). Shares
+  made with Kontext 0.2.4 or earlier lack it and still show as “Edit”; sharing again adds it.
 - “Share” sets exactly the chosen level; someone who already had more gets the chosen one.
 - “Who has access” lists every colleague with read or write rights on one of the objects, including from the
   share dialogs, with the highest level per kind and “2 of 3” if not everything is shared.

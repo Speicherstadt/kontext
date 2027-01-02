@@ -31,11 +31,10 @@ const send = async <T,>(path: string, method: string, body?: unknown): Promise<T
   return data as T;
 };
 
-/** Null where the server has no Stalwart key: the path falls through to the app's page. */
+/** Null where the server has no Stalwart key: the route is missing then. */
 const loadSubscriptions = async (): Promise<ShownSubscription[] | null> => {
   const response = await fetch(URL, { credentials: "same-origin" });
-  const json = response.headers.get("content-type")?.includes("application/json");
-  if (response.status === 404 || (response.ok && !json)) return null;
+  if (response.status === 404) return null;
   if (!response.ok) throw new Error(response.statusText);
   return ((await response.json()) as { subscriptions: ShownSubscription[] }).subscriptions;
 };

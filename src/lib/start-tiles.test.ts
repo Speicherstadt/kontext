@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  expectedTiles,
   NO_TILE_CHOICE,
   parseTileChoice,
+  parseTileRows,
   reorderTiles,
   START_TILES,
   shownTiles,
   showTile,
   sortedTiles,
-  tileColumns,
 } from "./start-tiles";
 
 const ALL = [...START_TILES];
@@ -56,10 +57,37 @@ describe("Kacheln der Startseite", () => {
       expect(shownTiles(parseTileChoice(raw), ALL)).toEqual(ALL);
     },
   );
+});
 
-  it("verteilt auf Spalten: die ersten nebeneinander, leere Spalten gibt es nicht", () => {
-    expect(tileColumns(["a", "b", "c", "d", "e"], 3)).toEqual([["a", "d"], ["b", "e"], ["c"]]);
-    expect(tileColumns(["a", "b"], 3)).toEqual([["a"], ["b"]]);
-    expect(tileColumns(["a", "b"], 1)).toEqual([["a", "b"]]);
+describe("Größe der Kacheln beim Laden", () => {
+  it("hält so viele Zeilen frei wie zuletzt, in der gewählten Reihenfolge", () => {
+    const rows = parseTileRows('{"events":0,"mails":3,"calls":2}');
+    const choice = { order: ["calls", "mails"], hidden: ["chat"] };
+    expect(expectedTiles(choice, rows)).toEqual([
+      { id: "calls", rows: 2 },
+      { id: "mails", rows: 3 },
+      { id: "events", rows: 0 },
+      { id: "tasks", rows: 2 },
+    ]);
+  });
+
+  it("verspricht beim ersten Mal weder Telefon noch gemeinsame Postfächer", () => {
+    expect(expectedTiles(NO_TILE_CHOICE, {}).map(({ id }) => id)).toEqual([
+      "events",
+      "mails",
+      "tasks",
+      "chat",
+    ]);
+  });
+
+  it.each([null, "7", "kaputt", "[]", '{"mails":"5"}', '{"mails":-1}', '{"mails":99}'])(
+    "liest aus %s nichts",
+    (raw) => {
+      expect(parseTileRows(raw)).toEqual({});
+    },
+  );
+
+  it("übergeht Kacheln, die es nicht mehr gibt", () => {
+    expect(parseTileRows('{"news":3,"chat":1}')).toEqual({ chat: 1 });
   });
 });

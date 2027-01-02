@@ -7,14 +7,14 @@ description: >-
 
 # Employees and mailboxes { #mitarbeiter-und-postfacher }
 
-Everything about your people is under *Settings → Company → Employees*.
+Everything about your people is under *Administration → Employees*.
 
 Jump to: [Add](#add) · [Change](#change) · [Rules](#rules) · [Someone leaves](#offboarding) · [Delete](#delete) · [Licence](#edition)
 
 ## Add an employee { #add }
 
-1. Open *Settings → Company → Employees* and choose “Add employee”.
-2. Enter name and address, pick the shared mailboxes and, if needed, give the right for the company admin.
+1. Open *Administration → Employees* and choose “Add employee”.
+2. Enter name and address, pick the shared mailboxes and, if needed, tick “Can use Administration”.
 3. Choose “Create”.
 4. Kontext shows the starting password only now. Give it to the person, then choose “Done”.
 
@@ -57,7 +57,14 @@ With forwarding, new mails go to that person only and are no longer filed in the
 
 If offboarding reports an error, the person may already be locked out while the mailbox has not been handed over yet. Check the handover and run “Offboard” again.
 
+- **The person's own [calendar links](calendar-sharing.md#link)** stop working with the lock.
+- **Links to a shared mailbox's calendar** keep working: [give them a new address](calendar-sharing.md#link).
+
 The colleague who takes over can do everything in the mailbox except send as its address.
+
+??? note "Handed over with Kontext 0.2.4 or earlier"
+
+    Mails moved into such a mailbox lose their [internal notes and assignment](mail-team.md#notes); Kontext asks first. Run “Offboard” again with the same colleague, so that they stay. Enter forwarding and the automatic reply again too, as they replace the earlier ones.
 
 ## Delete an account { #delete }
 
@@ -83,7 +90,7 @@ You find it under *Employees → Deleted accounts*:
 **Restore** brings the account back with its mails, calendars, contacts and files. Stalwart only recreates it with name and domain.
 
 - **Kontext adds:** a new password for a person (shown once) and their shared mailboxes, as far as they still exist.
-- **The company admin enters again:** the name, further addresses, the right for the company admin and a blocked access.
+- **The company admin enters again:** the name, further addresses, the right to use *Administration* and a blocked access.
 - **Folders** the person had shared, she shares again.
 
 ## Stalwart Community or Enterprise { #edition }
