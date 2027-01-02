@@ -7,11 +7,11 @@
 import { printPage } from "@/components/print-frame";
 import { printMonth, printWeek } from "@/lib/calendar-print";
 import { calendarPrintDocument } from "@/lib/calendar-print-document";
+import { monthDays } from "@/lib/date-field";
 import { weekdayHeads } from "@/lib/format";
 import { type CalendarEvent, isoWeek } from "@/lib/jscalendar";
 import { LOCALE } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
-import { monthDays } from "./month-view";
 import type { CalendarRef } from "./queries";
 
 const noon = (day: string) => new Date(`${day}T12:00:00Z`);

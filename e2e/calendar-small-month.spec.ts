@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
-import { login } from "./helpers";
+import { listCalendars } from "../src/jmap/calendar";
+import { createEvent, deleteEvent } from "../src/jmap/calendar-write";
+import { jmapAs, login, personalAccountId, unique } from "./helpers";
 
 /**
  * Der kleine Monat in der Seitenleiste: gefüllt der gewählte Tag, blau getönt die gezeigten Tage,
@@ -126,6 +128,14 @@ test.describe("Kleiner Monat", () => {
     await expect(mini(page, "2026-10-15")).toHaveCSS("background-color", "rgb(9, 9, 11)");
   });
 
+  test("lässt heute unter der Maus blau, nur kräftiger", async ({ page }) => {
+    await open(page, "?view=week&date=2026-10-27");
+    const color = () => mini(page, TODAY).evaluate((day) => getComputedStyle(day).backgroundColor);
+    await expect.poll(color).toMatch(TINT);
+    await mini(page, TODAY).hover();
+    await expect.poll(color).toMatch(/0\.3\)$/);
+  });
+
   test("lässt die Seitenleiste in einem niedrigen Fenster scrollen", async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 480 });
     await open(page, "?date=2026-10-14");
@@ -226,6 +236,39 @@ test.describe("Gewählter Tag und heute in der Ansicht", () => {
       "date",
     );
     await expect(page.locator('[data-day-header][aria-current="date"]')).toHaveCount(1);
+  });
+
+  test("nennt in der Liste den Tag heute", async ({ page }) => {
+    const client = jmapAs("jonas");
+    const accountId = await personalAccountId("jonas");
+    const [calendar] = await listCalendars(client, accountId);
+    // Die Liste zeigt nur Tage, an denen etwas steht.
+    const ids = await Promise.all(
+      [TODAY, "2026-10-29"].map((day) =>
+        createEvent(client, accountId, calendar!.id, {
+          title: unique("Liste"),
+          start: `${day}T10:00:00`,
+          timeZone: "Europe/Berlin",
+          duration: "PT1H",
+        }),
+      ),
+    );
+    try {
+      await open(page, "?view=agenda&date=2026-10-27");
+      const heading = (name: string) => page.getByRole("heading", { name, exact: true });
+      await expect(heading("Mittwoch, 28. Oktober")).toHaveAttribute("aria-current", "date");
+      await expect(heading("Donnerstag, 29. Oktober")).not.toHaveAttribute("aria-current");
+    } finally {
+      for (const id of ids) await deleteEvent(client, accountId, id);
+    }
+  });
+
+  test("füllt am Handy im Monat den gewählten Tag und tönt heute @phone", async ({ page }) => {
+    await open(page, "?view=month&date=2026-10-27");
+    await expect(circle(page, "2026-10-27")).toHaveCSS("background-color", PRIMARY);
+    await expect(circle(page, TODAY)).toHaveCSS("background-color", TINT);
+    await expect(circle(page, TODAY)).toHaveCSS("color", INK);
+    await expect(circle(page, "2026-10-29")).toHaveCSS("background-color", CLEAR);
   });
 
   test("nennt am Handy in der Wochenleiste den gewählten Tag und heute @phone", async ({

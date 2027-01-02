@@ -69,8 +69,9 @@ type DayState = { selected: boolean; today: boolean; inMonth: boolean; shown: bo
 /** Genau eine Farbe je Tag: `dark:` der gedämpften Tage gewönne sonst gegen die anderen. */
 const dayColor = ({ selected, today, inMonth, shown }: DayState): string =>
   cn(
-    // Auf dem Band hebt `--hover` nichts hervor (dunkel 1,0:1), die Farbe der Seite schon.
-    !selected && (shown ? "hover:bg-bg" : "hover:bg-hover"),
+    // Auf dem Band hebt `--hover` nichts hervor (dunkel 1,0:1), die Farbe der Seite schon. Heute
+    // behält sein Blau; kräftiger als /30 fiele die Zahl darauf unter 4,5:1.
+    !selected && (today ? "hover:bg-accent/30" : shown ? "hover:bg-bg" : "hover:bg-hover"),
     // Other months' days dimmed as far as WCAG AA's 4.5:1 allows, also on the tint (4.6:1, dark 4.9:1).
     markColor({ selected, today }) ?? (inMonth ? "text-fg" : "text-muted dark:text-muted/80"),
   );

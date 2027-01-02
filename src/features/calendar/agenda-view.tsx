@@ -1,5 +1,6 @@
 /** The coming appointments as a list, grouped by day – handy on a phone. */
 import { Repeat } from "lucide-react";
+import { COLOR_DOT } from "@/components/ui/color-choice";
 import { cn } from "@/lib/cn";
 import {
   type CalendarEvent,
@@ -106,8 +107,10 @@ const AgendaItem = ({ event, invitation }: { event: CalendarEvent; invitation: b
         aria-hidden="true"
         style={calendarColor(event)}
         className={cn(
-          "mt-1 size-2 shrink-0 rounded-full",
-          invitation ? "border border-dashed border-muted" : "bg-[var(--cal)]",
+          "mt-1 size-2 shrink-0",
+          invitation
+            ? "rounded-full border border-dashed border-muted"
+            : ["bg-[var(--cal)]", COLOR_DOT],
         )}
       />
       <span className="flex min-w-0 flex-1 flex-col">

@@ -43,7 +43,7 @@ Jump to: [Keyboard](accessibility-keyboard.md) · [Screen readers](#screen-reade
 **Forced colors** (contrast themes on Windows):
 
 - **Controls:** the system draws the checkboxes; switches and the dots for something new show in system colors.
-- **Keep their colors:** the dots of categories and the color pickers of categories and calendars.
+- **Keep their colors:** the dots of categories and events and the color pickers of categories and calendars.
 - **Selected, open or highlighted** things (menus, lists, filters, navigation, chosen color) have a frame in the system's highlight color.
 - **Not yet:** the size and color menus of the editor do not show the current choice.
 - **Disabled controls** take the system's color for disabled text.

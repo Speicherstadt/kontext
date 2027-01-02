@@ -42,7 +42,8 @@ export const DayStrip = ({
           <span
             className={cn(
               "font-mono text-[16px] font-medium",
-              day === today && day !== selected && "text-accent forced-colors:underline",
+              day === today && "forced-colors:underline",
+              day === today && day !== selected && "text-accent",
             )}
           >
             {Number(day.slice(8))}

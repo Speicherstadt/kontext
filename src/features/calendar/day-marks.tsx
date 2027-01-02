@@ -38,7 +38,7 @@ export const useDayMarks = ({ selected, today }: { selected?: string; today: str
 export const markColor = ({ selected, today }: { selected: boolean; today: boolean }) => {
   if (selected)
     return today
-      ? "bg-accent-fill font-medium text-white"
+      ? "bg-accent-fill font-medium text-white forced-colors:underline"
       : "bg-primary font-medium text-onprimary";
   return today ? "bg-accent/24 font-semibold text-today-ink forced-colors:underline" : undefined;
 };

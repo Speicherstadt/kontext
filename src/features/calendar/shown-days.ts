@@ -1,7 +1,7 @@
 /** Welche Tage eine Ansicht des Kalenders zeigt und welche sie lädt. */
+import { monthDays } from "@/lib/date-field";
 import { addDays, weekDays } from "@/lib/jscalendar";
 import { workWeek } from "@/lib/work-hours";
-import { monthDays } from "./month-view";
 
 export type View = "day" | "week" | "workweek" | "month" | "agenda";
 
