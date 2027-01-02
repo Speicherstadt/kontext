@@ -250,6 +250,8 @@
     *,
     ::before,
     ::after {
+      /* Schon vorbei, ehe das erste Bild kommt: Sonst stünde es einmal halb durchsichtig da. */
+      animation-delay: -1ms !important;
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
