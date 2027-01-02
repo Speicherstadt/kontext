@@ -1,15 +1,15 @@
 ---
 title: "Share, subscribe and import calendars"
 description: >-
-  Show and share calendars, add public holidays, subscribe to iCal addresses, import and export
-  .ics files and set a default reminder per calendar.
+  Show and share calendars, give people outside a link, add public holidays, subscribe to iCal
+  addresses, import and export .ics files and set default reminders.
 ---
 
 # Manage calendars { #kalender-verwalten }
 
 Most of this happens under *Manage calendars* or in the calendar sidebar.
 
-Jump to: [Share](#share) · [Holidays](#holidays) · [Subscribe](#subscribe) · [Import](#import) · [Export](#export)
+Jump to: [Share](#share) · [Link](#link) · [Holidays](#holidays) · [Subscribe](#subscribe) · [Import](#import) · [Export](#export)
 
 ## Show and hide { #show }
 
@@ -24,6 +24,7 @@ Right-click it in the sidebar, or use the context-menu key or Shift+F10 on its c
 | --- | --- |
 | *Show* | every calendar; the only entry on *Tasks due* and *Birthdays* |
 | *Name and color*, *Share* | your own calendars |
+| *Link for people outside* | your own calendars and those of shared mailboxes, if the server allows it |
 | *Delete calendar* | your own, not the default calendar |
 | *Reminder* | calendars you may edit |
 | *Export as .ics* | every calendar |
@@ -54,6 +55,30 @@ Example: “Baustellen” (construction sites), one day before by mail.
 
 Share a calendar as availability only, read or edit. To share all calendars with mailbox and contacts at once,
 use [Deputy](mail-rules.md#deputy).
+
+## Link for people without an account { #link }
+
+A link lets someone outside subscribe to a calendar, for example your tax advisor or a club, in Google, Outlook, Apple or another program. They only see it; nobody can change anything through it.
+
+1. Right-click the calendar and choose *Link for people outside*, or click the chain in *Manage calendars*.
+2. Enter who it is for and what it shows; “Valid until” is optional and includes that day.
+3. Click “Create link”, then the copy icon, and send the address.
+
+| Shows | What people see |
+| --- | --- |
+| *Busy times only* (default) | when you are busy, no titles, places or notes |
+| *With details* | also title, place, notes, categories and the link to a video meeting; private events only as busy |
+
+- **In *Manage calendars*,** “Link for people outside” under a calendar's name shows that a link is valid right now.
+- **Anyone with the address** sees the calendar, so treat it like a password.
+- **Never shown:** attendees, and events another program marked as confidential.
+- **Past events:** up to about a year back.
+- **Last fetched** tells you whether a link is still used; it is updated at most once an hour.
+- **New address:** the old one stops working at once. Use it if the address got into the wrong hands.
+- **Calendars of info@ & Co:** all members see and manage the same links. They keep working when someone leaves the mailbox; if that person knew the address, give the link a new one.
+- **Entry missing?** Your server is older than Stalwart 1.4.0, lacks the rights or has the links turned off ([for administrators](installation-updates.md#calendar-links)).
+
+[How links work](architecture-calendar-sharing.md#calendar-links)
 
 ## Public holidays { #holidays }
 

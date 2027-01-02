@@ -12,7 +12,7 @@ export const FilterChips = ({
   // One line each ("Mir zugewiesen" broke in two); a narrow list scrolls the chips instead.
   <nav
     aria-label={m.mail_filter()}
-    className="flex min-w-0 max-w-full gap-1 self-start overflow-x-auto rounded-[10px] bg-subtle p-1 [scrollbar-width:none]"
+    className="segments flex min-w-0 max-w-full gap-1 self-start overflow-x-auto rounded-[10px] bg-subtle p-1 [scrollbar-width:none]"
   >
     {options.map((option) => (
       <Link
@@ -24,7 +24,7 @@ export const FilterChips = ({
         aria-current={option.on ? "page" : undefined}
         className={cn(
           "tap-area flex h-7 pointer-coarse:h-9 shrink-0 items-center whitespace-nowrap rounded-md px-3 text-[13px] no-underline",
-          option.on ? "bg-bg text-fg shadow-sm" : "text-muted",
+          option.on ? "bg-bg text-fg shadow-sm" : "text-muted hover:text-fg",
         )}
       >
         {option.label}

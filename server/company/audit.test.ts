@@ -377,6 +377,12 @@ const CASES: Record<string, Case> = {
     action: "security.exchange",
     details: { enabled: false },
   },
+  "PUT /calendar-links": {
+    path: "/calendar-links",
+    body: { enabled: false },
+    action: "security.calendarLinks",
+    details: { enabled: false },
+  },
   "PUT /phishing-report": {
     path: "/phishing-report",
     body: { address: "it@firma.de" },
