@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CalendarEvent } from "./jscalendar";
 import {
+  clearedWith,
   type EventNotice,
   eventChange,
   eventNow,
@@ -97,7 +98,7 @@ describe("withoutRefilings", () => {
   const changes = (history: EventNotice[], existing: string[]) =>
     withoutRefilings(
       history.filter((n) => n.type !== "created"),
-      history,
+      history.filter((n) => n.type !== "updated"),
       new Set(existing),
     ).map(eventChange);
 
@@ -136,6 +137,48 @@ describe("withoutRefilings", () => {
 
   it("nennt abgesagt, was in einen Kalender wechselte, den die Person nicht sieht", () => {
     expect(changes([entry("1", "destroyed")], [])).toEqual(["cancelled"]);
+  });
+
+  it("behält eine Verschiebung, auch wenn der Termin danach den Kalender wechselte", () => {
+    const moved = { ...entry("1", "updated"), eventPatch: { start: "2026-11-12T09:00:00" } };
+    expect(changes([entry("3", "created"), entry("2", "destroyed"), moved], ["e1"])).toEqual([
+      null,
+      "moved",
+    ]);
+  });
+
+  it("vergleicht nur mit dem Eintrag im neuen Kalender, nicht mit einem späteren Entfernen", () => {
+    const later = entry("2", "destroyed", { start: "2026-11-12T09:00:00" });
+    expect(changes([later, entry("1", "destroyed")], [])).toEqual(["cancelled", null]);
+  });
+
+  it.each([
+    ["neu", {}, { description: "Leiter mitbringen" }],
+    ["weg", { description: "Leiter mitbringen" }, {}],
+  ])("nennt geändert, wenn die Beschreibung mit dem Kalender %s ist", (_, before, after) => {
+    expect(
+      changes([entry("2", "created", after), entry("1", "destroyed", before)], ["e1"]),
+    ).toEqual(["changed"]);
+  });
+
+  it("hält gleiche Orte nicht für eine Änderung", () => {
+    const at = () => ({ locations: { l1: { name: "Lager" } } });
+    expect(changes([entry("2", "created", at()), entry("1", "destroyed", at())], ["e1"])).toEqual([
+      null,
+    ]);
+  });
+});
+
+describe("clearedWith", () => {
+  it("nimmt die älteren, nicht gezeigten Hinweise zum selben Termin mit", () => {
+    const list = [
+      { ...notice("destroyed"), id: "5" },
+      { ...notice("updated", {}), id: "4" },
+      { ...notice("updated", { title: "Neu" }), id: "3" },
+      { ...notice("updated", {}), id: "2", calendarEventId: "e2" },
+    ];
+    expect(clearedWith(list, "5")).toEqual(["5", "4"]);
+    expect(clearedWith(list, "3")).toEqual(["3"]);
   });
 });
 

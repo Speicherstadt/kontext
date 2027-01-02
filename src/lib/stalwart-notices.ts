@@ -123,6 +123,20 @@ export const withoutRefilings = (
   });
 
 /**
+ * Was mit einem Hinweis verschwindet: er selbst und die älteren zu seinem Termin, die die Glocke
+ * nicht zeigt. Bliebe ein älteres `destroyed` ohne das neuere zurück, gälte es selbst als Absage.
+ * `notices` neueste zuerst.
+ */
+export const clearedWith = (notices: EventNotice[], id: string): string[] => {
+  const at = notices.findIndex((notice) => notice.id === id);
+  const eventId = notices[at]?.calendarEventId;
+  const hidden = notices
+    .slice(at + 1)
+    .filter((older) => eventId && older.calendarEventId === eventId && !eventChange(older));
+  return [id, ...hidden.map((older) => older.id)];
+};
+
+/**
  * The event as it is now: the snapshot before the change with the patch's whole properties. Ohne
  * lesbaren Beginn (eine Aufgabe aus einem anderen Programm) keiner: Der Hinweis nennt dann den Tag
  * der Änderung.

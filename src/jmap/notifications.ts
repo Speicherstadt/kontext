@@ -24,14 +24,16 @@ export const getShareNotices = async (client: JmapClient, accountId: string) =>
     )
   ).list;
 
-/** At most this many changed appointments per account, the newest. */
-const NEWEST_CHANGES = 50;
-
 /**
- * Zu den entfernten Terminen auch ihre neuen Einträge: je einer vom Anlegen und von jedem Wechsel
- * des Kalenders.
+ * At most this many changed appointments per account, the newest. Mehr, als die Glocke zeigt: Ein
+ * Wechsel des Kalenders zählt mit und fällt erst danach weg.
  */
-const REFILINGS = 4 * NEWEST_CHANGES;
+const NEWEST_CHANGES = 200;
+/**
+ * Zu den entfernten Terminen auch ihre neuen Einträge, je einer vom Anlegen und von jedem Wechsel.
+ * Mehr nimmt ein get nicht an (`maxGetResults`).
+ */
+const REFILINGS = 500;
 
 /** Die Hinweise, auf die `filter` passt, neueste zuerst, und was `also` dazu noch fragt. */
 const queryEventNotices = async (
@@ -113,10 +115,10 @@ export const dismissNotice = async (
   client: JmapClient,
   type: NoticeType,
   accountId: string,
-  id: string,
+  ids: string[],
 ): Promise<void> => {
   assertSetOk(
-    await client.call(`${type}/set`, { accountId, destroy: [id] }, USING[type]),
+    await client.call(`${type}/set`, { accountId, destroy: ids }, USING[type]),
     "Hinweis",
   );
 };
