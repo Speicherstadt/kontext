@@ -1,8 +1,8 @@
 ---
 title: "Turn on optional features"
 description: >-
-  Turn on calls, Documents, location suggestions, sender logos and AI agents on your own Kontext
-  server, name the app, and see which settings and ports each needs.
+  Turn on calls, Documents, location suggestions, sender logos and AI agents on your own
+  server and name the app, with the settings and ports each one needs.
 ---
 
 # Optional features
