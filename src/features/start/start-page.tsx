@@ -24,7 +24,7 @@ import { EventTile } from "./event-tile";
 import { MailRows } from "./mail-tile";
 import { TaskTile } from "./task-tile";
 import { Tile } from "./tile";
-import { START_PAGE } from "./tile-placeholder";
+import { GreetingPlaceholder, START_PAGE } from "./tile-placeholder";
 import { type StartData, useStart } from "./use-start";
 
 const longDay = new Intl.DateTimeFormat(LOCALE, {
@@ -45,17 +45,29 @@ const greeting = (now: Date, name: string): string => {
   return name ? named({ name }) : plain();
 };
 
+/** Die Begrüßung erst mit dem Namen: Er käme sonst einen Augenblick nach ihr. */
+const Greeting = ({ data: { now, me, people, nameLoading } }: { data: StartData }) => {
+  const name = firstName(people.find(({ id }) => id === me)?.name ?? "");
+  return (
+    <h1 className="m-0 text-[22px] leading-7 font-semibold">
+      {nameLoading && !name ? (
+        <>
+          <span className="sr-only">{greeting(now, "")}</span>
+          <GreetingPlaceholder />
+        </>
+      ) : (
+        greeting(now, name)
+      )}
+    </h1>
+  );
+};
+
 const Header = ({ data, onCustomize }: { data: StartData; onCustomize: () => void }) => {
   return (
     <header className="flex flex-col gap-4">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="m-0 text-[22px] leading-7 font-semibold">
-            {greeting(
-              data.now,
-              firstName(data.people.find(({ id }) => id === data.me)?.name ?? ""),
-            )}
-          </h1>
+          <Greeting data={data} />
           <p className="m-0 mt-1 text-[14px] leading-5 text-muted">{longDay.format(data.now)}</p>
         </div>
         <Button

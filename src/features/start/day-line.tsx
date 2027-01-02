@@ -3,6 +3,7 @@ import { CircleCheck } from "lucide-react";
 import type { StartTile } from "@/lib/start-tiles";
 import { m } from "@/paraglide/messages";
 import { NextEvent } from "./event-tile";
+import { DayLinePlaceholder } from "./tile-placeholder";
 import type { StartData } from "./use-start";
 
 type Count = number | string;
@@ -41,12 +42,7 @@ const otherFacts = (data: StartData): Fact[] => [
 const factsOf = (data: StartData): Fact[] => {
   const visible = (facts: Fact[]) => facts.filter(({ tile }) => data.shown.includes(tile));
   const main = visible(mainFacts(data));
-  // Solange etwas lädt, ist offen, ob die Zeile leer bleibt: Sonst wechselte ihr Text gleich wieder.
-  const loading = data.shown.some((id) => {
-    const { isPending, noAnswer } = data.stateOf(id);
-    return isPending && !noAnswer;
-  });
-  return main.length || loading ? main : visible(otherFacts(data));
+  return main.length ? main : visible(otherFacts(data));
 };
 
 /** „✓ Alles erledigt · Nächster Termin: …“; der Termin ist gekürzt, wenn er nicht in die Zeile passt. */
@@ -63,11 +59,14 @@ const AllDone = ({ data: { next, shown, today } }: { data: StartData }) => (
   </span>
 );
 
-/** „3 Termine, 7 neue Mails, 1 überfällige Aufgabe, 2 ungelesene Chats“ */
-export const DayLine = ({ data }: { data: StartData }) =>
-  data.done ? (
-    <AllDone data={data} />
-  ) : (
+/**
+ * „3 Termine, 7 neue Mails, 1 überfällige Aufgabe, 2 ungelesene Chats“, erst wenn alles geladen ist:
+ * Sonst wüchse der Satz vor den Augen und hieße am Ende vielleicht „Alles erledigt“.
+ */
+export const DayLine = ({ data }: { data: StartData }) => {
+  if (data.loading) return <DayLinePlaceholder />;
+  if (data.done) return <AllDone data={data} />;
+  return (
     // Was nicht mehr in die Zeile passt, bricht als Ganzes um und ist damit nicht zu sehen.
     <span className="flex h-5 flex-wrap overflow-hidden">
       {factsOf(data).map(({ text, late }, index) => (
@@ -78,3 +77,4 @@ export const DayLine = ({ data }: { data: StartData }) =>
       ))}
     </span>
   );
+};

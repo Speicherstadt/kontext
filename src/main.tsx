@@ -1,7 +1,12 @@
 // First: the language choice must be known before any module formats a date.
 import "@/lib/locale";
 import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createHashHistory, createRouter, RouterProvider } from "@tanstack/react-router";
+import {
+  createHashHistory,
+  createRouter,
+  RouterProvider,
+  useRouterState,
+} from "@tanstack/react-router";
 import { StrictMode, useCallback } from "react";
 import { createRoot } from "react-dom/client";
 import { forgetAccountData } from "@/auth/account-data";
@@ -240,6 +245,15 @@ declare module "@tanstack/react-router" {
   }
 }
 
+/**
+ * Bis der Router die erste Seite geladen hat, zeigt er nichts: Zwischen dem Ladebild von oben und der
+ * Seite blitzte sonst eine leere auf.
+ */
+const UntilFirstPage = () => {
+  const waits = useRouterState({ router, select: ({ matches }) => matches.length === 0 });
+  return waits && opensApp(routePath()) ? <StartScreen tiles={opensStart(routePath())} /> : null;
+};
+
 const App = () => {
   const onAuthChange = useCallback((client: JmapClient | null) => {
     // In der Demo leben die Daten in der Seite: Wer die Person wechselt, soll sie wiederfinden.
@@ -266,6 +280,7 @@ const App = () => {
         <ToastProvider>
           <TooltipProvider>
             <ConfirmProvider>
+              <UntilFirstPage />
               <RouterProvider router={router} />
             </ConfirmProvider>
           </TooltipProvider>

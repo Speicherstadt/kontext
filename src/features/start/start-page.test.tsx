@@ -44,6 +44,7 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@/directory/queries", () => ({
   useMe: () => state.current.me,
+  usePrincipals: () => ({ isLoading: false }),
   usePeople: () => [
     { id: "me", name: "Jonas Weber", email: "" },
     { id: "anna", name: "Anna Weber", email: "" },
@@ -191,6 +192,16 @@ describe("Startseite", () => {
     state.current.chat.channels = [unread("a"), unread("b")];
     render(<StartPage />);
     expect(line()).toBe("1 Termin, 2 neue Mails, 1 überfällige Aufgabe, 2 ungelesene Chats");
+  });
+
+  it("nennt nichts, ehe alles geladen ist, auch das Telefon: Der Satz wüchse sonst", () => {
+    state.current.feed.mails = [mail("1", "Angebot")];
+    state.current.phone.isPending = true;
+    const { rerender } = render(<StartPage />);
+    expect(line()).toBe("");
+    state.current.phone = { ...state.current.phone, isPending: false, noAnswer: true };
+    rerender(<StartPage />);
+    expect(line()).toBe("1 neue Mail");
   });
 
   it("nennt anderes Offenes nur, wenn die Zeile sonst leer wäre, und erst, wenn alles da ist", () => {

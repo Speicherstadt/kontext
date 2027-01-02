@@ -22,6 +22,20 @@ export const START_PAGE =
 
 export const TILE = "rounded-xl border border-border bg-bg p-2";
 
+/** Anstelle der Begrüßung, solange der Name fehlt. */
+export const GreetingPlaceholder = () => (
+  <span aria-hidden="true" className="flex h-7 items-center">
+    <Bar className="h-5 w-52 rounded-md" />
+  </span>
+);
+
+/** Anstelle der Zeile unter dem Datum (day-line.tsx). */
+export const DayLinePlaceholder = () => (
+  <span aria-hidden="true" className="flex h-5 items-center">
+    <Bar className="w-60 max-w-full" />
+  </span>
+);
+
 /** So hoch ist eine Zeile am Handy; ab `md` haben alle dieselbe Höhe. */
 const PHONE_HEIGHT: Record<StartTile, string> = {
   events: "h-16.5",

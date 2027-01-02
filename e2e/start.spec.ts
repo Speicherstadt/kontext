@@ -77,6 +77,28 @@ const tileBoxes = (page: Page) =>
     }),
   );
 
+type LoadingFrame = { tiles: string; line: string; greeting: string };
+type LoadingWindow = Window & { loadingFrames?: LoadingFrame[] };
+
+/** Hält ab dem nächsten Laden jedes Bild fest: wo die Kacheln stehen und was darüber zu lesen ist. */
+const recordLoading = (page: Page) =>
+  page.addInitScript(() => {
+    const frames: LoadingFrame[] = [];
+    (window as LoadingWindow).loadingFrames = frames;
+    const look = () => {
+      // Platzhalter und Kachel haben denselben Rahmen.
+      const boxes = [...document.querySelectorAll(".rounded-xl.border.p-2")];
+      const visible = document.querySelector("main h1:not(:has(.sr-only))");
+      frames.push({
+        tiles: boxes.map((box) => Math.round(box.getBoundingClientRect().y)).join(),
+        line: document.querySelector("header > p")?.textContent ?? "",
+        greeting: visible?.textContent ?? "",
+      });
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+
 test.describe("Startseite", () => {
   test("öffnet nach der Anmeldung und mit „0“; ein Link behält sein Ziel", async ({ page }) => {
     await loginAt(page, "/", "max");
@@ -256,6 +278,36 @@ test.describe("Startseite", () => {
     const loaded = await tileBoxes(page);
     expect(loading.map(({ y }) => Math.round(y))).toEqual(settled.map(({ y }) => Math.round(y)));
     expect(loaded.map(({ y }) => Math.round(y))).toEqual(settled.map(({ y }) => Math.round(y)));
+  });
+
+  test("baut sich beim Laden ohne Flackern auf: kein leeres Bild, kein Springen", async ({
+    page,
+  }) => {
+    await somethingWaits();
+    await loginAt(page, "/start", "max");
+    await expect(tile(page, "Neue Mails").getByRole("listitem").first()).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem("kontext.start.rows")))
+      .toBeTruthy();
+    await recordLoading(page);
+    // Jede Quelle antwortet zu einer anderen Zeit: So zeigt sich jeder Zwischenstand.
+    for (const [path, ms] of [
+      [/\/api\/tasks/, 200],
+      [/\/api\/chat\/channels$/, 400],
+      [/\/api\/phone/, 600],
+    ] as const)
+      await page.route(path, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, ms));
+        await route.continue();
+      });
+    await page.reload();
+    await expect(page.locator("header > p")).toContainText(/neue Mail/);
+    const frames = await page.evaluate(() => (window as LoadingWindow).loadingFrames ?? []);
+    const distinct = (values: string[]) => [...new Set(values)];
+    const started = frames.slice(frames.findIndex(({ tiles }) => tiles !== ""));
+    expect(distinct(started.map(({ tiles }) => tiles))).toHaveLength(1);
+    expect(distinct(started.map(({ line }) => line))).toHaveLength(2);
+    expect(distinct(started.map(({ greeting }) => greeting))).toHaveLength(2);
   });
 
   test("steht in der Suche über alles", async ({ page }) => {

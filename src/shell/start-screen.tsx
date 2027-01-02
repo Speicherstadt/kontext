@@ -8,7 +8,12 @@ import { useListColumn } from "@/components/shell/list-column";
 import { openWith } from "@/components/shell/open-with";
 import { Bar, ListPlaceholder, Loading, PlaceholderNav } from "@/components/ui/placeholder";
 import { tileChoice, tileRows } from "@/features/start/settings";
-import { START_PAGE, TilePlaceholder } from "@/features/start/tile-placeholder";
+import {
+  DayLinePlaceholder,
+  GreetingPlaceholder,
+  START_PAGE,
+  TilePlaceholder,
+} from "@/features/start/tile-placeholder";
 import { cn } from "@/lib/cn";
 import { expectedTiles } from "@/lib/start-tiles";
 
@@ -83,10 +88,10 @@ const TilesPlaceholder = () => (
   <div className="flex h-full min-w-0 flex-1 flex-col">
     <Loading className="min-h-0 flex-1 overflow-hidden">
       <div aria-hidden="true" className={cn(START_PAGE, "pb-0")}>
-        <div className="flex h-22 flex-col pt-1">
-          <Bar className="h-5 w-52 rounded-md" />
-          <Bar className="mt-3 w-32" />
-          <Bar className="mt-auto mb-1 w-72 max-w-full" />
+        <div className="flex h-22 flex-col">
+          <GreetingPlaceholder />
+          <Bar className="mt-2.5 mb-auto w-32" />
+          <DayLinePlaceholder />
         </div>
         <div className="flex flex-col gap-4">
           {expectedTiles(tileChoice.get(), tileRows.get()).map(({ id, rows }) => (

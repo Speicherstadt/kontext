@@ -4,7 +4,7 @@
  */
 import { useState } from "react";
 import { useChannels } from "@/chat-core/queries";
-import { useMe, usePeople } from "@/directory/queries";
+import { useMe, usePeople, usePrincipals } from "@/directory/queries";
 import { dateKey } from "@/lib/jscalendar";
 import type { InboxMail } from "@/lib/notifications";
 import {
@@ -79,6 +79,7 @@ export const useStart = () => {
   const now = useNow();
   const me = useMe();
   const people = usePeople();
+  const { isLoading: peopleLoading } = usePrincipals();
   const visit = useLastVisit(me);
   const choice = tileChoice.use();
   const feed = useNotificationFeed(now);
@@ -140,6 +141,8 @@ export const useStart = () => {
     today: dateKey(now),
     me,
     people,
+    /** Ob noch offen ist, wie die Person heißt. */
+    nameLoading: !me || peopleLoading,
     available,
     shown,
     stateOf,
@@ -156,6 +159,10 @@ export const useStart = () => {
     calls,
     channels,
     online: chat.online,
+    /** Ob noch etwas aussteht, das mitzählt; was nicht antwortet, steht nicht mehr aus. */
+    loading:
+      shown.some((id) => sources[id].isPending && !sources[id].noAnswer) ||
+      (!choice.hidden.includes("calls") && phone.isPending && !phone.noAnswer),
     /** Alles geladen und in keiner gezeigten Kachel etwas. */
     done:
       shown.length > 0 &&
