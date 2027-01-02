@@ -129,7 +129,7 @@ export const LinkPicker = ({
           : undefined
       }
     >
-      <div role="tablist" className="flex gap-0.5 rounded-[10px] bg-subtle p-1">
+      <div role="tablist" className="segments flex gap-0.5 rounded-[10px] bg-subtle p-1">
         {tabs.map(([value, label]) => (
           <button
             key={value}
@@ -139,7 +139,7 @@ export const LinkPicker = ({
             onClick={() => setKind(value)}
             className={cn(
               "tap-area h-8 flex-1 rounded-md text-[13px]",
-              kind === value ? "bg-bg font-medium text-fg shadow-sm" : "text-muted",
+              kind === value ? "bg-bg font-medium text-fg shadow-sm" : "text-muted hover:text-fg",
             )}
           >
             {label}

@@ -107,6 +107,8 @@ const FIXED: Record<string, (store: Store) => unknown> = {
   "GET /api/company/encryption-gateway": () => ({ known: false, enabled: false, keys: [] }),
   // Exchange braucht den echten Stalwart (server/company/exchange.ts).
   "GET /api/company/exchange": () => ({ known: false, enabled: false }),
+  // Ebenso der Schalter für Kalender-Links (server/company/calendar-links.ts).
+  "GET /api/company/calendar-links": () => ({ known: false, enabled: false }),
   // Die Demo ändert keine Firmenverwaltung, also ist ihr Protokoll leer (server/company/audit.ts).
   "GET /api/company/audit": () => ({ entries: [], next: null }),
   "GET /api/company/audit/setup": () => ({ days: 365, parties: [] }),

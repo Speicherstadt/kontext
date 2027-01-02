@@ -3,33 +3,23 @@
  * phone the days show dots; tapping a day opens it.
  */
 import { Link } from "@tanstack/react-router";
+import { COLOR_DOT } from "@/components/ui/color-choice";
 import { cn } from "@/lib/cn";
+import { monthDays } from "@/lib/date-field";
 import { weekdayHeads } from "@/lib/format";
-import {
-  addDays,
-  type CalendarEvent,
-  eventKey,
-  eventTimes,
-  onDay,
-  toLocal,
-  weekStart,
-} from "@/lib/jscalendar";
+import { type CalendarEvent, eventKey, eventTimes, onDay, toLocal } from "@/lib/jscalendar";
 import { LOCALE } from "@/lib/locale";
 import { type DayTask, tasksOnDay } from "@/lib/task-context";
 import { m } from "@/paraglide/messages";
+import { markColor, useDayMarks } from "./day-marks";
 import { EventLink } from "./event-link";
 import { calendarColor } from "./event-style";
 import { EventTitle } from "./event-title";
 import { TaskChip } from "./task-chip";
+import { fullDay } from "./view-title";
 
 const WEEKDAYS = weekdayHeads(LOCALE);
 const SHOWN = 3;
-
-/** The 42 days of the month grid around a day (Monday before the 1st onwards). */
-export const monthDays = (key: string): string[] => {
-  const first = weekStart(`${key.slice(0, 7)}-01`);
-  return Array.from({ length: 42 }, (_, i) => addDays(first, i));
-};
 
 /** All-day events first, then by start. */
 const byStart = (a: CalendarEvent, b: CalendarEvent) => {
@@ -58,8 +48,10 @@ export const MonthView = ({
 }: Props) => {
   const days = monthDays(selected);
   const month = selected.slice(0, 7);
+  const { hints, describedBy } = useDayMarks({ selected, today });
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {hints}
       <div className="grid grid-cols-7 border-b border-border">
         {WEEKDAYS.map((day) => (
           <span key={day} className="px-2 py-2 text-[12px] text-muted">
@@ -84,26 +76,20 @@ export const MonthView = ({
                 day.slice(0, 7) !== month && "bg-side",
               )}
             >
-              <Link
-                to="/calendar"
-                search={(prev) => ({ ...prev, date: day, view: "day" })}
-                aria-label={day}
-                className={cn(
-                  "inline-flex size-6 items-center justify-center self-start rounded-full font-mono text-[12px] no-underline",
-                  day === today ? "bg-accent-fill font-medium text-white" : "text-fg",
-                  day.slice(0, 7) !== month && day !== today && "text-muted",
-                  // Am Handy stehen im Tag nur Punkte: Der ganze Tag öffnet ihn.
-                  compact && "pointer-coarse:after:absolute pointer-coarse:after:inset-0",
-                )}
-              >
-                {Number(day.slice(8))}
-              </Link>
+              <MonthDay
+                day={day}
+                selected={day === selected}
+                today={day === today}
+                inMonth={day.slice(0, 7) === month}
+                describedBy={describedBy(day)}
+                compact={compact}
+              />
               {compact ? (
                 <span className="flex flex-wrap gap-0.5 px-1">
                   {list.slice(0, 4).map((event) => (
                     <span
                       key={eventKey(event)}
-                      className="size-1.5 rounded-full bg-[var(--cal)]"
+                      className={cn("size-1.5 bg-[var(--cal)]", COLOR_DOT)}
                       style={calendarColor(event)}
                     />
                   ))}
@@ -148,6 +134,36 @@ export const MonthView = ({
     </div>
   );
 };
+
+type MonthDayProps = {
+  day: string;
+  selected: boolean;
+  today: boolean;
+  inMonth: boolean;
+  describedBy: string | undefined;
+  compact: boolean;
+};
+
+const MonthDay = ({ day, selected, today, inMonth, describedBy, compact }: MonthDayProps) => (
+  <Link
+    to="/calendar"
+    search={(prev) => ({ ...prev, date: day, view: "day" })}
+    aria-label={fullDay(day)}
+    aria-describedby={describedBy}
+    aria-current={today ? "date" : undefined}
+    // Mit erzwungenen Farben der Rahmen (styles.css).
+    data-on={selected || undefined}
+    className={cn(
+      "inline-flex size-6 items-center justify-center self-start rounded-full font-mono text-[12px] no-underline",
+      inMonth ? "text-fg" : "text-muted",
+      markColor({ selected, today }),
+      // Am Handy stehen im Tag nur Punkte: Der ganze Tag öffnet ihn.
+      compact && "pointer-coarse:after:absolute pointer-coarse:after:inset-0",
+    )}
+  >
+    {Number(day.slice(8))}
+  </Link>
+);
 
 const MonthChip = ({ event, invitation }: { event: CalendarEvent; invitation: boolean }) => {
   const { start, allDay } = eventTimes(event);

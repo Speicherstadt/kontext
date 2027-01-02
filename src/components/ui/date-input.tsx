@@ -30,6 +30,11 @@ export type DateInputProps = {
   min?: string;
   max?: string;
   className?: string;
+  /**
+   * Beim Verlassen und mit Enter: ob der getippte Text ein Tag war. Sonst ist er verworfen („31.06.“), und wo ein
+   * leeres Feld etwas anderes bedeutet, muss das Formular es sagen.
+   */
+  onSettled?: (read: boolean) => void;
 };
 
 /** What the form says about a day outside min and max; "" when it is fine. */
@@ -47,6 +52,7 @@ const DateField = ({
   max,
   className,
   disabled,
+  onSettled,
   ...input
 }: DateInputProps) => {
   const today = dateKey(new Date());
@@ -62,15 +68,20 @@ const DateField = ({
   const problem = rangeProblem(value, min, max);
   useEffect(() => inputRef.current?.setCustomValidity(problem), [problem]);
 
+  const settle = () => {
+    const read = field.settle();
+    onSettled?.(read);
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      field.settle();
+      settle();
       setOpen(true);
     } else if (event.key === "Enter" && field.typing && !event.ctrlKey && !event.metaKey) {
       // The typed day counts before Enter sends the form, which would still see the old one.
       event.preventDefault();
-      field.settle();
+      settle();
     }
   };
 
@@ -79,8 +90,9 @@ const DateField = ({
       <Popover.Anchor asChild>
         <div className={cn("relative h-9 w-full min-w-[9.5rem]", className)}>
           <Input
-            ref={inputRef}
             {...input}
+            // Nach `input`: Der Slot von `Field` reicht ein eigenes, leeres `ref` durch.
+            ref={inputRef}
             role="combobox"
             aria-haspopup="dialog"
             aria-expanded={open}
@@ -89,7 +101,7 @@ const DateField = ({
             value={field.text}
             disabled={disabled}
             onChange={(event) => field.type(event.target.value)}
-            onBlur={field.settle}
+            onBlur={settle}
             onKeyDown={onKeyDown}
             className="h-full pr-9 tabular-nums"
           />
@@ -129,6 +141,7 @@ const DateField = ({
           max={max}
           onPick={(day) => {
             field.choose(day);
+            onSettled?.(true);
             backToField.current = true;
             setOpen(false);
           }}
@@ -141,7 +154,8 @@ const DateField = ({
 export const DateInput = (props: DateInputProps) => {
   const native = useNativePicker();
   if (!native) return <DateField {...props} />;
-  const { value, onChange, className, ...input } = props;
+  // Der Browser lässt mit halb getipptem Tag kein Formular durch (`badInput`).
+  const { value, onChange, className, onSettled: _, ...input } = props;
   return (
     <Input
       type="date"

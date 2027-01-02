@@ -21,6 +21,13 @@
 		# ({remote_host} war dort leer, caddyhttp/replacer.go).
 		0rtt off
 	}
+	# Die Adresse eines Kalender-Links ist geheim und steht nicht im Log; auch Stalwart schwärzt sie
+	# (crates/http/src/calendar_feed.rs).
+	log {
+		format filter {
+			request>uri regexp /calfeed/[^?]+ /calfeed/[redacted]
+		}
+	}
 }
 
 # Hinter jedem reverse_proxy: nur die Adresse, die Caddy geprüft hat, zählt, damit kein Client eine
@@ -67,6 +74,17 @@
 		not path /.well-known/oauth-protected-resource* /.well-known/oauth-authorization-server* /.well-known/openpgpkey/*
 	}
 	handle @stalwart {
+		reverse_proxy stalwart:8080 {
+			import client_address
+		}
+	}
+
+	# Kalender-Links für Externe ohne Konto: nur die Dateien /calfeed/<id>-<secret>.ics (FEED_PATH in
+	# crates/scheduling/src/publish.rs, Stalwart 1.4.0). rewrite fragt Stalwart nach genau der
+	# geprüften Datei.
+	@calendar_link path_regexp feed ^/calfeed/([\w-]+\.ics)$
+	handle @calendar_link {
+		rewrite * /calfeed/{re.feed.1}
 		reverse_proxy stalwart:8080 {
 			import client_address
 		}

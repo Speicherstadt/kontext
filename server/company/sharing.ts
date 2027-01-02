@@ -20,6 +20,8 @@ export const FULL_ACCESS: MailboxRights = {
   mayRemoveItems: true,
   maySetSeen: true,
   maySetKeywords: true,
+  // Sonst verlöre eine Mail beim Verschieben hierher Notizen und Zuweisung (src/lib/move-loss.ts).
+  maySetMetadata: true,
   mayCreateChild: true,
   mayRename: true,
   mayDelete: true,
@@ -34,13 +36,15 @@ export const readersOf = (folders: Folder[]): string[] => {
     .map(([id]) => id);
 };
 
-/** Die Freigabe eines Ordners für diese Personen, als Einträge seines Patches. */
-const shareEntries = <T>(people: string[], value: T): [string, T][] =>
-  people.map((id) => [`shareWith/${id}`, value]);
+/** Die Freigabe eines Ordners für diese Person, als Eintrag seines Patches. */
+const shareEntry = <T>(person: string, value: T): [string, T] => [`shareWith/${person}`, value];
+
+const grants = (given: MailboxRights | undefined, rights: MailboxRights): boolean =>
+  Object.keys(rights).every((right) => !rights[right] || given?.[right]);
 
 /**
- * Patches so that exactly `wanted` read every folder with `rights`: new people are added, people
- * no longer wanted are removed, the rest stays as it is.
+ * Patches so that exactly `wanted` have at least `rights` in every folder: new people are added,
+ * whoever has less gets the rest and keeps what they had, people no longer wanted are removed.
  */
 export const sharePatches = (
   folders: Folder[],
@@ -50,12 +54,12 @@ export const sharePatches = (
 ): Record<string, Record<string, MailboxRights | null>> =>
   Object.fromEntries(
     folders.flatMap(({ id, shareWith }) => {
-      const added = wanted.filter((person) => !shareWith?.[person]?.mayReadItems);
+      const added = wanted.filter((person) => !grants(shareWith?.[person], rights));
       const removed = previous.filter((person) => !wanted.includes(person) && shareWith?.[person]);
       if (!added.length && !removed.length) return [];
       const patch = Object.fromEntries<MailboxRights | null>([
-        ...shareEntries(added, rights),
-        ...shareEntries(removed, null),
+        ...added.map((person) => shareEntry(person, { ...shareWith?.[person], ...rights })),
+        ...removed.map((person) => shareEntry(person, null)),
       ]);
       return [[id, patch]];
     }),

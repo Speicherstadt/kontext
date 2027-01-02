@@ -99,35 +99,39 @@ export const TaskRow = ({
     <TaskContextMenu task={task}>
       <div
         className={cn(
-          "group relative flex items-start gap-3 rounded-[10px] px-3 py-2.5 hover:bg-hover",
+          // `z-[1]`: Der Fokusring des Links ragt über die Zeile hinaus, die nächste verdeckte ihn.
+          "group relative flex rounded-[10px] hover:bg-hover has-[a:focus-visible]:z-[1]",
           active && "bg-subtle",
         )}
       >
-        {/* More to hit than the box shows: a click just beside it ticks off, not opens. */}
-        <label className="tap-area -m-2.5 mt-[-8px] flex shrink-0 p-2.5">
+        {/* Eine eigene Spalte wie in der Mailliste: Ein Klick neben das Kästchen hakt ab; der Rest
+            der Zeile bis an ihren Rand öffnet die Aufgabe. */}
+        <label className="group/tick tap-area flex shrink-0 px-3 pt-3">
           <Checkbox
             checked={done}
             onChange={onToggle}
             aria-label={m.tasks_toggle_done({ title: task.title })}
-            className="size-[18px] rounded-full"
+            className="size-[18px] rounded-full group-hover/tick:border-fg"
           />
         </label>
         <Link
           to="/tasks"
           search={inTasks ? (prev) => ({ ...prev, task: task.id }) : { task: task.id }}
-          className="flex pointer-coarse:min-h-11 min-w-0 flex-1 flex-col justify-center gap-1 text-fg no-underline"
+          className="flex min-w-0 flex-1 items-start gap-3 rounded-[10px] py-2.5 pr-3 text-fg no-underline"
         >
-          <span className={cn("truncate font-medium", done && "text-muted line-through")}>
-            {task.title}
+          <span className="flex pointer-coarse:min-h-11 min-w-0 flex-1 flex-col justify-center gap-1">
+            <span className={cn("truncate font-medium", done && "text-muted line-through")}>
+              {task.title}
+            </span>
+            <TaskFacts task={task} today={today} board={board} note={note} />
           </span>
-          <TaskFacts task={task} today={today} board={board} note={note} />
+          {assignee ? <ColleagueAvatar id={task.assigneeId} name={assignee} size={24} /> : null}
         </Link>
-        {assignee ? <ColleagueAvatar id={task.assigneeId} name={assignee} size={24} /> : null}
         {onDelete ? (
           <DeleteTaskButton
             label={m.tasks_delete_named({ title: task.title })}
             onDelete={onDelete}
-            className="absolute top-2 right-2 hidden bg-bg md:flex md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+            className="absolute top-2 right-2 hidden bg-bg opacity-0 group-hover:opacity-100 focus-visible:opacity-100 md:pointer-fine:flex"
           />
         ) : null}
       </div>

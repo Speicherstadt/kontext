@@ -87,7 +87,7 @@ const PhoneChips = ({
 );
 
 const ModeSwitch = ({ board, mode }: { board: string; mode: "list" | "board" }) => (
-  <div className="flex gap-0.5 rounded-[10px] bg-subtle p-1">
+  <div className="segments flex gap-0.5 rounded-[10px] bg-subtle p-1">
     {(
       [
         ["list", m.tasks_list(), List],

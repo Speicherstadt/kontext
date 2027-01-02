@@ -36,6 +36,10 @@ export type DeputyPatches = Record<DeputyKind, Record<string, Record<string, Rig
  * stay the owner's (no creating, renaming or deleting them) and sending stays with members of
  * the account, Stalwart gives identities only to them (crates/jmap-proto/src/object/mailbox.rs,
  * `MailboxRight::to_acl`).
+ *
+ * „Bearbeiten“ darf auch gemeinsame Metadaten schreiben, sonst verlöre eine Mail beim Verschieben
+ * hierher ihre Notizen und Zuweisung (src/lib/move-loss.ts). Freigaben von vor #870 haben das nicht;
+ * `accessIn` liest die Stufe deshalb nicht daran ab, und noch einmal freigeben trägt es nach.
  */
 const MAILBOX_RIGHTS: Record<DeputyLevel, Rights> = {
   read: {
@@ -44,6 +48,7 @@ const MAILBOX_RIGHTS: Record<DeputyLevel, Rights> = {
     mayRemoveItems: false,
     maySetSeen: true,
     maySetKeywords: true,
+    maySetMetadata: false,
     mayCreateChild: false,
     mayRename: false,
     maySubmit: false,
@@ -56,6 +61,7 @@ const MAILBOX_RIGHTS: Record<DeputyLevel, Rights> = {
     mayRemoveItems: true,
     maySetSeen: true,
     maySetKeywords: true,
+    maySetMetadata: true,
     mayCreateChild: false,
     mayRename: false,
     maySubmit: false,
