@@ -158,3 +158,44 @@ test("Termin ohne Titel: Die Meldung steht bei den Aktionen", async ({ page }) =
 test("Termin ohne Titel: Die Meldung steht bei den Aktionen @phone", async ({ page }) => {
   await checkProblemInView(page);
 });
+
+/**
+ * Mit „Regel löschen“ und einer Meldung ist die Leiste am Handy höher als sonst (143 px). Ein Feld hält
+ * beim Fokus trotzdem Abstand zu ihr, sonst bediente man es, ohne es zu sehen (WCAG 2.2, 2.4.11).
+ */
+test("Regel mit Meldung: Die Aktionen verdecken kein Feld mit Fokus @phone", async ({ page }) => {
+  // So viel bleibt auf einem iPhone zwischen den Leisten von Safari.
+  await page.setViewportSize({ width: 393, height: 660 });
+  const word = unique("Lieferschein");
+  await loginAt(page, "/settings?section=rules", "max");
+  await page.getByRole("button", { name: "Neue Regel" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Wert").fill(word);
+  await dialog.getByLabel("Als gelesen markieren").check();
+  await dialog.getByRole("button", { name: "Regel speichern" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await page.getByRole("button", { name: new RegExp(word) }).click();
+  try {
+    await atRest(page);
+    await dialog.getByLabel("Wert").fill("");
+    await dialog.getByRole("button", { name: "Regel speichern" }).click();
+    await expect(dialog.getByRole("alert")).toBeVisible();
+    const actions = dialog.locator("[data-dialog-actions]");
+    const field = dialog.getByLabel("Aufgabe anlegen");
+    const hidden = async () => {
+      const box = (await field.boundingBox())!;
+      return box.y + box.height - (await actions.boundingBox())!.y;
+    };
+    // Das Feld liegt knapp unter der Oberkante der Leiste, dann kommt der Fokus dorthin.
+    const before = (await hidden()) - 20;
+    await dialog.evaluate((sheet, by) => sheet.scrollBy(0, by), before);
+    expect(Math.abs((await hidden()) - 20), "Ausgangslage").toBeLessThan(1);
+    await field.focus();
+    expect(await hidden(), "So viel verdeckt die Leiste vom Feld").toBeLessThanOrEqual(0);
+  } finally {
+    await dialog.getByRole("button", { name: "Regel löschen" }).click();
+    await dialog.getByRole("button", { name: "Wirklich löschen?" }).click();
+    await expect(dialog).toHaveCount(0);
+  }
+});
