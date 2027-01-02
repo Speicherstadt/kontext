@@ -237,6 +237,27 @@ describe("Caddy as the HTTP distributor behind a reverse proxy", () => {
     }
   });
 
+  it("passes only calendar links' files under /calfeed on to Stalwart (#871)", async () => {
+    const port = await startDistributor();
+    const upstreamOf = async (path: string) => {
+      const { upstream, path: asked } = await echo(port, "kontext.firma.test", path);
+      return { upstream, asked };
+    };
+    // Die Form der Adresse: <id>-<secret>.ics (link_url in crates/scheduling/src/registry.rs, 1.4.0).
+    const feed = "/calfeed/jwilc2t3k0ab-pwzrojmbtmvsiejcc6a3zrpefj.ics";
+    expect(await upstreamOf(feed)).toEqual({ upstream: "stalwart:8080", asked: feed });
+    for (const path of ["/calfeed", "/calfeed/", "/calfeed/a/b.ics", "/calfeedx/a-b.ics"])
+      expect(await upstreamOf(path)).toEqual({ upstream: "kontext:3000", asked: path });
+  });
+
+  it("asks Stalwart for exactly the file it checked", async () => {
+    const port = await startDistributor();
+    const reply = await echo(port, "kontext.firma.test", "//calfeed/a-b.ics");
+    expect(reply).toMatchObject({ upstream: "stalwart:8080", path: "/calfeed/a-b.ics" });
+    for (const path of ["/calfeed/../admin", "/calfeed/..%2fadmin"])
+      expect((await echo(port, "kontext.firma.test", path)).upstream).toBe("kontext:3000");
+  });
+
   it("keeps https as the scheme the set proxy reports", async () => {
     const port = await startDistributor("127.0.0.1/8");
     const reply = await send(port, "kontext.firma.test", "/", { "x-forwarded-proto": "https" });

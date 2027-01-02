@@ -1,0 +1,236 @@
+/**
+ * „Link für Externe“ an einem Kalender (Kalender verwalten und sein Menü, calendar-actions.tsx):
+ * Adressen, über die jemand ohne Konto ihn in Google, Outlook oder Apple abonniert. Anlegen,
+ * kopieren, neue Adresse, löschen; was ein Link zeigt, entscheidet Stalwart
+ * (src/jmap/calendar-links.ts).
+ */
+import { Copy, RefreshCw, Trash2 } from "lucide-react";
+import { type FormEvent, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm";
+import { DateInput } from "@/components/ui/date-input";
+import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
+import { Input, Label } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { useToast } from "@/components/ui/toast";
+import { useErrorToast } from "@/components/use-error-toast";
+import { type CalendarLink, type LinkDetail, lastDayOf } from "@/jmap/calendar-links";
+import { isJmapError } from "@/jmap/client";
+import { formatDate } from "@/lib/date-field";
+import { noteDate } from "@/lib/format";
+import { dateKey } from "@/lib/jscalendar";
+import { LOCALE } from "@/lib/locale";
+import { m } from "@/paraglide/messages";
+import { useCalendarLinks } from "./calendar-links-queries";
+import type { CalendarRef } from "./queries";
+
+const DETAIL: Record<LinkDetail, { label: () => string; hint: () => string }> = {
+  busy: { label: m.calendar_link_busy, hint: m.calendar_link_busy_hint },
+  full: { label: m.calendar_link_full, hint: m.calendar_link_full_hint },
+};
+
+const DETAILS: LinkDetail[] = ["busy", "full"];
+
+/** Was er zeigt, bis wann er gilt und wann ihn zuletzt jemand abgerufen hat. */
+const linkState = ({ detail, expiresAt, lastUsedAt }: CalendarLink): string => {
+  const today = dateKey(new Date());
+  const lastDay = expiresAt ? lastDayOf(expiresAt) : null;
+  const expiry = lastDay && lastDay < today ? m.calendar_link_expired : m.calendar_link_expires;
+  return [
+    DETAIL[detail].label(),
+    lastDay ? expiry({ date: formatDate(lastDay, LOCALE) }) : "",
+    lastUsedAt ? m.calendar_link_used({ when: noteDate(lastUsedAt) }) : m.calendar_link_unused(),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+};
+
+const LinkRow = ({
+  link,
+  onRenew,
+  onRemove,
+}: {
+  link: CalendarLink;
+  onRenew: () => void;
+  onRemove: () => void;
+}) => {
+  const confirm = useConfirm();
+  const toast = useToast();
+  const fail = useErrorToast();
+  const name = link.label || DETAIL[link.detail].label();
+  const copy = () =>
+    // Ohne sicheren Kontext gibt es keine Zwischenablage; auch das meldet die Kette.
+    Promise.resolve()
+      .then(() => navigator.clipboard.writeText(link.url))
+      .then(() => toast.show(m.calendar_link_copied()))
+      .catch(fail);
+  const askRenew = async () => {
+    const yes = await confirm({
+      title: m.calendar_link_renew_confirm({ name }),
+      text: m.calendar_link_renew_text(),
+      action: m.calendar_link_renew(),
+    });
+    if (yes) onRenew();
+  };
+  const askRemove = async () => {
+    const yes = await confirm({
+      title: m.calendar_link_delete_confirm({ name }),
+      text: m.calendar_link_delete_text(),
+      action: m.calendar_link_delete(),
+      destructive: true,
+    });
+    if (yes) onRemove();
+  };
+  return (
+    <li className="flex items-center gap-2.5 border-b border-border py-2 first:pt-0">
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate font-medium">{name}</span>
+        <span className="text-[12px] text-muted">{linkState(link)}</span>
+        <span className="truncate font-mono text-[12px] text-muted select-all">{link.url}</span>
+      </span>
+      <Button
+        variant="ghost"
+        size="iconSm"
+        onClick={() => void copy()}
+        aria-label={`${m.calendar_link_copy()}: ${name}`}
+        title={m.calendar_link_copy()}
+      >
+        <Copy size={16} />
+      </Button>
+      <Button
+        variant="ghost"
+        size="iconSm"
+        onClick={() => void askRenew()}
+        aria-label={`${m.calendar_link_renew()}: ${name}`}
+        title={m.calendar_link_renew()}
+      >
+        <RefreshCw size={16} />
+      </Button>
+      <Button
+        variant="ghost"
+        size="iconSm"
+        onClick={() => void askRemove()}
+        aria-label={`${m.calendar_link_delete()}: ${name}`}
+        title={m.calendar_link_delete()}
+      >
+        <Trash2 size={16} />
+      </Button>
+    </li>
+  );
+};
+
+/** Stalwart erlaubt ab Werk 50 Links je Konto (`maxCalendarLinks`) und nennt sonst nur den Typ. */
+const problemOf = (error: Error): string =>
+  isJmapError(error) && error.type === "overQuota"
+    ? m.calendar_link_limit()
+    : m.common_error({ message: error.message });
+
+const EMPTY = { label: "", detail: "busy" as LinkDetail, lastDay: "" };
+
+const NewLink = ({
+  create,
+  onClose,
+}: {
+  create: ReturnType<typeof useCalendarLinks>["create"];
+  onClose: () => void;
+}) => {
+  const toast = useToast();
+  const [input, setInput] = useState(EMPTY);
+  const change = (part: Partial<typeof EMPTY>) => setInput((current) => ({ ...current, ...part }));
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!input.label.trim()) return;
+    create.mutate(input, {
+      onSuccess: () => {
+        setInput(EMPTY);
+        toast.show(m.calendar_link_created());
+      },
+    });
+  };
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <Label>
+        {m.calendar_link_label()}
+        <Input
+          value={input.label}
+          onChange={(e) => change({ label: e.target.value })}
+          placeholder={m.calendar_link_label_placeholder()}
+          maxLength={100}
+        />
+      </Label>
+      <Field label={m.calendar_link_detail()} hint={DETAIL[input.detail].hint()}>
+        <Select
+          value={input.detail}
+          onValueChange={(detail) => change({ detail })}
+          options={DETAILS.map((value) => ({ value, label: DETAIL[value].label() }))}
+        />
+      </Field>
+      <Label>
+        {m.calendar_link_last_day()}
+        <DateInput
+          value={input.lastDay}
+          onChange={(lastDay) => change({ lastDay })}
+          min={dateKey(new Date())}
+        />
+      </Label>
+      {create.error ? (
+        <p role="alert" className="m-0 text-[13px] text-danger">
+          {problemOf(create.error)}
+        </p>
+      ) : null}
+      <DialogActions>
+        <Button variant="ghost" onClick={onClose}>
+          {m.common_close()}
+        </Button>
+        <Button type="submit" variant="primary" disabled={create.isPending || !input.label.trim()}>
+          {m.calendar_link_create()}
+        </Button>
+      </DialogActions>
+    </form>
+  );
+};
+
+export const CalendarLinksDialog = ({
+  calendar,
+  onClose,
+}: {
+  calendar: CalendarRef;
+  onClose: () => void;
+}) => {
+  const { links, create, renew, remove } = useCalendarLinks(calendar);
+  const toast = useToast();
+  const fail = useErrorToast();
+  return (
+    <Dialog
+      open
+      onOpenChange={(next) => (next ? null : onClose())}
+      title={m.calendar_link_title({ name: calendar.name })}
+      description={m.calendar_link_hint()}
+    >
+      {links.error ? (
+        <p role="alert" className="m-0 text-[13px] text-danger">
+          {m.common_error({ message: links.error.message })}
+        </p>
+      ) : null}
+      {links.data?.length ? (
+        <ul aria-label={m.calendar_links()} className="m-0 flex list-none flex-col p-0">
+          {links.data.map((link) => (
+            <LinkRow
+              key={link.id}
+              link={link}
+              onRenew={() =>
+                renew.mutate(link.id, {
+                  onSuccess: () => toast.show(m.calendar_link_renewed()),
+                  onError: fail,
+                })
+              }
+              onRemove={() => remove.mutate(link.id, { onError: fail })}
+            />
+          ))}
+        </ul>
+      ) : null}
+      <NewLink create={create} onClose={onClose} />
+    </Dialog>
+  );
+};

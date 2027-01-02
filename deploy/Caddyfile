@@ -72,6 +72,17 @@
 		}
 	}
 
+	# Kalender-Links für Externe ohne Konto: nur die Dateien /calfeed/<id>-<secret>.ics (FEED_PATH in
+	# crates/scheduling/src/publish.rs, Stalwart 1.4.0). rewrite fragt Stalwart nach genau der
+	# geprüften Datei.
+	@calendar_link path_regexp feed ^/calfeed/([\w-]+\.ics)$
+	handle @calendar_link {
+		rewrite * /calfeed/{re.feed.1}
+		reverse_proxy stalwart:8080 {
+			import client_address
+		}
+	}
+
 	# Exchange (EWS, MAPI über HTTP, ActiveSync, Offline-Adressbuch, Autodiscover): Stalwart prüft
 	# das erste Pfadsegment ohne Groß-/Kleinschreibung (crates/common/src/config/exchange.rs,
 	# crates/http/src/request.rs). ActiveSync-Ping hält Verbindungen bis maxHeartbeat offen; Caddy

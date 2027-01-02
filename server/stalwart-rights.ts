@@ -230,6 +230,29 @@ export const CALENDAR_SETTINGS_RIGHTS_HINT =
   "Einstellungen. Stalwart einmal mit STALWART_UPDATE_ROLE_PERMISSIONS=true starten, danach die " +
   "Variable wieder entfernen (docs/installation-updates.md, Stalwart 1.2.1).";
 
+/**
+ * Rechte für Links für Externe (`x:CalendarLink`, src/jmap/calendar-links.ts; neu in Stalwart
+ * 1.4.0). Ob ein Link eines gemeinsamen Postfachs geht, entscheidet dessen Rolle (`may_publish` in
+ * crates/scheduling/src/publish.rs).
+ */
+export const CALENDAR_LINK_PUBLISH_RIGHT = "calendarLinkPublish";
+export const CALENDAR_LINK_RIGHTS = [
+  CALENDAR_LINK_PUBLISH_RIGHT,
+  "sysCalendarLinkGet",
+  "sysCalendarLinkQuery",
+  "sysCalendarLinkCreate",
+  "sysCalendarLinkUpdate",
+  "sysCalendarLinkDestroy",
+] as const;
+
+export const CALENDAR_LINK_RIGHTS_HINT =
+  "Hinweis: Den Standardrollen für Benutzer oder Gruppen fehlen Rechte für Kalender-Links " +
+  "(calendarLinkPublish, sysCalendarLink…; Stalwart wurde von einer Version vor 1.4.0 " +
+  "aktualisiert); ohne sie fehlt an Kalendern „Link für Externe“. Wer das nutzen will, startet " +
+  "Stalwart einmal mit STALWART_UPDATE_ROLE_PERMISSIONS=true und entfernt danach die Variable. " +
+  "Zurück auf 1.3.2 geht es dann nur noch mit einem Backup " +
+  "(docs/installation-updates.md, Stalwart 1.4.0).";
+
 /** Whether the roles new users get let them keep passkeys; a hint for the admin when not. Pure. */
 export const passkeyRightsMessage = (roles: Role[], userRoleIds: string[]): string => {
   const rights = rightsOf(roles, userRoleIds);
@@ -246,9 +269,30 @@ export const calendarSettingsRightsMessage = (roles: Role[], userRoleIds: string
     : CALENDAR_SETTINGS_RIGHTS_HINT;
 };
 
-/** Prüft Passkeys und Arbeitszeiten in den Standardrollen der Benutzer. */
-export const userRightsMessage = (roles: Role[], userRoleIds: string[]): string =>
-  `${passkeyRightsMessage(roles, userRoleIds)}\n${calendarSettingsRightsMessage(roles, userRoleIds)}`;
+/** Prüft, ob die Standardrollen der Benutzer und der Gruppen Links für Externe erlauben. */
+export const calendarLinkRightsMessage = (
+  roles: Role[],
+  userRoleIds: string[],
+  groupRoleIds: string[],
+): string => {
+  const rights = rightsOf(roles, userRoleIds);
+  return CALENDAR_LINK_RIGHTS.every((right) => rights.has(right)) &&
+    rightsOf(roles, groupRoleIds).has(CALENDAR_LINK_PUBLISH_RIGHT)
+    ? "Kalender-Links für Externe sind für die Benutzer erlaubt."
+    : CALENDAR_LINK_RIGHTS_HINT;
+};
+
+/** Prüft Passkeys, Arbeitszeiten und Kalender-Links in den Standardrollen. */
+export const userRightsMessage = (
+  roles: Role[],
+  userRoleIds: string[],
+  groupRoleIds: string[],
+): string =>
+  [
+    passkeyRightsMessage(roles, userRoleIds),
+    calendarSettingsRightsMessage(roles, userRoleIds),
+    calendarLinkRightsMessage(roles, userRoleIds, groupRoleIds),
+  ].join("\n");
 
 /** Stalwart's refusal of rights the admin does not hold (build_set_error, principal.rs). */
 export const isGrantRefusal = (error: string): boolean =>

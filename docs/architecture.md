@@ -20,7 +20,7 @@ flowchart TB
   Box -->|"SIP, RTP"| SIP["LiveKit SIP"] --> LiveKit
   Caddy -->|"dokumente.firma.de"| Schreibzeug["Schreibzeug<br>(documents)"]
   Schreibzeug -->|"OpenID Connect"| Server
-  Caddy -->|"/dav, /.well-known (except OAuth and WKD)"| Stalwart
+  Caddy -->|"/dav, /calfeed, /.well-known (except OAuth and WKD)"| Stalwart
   Clients["Mail programs, phones"] -->|"IMAP, SMTP, CalDAV, CardDAV"| Stalwart
   Internet["other mail servers"] -->|SMTP 25| Stalwart
   Stalwart --> Daten[("RocksDB volume")]

@@ -5,7 +5,7 @@
  * calendar as one. The actions on one calendar are in calendar-actions.tsx, for the buttons here
  * and for its menu on right-click in the sidebar (calendar-menu.tsx).
  */
-import { Bell, Download, Pencil, Settings2, Share2, Trash2 } from "lucide-react";
+import { Bell, Download, Link, Pencil, Settings2, Share2, Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { StateSelect } from "@/components/state-select";
 import { Button } from "@/components/ui/button";
@@ -83,8 +83,9 @@ const Row = ({ calendar, manage }: { calendar: CalendarRef; manage: boolean }) =
     setVisible.mutate({ calendar, visible: shown });
   };
   const line = (
-    <li className="flex min-h-8 pointer-coarse:min-h-11 items-center gap-2.5">
-      <label className="flex pointer-coarse:min-h-11 min-w-0 flex-1 items-center gap-2.5">
+    // Am Handy stehen die Knöpfe unter dem Namen: Daneben bliebe ihm kein Platz.
+    <li className="flex min-h-8 pointer-coarse:min-h-11 items-center gap-x-2.5 max-md:flex-wrap">
+      <label className="flex pointer-coarse:min-h-11 min-w-0 flex-1 items-center gap-2.5 max-md:basis-full">
         <Checkbox
           checked={visible}
           aria-label={m.calendar_show({ name: calendar.name })}
@@ -126,7 +127,7 @@ const ManageButtons = ({ name, actions }: { name: string; actions: CalendarActio
   const { can, open } = actions;
   const exportLabel = `${m.calendar_export()}: ${name}`;
   return (
-    <>
+    <div className="ml-auto flex items-center gap-2.5 max-md:pb-2">
       <Button
         variant="ghost"
         size="iconSm"
@@ -159,6 +160,17 @@ const ManageButtons = ({ name, actions }: { name: string; actions: CalendarActio
           <Pencil size={16} />
         </Button>
       ) : null}
+      {can.link ? (
+        <Button
+          variant="ghost"
+          size="iconSm"
+          onClick={() => open("link")}
+          aria-label={`${m.calendar_link()}: ${name}`}
+          title={m.calendar_link()}
+        >
+          <Link size={16} />
+        </Button>
+      ) : null}
       {can.share ? (
         <Button
           variant="outline"
@@ -180,7 +192,7 @@ const ManageButtons = ({ name, actions }: { name: string; actions: CalendarActio
           <Trash2 size={16} />
         </Button>
       ) : null}
-    </>
+    </div>
   );
 };
 
