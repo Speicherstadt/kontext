@@ -66,6 +66,23 @@ test("Termin: Speichern und Abbrechen bleiben beim Scrollen stehen @phone", asyn
   await checkActionsStay(page);
 });
 
+test("Termin: Die Linie über den Aktionen zeigt, dass der Inhalt darunter weitergeht", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 640 });
+  const dialog = await openNewEvent(page);
+  const line = () =>
+    dialog
+      .locator("[data-dialog-actions]")
+      .evaluate((actions) => getComputedStyle(actions, "::before").opacity);
+  await expect.poll(line).toBe("1");
+  await dialog.evaluate((sheet) => sheet.scrollTo(0, sheet.scrollHeight));
+  await expect.poll(line).toBe("0");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(line, "Mit „Bewegung reduzieren“ steht sie immer").toBe("1");
+});
+
 const checkProblemInView = async (page: Page) => {
   const dialog = await openNewEvent(page);
   await dialog.getByRole("button", { name: "Speichern" }).click();

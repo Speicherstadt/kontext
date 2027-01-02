@@ -223,12 +223,7 @@ const NewLink = ({
           min={dateKey(new Date())}
         />
       </Field>
-      {create.error ? (
-        <p role="alert" className="m-0 text-[13px] text-danger">
-          {problemOf(create.error)}
-        </p>
-      ) : null}
-      <DialogActions>
+      <DialogActions problem={create.error ? problemOf(create.error) : null}>
         <Button variant="ghost" onClick={onClose}>
           {m.common_close()}
         </Button>
