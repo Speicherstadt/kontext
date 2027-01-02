@@ -1,7 +1,7 @@
 /**
  * Photos and files of a message: photos as tiles (one large, several in a grid) that open big
  * with arrows between them, voice messages to play, other files as rows to download. Files of a
- * confidential channel come with `urls`: opened in the app, they have local addresses (empty while
+ * confidential channel come as `opened`: decrypted in the app, with local addresses (empty while
  * they open).
  */
 import * as DialogPrimitive from "@radix-ui/react-dialog";
@@ -13,30 +13,37 @@ import { type ChatFile, isPhoto, isVoice } from "@/lib/chat-cards";
 import { cn } from "@/lib/cn";
 import { formatSize } from "@/lib/format";
 import { m } from "@/paraglide/messages";
+import type { OpenedFile } from "./confidential";
 import { type MessageActions, MessageItems } from "./message-menu";
 import { usePhotoActions } from "./photo-actions";
 import { fileUrl, thumbUrl } from "./upload";
 import { shareFile, useSharedFile } from "./use-shared-file";
 
-type Urls = Record<string, string> | undefined;
+type OpenedFiles = Partial<Record<string, OpenedFile>> | undefined;
 
-const full = (file: ChatFile, urls: Urls) => (urls ? urls[file.id] : fileUrl(file.id));
-const small = (file: ChatFile, urls: Urls) => (urls ? urls[file.id] : thumbUrl(file));
+const full = (file: ChatFile, opened: OpenedFiles) =>
+  opened ? opened[file.id]?.url : fileUrl(file.id);
+const small = (file: ChatFile, opened: OpenedFiles) =>
+  opened ? opened[file.id]?.url : thumbUrl(file);
 
 const PhotoViewer = ({
   photos,
   start,
-  urls,
+  opened,
   onClose,
 }: {
   photos: ChatFile[];
   start: number;
-  urls: Urls;
+  opened: OpenedFiles;
   onClose: () => void;
 }) => {
   const [index, setIndex] = useState(start);
   const photo = photos[index]!;
-  const shared = useSharedFile(full(photo, urls), photo.name, photo.type);
+  const shared = useSharedFile(
+    opened ? opened[photo.id]?.blob : fileUrl(photo.id),
+    photo.name,
+    photo.type,
+  );
   const step = (by: number) =>
     setIndex((current) => (current + by + photos.length) % photos.length);
   const button =
@@ -58,7 +65,7 @@ const PhotoViewer = ({
               {photo.name}
             </DialogPrimitive.Title>
             <a
-              href={full(photo, urls)}
+              href={full(photo, opened)}
               download={photo.name}
               target="_blank"
               rel="noopener"
@@ -88,7 +95,7 @@ const PhotoViewer = ({
               </button>
             ) : null}
             <img
-              src={full(photo, urls)}
+              src={full(photo, opened)}
               alt={photo.name}
               className="max-h-full min-w-0 max-w-full rounded-lg object-contain"
             />
@@ -111,11 +118,11 @@ const PhotoViewer = ({
 
 export const MessageFiles = ({
   files,
-  urls,
+  opened,
   actions,
 }: {
   files: ChatFile[];
-  urls?: Urls;
+  opened?: OpenedFiles;
   /** What the message offers, for the menu of its photos; without it the browser's shows. */
   actions?: MessageActions;
 }) => {
@@ -144,7 +151,7 @@ export const MessageFiles = ({
                       actions={actions}
                       photo={{
                         onOpen: () => setOpen(index),
-                        ...photoActions(photo, full(photo, urls)),
+                        ...photoActions(photo, full(photo, opened)),
                       }}
                     />
                   ) : null
@@ -157,7 +164,7 @@ export const MessageFiles = ({
                   className="block overflow-hidden rounded-xl border border-border bg-subtle"
                 >
                   <img
-                    src={small(photo, urls)}
+                    src={small(photo, opened)}
                     alt=""
                     loading="lazy"
                     className={cn(
@@ -174,12 +181,17 @@ export const MessageFiles = ({
         </ul>
       ) : null}
       {voices.map((file) => (
-        <VoiceMessage key={file.id} id={file.id} url={full(file, urls)} />
+        <VoiceMessage
+          key={file.id}
+          id={file.id}
+          url={full(file, opened)}
+          blob={opened?.[file.id]?.blob}
+        />
       ))}
       {others.map((file) => (
         <a
           key={file.id}
-          href={full(file, urls)}
+          href={full(file, opened)}
           download={file.name}
           // Where a browser shows the file instead (Safari on an iPhone), it opens beside the app.
           target="_blank"
@@ -197,7 +209,7 @@ export const MessageFiles = ({
         </a>
       ))}
       {open !== null ? (
-        <PhotoViewer photos={photos} start={open} urls={urls} onClose={() => setOpen(null)} />
+        <PhotoViewer photos={photos} start={open} opened={opened} onClose={() => setOpen(null)} />
       ) : null}
     </div>
   );

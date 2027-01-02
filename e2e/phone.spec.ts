@@ -100,7 +100,7 @@ test.describe("Telefonie über die Telefonbox", () => {
     await line.getByRole("button", { name: "Speichern" }).click();
 
     const ring = page.getByRole("region", { name: "Wer klingelt" });
-    await ring.getByLabel("Jonas Weber").check();
+    await ring.getByRole("checkbox", { name: "Jonas Weber" }).check();
     await ring.getByLabel("Anna Weber").check();
     await ring.getByRole("button", { name: "Speichern" }).click();
 
