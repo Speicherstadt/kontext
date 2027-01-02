@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { CalendarEvent } from "./jscalendar";
 import {
+  clearedWith,
   type EventNotice,
   eventChange,
   eventNow,
   isGranted,
   isShownShare,
   type ShareNotice,
+  withoutRefilings,
 } from "./stalwart-notices";
 
 const event: CalendarEvent = {
@@ -71,6 +73,112 @@ describe("eventChange", () => {
     ).toBeNull();
     // Stalwart counts the sequence up with every change (seen on 1.0.3).
     expect(eventChange(notice("updated", { title: "Neu", sequence: 2 }))).toBe("changed");
+  });
+});
+
+describe("Einstellungen der Einladung und des Entwurfs", () => {
+  // So gemessen an Stalwart 1.4.0; null, weil ein fertiger Entwurf `isDraft` verliert.
+  it.each([
+    { hideAttendees: true, sequence: 1 },
+    { mayInviteSelf: true, sequence: 2 },
+    { mayInviteOthers: null, sequence: 3 },
+    { isDraft: null },
+  ])("zählen nicht als Änderung: %o", (patch) => {
+    expect(eventChange(notice("updated", patch))).toBeNull();
+    expect(eventChange(notice("updated", { ...patch, title: "Neu" }))).toBe("changed");
+  });
+});
+
+describe("withoutRefilings", () => {
+  const entry = (id: string, type: EventNotice["type"], changes: Partial<CalendarEvent> = {}) => ({
+    ...notice(type),
+    id,
+    event: { ...event, ...changes },
+  });
+  const changes = (history: EventNotice[], existing: string[]) =>
+    withoutRefilings(
+      history.filter((n) => n.type !== "created"),
+      history.filter((n) => n.type !== "updated"),
+      new Set(existing),
+    ).map(eventChange);
+
+  it("meldet einen Wechsel des Kalenders nicht als abgesagt", () => {
+    expect(changes([entry("2", "created"), entry("1", "destroyed")], ["e1"])).toEqual([null]);
+  });
+
+  it("nennt einen gelöschten Termin einmal abgesagt, auch wenn er vorher den Kalender wechselte", () => {
+    const history = [
+      entry("4", "destroyed"),
+      entry("3", "created"),
+      entry("2", "destroyed"),
+      entry("1", "created"),
+    ];
+    expect(changes(history, [])).toEqual(["cancelled", null]);
+  });
+
+  it("nennt eine neue Zeit, die mit dem Kalender kam, verschoben und zeigt sie", () => {
+    const start = "2026-11-12T10:00:00";
+    const history = [entry("2", "created", { start }), entry("1", "destroyed")];
+    expect(changes(history, ["e1"])).toEqual(["moved"]);
+    const [moved] = withoutRefilings([history[1]!], history, new Set(["e1"]));
+    expect(eventNow(moved!)?.start).toBe(start);
+  });
+
+  it("lässt weg, was nur aus einem von mehreren Kalendern verschwand", () => {
+    expect(changes([entry("1", "destroyed")], ["e1"])).toEqual([null]);
+  });
+
+  it("nennt einen Termin aus mehreren Kalendern einmal abgesagt, der nacheinander aus allen verschwand", () => {
+    expect(changes([entry("2", "destroyed"), entry("1", "destroyed")], [])).toEqual([
+      "cancelled",
+      null,
+    ]);
+  });
+
+  it("nennt abgesagt, was in einen Kalender wechselte, den die Person nicht sieht", () => {
+    expect(changes([entry("1", "destroyed")], [])).toEqual(["cancelled"]);
+  });
+
+  it("behält eine Verschiebung, auch wenn der Termin danach den Kalender wechselte", () => {
+    const moved = { ...entry("1", "updated"), eventPatch: { start: "2026-11-12T09:00:00" } };
+    expect(changes([entry("3", "created"), entry("2", "destroyed"), moved], ["e1"])).toEqual([
+      null,
+      "moved",
+    ]);
+  });
+
+  it("vergleicht nur mit dem Eintrag im neuen Kalender, nicht mit einem späteren Entfernen", () => {
+    const later = entry("2", "destroyed", { start: "2026-11-12T09:00:00" });
+    expect(changes([later, entry("1", "destroyed")], [])).toEqual(["cancelled", null]);
+  });
+
+  it.each([
+    ["neu", {}, { description: "Leiter mitbringen" }],
+    ["weg", { description: "Leiter mitbringen" }, {}],
+  ])("nennt geändert, wenn die Beschreibung mit dem Kalender %s ist", (_, before, after) => {
+    expect(
+      changes([entry("2", "created", after), entry("1", "destroyed", before)], ["e1"]),
+    ).toEqual(["changed"]);
+  });
+
+  it("hält gleiche Orte nicht für eine Änderung", () => {
+    const at = () => ({ locations: { l1: { name: "Lager" } } });
+    expect(changes([entry("2", "created", at()), entry("1", "destroyed", at())], ["e1"])).toEqual([
+      null,
+    ]);
+  });
+});
+
+describe("clearedWith", () => {
+  it("nimmt die älteren, nicht gezeigten Hinweise zum selben Termin mit", () => {
+    const list = [
+      { ...notice("destroyed"), id: "5" },
+      { ...notice("updated", {}), id: "4" },
+      { ...notice("updated", { title: "Neu" }), id: "3" },
+      { ...notice("updated", {}), id: "2", calendarEventId: "e2" },
+    ];
+    expect(clearedWith(list, "5")).toEqual(["5", "4"]);
+    expect(clearedWith(list, "3")).toEqual(["3"]);
   });
 });
 

@@ -208,7 +208,7 @@ export const Preview = ({
   const shown = Boolean(html.trim());
   return (
     <section aria-label={m.signature_preview()} className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <header className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[13px] text-muted">{m.signature_preview()}</span>
         {shown ? (
           <ViewSwitch
@@ -219,7 +219,7 @@ export const Preview = ({
             onChange={setGround}
           />
         ) : null}
-      </div>
+      </header>
       {shown ? (
         <>
           <Paper source={source} html={html} dark={dark} onPicture={onPicture} />

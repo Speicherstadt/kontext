@@ -23,7 +23,7 @@ vi.mock("./assignment", () => ({
 }));
 vi.mock("./conversation", () => ({ useConversation: () => ({ earlier: [], later: [] }) }));
 vi.mock("./queries", () => ({
-  useMailAccounts: () => [{ id: "info", isPersonal: false }],
+  useMailAccounts: () => [{ id: "info", isPersonal: false, kind: "shared" }],
   useMailboxes: () => ({ data: [] }),
 }));
 

@@ -59,6 +59,7 @@ Only if you don't use the setup command. Without the web interface, use the [set
 | `sysIndexQueueStatusGet` | show when Stalwart is building the search index |
 | `sysEncryptionGet`, `sysEncryptionUpdate`, `sysExternalPublicKeyGet`, `sysExternalPublicKeyCreate`, `sysExternalPublicKeyDestroy` | turn on [encryption by Stalwart](encryption-send.md#verschlusseln-durch-stalwart), manage recipients' keys |
 | `sysExchangeGet`, `sysExchangeUpdate` | Exchange and ActiveSync |
+| `sysCalendarGet`, `sysCalendarUpdate` | allow [calendar links for people outside](company-email-security.md#calendar-links) |
 | `sysActionCreate`, `actionReloadSettings` | have Stalwart reload the settings |
 
 #### What impersonate is used for { #impersonate }

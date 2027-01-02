@@ -17,7 +17,6 @@ import type { AuditSetup } from "../../server/company/audit-routes";
 import type { BackupSettings, BackupView } from "../../server/company/backup-schema";
 import type { DeletedAccount, DeletedAccountsView } from "../../server/company/deleted-accounts";
 import type { GatewayView, NewKey } from "../../server/company/encryption-gateway";
-import type { ExchangeView } from "../../server/company/exchange";
 import type { FolderName } from "../../server/company/mailstore";
 import type {
   NewResource,
@@ -30,6 +29,7 @@ import type { SearchIndexStatus } from "../../server/company/search-index";
 import type { Check } from "../../server/company/security";
 import type { Period } from "../../server/company/server-health";
 import type { ServerHealthView } from "../../server/company/server-health-routes";
+import type { SwitchView } from "../../server/company/setting-switch";
 import type { Job } from "../../server/migration/jobs";
 import type { ProviderId } from "../../server/migration/providers";
 import type { Sync } from "../../server/migration/syncs";
@@ -250,10 +250,15 @@ export const setSenderLogos = (enabled: boolean) =>
   send<{ enabled: boolean }>("PUT", "/sender-logos", { enabled });
 
 /** Exchange und ActiveSync (server/company/exchange.ts). */
-export const getExchange = () => send<ExchangeView>("GET", "/exchange");
+export const getExchange = () => send<SwitchView>("GET", "/exchange");
 
-export const setExchange = (enabled: boolean) =>
-  send<ExchangeView>("PUT", "/exchange", { enabled });
+export const setExchange = (enabled: boolean) => send<SwitchView>("PUT", "/exchange", { enabled });
+
+/** Kalender-Links für Externe (server/company/calendar-links.ts). */
+export const getCalendarLinksSwitch = () => send<SwitchView>("GET", "/calendar-links");
+
+export const setCalendarLinksSwitch = (enabled: boolean) =>
+  send<SwitchView>("PUT", "/calendar-links", { enabled });
 
 export const getChatRetention = () => send<{ days: number }>("GET", "/chat-retention");
 

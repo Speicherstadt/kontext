@@ -138,7 +138,7 @@ export const ChatDialog = ({
     >
       <form onSubmit={submit} className="flex flex-col gap-4">
         {editing ? null : (
-          <div role="tablist" className="flex gap-0.5 rounded-[10px] bg-subtle p-1">
+          <div role="tablist" className="segments flex gap-0.5 rounded-[10px] bg-subtle p-1">
             {(
               [
                 ["direct", m.chat_new_direct()],
@@ -153,7 +153,9 @@ export const ChatDialog = ({
                 onClick={() => setMode(value)}
                 className={cn(
                   "tap-area h-8 flex-1 rounded-md text-[13px]",
-                  mode === value ? "bg-bg font-medium text-fg shadow-sm" : "text-muted",
+                  mode === value
+                    ? "bg-bg font-medium text-fg shadow-sm"
+                    : "text-muted hover:text-fg",
                 )}
               >
                 {label}

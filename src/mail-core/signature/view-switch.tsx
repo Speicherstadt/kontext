@@ -14,10 +14,12 @@ export const ViewSwitch = <Value extends string>({
   value: Value;
   onChange: (value: Value) => void;
 }) => (
-  <fieldset
+  // biome-ignore lint/a11y/useSemanticElements: auf einem <fieldset> wirkt `segments` nicht
+  <div
+    role="group"
     aria-label={label}
     aria-describedby={describedBy}
-    className="m-0 flex w-fit gap-0.5 rounded-[10px] border-0 bg-subtle p-1"
+    className="segments flex w-fit gap-0.5 rounded-[10px] bg-subtle p-1"
   >
     {options.map(([option, name]) => (
       <button
@@ -33,5 +35,5 @@ export const ViewSwitch = <Value extends string>({
         {name()}
       </button>
     ))}
-  </fieldset>
+  </div>
 );
