@@ -22,6 +22,9 @@ Versions without an entry are left out.
 - On the phone, an opened mail, contact, task, chat or setting now slides over the list, and back out again when you go
   back; the folders slide in beside the mail list. On the PC the content comes in with a short movement, as do dialogs
   and menus. Nothing moves with “Reduce motion” switched on in the system; older browsers change views at once.
+- Controls react up to their drawn edge, most noticeably with the mouse: the day/week/month switch in the calendar and
+  the other switches like it, task rows in lists and in the calendar's list, shared mailboxes in the administration,
+  and the attendees and resources of an appointment.
 - Confidential conversations: voice messages now play and show their length and waveform, and on iPhone and iPad
   “Download” on a photo opens the share menu. Before, the server's content security policy blocked both. If your own
   proxy sets a policy of its own, add `media-src 'self' blob:` to it.

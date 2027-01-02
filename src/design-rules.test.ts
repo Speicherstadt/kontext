@@ -246,9 +246,29 @@ describe("design rules", () => {
     expect(
       height(
         "src/mail-core/recipient-field.tsx",
-        /boxed \? \(\s*<div className="[^"]*\bmin-h-(\d+)/,
+        /const Box = [\s\S]*?className="relative [^"]*\bmin-h-(\d+)/,
       ),
     ).toBe(height("src/components/ui/input.tsx", /<input[\s\S]*?"h-(\d+) /));
+  });
+
+  it("lassen in einem Umschalter keinen Rand und keine Lücke ohne Ziel (`segments` in styles.css)", () => {
+    const bars = all.filter(({ text }) => /\bflex\b[^"]*\bbg-subtle p-1(?![\w.])/.test(text));
+    expect(bars.length).toBeGreaterThan(5);
+    expect(
+      bars
+        .filter(({ text }) => !/(?<![\w-])segments(?![\w-])/.test(text))
+        .map(({ where }) => where),
+    ).toEqual([]);
+    // Ein <fieldset> legt seinen Inhalt in einen eigenen Kasten, der den Klick am Rand abfängt.
+    const fieldsets = files.filter((file) =>
+      /<fieldset[^>]*\bsegments\b/.test(readFileSync(file, "utf8")),
+    );
+    expect(fieldsets).toEqual([]);
+    // So weit wie der Innenabstand der Leiste (p-1), auch bei größerer Schrift im Browser.
+    const css = readFileSync("src/styles.css", "utf8");
+    expect(css).toMatch(
+      /\.segments > :is\(a, button\)::before \{[^}]*inset: calc\(var\(--spacing\) \* -1\);/,
+    );
   });
 
   /** Bei Touch: DESIGN.md, „Tippziele“. Der Desktop mit Maus bleibt, wie er ist. */
