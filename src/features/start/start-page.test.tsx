@@ -142,15 +142,16 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Startseite", () => {
-  it("begrüßt und sagt, wenn nirgends etwas ansteht, statt leere Kacheln zu zeigen", () => {
+  it("begrüßt und sagt, wenn nirgends etwas ansteht, und lässt die Kacheln stehen", () => {
     state.current.feed.coming = [
       event("e", "Heizung prüfen", "2026-12-16T07:30:00Z", "2026-12-16T08:30:00Z"),
     ];
     render(<StartPage />);
     screen.getByRole("heading", { level: 1, name: "Guten Morgen, Jonas" });
-    screen.getByRole("heading", { name: "Alles erledigt" });
-    screen.getByRole("link", { name: /08:30, Heizung prüfen/ });
-    expect(tiles()).toEqual([]);
+    screen.getByText("Alles erledigt");
+    screen.getByRole("link", { name: "Morgen, 08:30, Heizung prüfen" });
+    expect(tiles()).toEqual(["Termine heute", "Neue Mails", "Aufgaben", "Mir zugewiesen", "Chat"]);
+    within(tile("Neue Mails")).getByText("Keine neuen Mails.");
   });
 
   it("sagt nicht „Alles erledigt“, solange etwas lädt oder nicht antwortet", () => {
@@ -264,20 +265,26 @@ describe("Startseite", () => {
     expect(tile("Aufgaben").contains(document.activeElement)).toBe(true);
   });
 
-  it("setzt den Fokus nach dem letzten Haken auf „Alles erledigt“, statt ihn zu verlieren", async () => {
+  it("behält den Fokus auch nach dem letzten Haken in der Kachel", () => {
     state.current.tasks.tasks = [task("Pumpe", "2026-12-14")];
     const { rerender } = render(<StartPage />);
     fireEvent.click(within(tile("Aufgaben")).getByRole("checkbox"));
     state.current.tasks.tasks = [];
     rerender(<StartPage />);
-    const done = screen.getByRole("heading", { name: "Alles erledigt" });
-    await vi.waitFor(() => expect(document.activeElement).toBe(done));
+    screen.getByText("Alles erledigt");
+    expect(tile("Aufgaben").contains(document.activeElement)).toBe(true);
   });
 
-  it("lässt den Fokus, wo er ist, wenn schon nichts ansteht", async () => {
+  it("nennt einen späteren nächsten Termin mit dem Datum, einen ganztägigen ohne Uhrzeit", () => {
+    const later = event("e", "Messe", "2026-12-18T07:30:00Z", "2026-12-18T08:30:00Z");
+    state.current.feed.coming = [later];
+    const { unmount } = render(<StartPage />);
+    screen.getByRole("link", { name: /^Fr\., 18\. Dez\., 08:30, Messe$/ });
+    unmount();
+    const allDay = event("e", "Urlaub", "2026-12-15T23:00:00Z", "2026-12-16T23:00:00Z");
+    state.current.feed.coming = [{ ...allDay, event: { ...allDay.event, showWithoutTime: true } }];
     render(<StartPage />);
-    await new Promise((resolve) => setTimeout(resolve));
-    expect(document.activeElement).toBe(document.body);
+    screen.getByRole("link", { name: "Morgen, Urlaub" });
   });
 
   it("zeigt verpasste Anrufe nur mit Telefonie", () => {

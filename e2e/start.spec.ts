@@ -47,7 +47,7 @@ const addUnread = async (user: string, mailbox: string, subject: string, assigne
   await client.call("Email/set", { accountId, update: { [email!.id]: change } }, METADATA);
 };
 
-/** Damit Kacheln da sind: Steht bei Max nichts an, zeigt die Seite nur „Alles erledigt“. */
+/** Damit bei Max in „Neue Mails“ etwas steht. */
 const somethingWaits = () => addUnread("max", "max", unique("Kachelprobe wartet"));
 
 const addTask = async (page: Page, title: string, dueDate: string) => {

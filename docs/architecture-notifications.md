@@ -26,8 +26,8 @@ in `src/lib/start-tiles.ts`.
   answered; otherwise it would be nowhere.
 - **Errors per tile:** every source has its own state (`SourceState`). Whoever does not answer gets a note and
   “Try again” in that tile only. Telephony is the exception: until it answers, nobody knows whether there is any, so
-  its tile stays away unless it was there last time. “All done” only appears once every source not hidden has
-  answered with nothing.
+  its tile stays away unless it was there last time. “All done” under the greeting only appears once every source
+  not hidden has answered with nothing; the tiles stay.
 - **Encrypted mails** show the lock and the subject the mail list shows, no preview; nothing is decrypted for the page.
 - **One column at every width,** at most 1040 px: resizing the window never moves a tile. A row is one piece of DOM
   (`tile-row.tsx`), two lines on the phone and one from 768 px, where CSS shows more of what is already loaded: a mail's

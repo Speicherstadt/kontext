@@ -13,6 +13,8 @@ Versions without an entry are left out.
 - Start page on the PC: one wide tile per area below the other, as on the phone, with more in each line, such as the
   start of a mail or who else is in an event. Tiles no longer change places when the window's width changes, and from
   the second visit on they stay put while something still loads.
+- Start page: the tiles stay when nothing is waiting, each with a short sentence. “All done” and your next appointment now
+  stand in the line under the greeting instead of replacing the tiles.
 - Folders on the phone: they open inside the frame of the mail list, so the top line with its small “New mail” button and
   the tab bar stay where they are. New: “Filter folders” finds folders of all mailboxes by name.
 - On the phone, an opened mail, contact, task, chat or setting now slides over the list, and back out again when you go

@@ -156,8 +156,9 @@ export const useStart = () => {
     calls,
     channels,
     online: chat.online,
-    /** Alles geladen und nirgends etwas: statt sechs leerer Kacheln steht dann ein Satz da. */
+    /** Alles geladen und in keiner gezeigten Kachel etwas. */
     done:
+      shown.length > 0 &&
       !callsUnknown &&
       shown.every((id) => {
         const { isPending, noAnswer } = sources[id];

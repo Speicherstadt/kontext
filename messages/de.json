@@ -3267,7 +3267,6 @@
   "start_no_answer": "Hier fehlt etwas: Der Server antwortet gerade nicht.",
   "start_retry": "Erneut versuchen",
   "start_done": "Alles erledigt",
-  "start_done_text": "Hier wartet gerade nichts.",
   "start_next": "Nächster Termin:",
   "start_none": "Alle Kacheln sind ausgeblendet.",
   "start_customize": "Startseite anpassen",

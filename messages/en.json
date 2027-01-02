@@ -3267,7 +3267,6 @@
   "start_no_answer": "Something is missing here: the server is not answering right now.",
   "start_retry": "Try again",
   "start_done": "All done",
-  "start_done_text": "Nothing is waiting here right now.",
   "start_next": "Next appointment:",
   "start_none": "All tiles are hidden.",
   "start_customize": "Customize start page",

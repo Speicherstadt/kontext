@@ -1,5 +1,6 @@
 /** „Termine heute“: was heute noch läuft oder kommt, und Einladungen, die auf Antwort warten. */
 import { Link } from "@tanstack/react-router";
+import { CalendarClock } from "lucide-react";
 import { cn } from "@/lib/cn";
 import {
   addDays,
@@ -177,17 +178,29 @@ export const EventTile = ({
   );
 };
 
-/** „Nächster Termin: Mi., 16. Dez., 08:30, Heizung prüfen“, wenn sonst nichts ansteht. */
+/** „morgen“ sagt mehr als das Datum; danach Wochentag und Datum. */
+const nextTime = (item: FeedEvent, today: string): string => {
+  if (dateKey(item.start) !== addDays(today, 1)) return invitationTime(item);
+  const tomorrow = m.tasks_due_tomorrow();
+  return item.event.showWithoutTime ? tomorrow : `${tomorrow}, ${clock(item.start)}`;
+};
+
+/**
+ * „Nächster Termin: Morgen, 08:30, Heizung prüfen“, wenn sonst nichts ansteht. Was nicht in die Zeile
+ * passt, ist gekürzt; am Handy steht ein Zeichen statt der Worte davor.
+ */
 export const NextEvent = ({ item, today }: { item: FeedEvent; today: string }) => (
-  <p className="m-0 text-[14px] text-muted">
-    {m.start_next()}{" "}
+  <span className="flex min-w-0 items-center gap-1.5">
+    <CalendarClock size={16} aria-hidden="true" className="shrink-0 md:hidden" />
+    <span className="sr-only shrink-0 md:not-sr-only">{m.start_next()}</span>
     <Link
       to="/calendar"
       search={{ date: dateKey(item.start), ...eventSearch(item.event) }}
-      className="font-medium text-fg no-underline hover:underline"
+      className="tap-area flex min-w-0 font-medium text-fg no-underline hover:underline"
     >
-      {dateKey(item.start) === addDays(today, 1) ? `${m.tasks_due_tomorrow()}, ` : ""}
-      {invitationTime(item)}, {eventTitle(item.event, m.calendar_event_private())}
+      <span className="truncate">
+        {nextTime(item, today)}, {eventTitle(item.event, m.calendar_event_private())}
+      </span>
     </Link>
-  </p>
+  </span>
 );

@@ -31,7 +31,7 @@ Kontext opens with “Start”: one page with what is waiting for you, one tile 
 - **A missed call** disappears once you have spoken to the number.
 - **A click** on an entry opens exactly that; a tile's heading leads to everything in that area.
 - **Live:** new things appear without reloading. If an area does not answer, its tile says so and offers “Try again”.
-- **Nothing waiting:** the page says “All done” and names your next appointment.
+- **Nothing waiting:** the tiles stay, and the line under the greeting says “All done” and names your next appointment.
 
 ### Choose the tiles { #tiles }
 

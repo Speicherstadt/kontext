@@ -1,13 +1,12 @@
 /**
- * Die Startseite: was heute ansteht, aus allen Bereichen, als Kacheln. Steht nirgends etwas an,
- * ein Satz statt leerer Kacheln.
+ * Die Startseite: was heute ansteht, aus allen Bereichen, als Kacheln. Sie bleiben auch leer stehen;
+ * steht nirgends etwas an, sagt es die Zeile unter der Begrüßung.
  */
 import { useNavigate } from "@tanstack/react-router";
 import { CircleCheck, SlidersHorizontal } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Button } from "@/components/ui/button";
-import { ShortcutKeys } from "@/components/ui/kbd";
 import { useShortcuts } from "@/components/use-shortcuts";
 import { firstName } from "@/lib/chat";
 import { LOCALE } from "@/lib/locale";
@@ -48,8 +47,20 @@ const amount = (
   many: (input: { count: number | string }) => string,
 ) => (count === 1 ? one() : many({ count }));
 
-/** Diese Kacheln zählt die Zeile unter der Begrüßung zusammen. */
-const SUMMED: readonly StartTile[] = ["events", "mails", "tasks"];
+/** „✓ Alles erledigt · Nächster Termin: …“, immer einzeilig: Darunter soll nichts verrutschen. */
+const AllDone = ({ data: { next, shown, today } }: { data: StartData }) => (
+  // Am Handy bis an den Rand: Der Knopf zum Anpassen steht darüber.
+  <span className="-mr-12 flex min-w-0 items-center gap-1.5 md:mr-0 md:ml-0.5">
+    <CircleCheck size={16} aria-hidden="true" className="shrink-0 text-success" />
+    <span className="shrink-0 font-medium text-fg">{m.start_done()}</span>
+    {next && shown.includes("events") ? (
+      <>
+        <span aria-hidden="true">·</span>
+        <NextEvent item={next} today={today} />
+      </>
+    ) : null}
+  </span>
+);
 
 /** „3 Termine, 7 neue Mails, 1 überfällige Aufgabe“, nur aus Kacheln, die zu sehen sind. */
 const Summary = ({ data }: { data: StartData }) => {
@@ -63,27 +74,32 @@ const Summary = ({ data }: { data: StartData }) => {
       : "",
   ].filter(Boolean);
   const late = shown.includes("tasks") && overdue > 0;
-  if (!facts.length && !late)
+  const empty = !facts.length && !late;
+  if (empty && !data.done)
     // Am Handy eine eigene Zeile: Sie ist schon da, ehe feststeht, was darin steht.
-    return SUMMED.some((id) => shown.includes(id) && data.stateOf(id).isPending) ? (
+    return shown.some((id) => data.stateOf(id).isPending) ? (
       <span aria-hidden="true" className="block md:hidden">
         {"\u00a0"}
       </span>
     ) : null;
   return (
     <>
-      <span aria-hidden="true" className="hidden md:inline">
+      <span aria-hidden="true" className="hidden whitespace-pre md:inline">
         {" · "}
       </span>
-      <span className="block md:inline">
-        {facts.join(", ")}
-        {facts.length && late ? ", " : ""}
-        {late ? (
-          <span className="font-semibold text-danger">
-            {amount(overdue, m.start_sum_overdue_one, m.start_sum_overdue)}
-          </span>
-        ) : null}
-      </span>
+      {empty ? (
+        <AllDone data={data} />
+      ) : (
+        <span className="block">
+          {facts.join(", ")}
+          {facts.length && late ? ", " : ""}
+          {late ? (
+            <span className="font-semibold text-danger">
+              {amount(overdue, m.start_sum_overdue_one, m.start_sum_overdue)}
+            </span>
+          ) : null}
+        </span>
+      )}
     </>
   );
 };
@@ -95,8 +111,8 @@ const Header = ({ data, onCustomize }: { data: StartData; onCustomize: () => voi
         <h1 className="m-0 text-[22px] leading-tight font-semibold">
           {greeting(data.now, firstName(data.people.find(({ id }) => id === data.me)?.name ?? ""))}
         </h1>
-        <p className="m-0 mt-1 text-[14px] text-muted">
-          {longDay.format(data.now)}
+        <p className="m-0 mt-1 text-[14px] text-muted md:flex">
+          <span className="shrink-0">{longDay.format(data.now)}</span>
           <Summary data={data} />
         </p>
       </div>
@@ -175,65 +191,6 @@ const StartTileView = ({ id, data }: { id: StartTile; data: StartData }) => {
   }
 };
 
-/** Die Überschrift, die nach dem letzten Haken statt der Kacheln dasteht. */
-const DONE_ID = "start-done";
-
-/**
- * Gehen die Kacheln mit dem letzten Haken, nimmt ihre Nachfolgerin den Fokus, der in ihnen stand;
- * sonst fiele er auf die Seite. Beim Wechsel in einen anderen Bereich gibt es sie nicht.
- */
-const useFocusToDone = () => {
-  const tiles = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const box = tiles.current;
-    return () => {
-      if (!box?.contains(document.activeElement)) return;
-      setTimeout(() => document.getElementById(DONE_ID)?.focus({ preventScroll: true }));
-    };
-  }, []);
-  return tiles;
-};
-
-const Tiles = ({ data }: { data: StartData }) => {
-  const box = useFocusToDone();
-  return (
-    <div ref={box} className="flex flex-col gap-4">
-      {data.shown.map((id) => (
-        <StartTileView key={id} id={id} data={data} />
-      ))}
-    </div>
-  );
-};
-
-/** Nichts steht an: das, der nächste Termin und was man von hier aus tippen kann. */
-const AllDone = ({ data }: { data: StartData }) => (
-  <div className="flex items-start gap-3 border-t border-border pt-8">
-    <CircleCheck size={24} aria-hidden="true" className="shrink-0 text-success" />
-    <div className="flex min-w-0 flex-col gap-1">
-      <h2 id={DONE_ID} tabIndex={-1} className="m-0 text-[16px] leading-6 font-semibold">
-        {m.start_done()}
-      </h2>
-      <p className="m-0 text-[14px] text-muted">{m.start_done_text()}</p>
-      {data.next && data.shown.includes("events") ? (
-        <NextEvent item={data.next} today={data.today} />
-      ) : null}
-      <ul className="m-0 mt-4 hidden list-none flex-wrap gap-x-6 gap-y-2 p-0 text-[13px] text-muted pointer-fine:flex">
-        {(
-          [
-            ["compose", m.mail_compose()],
-            ["searchAll", m.search_all_open()],
-            ["help", m.shortcuts_open()],
-          ] as const
-        ).map(([action, label]) => (
-          <li key={action} className="flex items-center gap-2">
-            <ShortcutKeys action={action} /> {label}
-          </li>
-        ))}
-      </ul>
-    </div>
-  </div>
-);
-
 export const StartPage = () => {
   const data = useStart();
   const navigate = useNavigate();
@@ -250,10 +207,12 @@ export const StartPage = () => {
               <p className="m-0 text-[14px] text-muted">{m.start_none()}</p>
               <Button onClick={customize}>{m.start_customize()}</Button>
             </div>
-          ) : data.done ? (
-            <AllDone data={data} />
           ) : (
-            <Tiles data={data} />
+            <div className="flex flex-col gap-4">
+              {data.shown.map((id) => (
+                <StartTileView key={id} id={id} data={data} />
+              ))}
+            </div>
           )}
         </div>
       </main>
