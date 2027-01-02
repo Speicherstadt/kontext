@@ -243,6 +243,23 @@ describe("Vorschau und Mitscrollen am Rand", () => {
     vi.advanceTimersByTime(500);
     expect(scroller().scrollTop).toBeGreaterThan(310);
   });
+
+  it("scrollt beim zweiten Ziehen nicht schneller als beim ersten", () => {
+    show();
+    const scrolledInOneDrag = () => {
+      scroller().scrollTop = 0;
+      press(first(), 570);
+      drag(VISIBLE.bottom);
+      vi.advanceTimersByTime(1000);
+      const way = scroller().scrollTop;
+      fireEvent.keyDown(window, { key: "Escape" });
+      release();
+      return way;
+    };
+    // 300 px in einer Sekunde, ein Bild mehr oder weniger.
+    expect(scrolledInOneDrag()).toBeLessThan(320);
+    expect(scrolledInOneDrag()).toBeLessThan(320);
+  });
 });
 
 describe("Ziehen ohne gedrückte Taste", () => {
