@@ -70,6 +70,32 @@ const openInbox = async (page: Page) => {
   await expect(page.getByRole("list", { name: "Posteingang" })).toBeVisible();
 };
 
+/** Die Farben am Fokusring (2 px Abstand, 2 px breit), mittig unter dem Eintrag. */
+const ringBelow = async (page: Page, entry: Locator) => {
+  const { x, y, width, height } = (await entry.boundingBox())!;
+  const shot = await page.screenshot({
+    clip: { x: Math.round(x + width / 2), y: Math.round(y + height + 2), width: 1, height: 2 },
+  });
+  return page.evaluate(
+    async (src) => {
+      const image = new Image();
+      image.src = src;
+      await image.decode();
+      const canvas = Object.assign(document.createElement("canvas"), { width: 1, height: 2 });
+      const context = canvas.getContext("2d")!;
+      context.drawImage(image, 0, 0);
+      return [0, 1].map((row) => [...context.getImageData(0, row, 1, 1).data.slice(0, 3)].join());
+    },
+    `data:image/png;base64,${shot.toString("base64")}`,
+  );
+};
+
+/** Ob die App-Leiste scrollt und ob sie dann unten ausblendet. */
+const fades = (bar: HTMLElement | SVGElement) => ({
+  scrolls: bar.scrollHeight > bar.clientHeight,
+  fade: getComputedStyle(bar, "::after").position === "sticky",
+});
+
 const noSidewaysScroll = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>("body *")]
@@ -247,6 +273,13 @@ test.describe("Tippziele @phone", () => {
     await expect(page.getByRole("menu")).toHaveCount(0);
   });
 
+  test("gelten für jeden Eintrag der Tab-Leiste", async ({ page }) => {
+    await openInbox(page);
+    const tabs = page.getByRole("navigation", { name: "Apps" }).locator("a, button");
+    await expect(tabs).toHaveCount(5);
+    for (const tab of await tabs.all()) await expectTarget(tab);
+  });
+
   test.describe("im Kontrastmodus", () => {
     test.use({ contextOptions: { forcedColors: "active" } });
     test("bleibt die Fläche unsichtbar und da", async ({ page }) => {
@@ -283,6 +316,123 @@ test.describe("Tippziele am Tablet", () => {
     const search = page.getByRole("combobox", { name: "Suchen", exact: true }).locator("xpath=..");
     expect((await drawn(search)).height).toBe(TARGET);
     expect(await noSidewaysScroll(page)).toEqual([]);
+  });
+
+  test("gelten für jeden Eintrag der App-Leiste, auch im flachen Fenster", async ({ page }) => {
+    await loginAt(page, "/mail", "jonas");
+    const apps = page.getByRole("navigation", { name: "Apps" });
+    await expect(apps.getByRole("link", { name: "Verwaltung", exact: true })).toBeVisible();
+    for (const viewport of [
+      { width: 1180, height: 740 },
+      { width: 844, height: 390 },
+    ]) {
+      await page.setViewportSize(viewport);
+      for (const entry of await apps.locator("a, button").all()) await expectTarget(entry);
+      // Das Zeichen darüber gibt dafür nichts her.
+      const { width, height } = await drawn(apps.getByText("K", { exact: true }));
+      expect({ width, height }).toEqual({ width: 32, height: 32 });
+    }
+  });
+
+  test("am Handy quer steht der offene Bereich in der App-Leiste im Bild, und sie zeigt, dass es weitergeht", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await loginAt(page, "/settings", "jonas");
+    const apps = page.getByRole("navigation", { name: "Apps" });
+    await expect(apps.getByRole("link", { name: "Verwaltung", exact: true })).toBeVisible();
+    const open = apps.getByRole("link", { name: "Einstellungen", exact: true });
+    await expect(open).toHaveAttribute("aria-current", "page");
+    await expect(open).toBeInViewport({ ratio: 1 });
+
+    // Der Streifen am unteren Rand blendet aus, was dort anfängt, am Ende aber nicht das Benutzermenü.
+    const fade = await apps.evaluate((bar) => {
+      const { position, height } = getComputedStyle(bar, "::after");
+      bar.scrollTo({ top: bar.scrollHeight });
+      return { position, height: Number.parseFloat(height) };
+    });
+    expect(fade).toEqual({ position: "sticky", height: 40 });
+    const menu = (await apps.getByRole("button", { name: /^jonas@/ }).boundingBox())!;
+    expect(menu.y + menu.height).toBeLessThanOrEqual(390 - fade.height);
+  });
+
+  test("nach dem Drehen ins Querformat steht der offene Bereich in der App-Leiste im Bild", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await loginAt(page, "/settings", "jonas");
+    // Hochkant ist die Leiste ausgeblendet, aber schon da; gedreht wird erst, wenn alle Einträge da sind.
+    await expect(page.locator("nav a[href='/admin']")).toBeAttached();
+    await page.setViewportSize({ width: 844, height: 390 });
+    const apps = page.getByRole("navigation", { name: "Apps" });
+    const open = apps.getByRole("link", { name: "Einstellungen", exact: true });
+    await expect(open).toBeInViewport({ ratio: 1 });
+  });
+
+  test("der offene Bereich liegt nicht unter dem Streifen und kommt auch per Kürzel ins Bild", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await loginAt(page, "/settings", "jonas");
+    const apps = page.getByRole("navigation", { name: "Apps" });
+    await expect(apps.getByRole("link", { name: "Verwaltung", exact: true })).toBeVisible();
+    const settings = apps.getByRole("link", { name: "Einstellungen", exact: true });
+    const open = (await settings.boundingBox())!;
+    expect(open.y + open.height).toBeLessThanOrEqual(390 - 40);
+    await page.keyboard.press("1");
+    const mail = apps.getByRole("link", { name: /^Mail/ });
+    await expect(mail).toHaveAttribute("aria-current", "page");
+    await expect(mail).toBeInViewport({ ratio: 1 });
+  });
+
+  test("die App-Leiste blendet nur aus, wenn sie scrollt, auch über der Bildschirmtastatur", async ({
+    page,
+  }) => {
+    await loginAt(page, "/mail", "jonas");
+    const apps = page.getByRole("navigation", { name: "Apps" });
+    await expect(apps.getByRole("link", { name: "Verwaltung", exact: true })).toBeVisible();
+    for (const [height, scrolls] of [
+      [740, false],
+      [650, true],
+    ] as const) {
+      await page.setViewportSize({ width: 1180, height });
+      await expect
+        .poll(() => apps.evaluate(fades), String(height))
+        .toEqual({ scrolls, fade: scrolls });
+    }
+    // iPad: Die Tastatur verkleinert nur den sichtbaren Ausschnitt (use-visible-height.ts).
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.evaluate(() => {
+      Object.defineProperty(window.visualViewport!, "height", { value: 420, configurable: true });
+      window.visualViewport!.dispatchEvent(new Event("resize"));
+    });
+    await expect.poll(async () => (await apps.boundingBox())!.height).toBe(420);
+    expect(await apps.evaluate(fades)).toEqual({ scrolls: true, fade: true });
+  });
+
+  test.describe("mit Tastatur", () => {
+    test.use({ deviceScaleFactor: 1, colorScheme: "light" });
+
+    test("verdeckt der aktive Eintrag der App-Leiste den Fokusring darüber nicht", async ({
+      page,
+    }) => {
+      await loginAt(page, "/mail", "jonas");
+      const apps = page.getByRole("navigation", { name: "Apps" });
+      for (const [path, name] of [
+        ["/mail", "Start"],
+        ["/settings", "Verwaltung"],
+      ] as const) {
+        await page.goto(path);
+        const entry = apps.getByRole("link", { name, exact: true });
+        await expect(entry).toBeVisible();
+        await page.keyboard.press("Tab");
+        await entry.focus();
+        const fg = await entry.evaluate((element) =>
+          getComputedStyle(element).outlineColor.match(/\d+/g)!.slice(0, 3).join(),
+        );
+        expect(await ringBelow(page, entry), name).toEqual([fg, fg]);
+      }
+    });
   });
 
   test("„Auswählen“ über Mails und Kontakten reagiert auf 44 px Höhe", async ({ page }) => {
@@ -332,8 +482,20 @@ test("mit der Maus bleiben Knöpfe und Felder, wie sie sind, auch im schmalen Fe
     expect((await drawn(dialog.getByLabel("Titel"))).height).toBe(36);
     expect((await drawn(dialog.getByRole("button", { name: "Speichern" }))).height).toBe(36);
     expect((await drawn(close)).height).toBe(32);
+    if (viewport.width > 768)
+      expect((await drawn(page.locator("[data-app-bar] a").first())).height).toBe(40);
     expect(await close.evaluate((element) => getComputedStyle(element, "::after").content)).toBe(
       "none",
     );
   }
+});
+
+test("mit der Maus werden die Einträge der App-Leiste im flachen Fenster niedriger, statt zu scrollen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1180, height: 560 });
+  await loginAt(page, "/mail", "jonas");
+  const apps = page.getByRole("navigation", { name: "Apps" });
+  await expect(apps.getByRole("link", { name: "Verwaltung", exact: true })).toBeVisible();
+  expect(await apps.evaluate((bar) => bar.scrollHeight - bar.clientHeight)).toBe(0);
 });
