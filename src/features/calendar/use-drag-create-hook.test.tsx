@@ -33,7 +33,7 @@ describe("useDragCreate", () => {
     const { getByTestId } = render(<Column />);
     const hour = getByTestId("hour");
     fireEvent.pointerDown(hour, mouse(605));
-    fireEvent.pointerMove(window, { clientX: 10, clientY: 640 });
+    fireEvent.pointerMove(window, { clientX: 10, clientY: 640, buttons: 1 });
     fireEvent.pointerUp(window, { clientX: 10, clientY: 640 });
     fireEvent.click(hour);
 
@@ -52,7 +52,7 @@ describe("useDragCreate", () => {
     const { getByTestId } = render(<Column />);
     const hour = getByTestId("hour");
     fireEvent.pointerDown(hour, mouse(605));
-    fireEvent.pointerMove(window, { clientX: 11, clientY: 606 });
+    fireEvent.pointerMove(window, { clientX: 11, clientY: 606, buttons: 1 });
     fireEvent.pointerUp(window, { clientX: 11, clientY: 606 });
     fireEvent.click(hour);
 
@@ -64,7 +64,7 @@ describe("useDragCreate", () => {
     const { getByTestId } = render(<Column />);
     const hour = getByTestId("hour");
     fireEvent.pointerDown(hour, mouse(605));
-    fireEvent.pointerMove(window, { clientX: 10, clientY: 640 });
+    fireEvent.pointerMove(window, { clientX: 10, clientY: 640, buttons: 1 });
     fireEvent.keyDown(window, { key: "Escape" });
     expect(renders).toHaveBeenLastCalledWith(null);
     fireEvent.pointerUp(window, { clientX: 10, clientY: 640 });
@@ -79,7 +79,7 @@ describe("useDragCreate", () => {
     const elsewhere = vi.fn();
     document.addEventListener("keydown", elsewhere, true);
     fireEvent.pointerDown(getByTestId("hour"), mouse(605));
-    fireEvent.pointerMove(window, { clientX: 10, clientY: 640 });
+    fireEvent.pointerMove(window, { clientX: 10, clientY: 640, buttons: 1 });
     fireEvent.keyDown(document.body, { key: "Escape" });
     document.removeEventListener("keydown", elsewhere, true);
 
@@ -90,7 +90,7 @@ describe("useDragCreate", () => {
   it("legt keinen Termin an, wenn der Browser das Ziehen abbricht", () => {
     const { getByTestId } = render(<Column />);
     fireEvent.pointerDown(getByTestId("hour"), mouse(605));
-    fireEvent.pointerMove(window, { clientX: 10, clientY: 640 });
+    fireEvent.pointerMove(window, { clientX: 10, clientY: 640, buttons: 1 });
     fireEvent.pointerCancel(window);
 
     expect(navigate).not.toHaveBeenCalled();
@@ -100,7 +100,7 @@ describe("useDragCreate", () => {
   it("zieht nur mit der Maus auf, nicht mit Stift oder Finger", () => {
     const { getByTestId } = render(<Column />);
     fireEvent.pointerDown(getByTestId("hour"), { ...mouse(605), pointerType: "pen" });
-    fireEvent.pointerMove(window, { clientX: 10, clientY: 640 });
+    fireEvent.pointerMove(window, { clientX: 10, clientY: 640, buttons: 1 });
     fireEvent.pointerUp(window, { clientX: 10, clientY: 640 });
 
     expect(navigate).not.toHaveBeenCalled();
@@ -116,11 +116,11 @@ describe("useDragCreate", () => {
   it("zeichnet nur neu, wenn sich der Zeitraum ändert, nicht bei jeder Bewegung", () => {
     const { getByTestId } = render(<Column />);
     fireEvent.pointerDown(getByTestId("hour"), mouse(605));
-    fireEvent.pointerMove(window, { clientX: 10, clientY: 640 });
+    fireEvent.pointerMove(window, { clientX: 10, clientY: 640, buttons: 1 });
     const before = renders.mock.calls.length;
     // Innerhalb derselben Viertelstunde (10:30–10:45).
-    fireEvent.pointerMove(window, { clientX: 10, clientY: 641 });
-    fireEvent.pointerMove(window, { clientX: 10, clientY: 643 });
+    fireEvent.pointerMove(window, { clientX: 10, clientY: 641, buttons: 1 });
+    fireEvent.pointerMove(window, { clientX: 10, clientY: 643, buttons: 1 });
 
     expect(renders).toHaveBeenCalledTimes(before);
   });
@@ -128,8 +128,8 @@ describe("useDragCreate", () => {
   it("zieht weiter nach unten, auch wenn der Beginn gleich bleibt", () => {
     const { getByTestId } = render(<Column />);
     fireEvent.pointerDown(getByTestId("hour"), mouse(605));
-    fireEvent.pointerMove(window, { clientX: 10, clientY: 640 });
-    fireEvent.pointerMove(window, { clientX: 10, clientY: 700 });
+    fireEvent.pointerMove(window, { clientX: 10, clientY: 640, buttons: 1 });
+    fireEvent.pointerMove(window, { clientX: 10, clientY: 700, buttons: 1 });
     fireEvent.pointerUp(window, { clientX: 10, clientY: 700 });
 
     const { search } = navigate.mock.calls[0]![0] as { search: (prev: object) => object };

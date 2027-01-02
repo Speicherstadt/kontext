@@ -34,6 +34,9 @@ const expectToolbarCursor = (page: Page, cursor: string) =>
 
 // Gewartet wird auf das Ende des Rasters (0 oder 24 Uhr): Dort hält es an, egal wie schnell es war.
 test.describe("Ziehen über den Rand des Zeitrasters", () => {
+  // Niedrig: Der Anfang eines langen Zeitraums ist dann längst hinausgescrollt.
+  test.use({ viewport: { width: 1440, height: 500 } });
+
   test("verschiebt einen Termin nach Mitternacht und ändert seine Länge bis 24 Uhr", async ({
     page,
   }, info) => {
@@ -60,6 +63,7 @@ test.describe("Ziehen über den Rand des Zeitrasters", () => {
     await page.mouse.move(middle(moved), grid.y + grid.height - 2, { steps: 6 });
     await expectToolbarCursor(page, "row-resize");
     await expect(preview).toContainText("00:00–24:00");
+    await expect(preview.getByText("00:00–24:00")).toBeInViewport();
     await page.mouse.up();
     await expect(block).toContainText("00:00–24:00");
     await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -87,6 +91,7 @@ test.describe("Ziehen über den Rand des Zeitrasters", () => {
     await page.mouse.move(x, grid.y + grid.height - 2, { steps: 6 });
     await expectToolbarCursor(page, "row-resize");
     await expect(preview).toHaveText("10:00–24:00");
+    await expect(preview.getByText("10:00–24:00")).toBeInViewport();
 
     // Escape beendet alles: kein Termin, der gewohnte Zeiger.
     await page.keyboard.press("Escape");
