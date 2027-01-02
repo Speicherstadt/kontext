@@ -127,6 +127,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
   const today = dateKey(new Date());
   const selected = search.date ?? today;
   const phone = useIsPhone();
+  const finger = useMediaQuery("(pointer: coarse)");
   // A phone has no room for five or seven columns: either week becomes the day.
   const chosen = search.view ?? (phone ? "day" : "week");
   const view: View = phone && isWeek(chosen) ? "day" : chosen;
@@ -354,7 +355,8 @@ export const CalendarPage = ({ search }: { search: Search }) => {
             {isPending ? <Loading /> : null}
           </>
         )}
-        <Tooltip label={m.calendar_new()} shortcut="newEvent" side="top">
+        {/* Bei Touch keiner: Nach Enter im Dialog bliebe er über dem Knopf stehen. */}
+        <Tooltip label={finger ? undefined : m.calendar_new()} shortcut="newEvent" side="top">
           <Link
             to="/calendar"
             search={(prev) => ({ ...prev, event: "new", start: `${selected}T09:00` })}
