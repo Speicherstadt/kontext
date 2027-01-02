@@ -1,6 +1,5 @@
 /** Das Feld für eine Signatur: Umschalter „Editor / HTML“ und darunter, was gewählt ist. */
 import { EditorContent } from "@tiptap/react";
-import { cn } from "@/lib/cn";
 import { pictureSource } from "@/lib/signature-gaps";
 import { EditorToolbar } from "@/mail-core/editor-toolbar";
 import { InsertImageButton } from "@/mail-core/insert-image";
@@ -8,6 +7,7 @@ import { HtmlSource } from "@/mail-core/signature/html-source";
 import { EditPictureButton } from "@/mail-core/signature/picture-dialog";
 import { usePictureMenu } from "@/mail-core/signature/picture-menu";
 import type { SignatureInputState, SignatureMode } from "@/mail-core/signature/use-signature";
+import { ViewSwitch } from "@/mail-core/signature/view-switch";
 import { m } from "@/paraglide/messages";
 
 const MODES: [SignatureMode, () => string][] = [
@@ -50,27 +50,12 @@ export const SignatureInput = ({
   };
   return (
     <div className="flex flex-col gap-2">
-      {/* biome-ignore lint/a11y/useSemanticElements: auf einem <fieldset> wirkt `segments` nicht */}
-      <div
-        role="group"
-        aria-label={m.signature_mode()}
-        className="segments flex w-fit gap-0.5 rounded-[10px] bg-subtle p-1"
-      >
-        {MODES.map(([value, name]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={mode === value}
-            onClick={() => void switchTo(value)}
-            className={cn(
-              "tap-area h-7 rounded-md px-3 text-[13px]",
-              mode === value ? "bg-bg font-medium text-fg shadow-sm" : "text-muted hover:text-fg",
-            )}
-          >
-            {name()}
-          </button>
-        ))}
-      </div>
+      <ViewSwitch
+        label={m.signature_mode()}
+        options={MODES}
+        value={mode}
+        onChange={(value) => void switchTo(value)}
+      />
       {mode === "editor" ? (
         <div className="overflow-hidden rounded-lg border border-border">
           {editor ? (

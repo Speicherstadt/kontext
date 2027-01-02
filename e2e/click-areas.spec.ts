@@ -140,6 +140,17 @@ test.describe("Klickflächen", () => {
     const [editor, html] = ["Editor", "HTML"].map((name) => modes.getByRole("button", { name }));
     await tabTo(page, editor!);
     expect(await coveredPoints(html!)).toEqual([]);
+
+    // Derselbe Baustein über der Vorschau, hell und dunkel.
+    await html!.click();
+    await page
+      .getByRole("textbox", { name: /HTML-Quelltext/ })
+      .first()
+      .fill("<p>Weber</p>");
+    const grounds = page.getByRole("group", { name: "Vorschau anzeigen in" }).first();
+    expect(await deadPoints(grounds)).toBe(0);
+    await grounds.getByRole("button", { name: "Dunkel" }).click();
+    expect(await deadPoints(grounds)).toBe(0);
   });
 
   test("Firma: Die Zeile eines Postfachs öffnet neben ihren Knöpfen, die Knöpfe bleiben frei", async ({

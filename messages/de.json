@@ -350,6 +350,8 @@
   "signature_picture_replace_label": "{name} ersetzen",
   "signature_preview": "Vorschau",
   "signature_preview_empty": "Noch nichts zu zeigen",
+  "signature_preview_ground": "Vorschau anzeigen in",
+  "signature_preview_dark_hint": "So zeigt Kontext die Signatur in einer gelesenen Mail im dunklen Design. Andere Mailprogramme stellen sie dort teils anders dar.",
   "signature_to_editor_title": "Zum Editor wechseln?",
   "signature_to_editor_text": "Der Editor kennt nicht alles aus diesem HTML. Schriftart, Farben, Abstände oder Teile des Layouts gehen verloren.",
   "signature_to_editor_action": "Trotzdem wechseln",
