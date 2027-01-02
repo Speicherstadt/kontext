@@ -47,8 +47,8 @@ identity and mail from the request's account, and `onSuccessUpdateEmail` becomes
 `Email/set` in the same account (`crates/jmap/src/submission/set/mod.rs`) – only a submission in info@,
 with its identity, reaches info@'s Drafts and Sent.
 
-Members may submit in the group's account (`assert_is_member` in `crates/jmap/src/api/request.rs`). Uploaded files
-come along, because Stalwart checks access to a blob against the signed-in user, not the account
+Members may submit in the group's account (`AccountAccess::Member` in `crates/jmap/src/api/access.rs`). Uploaded
+files come along, because Stalwart checks access to a blob against the signed-in user, not the account
 (`crates/jmap/src/blob/download.rs`). A draft cannot move between accounts: if the sender changes, the next save
 writes it in the new account and then deletes the old one (`src/features/mail/draft-place.ts`). If the group's
 account returns no identities or lacks Drafts or Sent, the mail stays in your own account.

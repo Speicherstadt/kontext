@@ -39,8 +39,8 @@ the replies (REPLY) that come back.
 - Kontext only sends if you may send as the organizer (an identity with their address in the calendar's
   account). If you change an event in the shared calendar of a colleague who organizes it, Stalwart keeps
   sending.
-- Accepting in your own calendar goes through Stalwart (REPLY to the organizer). Since Stalwart 1.1.0 this
-  also works for events that Kontext entered from a mail without scheduling (`itip_unscheduled_update` in
+- Accepting in your own calendar goes through Stalwart (REPLY to the organizer). Since Stalwart 1.1.0 this also
+  works for events that Kontext entered from a mail without scheduling (`unscheduled_update` in
   `crates/groupware/src/scheduling/event_create.rs`); before that, no reply went out there.
 
 **Who invites** (`organizerFor` in `src/lib/event-form.ts`): an event keeps its organizer. A new one in the
@@ -49,9 +49,9 @@ with the addresses of the account it is in (`account_info.addresses()` in
 `crates/groupware/src/calendar/event/scheduling.rs`), and the members have the info@ identity; so the
 invitation goes out from info@ and the replies come back there.
 
-JMAP's `ParticipantIdentity` does not help with this: Stalwart only returns and changes the user's own
-addresses there (`crates/jmap/src/participant_identity/get.rs` reads `access_token.account_id()`, `set.rs`
-rejects another account).
+JMAP's `ParticipantIdentity` does not help with this: for a shared mailbox too, Stalwart only returns and
+changes the user's own addresses there (`participant_identity_view` in
+`crates/jmap/src/participant_identity/get.rs`; `set.rs` rejects another account).
 
 ### The mail and the iCalendar { #einladungsmail }
 
@@ -138,10 +138,10 @@ Also:
 - If the bar cannot be drawn, a line says so in its place and the mail stays readable (`CatchBoundary` of
   TanStack Router).
 
-**Entering the event:** Stalwart only enters an invitation from outside by itself if DMARC passes **and**
-the sender is in the contacts or `autoAddInvitations` is on (`itip_ingest` in
-`crates/groupware/src/scheduling/ingest/mod.rs`, `crates/email/src/message/ingest.rs`). Otherwise Kontext creates the
-event.
+**Entering the event:** Stalwart only enters an invitation from outside by itself if DMARC passes **and** the
+sender is in the contacts or `autoAddInvitations` is on (`ItipIngestor` in
+`crates/groupware/src/scheduling/ingest/ingestor.rs`, `crates/email/src/message/ingest.rs`). Otherwise Kontext
+creates the event.
 
 **Kontext sends the reply itself** (`src/jmap/mail-invitations.ts`):
 

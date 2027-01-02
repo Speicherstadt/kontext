@@ -118,10 +118,10 @@ In `server/company/deleted-accounts.ts`.
 - **The list of deleted accounts** is the still pending tasks: `x:Task/query` with `{"@type": "DestroyAccount"}` and
   `x:Task/get` via back-reference, which adds `due` (`query.rs` and `mod.rs` in
   `crates/jmap/src/registry/mapping/task/`).
-- **Restoring** means destroying the task (`x:Task/set` destroy, rights `sysTaskDestroy` and `taskDestroyAccount`):
-  Stalwart recreates the account under the old id with only name and domain and rebuilds the shares (branch
-  `Task::DestroyAccount` in `task/mod.rs`; without a license “Account recovery is not supported in this deployment”).
-  Kontext then sets a new password and the shared mailboxes from the task (`memberGroupIds`).
+- **Restoring** means destroying the task (`x:Task/set` destroy, rights `sysTaskDestroy` and
+  `taskDestroyAccount`): Stalwart recreates the account under the old id with only name and domain and rebuilds
+  the shares (`recover_account` in `task/recovery.rs`; without a license “Account recovery is not supported in
+  this deployment”). Kontext then sets a new password and the shared mailboxes from the task (`memberGroupIds`).
 - The company admin changes the retention with `x:DataRetention/set` and `ReloadSettings`.
 - The routes under `/api/company/deleted-accounts` answer 403 without Enterprise, without asking Stalwart; the app
   only requests them with Enterprise.

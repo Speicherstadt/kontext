@@ -54,10 +54,10 @@ token, without the server's key:
   one. Changed occurrences of a series are then already in its `recurrenceOverrides`; one without its series
   becomes an event of its own (`src/lib/ics-import.ts`). An event without a UID gets one derived from its
   content, so that importing a second time recognizes it.
-- **Comparing:** Stalwart allows a UID only once per account, not per calendar
-  (`crates/jmap/src/calendar_event/mod.rs`, `assert_is_unique_uid`). So anything that has the same UID
-  anywhere in the target account counts as “already there”; if it is in a calendar the person cannot see,
-  Stalwart rejects the creation, and that also counts as already there.
+- **Comparing:** Stalwart allows a UID only once per account, not per calendar (`assert_is_unique` in
+  `crates/jmap/src/calendar_event/uid.rs`). So anything that has the same UID anywhere in the target account
+  counts as “already there”; if it is in a calendar the person cannot see, Stalwart rejects the creation, and
+  that also counts as already there.
 - **Writing:** `CalendarEvent/set` in the account of the target calendar, 100 events at a time, with
   `sendSchedulingMessages: false`. `method` (Google's export carries `METHOD:PUBLISH`) is dropped:
   Stalwart rejects it on creation as immutable (`crates/jmap/src/calendar_event/set/patch.rs`).
@@ -206,8 +206,8 @@ mails, events and contacts there show after up to 30 seconds:
 ### Private events { #private-termine }
 
 “Private” in the editor sets `privacy: "private"` (RFC 8984 §4.4.3), offered only in your own calendars and
-those of shared mailboxes: Stalwart only lets the owner set anything other than `public`
-(`assert_privacy_allowed` in `crates/jmap/src/calendar_event/privacy.rs`).
+those of shared mailboxes: Stalwart only lets the owner set anything other than `public` (`PrivacyNotAllowed` in
+`crates/jmap/src/calendar_event/set/create.rs` and `update.rs`).
 
 - The hiding is done by the server, not the app: whoever sees the event through a share (deputy, colleagues
   with read rights) only gets times, recurrence and `privacy` from `CalendarEvent/get` – no title, location,
