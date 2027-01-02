@@ -118,7 +118,7 @@ export const ShellTabBar = () => {
   const targetOf = useAppTarget();
   return (
     <nav
-      aria-label="Apps"
+      aria-label={m.nav_apps()}
       data-app-bar
       className="flex shrink-0 justify-around border-t border-border bg-bg px-3 pt-2 safe-bottom md:hidden"
     >

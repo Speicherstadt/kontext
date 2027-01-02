@@ -18,6 +18,7 @@
   "demo_reset": "Everything stays in this browser tab. Reloading starts over; mail only reaches the colleagues and the shared mailboxes.",
   "demo_title": "Try Kontext",
   "logout": "Sign out",
+  "nav_apps": "Apps",
   "nav_start": "Start",
   "nav_mail": "Mail",
   "nav_calendar": "Calendar",

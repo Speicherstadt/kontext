@@ -103,7 +103,7 @@ const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
   const { unsaved } = useFrameState();
   return (
     <nav
-      aria-label="Apps"
+      aria-label={m.nav_apps()}
       data-app-bar
       // Im flachen Fenster (Handy quer) werden die Einträge erst niedriger, dann scrollt die Leiste.
       className="hidden h-full w-[60px] shrink-0 flex-col items-center gap-1.5 scroll-py-2 overflow-y-auto border-r border-border bg-side py-3.5 md:flex"
