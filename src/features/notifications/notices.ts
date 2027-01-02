@@ -13,11 +13,13 @@ import {
   getShareNotices,
   type NoticeType,
 } from "@/jmap/notifications";
-import { eventChange, isShownShare } from "@/lib/stalwart-notices";
+import { clearedWith, type EventNotice, eventChange, isShownShare } from "@/lib/stalwart-notices";
 import { useCalendarRefs } from "../calendar/queries";
 
 const SHARES = "share-notices";
 const EVENTS = "event-notices";
+/** At most this many changed appointments per account, the newest. */
+const SHOWN_CHANGES = 50;
 
 export const useStalwartNotices = () => {
   const client = useClient();
@@ -43,19 +45,27 @@ export const useStalwartNotices = () => {
     .filter(isShownShare)
     .map((notice) => ({ accountId: own!, notice }));
   const changed = accounts.flatMap((accountId, index) =>
-    (events[index]?.data ?? []).flatMap((notice) => {
-      const change = eventChange(notice);
-      return change ? [{ accountId, notice, change }] : [];
-    }),
+    (events[index]?.data ?? [])
+      .flatMap((notice) => {
+        const change = eventChange(notice);
+        return change ? [{ accountId, notice, change }] : [];
+      })
+      .slice(0, SHOWN_CHANGES),
   );
 
   /** Gone here at once; the destroy clears it on every device. */
   const dismiss = (type: NoticeType, accountId: string, id: string) => {
     const key = [accountId, type === "ShareNotification" ? SHARES : EVENTS];
-    queryClient.setQueryData<{ id: string }[]>(key, (list) => list?.filter((n) => n.id !== id));
+    const ids =
+      type === "ShareNotification"
+        ? [id]
+        : clearedWith(queryClient.getQueryData<EventNotice[]>(key) ?? [], id);
+    queryClient.setQueryData<{ id: string }[]>(key, (list) =>
+      list?.filter((notice) => !ids.includes(notice.id)),
+    );
     // Failed or not, the server's list again: a failed one comes back.
     const refresh = () => void queryClient.invalidateQueries({ queryKey: key });
-    void dismissNotice(client, type, accountId, id).then(refresh, refresh);
+    void dismissNotice(client, type, accountId, ids).then(refresh, refresh);
   };
 
   return { shared, changed, calendars, dismiss };
