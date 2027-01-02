@@ -51,6 +51,7 @@ The mail warns and shows “Name mismatch” in red instead of “External” wh
 1. The sender's name or address is that of a colleague.
 2. The mail comes from outside the company's domains, such as `jw.chef@freemail.example`.
 
+- **Why:** when reading, hover or tap the red label.
 - **Name variants count:** “Weber, Jonas”, “Dr. Jonas Weber”, “Jonas Weber (CEO)”, “Jurgen Muller” for “Jürgen Müller”, also other accents or lookalike characters.
 - **One-word names** (“Max”) don't count.
 - **Notification services** such as `notifications@github.com` with a colleague's name are warned too; there is no exemption.
@@ -81,7 +82,7 @@ Under any of these warnings, the “Reply to …” button names the address the
 ## “First contact” { #first-contact }
 
 The first mail from an address the mailbox never exchanged mail with gets this neutral label beside the sender.
-Hovering says “No mails with this address so far”.
+Hovering or, when reading, tapping it says “No mails with this address so far”.
 
 - **Useful:** new customers stand out, and so do fraudsters writing from a new address.
 - **Only outside mail** gets it, never colleagues, your own addresses or anyone in an address book.

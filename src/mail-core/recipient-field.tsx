@@ -5,6 +5,7 @@
  */
 import { Globe, X } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useId, useMemo, useRef, useState } from "react";
+import { MarkSymbol } from "@/components/ui/mark";
 import { useMediaQuery } from "@/components/use-media-query";
 import type { EmailAddress } from "@/jmap/types";
 import { parseAddresses } from "@/lib/addresses";
@@ -122,10 +123,11 @@ type Outside = (address: string) => boolean;
  * where the name needs the room more than the word.
  */
 const ExternalGlobe = () => (
-  <span title={m.mail_recipient_external_title()} className="flex shrink-0 text-warn">
-    <Globe size={12} aria-hidden="true" />
-    <span className="sr-only">{m.mail_external()}</span>
-  </span>
+  <MarkSymbol
+    icon={Globe}
+    tone="warn"
+    hint={`${m.mail_external()} · ${m.mail_recipient_external_title()}`}
+  />
 );
 
 /**
@@ -148,7 +150,6 @@ const Chips = ({
       return (
         <span
           key={address.email}
-          title={address.email}
           className={cn(
             // `relative`: über der Tippfläche des × davor, sonst entfernte ein Tipp hier jene Adresse.
             "relative inline-flex h-6 cursor-default min-w-0 items-center gap-1 rounded-full border pr-1 pl-2.5 text-[13px]",
@@ -160,7 +161,9 @@ const Chips = ({
           {external ? <ExternalGlobe /> : null}
           {/* One line: a long address is cut short (the whole one is in the title), not wrapped
               out of the chip. */}
-          <span className="min-w-0 truncate">{displayName(address)}</span>
+          <span title={address.email} className="min-w-0 truncate">
+            {displayName(address)}
+          </span>
           <button
             type="button"
             aria-label={

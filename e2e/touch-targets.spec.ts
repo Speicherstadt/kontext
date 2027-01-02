@@ -204,7 +204,8 @@ test.describe("Tippziele @phone", () => {
       await to.fill(address);
       await to.press("Enter");
     }
-    const second = page.getByTitle("c@d.de", { exact: true });
+    // Der Name trägt den title, die Adresse ist das Element darum.
+    const second = page.getByTitle("c@d.de", { exact: true }).locator("..");
     await expect(second).toBeVisible();
     expect(await taken(to)).toEqual([]);
     // Am linken Rand in der Mitte: Die runden Ecken gehören nicht zur Adresse.
@@ -234,7 +235,7 @@ test.describe("Tippziele @phone", () => {
     await page.touchscreen.tap(remove.x, remove.y);
     await expect(form.getByTitle(long)).toHaveCount(1);
 
-    const [chip, field] = [await drawn(form.getByTitle(long)), await drawn(to)];
+    const [chip, field] = [await drawn(form.getByTitle(long).locator("..")), await drawn(to)];
     expect(field.y).toBe(chip.y);
     expect(field.width).toBeGreaterThanOrEqual(TARGET);
   });

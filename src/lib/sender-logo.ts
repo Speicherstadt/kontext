@@ -112,7 +112,7 @@ export type ConfirmedSender = { from: EmailAddress; check: SenderCheck };
 /**
  * Findet das Logo zu einem bestätigten Absender. Ohne Logo bleibt, wessen Domain weder bei einem
  * geteilten Kontakt steht noch in der Firmenverwaltung, und wer die rote Marke der Liste trägt („Ähnliche
- * Domain“, „Name passt nicht“, features/mail/external-mark.tsx).
+ * Domain“, „Name passt nicht“, features/mail/sender-marks.tsx).
  */
 export const logoFinder =
   ({

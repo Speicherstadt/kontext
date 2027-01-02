@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 import { Highlighted } from "@/components/highlighted";
 import { Avatar } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Mark } from "@/components/ui/mark";
 import { Tooltip } from "@/components/ui/tooltip";
 import { isFlagged } from "@/jmap/mail";
 import type { Category } from "@/lib/categories";
@@ -24,11 +25,10 @@ import type { Picture } from "@/lib/photo";
 import { sendTimeLabel } from "@/lib/schedule";
 import { m } from "@/paraglide/messages";
 import { CategoryChips } from "../categories/category-chips";
-import { ExternalMark } from "./external-mark";
-import { FirstContactMark } from "./first-contact-mark";
 import type { Row } from "./list-frame";
 import { NotesMark } from "./notes";
 import { OverdueMark } from "./overdue";
+import { ListSenderMarks } from "./sender-marks";
 import type { Answer, Group } from "./use-thread-info";
 
 /**
@@ -154,16 +154,13 @@ export const TopLine = ({
   </span>
 );
 
-const PILL =
-  "inline-flex h-[18px] shrink-0 items-center gap-1 rounded-full px-1.5 text-[11px] font-medium";
-
 /**
  * Ein Abzeichen mit Adresse. Ein Grid, keine Flexbox: Seine letzte Spalte schrumpft bis auf die
  * Mindestbreite, die sie bekommt, das Abzeichen in der Zeile nicht weiter. Eine Flexbox zählte die
  * ganze Adresse als Mindestbreite und schrumpfte nie, mit `min-w-0` dagegen bis auf nichts.
  */
 const BADGE =
-  "grid items-center gap-1 rounded-md bg-subtle px-1.5 text-[11px] font-medium text-muted";
+  "grid items-center gap-1 rounded-md border border-border bg-bg px-1.5 text-[11px] font-medium text-muted";
 
 /**
  * Die eigene Adresse, an die eine Mail ging, wenn es nicht die Hauptadresse des Postfachs ist. Wird
@@ -237,20 +234,18 @@ const Place = ({ row }: { row: Row }) => (
 const Timing = ({ sendAt, snoozedUntil }: Pick<Row, "sendAt" | "snoozedUntil">) => (
   <>
     {sendAt ? (
-      <span className={cn(PILL, "bg-warn/10 text-warn")}>
-        <CalendarClock size={12} aria-hidden="true" />
+      <Mark icon={CalendarClock} tone="warn">
         {Date.parse(sendAt) <= Date.now()
           ? m.mail_delivery_on_its_way()
           : m.mail_scheduled_at({ when: sendTimeLabel(new Date(sendAt)) })}
-      </span>
+      </Mark>
     ) : null}
     {snoozedUntil ? (
-      <span className={cn(PILL, "bg-accent/10 text-accent-ink")}>
-        <AlarmClock size={12} aria-hidden="true" />
+      <Mark icon={AlarmClock} tone="accent">
         {Date.parse(snoozedUntil) <= Date.now()
           ? m.mail_snoozed_soon()
           : m.mail_snoozed_until({ when: sendTimeLabel(new Date(snoozedUntil)) })}
-      </span>
+      </Mark>
     ) : null}
   </>
 );
@@ -329,30 +324,27 @@ export const MarksLine = ({
   // Never wider than the row: what does not fit is cut here, not drawn over the date's column.
   <span className="flex min-w-0 items-center gap-1.5 overflow-hidden text-[13px] text-muted">
     {/* Zuerst: Eine Warnung zum Absender darf nicht das sein, was abgeschnitten wird. */}
-    <ExternalMark
+    <ListSenderMarks
       from={row.email.from?.[0]}
       authenticationResults={row.email["header:Authentication-Results:asText:all"]}
-      symbolOnly
+      firstContact={Boolean(firstContact)}
     />
     {readers}
     {overdue ? <OverdueMark days={overdue} /> : null}
-    {firstContact ? <FirstContactMark /> : null}
     {/* Vor dem Postfach: In „Alle Geplanten“ und „Alle Wiedervorlagen“ ist die Zeit das Wichtigste. */}
     <Timing sendAt={row.sendAt} snoozedUntil={row.snoozedUntil} />
     <Place row={row} />
     {addressedTo ? <AddressedBadge address={addressedTo} /> : null}
     {row.email.keywords.$answered ? <Answered answer={answer} shared={shared} /> : null}
     {hasTask ? (
-      <span className={cn(PILL, "bg-accent/10 text-accent-ink")}>
-        <ListChecks size={12} aria-hidden="true" />
+      <Mark icon={ListChecks} tone="accent">
         {m.tasks_from_mail()}
-      </span>
+      </Mark>
     ) : null}
     {row.inAttachment ? (
-      <span className={cn(PILL, "bg-accent/10 text-accent-ink")}>
-        <Paperclip size={12} aria-hidden="true" />
+      <Mark icon={Paperclip} tone="accent">
         {m.search_in_attachment()}
-      </span>
+      </Mark>
     ) : null}
     {noted ? <NotesMark /> : null}
     <CategoryChips categories={categories} max={2} />

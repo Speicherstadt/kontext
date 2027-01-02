@@ -82,7 +82,7 @@ vi.mock("./delivery-reports", () => ({
   DeliveryReportCard: stub.none,
   DeliveryReportsReceived: stub.none,
 }));
-vi.mock("./external-mark", () => ({ ExternalMark: stub.none }));
+vi.mock("./sender-marks", () => ({ SenderMarks: stub.none }));
 vi.mock("./invitation-bar", () => ({ InvitationBar: stub.none }));
 vi.mock("./mail-body", () => ({ MailBody: stub.none }));
 vi.mock("./notes", () => ({ MailNotes: stub.none }));
