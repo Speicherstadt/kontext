@@ -288,7 +288,7 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   | `enter-dialog` | Dialog | am Handy als Sheet 240 ms von unten, sonst 180 ms und 8 px |
   | `enter-pop` | Menü, Auswahl, Popover, Karte eines Anrufs | 120 ms, 4 px vom Knopf weg |
   | `enter-notice` | Meldung und Anruf am unteren Rand | 120 ms, 8 px von unten |
-  | `enter-fade` | an Ort und Stelle: Hintergrund eines Dialogs, aufgeklappte Karte, Kalenderansicht, Kachel | 180 ms, nur Deckkraft |
+  | `enter-fade` | an Ort und Stelle: Hintergrund eines Dialogs, aufgeklappte Karte, Kalenderansicht | 180 ms, nur Deckkraft |
 
   - **Nur beim Auftauchen.** Eine Änderung am Offenen (gelesen, markiert, neue Antwort) startet nichts neu: Der `key`
     folgt der Mail, dem Kontakt oder der Aufgabe, nicht ihrem Stand. Schließen ist sofort, damit Fokus und Tasten nicht

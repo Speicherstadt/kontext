@@ -35,13 +35,15 @@ export const opensStart = (path: string): boolean => {
 const TabBarPlaceholder = () => (
   <div
     aria-hidden="true"
-    className="flex shrink-0 justify-around border-t border-border bg-bg px-3 pt-2 pb-2 safe-bottom md:hidden"
+    className="flex shrink-0 justify-around border-t border-border bg-bg px-3 pt-2 safe-bottom md:hidden"
   >
     {Array.from({ length: 5 }, (_, index) => (
       // biome-ignore lint/suspicious/noArrayIndexKey: fixed tabs without identity
-      <div key={index} className="flex w-16 flex-col items-center gap-1.5">
+      <div key={index} className="flex w-16 flex-col items-center gap-1">
         <Bar className="size-6 rounded-md" />
-        <Bar className="h-2 w-10" />
+        <span className="flex h-4 items-center">
+          <Bar className="h-2 w-10" />
+        </span>
       </div>
     ))}
   </div>

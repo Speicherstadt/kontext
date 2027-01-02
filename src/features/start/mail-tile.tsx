@@ -58,7 +58,7 @@ const MailRow = ({ mail, picture }: { mail: StartMail; picture: Picture }) => {
             {/* Am Handy behält der Betreff fast die halbe Zeile, davor kürzen sich die Abzeichen. Ab
                 `md` folgt die Vorschau; bleibt für sie kein Wort Platz, bricht sie um und
                 verschwindet, statt als ein halber Buchstabe dazustehen. */}
-            <span className="contents md:flex md:h-5 md:min-w-[55%] md:flex-1 md:flex-wrap md:gap-x-2 md:overflow-hidden md:leading-5">
+            <span className="contents md:flex md:h-5 md:min-w-[45%] md:flex-1 md:flex-wrap md:items-baseline lg:min-w-[55%] md:gap-x-2 md:overflow-hidden md:leading-5">
               <span
                 className={cn(
                   "min-w-[45%] flex-1 truncate md:max-w-full md:min-w-0 md:flex-initial",

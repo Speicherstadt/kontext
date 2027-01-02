@@ -42,8 +42,8 @@ const PHONE_HEIGHT: Record<StartTile, string> = {
   mails: "h-16.5",
   tasks: "h-16",
   assigned: "h-16.5",
-  calls: "h-16.25",
-  chat: "h-16.25",
+  calls: "h-16.5",
+  chat: "h-16.5",
 };
 
 export const RowPlaceholders = ({ id, count }: { id: StartTile; count: number }) => (

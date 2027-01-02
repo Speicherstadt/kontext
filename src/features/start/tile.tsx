@@ -67,34 +67,33 @@ export const Tile = ({
   const waits = isPending && !noAnswer && !rows;
   const isEmpty = !rows && !noAnswer && (!waits || expected === 0);
   return (
-    <section aria-label={title} className={cn(TILE, "enter-fade")}>
-      <h2 className="m-0 text-[14px] leading-5 font-semibold">
-        <Link
-          {...all}
-          className="flex items-center gap-2 rounded-[10px] px-2 py-2 text-fg no-underline hover:bg-hover"
-        >
-          <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-1">
-            <span className={cn(isEmpty && EMPTY_TITLE)}>{title}</span>
-            {/* Enger als der Titel: So ist die Kopfzeile mit und ohne Zähler gleich hoch. */}
-            {count ? (
-              <span className="font-mono text-[12px] leading-4 font-normal text-muted">
-                {count}
-              </span>
-            ) : null}
-            {note ? (
-              <span className="text-[12px] leading-4 font-normal text-muted">{note}</span>
-            ) : null}
-            {isEmpty ? (
-              waits ? (
-                <EmptyPlaceholder />
-              ) : (
-                <span className={EMPTY_TEXT}>{empty}</span>
-              )
-            ) : null}
-          </span>
-          <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-muted" />
-        </Link>
-      </h2>
+    <section aria-label={title} className={TILE}>
+      <Link
+        {...all}
+        className="flex items-center gap-2 rounded-[10px] px-2 py-2 text-[14px] leading-5 text-fg no-underline hover:bg-hover"
+      >
+        <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-1">
+          {/* Nur der Titel ist die Überschrift, der Satz einer leeren Kachel nicht. */}
+          <h2 className={cn("m-0 text-[14px] leading-5 font-semibold", isEmpty && EMPTY_TITLE)}>
+            {title}
+          </h2>
+          {/* Enger als der Titel: So ist die Kopfzeile mit und ohne Zähler gleich hoch. */}
+          {count ? (
+            <span className="font-mono text-[12px] leading-4 font-normal text-muted">{count}</span>
+          ) : null}
+          {note ? (
+            <span className="text-[12px] leading-4 font-normal text-muted">{note}</span>
+          ) : null}
+          {isEmpty ? (
+            waits ? (
+              <EmptyPlaceholder />
+            ) : (
+              <span className={EMPTY_TEXT}>{empty}</span>
+            )
+          ) : null}
+        </span>
+        <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-muted" />
+      </Link>
       {rows ? <ul className="m-0 flex list-none flex-col p-0">{children}</ul> : null}
       {noAnswer ? <NoAnswer /> : null}
       {waits ? (

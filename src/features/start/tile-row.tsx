@@ -20,7 +20,8 @@ export const RowIcon = ({ children }: { children?: ReactNode }) => (
 export const RowText = ({ children, className }: { children: ReactNode; className?: string }) => (
   <span
     className={cn(
-      "grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-0.5 py-3 pr-3 pl-2 md:flex md:items-baseline md:gap-4 md:py-0",
+      // Ganze Pixel je Zeile: So hoch sind auch die Platzhalter.
+      "grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-0.5 py-3 pr-3 pl-2 leading-5 md:flex md:items-baseline md:gap-4 md:py-0",
       className,
     )}
   >
@@ -48,9 +49,12 @@ export const RowEnd = ({ children, className }: { children: ReactNode; className
   </span>
 );
 
-/** Die Zeit rechts; ab `md` so breit wie „31.12.25“, damit die Zeichen davor untereinander stehen. */
+/**
+ * Die Zeit rechts, enger als der Name: So macht ihre Schrift die Zeile nicht höher. Ab `md` so breit wie
+ * „31.12.25“, damit die Zeichen davor untereinander stehen.
+ */
 export const RowTime = ({ children }: { children: ReactNode }) => (
-  <span className="shrink-0 font-mono text-[12px] text-muted md:w-16 md:text-right">
+  <span className="shrink-0 font-mono text-[12px] leading-4 text-muted md:w-16 md:text-right">
     {children}
   </span>
 );
