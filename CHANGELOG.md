@@ -8,8 +8,8 @@ Versions without an entry are left out.
 
 ## Unreleased
 
-- Caddy's log leaves out the secret part of addresses: links to calendars and video meetings and answers to
-  invitations. **Upgrade** Reload Caddy.
+- Caddy's log leaves out the secret part of addresses: links to calendars and video meetings, answers to
+  invitations and the token for joining a call. **Upgrade** Reload Caddy.
 - Controls react up to their drawn edge, most noticeably with the mouse: the day/week/month switch in the calendar and
   the other switches like it, task rows in lists and in the calendar's list, shared mailboxes in the administration,
   and the attendees and resources of an appointment.

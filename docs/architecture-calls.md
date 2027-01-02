@@ -61,7 +61,7 @@ Kontext only builds the interface and decides who may join.
 - **Guests:** The page `/meet/<id>` works without signing in. Colleagues join as themselves, at any
   time; guests enter their name and only get in once someone from the company is there (until
   then the page asks every few seconds). So a forwarded link never opens an empty room for
-  strangers. Guests appear on the tiles as “Name · Guest”. Caddy leaves the `<id>` out of its log (`deploy/Caddyfile`).
+  strangers. Guests appear on the tiles as “Name · Guest”. Caddy leaves the `<id>` and the token for joining (`/rtc`) out of its log (`deploy/Caddyfile`).
 - **Without LiveKit** (no `LIVEKIT_*` settings) calls are off: the app asks `/api/calls` and shows
   no buttons; events offer no video meeting.
 

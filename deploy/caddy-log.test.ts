@@ -82,6 +82,7 @@ describe("Caddy's log", () => {
     ["joining a meeting", `/api/meet/${secret}/join`, "/api/meet/[redacted]"],
     ["an answer to an invitation", `/rsvp?t=${secret}&r=accepted`, "/rsvp?t=[redacted]&r=accepted"],
     ["an answer with the token last", `/rsvp?r=no&t=${secret}`, "/rsvp?r=no&t=[redacted]"],
+    ["joining a call", `/rtc/v1?x=1&access_token=${secret}`, "/rtc/v1?x=1&access_token=[redacted]"],
     ["the answer page's own request", `/api/rsvp?t=${secret}`, "/api/rsvp?t=[redacted]"],
   ])("names %s without its secret", async (_what, path, expected) => {
     expect(await logged(path, path.slice(0, path.indexOf(secret)).replace(/jwilc.*/, ""))).toBe(
