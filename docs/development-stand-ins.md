@@ -54,7 +54,7 @@ With the real Schreibzeug, start its server with these, see
 ## Phone box { #attrappe-telefonbox }
 
 `dev/fake-box.ts` pairs with and talks to the server like the real box, but only rings on command.
-Under Settings → Telephony “Pair box”, then:
+Under Administration → Telephony “Pair box”, then:
 
 ```bash
 bun dev/fake-box.ts --code K7QM-4XPA                                  # control on 18097

@@ -23,7 +23,7 @@ const templatesHere = (page: Page) => {
 /** The admin adds a Vorlage, then picks it for the own reply: filled, and not saved. */
 const addAndPick = async (page: Page) => {
   await templatesHere(page);
-  await loginAt(page, "/settings?section=company-vacation", "jonas");
+  await loginAt(page, "/admin?section=company-vacation", "jonas");
   await page.getByRole("button", { name: "Vorlage hinzufügen" }).click();
   await page.getByLabel("Titel").fill("Urlaub");
   await page

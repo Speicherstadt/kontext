@@ -13,7 +13,7 @@ Jump to: [Create a mailbox](#create) · [Sent mails](#sent) · [Open mails](#ope
 
 ## Create a shared mailbox { #create }
 
-1. Under *Settings → Company*, choose “Create mailbox” in *Shared mailboxes*.
+1. Under *Administration*, choose “Create mailbox” in *Shared mailboxes*.
 2. Enter the address and a description, and give each person their right under “Access”.
 3. Choose “Create”.
 
@@ -47,7 +47,7 @@ Set in the mailbox's dialog: off (default) or after more than one, two, three or
 
 Meeting rooms, company cars or equipment are separate resource accounts.
 
-1. Open *Settings → Company → Rooms and equipment* and choose “Add room or equipment”.
+1. Open *Administration → Rooms and equipment* and choose “Add room or equipment”.
 2. Set name, kind (room or equipment), location, seats, delegates and booking rule.
 3. Choose “Create”.
 
