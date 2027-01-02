@@ -1,6 +1,6 @@
 /** What the selection bar does with the picked mails, per mailbox they are in (selection-bar.tsx). */
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { correspondent } from "@/lib/correspondent";
 import { groupBy } from "@/lib/group-by";
@@ -87,6 +87,20 @@ const useTakeElsewhere = (picked: Picked[], onClear: () => void) => {
   return { tasks, setTasks, forwardAsFiles, taskStarts, makeTasks };
 };
 
+/** Verschiebt die Auswahl; kam während der Nachfrage am Server noch etwas dazu, bleibt sie stehen. */
+const useMoveSelected = (picked: Picked[], onClear: () => void) => {
+  const moveMails = useMoveMails();
+  const now = useRef(picked);
+  now.current = picked;
+  return (mails: Parameters<typeof moveMails>[0], target: Parameters<typeof moveMails>[1]) => {
+    const moved = new Set(mails.emails.map((email) => email.id));
+    const clear = () => {
+      if (now.current.every(({ email }) => moved.has(email.id))) onClear();
+    };
+    return moveMails(mails, target, clear);
+  };
+};
+
 type Mailboxes = ReturnType<typeof useAllMailboxes>;
 
 /** Der Ordner der Leiste; ein Sammelordner heißt in der Adresse wie seine Rolle (`/mail/all/sent`). */
@@ -101,7 +115,7 @@ export const useSelectionActions = (input: Input) => {
   const actions = useMailActions();
   const accounts = useMailAccounts();
   const mailboxes = useAllMailboxes();
-  const moveMails = useMoveMails();
+  const moveSelected = useMoveSelected(picked, onClear);
   const { run, runMoves } = useRunAll(onClear);
   const groups = groupsOf(picked, folderId);
   const accountId = singleAccount(picked);
@@ -166,7 +180,7 @@ export const useSelectionActions = (input: Input) => {
         false,
       ),
     moveTo: (target: { accountId: string; mailbox: { id: string }; label: string }) =>
-      void moveMails(groups[0]!, target, onClear),
+      void moveSelected(groups[0]!, target),
     /** Nach dem Anlegen einer Aufgabe: Getan ist die Arbeit erst mit ihr. */
     archiveForTask: folderId && !scheduled ? () => archive(true) : undefined,
   };

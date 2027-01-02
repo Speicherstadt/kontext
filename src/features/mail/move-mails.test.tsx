@@ -73,7 +73,7 @@ describe("useMoveMails", () => {
       name: "Ohne interne Notizen und Zuweisung verschieben?",
     });
     expect(question.textContent).toContain("sandra@weber.test");
-    expect(question.textContent).toContain("Betrifft 1 von 2 Mails.");
+    expect(question.textContent).toContain("1 von 2 Mails hat Notizen oder eine Zuweisung.");
     fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(leave).not.toHaveBeenCalled();
@@ -93,7 +93,18 @@ describe("useMoveMails", () => {
   ])("nennt nur, was verloren geht: %o", async (loss, name) => {
     move({ ...loss, count: 1, total: 1 });
     const question = await screen.findByRole("alertdialog", { name });
-    expect(question.textContent).not.toContain("Betrifft");
+    expect(question.textContent).not.toContain("Mails ha");
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+  });
+
+  it("verschiebt nur einmal, wenn man vor der Antwort des Servers noch einmal klickt", async () => {
+    move(null);
+    fireEvent.click(screen.getByRole("button", { name: "Verschieben" }));
+    await waitFor(() => expect(show).toHaveBeenCalled());
+    expect(actions.moveTo).toHaveBeenCalledOnce();
+    // Danach geht es wieder, etwa nach einem Fehler.
+    fireEvent.click(screen.getByRole("button", { name: "Verschieben" }));
+    await waitFor(() => expect(actions.moveTo).toHaveBeenCalledTimes(2));
   });
 
   it("verschiebt nicht, wenn sich nicht klären lässt, was verloren ginge", async () => {

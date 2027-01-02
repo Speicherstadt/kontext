@@ -234,7 +234,8 @@ export const Toolbar = ({ accountId, mailbox, email }: Props) => {
   useToolbarKeys(mail, more, newTask, () => d.setDiscussing(true));
   const account = accounts.find((candidate) => candidate.id === accountId);
   const groups = moveTargets(accounts, mailboxes, { accountId, mailboxId: mailbox.id });
-  const assign = Boolean(canAssignIn(mailbox) && account && !account.isPersonal);
+  // Nur im Team: Im freigegebenen Postfach einer Kollegin sähe sie die Zuweisung selbst nicht.
+  const assign = account?.kind === "shared" && canAssignIn(mailbox);
   return (
     // A container: the names show where the pane is wide enough, whatever the screen's width.
     <div className="@container flex h-12 shrink-0 items-center gap-1 border-b border-border px-2 md:px-3">

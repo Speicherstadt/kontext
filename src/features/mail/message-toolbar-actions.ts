@@ -35,6 +35,19 @@ export const useCloseMail = () => {
     });
 };
 
+/** Schließt die verschobenen Mails; eine, die man inzwischen geöffnet hat, bleibt. */
+const useCloseMoved = (ids: string[]) => {
+  const navigate = useNavigate();
+  return () =>
+    navigate({
+      to: ".",
+      search: (prev) =>
+        ids.includes(prev.email ?? "")
+          ? { ...prev, email: undefined, compose: undefined, source: undefined }
+          : prev,
+    });
+};
+
 type Run = (action: () => Promise<unknown>, leave: boolean | "after") => Promise<void>;
 
 /** Runs an action, closing the mail first if `leave` (or "after" it); an error shows as a toast. */
@@ -72,9 +85,9 @@ export const useMailActions = (accountId: string, mailbox: Mailbox, email: Email
   const actions = useEmailActions(accountId);
   const offerUndo = useOfferUndo();
   const moveMails = useMoveMails();
-  const close = useCloseMail();
   const run = useRun();
   const { targets, ids } = useTargets(accountId, mailbox, email);
+  const closeMoved = useCloseMoved(ids);
   const flagged = isFlagged(email);
   const { canRemove, canMarkSeen, canFlag } = mailboxRights(mailbox);
   // In Spam the same action takes a mail back out; own sent mail is no spam.
@@ -107,7 +120,7 @@ export const useMailActions = (accountId: string, mailbox: Mailbox, email: Email
     : undefined;
   const toggleFlag = () => void run(() => actions.setFlagged([email.id], !flagged), false);
   const moveTo = (target: { accountId: string; mailbox: { id: string }; label: string }) =>
-    void moveMails({ accountId, emails: targets, from: mailbox.id }, target, close);
+    void moveMails({ accountId, emails: targets, from: mailbox.id }, target, closeMoved);
   const markSpam = () => actions.markSpam(ids, mailbox.id, true);
   return {
     run,

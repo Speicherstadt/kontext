@@ -20,11 +20,17 @@ const questionOf = ({ notes, assignment }: MoveLoss): string => {
   return notes ? m.mail_move_without_notes() : m.mail_move_without_assignment();
 };
 
-const textOf = ({ count, total }: MoveLoss, mailbox: string): string =>
-  [
-    ...(total > 1 ? [m.mail_move_loss_count({ count, total })] : []),
-    m.mail_move_loss_hint({ mailbox }),
-  ].join(" ");
+const countOf = ({ count, total }: MoveLoss): string =>
+  count === 1 ? m.mail_move_loss_count_one({ total }) : m.mail_move_loss_count({ count, total });
+
+const textOf = (loss: MoveLoss, mailbox: string): string =>
+  [m.mail_move_loss_hint({ mailbox }), ...(loss.total > 1 ? [countOf(loss)] : [])].join(" ");
+
+/**
+ * Mails, die gerade verschoben werden, über alle Wege hinweg: Bis der Server geantwortet hat, steht
+ * die Mail noch da, und ein zweites Verschieben legte eine zweite Kopie an.
+ */
+const moving = new Set<string>();
 
 /** `leave` räumt die Ansicht (Mail zu, Auswahl weg), erst wenn feststeht, dass verschoben wird. */
 export const useMoveMails = () => {
@@ -43,13 +49,16 @@ export const useMoveMails = () => {
     const account = accounts.find((candidate) => candidate.id === target.accountId);
     return confirm({
       title: questionOf(loss),
-      text: textOf(loss, account?.name ?? target.label),
+      text: textOf(loss, account?.name ?? ""),
       action: m.mail_move_anyway(),
       destructive: true,
     });
   };
 
   return async (mails: Mails, target: Target, leave: () => unknown): Promise<void> => {
+    const keys = mails.emails.map(({ id }) => `${mails.accountId}/${id}`);
+    if (keys.some((key) => moving.has(key))) return;
+    for (const key of keys) moving.add(key);
     try {
       if (!(await mayMove(mails, target))) return;
       await leave();
@@ -59,6 +68,8 @@ export const useMoveMails = () => {
       sayMove(movedNotice(accountId, target.accountId, target.label), move);
     } catch (error) {
       toast.show(m.common_error({ message: (error as Error).message }), "error");
+    } finally {
+      for (const key of keys) moving.delete(key);
     }
   };
 };

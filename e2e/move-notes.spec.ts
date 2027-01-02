@@ -170,6 +170,13 @@ test.describe("Verschieben in ein freigegebenes Postfach", () => {
       expect(arrived).toContain(NOTE);
       expect(arrived).toContain(`"assignee":"${anna}"`);
       expect(await stillThere()).toBeUndefined();
+
+      // Zuweisen und neue Notizen bleiben den gemeinsamen Postfächern vorbehalten.
+      await openMailbox(page, vera.local);
+      await rowIn(page, subject).click();
+      await expect(page.getByRole("article").filter({ hasText: NOTE })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Zuweisen" })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Interne Notiz" })).toHaveCount(0);
     } finally {
       await vera.revoke();
       await removeMails("jonas", "info", [subject]);
@@ -203,6 +210,7 @@ test.describe("Verschieben in ein freigegebenes Postfach", () => {
       await question(page).getByRole("button", { name: "Abbrechen" }).click();
       await expect(question(page)).toHaveCount(0);
       await expect(page.getByRole("heading", { name: subject })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Weitere Aktionen" }).first()).toBeFocused();
       expect(await stillThere()).toContain(NOTE);
       expect(await vera.arrived(subject)).toBeUndefined();
 
@@ -241,14 +249,16 @@ test.describe("Verschieben in ein freigegebenes Postfach", () => {
         },
       );
       expect(answer.ok()).toBe(true);
-      await mailInInfo(subject);
+      const { anna } = await mailInInfo(subject);
       await page.goto("/mail");
       await openMailbox(page, "info");
       await moveByMenu(page, subject, karl);
       await expect(moved(page, karl)).toBeVisible();
       await expect(question(page)).toHaveCount(0);
       // Karl ist gesperrt: Was ankam, liest Jonas.
-      expect(await metadataOf(jmapAs("jonas"), karl.accountId, subject)).toContain(NOTE);
+      const arrived = await metadataOf(jmapAs("jonas"), karl.accountId, subject);
+      expect(arrived).toContain(NOTE);
+      expect(arrived).toContain(`"assignee":"${anna}"`);
     } finally {
       await removeMails("jonas", "info", [subject]);
     }

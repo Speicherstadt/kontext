@@ -37,8 +37,9 @@ Versions without an entry are left out.
 - Settings: the group names in the overview are larger and darker, and screen readers can jump from one to the next.
 - Moving a mail into a colleague's mailbox that is shared with you with “Edit” or was handed over to you keeps its
   internal notes and assignment again, which Stalwart 1.4.0 otherwise drops. This applies to mailboxes shared from now
-  on, where you can now also assign mails and add notes. For older ones, Kontext asks before anything is lost; share
-  again with “Edit”, or run “Offboard” again, to keep both (#870).
+  on. For older ones, Kontext asks before anything is lost. To keep both, share the mailbox again with “Edit” (tick
+  only the mailbox), or run “Offboard” again and enter forwarding and the automatic reply again too, as they replace
+  the earlier ones (#870).
 - Offboarding: a colleague who could already read the mailbox now gets full access as well when taking it over. Before,
   they kept the rights they had.
 
