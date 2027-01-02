@@ -174,7 +174,9 @@ test.describe("Verschieben in ein freigegebenes Postfach", () => {
       // Zuweisen und neue Notizen bleiben den gemeinsamen Postfächern vorbehalten.
       await openMailbox(page, vera.local);
       await rowIn(page, subject).click();
-      await expect(page.getByRole("article").filter({ hasText: NOTE })).toBeVisible();
+      await expect(
+        page.getByRole("article").getByText(NOTE, { exact: true }).first(),
+      ).toBeVisible();
       await expect(page.getByRole("button", { name: "Zuweisen" })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Interne Notiz" })).toHaveCount(0);
     } finally {
