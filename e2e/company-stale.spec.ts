@@ -18,7 +18,7 @@ const staleNotice = (page: Page) => page.getByRole("status").filter({ hasText: "
 
 const createsWhileDown = async (page: Page) => {
   const name = `Mia Lehrling ${stamp()}`;
-  await loginAt(page, "/settings?section=employees");
+  await loginAt(page, "/admin?section=employees");
   await page.getByRole("button", { name: "Mitarbeiter anlegen" }).click();
   const companyBack = await companyDown(page);
   const dialog = page.getByRole("dialog", { name: "Mitarbeiter anlegen" });

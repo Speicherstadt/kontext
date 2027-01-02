@@ -35,7 +35,7 @@ systemctl enable --now kontext-backup.timer kontext-backup-control.path
 
 - **Store the Restic password** (`grep RESTIC_PASSWORD backup.env`) outside the server too, for example in the password manager: without it the backup can't be read if the server is gone.
 - **Old cron entry:** remove it once the timer runs: `crontab -l | grep -v 'deploy/backup.sh' | crontab -`.
-- **In Company admin,** *Backup* then shows target, last run and storage; time and “Back up now” are handled there.
+- ***Administration → Backup*** then shows target, last run and storage; time and “Back up now” are handled there.
 
 ## 12. Switch over mail { #12-mail-umstellen }
 
@@ -199,7 +199,7 @@ Nobody watches a server on their own. At least:
 
 - **From outside:** a free uptime check (for example UptimeRobot or Better Stack) on `https://kontext.firma.de/` and on port 25 of `mail.firma.de`.
 - **Its alert** goes to an address that does **not** run on this server, so an outage reaches someone.
-- **Backups:** Company admin shows the last run under *Backup*: look there now and then, or have the server report it: `systemctl list-units --failed` lists a failed `kontext-backup.service`.
+- **Backups:** *Administration → Backup* shows the last run: look there now and then, or have the server report it: `systemctl list-units --failed` lists a failed `kontext-backup.service`.
 - **Small servers:** with 4 GB of RAM and further services next to Kontext, give those a memory limit (`PodmanArgs=--memory=512m --memory-swap=512m` in their unit).
 - **Then** a runaway service only restarts itself instead of pushing the mail server into swap.
 - **Helpers' limits:** `deploy/quadlet/` and `compose.yaml` give LiveKit 512 MB, LiveKit SIP and Redis 256 MB, Caddy 384 MB, enough for a small company.

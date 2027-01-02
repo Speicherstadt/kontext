@@ -109,7 +109,7 @@ for (const tag of ["", " @phone"])
         await expect(line(page, subject)).not.toContainText("Ähnliche Domain");
 
         // The list in the Firmenverwaltung has it.
-        await page.goto("/settings?section=company-external");
+        await page.goto("/admin?section=company-external");
         await expect(page.getByLabel("Vertrauenswürdige Domains")).toHaveValue(new RegExp(domain));
       } finally {
         await untrust(page, domain);

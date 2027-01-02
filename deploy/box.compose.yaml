@@ -3,7 +3,7 @@
 #   KONTEXT_URL=https://kontext.firma.de PAIRING_CODE=K7QM-4XPA \
 #     docker compose -f deploy/box.compose.yaml up -d
 #
-# The code comes from Kontext (Einstellungen → Telefonie → Box koppeln); it is only needed once.
+# The code comes from Kontext (Verwaltung → Telefonie → Box koppeln); it is only needed once.
 # Without it, the status page on http://<box>:8089 asks for Kontext's address and the code.
 name: kontext-box
 

@@ -35,7 +35,7 @@ test.describe("Firmenverwaltung: Datensicherung", () => {
   test.afterAll(() => rmSync(CONTROL, { recursive: true, force: true }));
 
   test("sagt, wenn der Server nicht eingerichtet ist", async ({ page }) => {
-    await loginAt(page, "/settings?section=company-backup");
+    await loginAt(page, "/admin?section=company-backup");
     await expect(page.getByText("Steuerung auf dem Server nicht eingerichtet")).toBeVisible();
     await expect(page.getByRole("link", { name: "Zur Anleitung" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Jetzt sichern" })).toHaveCount(0);
@@ -43,7 +43,7 @@ test.describe("Firmenverwaltung: Datensicherung", () => {
 
   test("zeigt den letzten Lauf, stellt die Uhrzeit und sichert auf Wunsch", async ({ page }) => {
     hostWrites();
-    await loginAt(page, "/settings?section=company-backup");
+    await loginAt(page, "/admin?section=company-backup");
     await expect(page.getByText("Cloudflare R2 (kontext-weber)")).toBeVisible();
     await expect(page.getByText(/erfolgreich · 4 Min/)).toBeVisible();
     await expect(page.getByText("819 KB von 10 GB")).toBeVisible();
@@ -83,7 +83,7 @@ test.describe("Firmenverwaltung: Datensicherung", () => {
 
   test("schaltet die automatische Sicherung aus @phone", async ({ page }) => {
     hostWrites();
-    await loginAt(page, "/settings?section=company-backup");
+    await loginAt(page, "/admin?section=company-backup");
     await page.getByRole("switch", { name: "Automatisch täglich" }).click();
     await expect(page.getByText("Keine automatische Sicherung.")).toBeVisible();
     await expect(page.getByLabel("Uhrzeit")).toBeDisabled();

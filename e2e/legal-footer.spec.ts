@@ -131,7 +131,7 @@ test.describe("Pflichtangaben", () => {
       saved.push(text);
       await route.fulfill({ json: { text: text.trim() } });
     });
-    await loginAt(page, "/settings?section=company-legal", "jonas");
+    await loginAt(page, "/admin?section=company-legal", "jonas");
     const field = page.getByRole("textbox", { name: "Text unter jeder Mail" });
     await expect(field).toHaveValue("");
     const save = page.getByRole("button", { name: "Speichern" });
