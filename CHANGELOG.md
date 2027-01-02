@@ -13,6 +13,8 @@ Versions without an entry are left out.
   For an appointment of a series, the buttons for deleting are now above them, at the end of the details.
 - iPhone: a field you tap in a dialog or form, such as the attendees of an appointment, stays visible above the
   keyboard. Before, it could end up hidden below it.
+- Calendar: while you drag in the day and week view, the hours scroll along at the top and bottom edge, and the preview
+  follows the mouse wheel. The pointer for dragging stays on the whole page until you let go (#690).
 - Caddy's log leaves out the secret part of addresses: links to calendars and video meetings, answers to
   invitations and the token for joining a call. **Upgrade** Reload Caddy.
 - Short texts beside “Assigned to me”, “My key” and the like no longer address you: “No open mails” instead of “No open
@@ -86,6 +88,8 @@ Versions without an entry are left out.
   server restarted. It also looks when you switch back to its window.
 - Updates: if a new version could not be installed, for example because the server was restarting, an open app still
   announces it once a later attempt works. Before, the notice could stay away until the app was reloaded.
+- Signatures: “Light / Dark” above the preview of an HTML signature shows whether its logo and colors still work in a
+  mail read in the dark theme. The signature itself does not change (#744).
 - S/MIME: node-forge 1.7.0 (was 1.5.0). Opening an encrypted mail no longer tells from the error whether its key was
   padded correctly, which could have helped to decrypt other mails (GHSA-wvxr-g9gj-rrpp). Malformed certificates are
   refused more strictly.
@@ -103,6 +107,8 @@ Versions without an entry are left out.
   such as a phone held sideways, they keep that size and the bar scrolls.
 - On phones and tablets, tapping an open selection box again closes it, for example the calendar of a new appointment.
   Before, it opened again at once.
+- Calendar: give a calendar a colleague shared with you your own name and color, even a read-only one; only you see it.
+  Right-click “Tasks due” or “Birthdays” in the sidebar to go to the tasks or the contacts (#542).
 - Dialogs and the phone window: the buttons no longer sit close to the lower edge; there is as much space below them as
   beside them (#885).
 

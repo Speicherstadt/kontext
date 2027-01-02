@@ -1,10 +1,10 @@
 /**
  * Moving and resizing appointments in the time grid with the mouse, in 15-minute steps. The day
  * under the pointer is found by its `data-day` column. Touch and pen keep scrolling the grid; on a
- * phone the dialog changes the time. Escape and pointercancel leave the event where it was
- * (use-grid-drag.ts).
+ * phone the dialog changes the time. Escape, pointercancel and switching to another window
+ * leave the event where it was (use-grid-drag.ts).
  */
-import type { PointerEvent as ReactPointerEvent } from "react";
+import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
 import {
   type CalendarEvent,
   eventKey,
@@ -14,14 +14,12 @@ import {
   shiftLocal,
   timeLabel,
 } from "@/lib/jscalendar";
-import { type Slot, useGridDrag } from "./use-grid-drag";
+import { clamp, type Slot, useGridDrag } from "./use-grid-drag";
 
 /** Das Raster in Minuten. */
 export const STEP = 15;
 
 const snap = (minutes: number): number => Math.round(minutes / STEP) * STEP;
-export const clamp = (value: number, min: number, max: number) =>
-  Math.min(max, Math.max(min, value));
 
 export type DragPreview = Slot & { id: string };
 
@@ -61,38 +59,52 @@ const dayAt = (x: number, y: number): HTMLElement | undefined =>
     .find((el): el is HTMLElement => el instanceof HTMLElement && Boolean(el.dataset.day));
 
 /**
- * Klassen für das Raster, solange gezogen wird: überall der Zeiger dafür, auch über Stunden und
- * anderen Terminen mit eigenem Zeiger, über die man zieht; der gezogene Termin selbst ist
+ * Klassen für `<html>`, solange gezogen wird: überall der Zeiger dafür, auch über Knöpfen, Stunden
+ * und anderen Terminen mit eigenem Zeiger, über die man zieht; der gezogene Termin selbst ist
  * ausgeblendet (DESIGN.md, Zeiger im Zeitraster). Beim Aufziehen schweigt zudem das Grau der Stunde
  * unter dem Zeiger; die Vorschau zeigt den Zeitraum.
  */
-export const draggingClass = (creating: boolean, dragging: Mode | null): string => {
-  if (creating)
-    return "cursor-row-resize [&_*]:cursor-row-resize [&_[data-new-slot]]:bg-transparent!";
-  if (dragging === "resize") return "cursor-row-resize [&_*]:cursor-row-resize";
-  if (dragging === "move") return "cursor-grabbing [&_*]:cursor-grabbing";
-  return "";
+export const DRAGGING_CLASS = {
+  create: "cursor-row-resize [&_*]:cursor-row-resize! [&_[data-new-slot]]:bg-transparent!",
+  resize: "cursor-row-resize [&_*]:cursor-row-resize!",
+  move: "cursor-grabbing [&_*]:cursor-grabbing!",
 };
 
-export const useDragEvents = (hourHeight: number, onMove: (moved: Moved) => void) => {
-  const { slot, start, onClickCapture } = useGridDrag<Drag, DragPreview & { mode: Mode }>({
-    slotAt: ({ mode, grab, origin }, { x, y }, previous) => {
-      const last = previous ?? { ...origin, mode };
-      const column = dayAt(x, y);
-      if (!column) return last;
-      const pointer = ((y - column.getBoundingClientRect().top) / hourHeight) * 60;
-      return mode === "resize"
-        ? { ...last, height: clamp(snap(pointer) - last.top, STEP, 1440 - last.top) }
-        : { ...last, day: column.dataset.day!, top: clamp(snap(pointer - grab), 0, 1440 - STEP) };
+export const useDragEvents = (
+  hourHeight: number,
+  scroller: RefObject<HTMLElement | null>,
+  onMove: (moved: Moved) => void,
+) => {
+  const { slot, start, onClickCapture } = useGridDrag<Drag, DragPreview & { mode: Mode }>(
+    scroller,
+    {
+      hourHeight,
+      slotAt: ({ mode, grab, origin }, { x, y }, previous) => {
+        const last = previous ?? { ...origin, mode };
+        // Neben dem Raster bleibt der Tag, die Höhe der Maus zählt weiter.
+        const column =
+          dayAt(x, y) ?? scroller.current?.querySelector<HTMLElement>(`[data-day="${last.day}"]`);
+        if (!column) return last;
+        const pointer = ((y - column.getBoundingClientRect().top) / hourHeight) * 60;
+        return mode === "resize"
+          ? { ...last, height: clamp(snap(pointer) - last.top, STEP, 1440 - last.top) }
+          : {
+              ...last,
+              day: column.dataset.day!,
+              // Nicht über Mitternacht: Ziehen lässt sich nur, was in einen Tag passt (week-grid.tsx).
+              top: clamp(snap(pointer - grab), 0, Math.max(0, 1440 - last.height)),
+            };
+      },
+      onDrop: ({ event, mode }, drop) => {
+        const { start, end } = droppedTimes(drop, mode);
+        const before = eventTimes(event);
+        if (start.getTime() === before.start.getTime() && end.getTime() === before.end.getTime())
+          return;
+        onMove({ event, start, end, resized: mode === "resize" });
+      },
+      draggingClass: ({ mode }) => DRAGGING_CLASS[mode],
     },
-    onDrop: ({ event, mode }, drop) => {
-      const { start, end } = droppedTimes(drop, mode);
-      const before = eventTimes(event);
-      if (start.getTime() === before.start.getTime() && end.getTime() === before.end.getTime())
-        return;
-      onMove({ event, start, end, resized: mode === "resize" });
-    },
-  });
+  );
 
   /**
    * Props for the block of an event that may be moved. Only what happens on the block itself
@@ -124,6 +136,5 @@ export const useDragEvents = (hourHeight: number, onMove: (moved: Moved) => void
     onClickCapture,
   });
 
-  // `dragging`: Was gerade gezogen wird; das Raster zeigt dann überall den Zeiger dafür.
-  return { preview: slot, dragging: slot?.mode ?? null, handlers };
+  return { preview: slot, handlers };
 };

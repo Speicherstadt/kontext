@@ -1,14 +1,14 @@
 /**
  * Einen Zeitraum in der Zeitleiste mit der Maus aufziehen; beim Loslassen öffnet sich ein neuer
  * Termin für ihn, in 15-Minuten-Schritten innerhalb eines Tages. Ein Klick ohne Ziehen bleibt der
- * Link der Stunde (week-grid.tsx); Touch und Stift scrollen weiter das Raster. Escape oder ein
- * Abbruch durch den Browser verwerfen den Zeitraum (use-grid-drag.ts).
+ * Link der Stunde (week-grid.tsx); Touch und Stift scrollen weiter das Raster. Escape, ein
+ * Abbruch durch den Browser oder ein Fensterwechsel verwerfen den Zeitraum (use-grid-drag.ts).
  */
 import { useNavigate } from "@tanstack/react-router";
-import type { PointerEvent as ReactPointerEvent } from "react";
+import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
 import { shiftLocal, timeLabel } from "@/lib/jscalendar";
-import { clamp, STEP } from "./use-drag";
-import { type Slot, useGridDrag } from "./use-grid-drag";
+import { DRAGGING_CLASS, STEP } from "./use-drag";
+import { clamp, type Slot, useGridDrag } from "./use-grid-drag";
 
 /**
  * Der aufgezogene Zeitraum zwischen dem Punkt, an dem die Maus gedrückt wurde, und dem, wo sie
@@ -31,11 +31,12 @@ export const slotTimes = ({ day, top, height }: Slot): { start: string; end: str
 
 type Drag = { day: string; column: HTMLElement; anchor: number; x: number; y: number };
 
-export const useDragCreate = (hourHeight: number) => {
+export const useDragCreate = (hourHeight: number, scroller: RefObject<HTMLElement | null>) => {
   const navigate = useNavigate();
   const minutesAt = (column: HTMLElement, y: number) =>
     ((y - column.getBoundingClientRect().top) / hourHeight) * 60;
-  const { slot, start, onClickCapture } = useGridDrag<Drag, Slot>({
+  const { slot, start, onClickCapture } = useGridDrag<Drag, Slot>(scroller, {
+    hourHeight,
     slotAt: ({ day, column, anchor }, { y }) => ({
       day,
       ...selectedSlot(anchor, minutesAt(column, y)),
@@ -45,6 +46,7 @@ export const useDragCreate = (hourHeight: number) => {
         to: "/calendar",
         search: (prev) => ({ ...prev, date: dropped.day, event: "new", ...slotTimes(dropped) }),
       }),
+    draggingClass: () => DRAGGING_CLASS.create,
   });
 
   /** Props für die Spalte eines Tages; nur ein Druck auf eine freie Stunde (`data-new-slot`) zählt. */
@@ -79,6 +81,9 @@ export const NewSlot = ({ slot, hourHeight }: { slot: Slot; hourHeight: number }
       height: Math.max((slot.height / 60) * hourHeight - 3, 20),
     }}
   >
-    {timeLabel(slot.top)}–{timeLabel(slot.top + slot.height)}
+    {/* Bleibt oben im Blick, wenn das Raster beim Ziehen mitscrollt. */}
+    <div className="sticky top-1">
+      {timeLabel(slot.top)}–{timeLabel(slot.top + slot.height)}
+    </div>
   </div>
 );

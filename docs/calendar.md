@@ -26,9 +26,11 @@ There are day, week, work week, month and list. The work week shows Monday to Fr
 This works in the day, week and work week view.
 
 - **Create:** drag across free time, in quarter hours and within one day.
-- **Move:** drag the event.
+- **Move:** drag the event, also to another day; its end stops at midnight.
 - **Change the length:** drag its lower edge.
-- **Cancel:** press Escape while you drag.
+- **Beyond the visible hours:** drag towards the top or bottom edge and the grid scrolls along, faster the closer
+  you get; the mouse wheel works while you drag, too.
+- **Cancel:** press Escape while you drag. Switching to another window cancels as well.
 - **Touch and pen** scroll instead.
 
 ## Working hours { #working-hours }

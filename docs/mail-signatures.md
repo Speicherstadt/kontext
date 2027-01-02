@@ -66,6 +66,8 @@ Kontext shrinks a large photo to match.
 
 - **From a mail in Kontext,** embedded pictures come along. An internet picture stays a link if the mail showed it, else a placeholder.
 - **Kept:** layout tables, fonts and spacing. **Removed:** scripts and forms.
+- **“Light / Dark”** above the preview shows the signature as it looks in a mail you read in Kontext in the dark theme,
+  where a dark logo on a transparent background disappears. It only changes the preview. Other mail programs may show it differently.
 - **Back to the editor** asks first if something would be lost.
 - **While writing,** an HTML signature is one closed block that “Remove signature” takes out as a whole.
 - **Editor signatures** can still be changed in the mail. Text copied from another mail never counts as your signature.
