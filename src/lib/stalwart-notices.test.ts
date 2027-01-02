@@ -7,6 +7,7 @@ import {
   isGranted,
   isShownShare,
   type ShareNotice,
+  withoutRefilings,
 } from "./stalwart-notices";
 
 const event: CalendarEvent = {
@@ -71,6 +72,63 @@ describe("eventChange", () => {
     ).toBeNull();
     // Stalwart counts the sequence up with every change (seen on 1.0.3).
     expect(eventChange(notice("updated", { title: "Neu", sequence: 2 }))).toBe("changed");
+  });
+});
+
+describe("Einstellungen der Einladung und des Entwurfs", () => {
+  // So gemessen an Stalwart 1.4.0; null, weil ein fertiger Entwurf `isDraft` verliert.
+  it.each([
+    { hideAttendees: true, sequence: 1 },
+    { mayInviteSelf: true, sequence: 2 },
+    { mayInviteOthers: null, sequence: 3 },
+    { isDraft: null },
+  ])("zählen nicht als Änderung: %o", (patch) => {
+    expect(eventChange(notice("updated", patch))).toBeNull();
+    expect(eventChange(notice("updated", { ...patch, title: "Neu" }))).toBe("changed");
+  });
+});
+
+describe("withoutRefilings", () => {
+  const entry = (id: string, type: EventNotice["type"], changes: Partial<CalendarEvent> = {}) => ({
+    ...notice(type),
+    id,
+    event: { ...event, ...changes },
+  });
+  const changes = (history: EventNotice[], existing: string[]) =>
+    withoutRefilings(
+      history.filter((n) => n.type !== "created"),
+      history,
+      new Set(existing),
+    ).map(eventChange);
+
+  it("meldet einen Wechsel des Kalenders nicht als abgesagt", () => {
+    expect(changes([entry("2", "created"), entry("1", "destroyed")], ["e1"])).toEqual([null]);
+  });
+
+  it("nennt einen gelöschten Termin einmal abgesagt, auch wenn er vorher den Kalender wechselte", () => {
+    const history = [
+      entry("4", "destroyed"),
+      entry("3", "created"),
+      entry("2", "destroyed"),
+      entry("1", "created"),
+    ];
+    expect(changes(history, [])).toEqual(["cancelled", null]);
+  });
+
+  it("nennt eine neue Zeit, die mit dem Kalender kam, verschoben und zeigt sie", () => {
+    const start = "2026-11-12T10:00:00";
+    const history = [entry("2", "created", { start }), entry("1", "destroyed")];
+    expect(changes(history, ["e1"])).toEqual(["moved"]);
+    const [moved] = withoutRefilings([history[1]!], history, new Set(["e1"]));
+    expect(eventNow(moved!)?.start).toBe(start);
+  });
+
+  it("lässt weg, was nur aus einem von mehreren Kalendern verschwand", () => {
+    expect(changes([entry("1", "destroyed")], ["e1"])).toEqual([null]);
+  });
+
+  it("nennt abgesagt, was in einen Kalender wechselte, den die Person nicht sieht", () => {
+    expect(changes([entry("1", "destroyed")], [])).toEqual(["cancelled"]);
   });
 });
 

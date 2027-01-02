@@ -44,10 +44,21 @@ export type EventChange = "moved" | "changed" | "cancelled";
 /** Properties whose change moves the event in time. */
 const TIME_KEYS = new Set(["start", "duration", "timeZone", "showWithoutTime", "recurrenceRule"]);
 /**
- * What changes with every save (Stalwart's patch counts `sequence` up) or with an answer, without
- * the event changing for the reader.
+ * What changes with every save (Stalwart's patch counts `sequence` up), with an answer or with the
+ * settings of invitation and draft, without the event changing for the reader. Diese Einstellungen
+ * nennt Stalwart seit 1.4.0 (`EventVersions::jscalendar` in
+ * crates/jmap/src/calendar_event_notification/get.rs).
  */
-const NOT_A_CHANGE = new Set(["sequence", "updated", "created", "participants"]);
+const NOT_A_CHANGE = new Set([
+  "sequence",
+  "updated",
+  "created",
+  "participants",
+  "isDraft",
+  "mayInviteSelf",
+  "mayInviteOthers",
+  "hideAttendees",
+]);
 
 /**
  * Whether Kontext's server made the change, as it does for subscribed calendars
@@ -73,6 +84,42 @@ export const eventChange = (notice: EventNotice): EventChange | null => {
   if (keys.some((key) => TIME_KEYS.has(key))) return "moved";
   return keys.every((key) => NOT_A_CHANGE.has(key)) ? null : "changed";
 };
+
+/** Was sich zwischen zwei Fassungen unterscheidet, als Patch wie `eventPatch`. */
+const patchBetween = (before: CalendarEvent | null, after: CalendarEvent | null) => {
+  const [old, now] = [before, after].map((event) => new Map(Object.entries(event ?? {})));
+  const keys = [...new Set([...old!.keys(), ...now!.keys()])];
+  return Object.fromEntries(
+    keys
+      .filter((key) => JSON.stringify(old!.get(key)) !== JSON.stringify(now!.get(key)))
+      .map((key) => [key, now!.get(key) ?? null]),
+  );
+};
+
+/**
+ * Macht aus dem Wechsel in einen anderen Kalender eine Änderung statt einer Absage. Stalwart meldet
+ * ihn seit 1.4.0 als `destroyed` im alten und gleich danach `created` im neuen Kalender, auch wenn
+ * dabei der Beginn ein anderer wurde (`refiled` in
+ * crates/groupware/src/calendar/notification/change.rs). `history` sind die `destroyed` und
+ * `created` dieser Termine, neueste zuerst; `existing` die Termine, die die Person noch sieht: Wer
+ * nur aus einem von mehreren Kalendern verschwindet, hat kein `created`. Ein später gelöschter
+ * Termin bleibt abgesagt, denn auf sein letztes `destroyed` folgt nichts.
+ */
+export const withoutRefilings = (
+  notices: EventNotice[],
+  history: EventNotice[],
+  existing: ReadonlySet<string>,
+): EventNotice[] =>
+  notices.map((notice) => {
+    const eventId = notice.calendarEventId;
+    if (notice.type !== "destroyed" || !eventId) return notice;
+    const ofEvent = history.filter((other) => other.calendarEventId === eventId);
+    const next = ofEvent[ofEvent.findIndex((other) => other.id === notice.id) - 1];
+    const arrival = next?.type === "created" ? next : null;
+    if (!arrival && !existing.has(eventId)) return notice;
+    const eventPatch = arrival ? patchBetween(notice.event, arrival.event) : {};
+    return { ...notice, type: "updated", eventPatch };
+  });
 
 /**
  * The event as it is now: the snapshot before the change with the patch's whole properties. Ohne
