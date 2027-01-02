@@ -10,6 +10,7 @@ Versions without an entry are left out.
 
 - Dialogs: “Save”, “Cancel” and the other actions stay at the bottom while the content scrolls, e.g. in a new
   appointment. What is wrong with a form is shown next to them, so you see it without scrolling.
+  For an appointment of a series, the buttons for deleting are now above them, at the end of the details.
 - iPhone: a field you tap in a dialog or form, such as the attendees of an appointment, stays visible above the
   keyboard. Before, it could end up hidden below it.
 - Short texts beside “Assigned to me”, “My key” and the like no longer address you: “No open mails” instead of “No open
