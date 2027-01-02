@@ -54,6 +54,8 @@ Versions without an entry are left out.
   taller on tablets.
 - Calendar: in the contrast themes of Windows, the dots of events stay visible in the list, in the search and in the
   month on the phone. Without them, a day with events looked like an empty one.
+- Team chat on the phone: with several files attached to a message being written, “Send” stays on the screen.
+  Before, the files pushed the conversation wider than the window (#779).
 - Mail on the phone: a draft opens at the top and without the keyboard, and the address, its label and “Cc / Bcc” stand
   in one line again. “Reply to” comes with “Cc / Bcc”. On every screen, a reply reopened from Drafts goes on above the
   quote, not behind it.
