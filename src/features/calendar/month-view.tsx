@@ -67,7 +67,7 @@ export const MonthView = ({
           </span>
         ))}
       </div>
-      <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-6 overflow-y-auto max-lg:pb-24">
+      <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-[repeat(6,minmax(min-content,1fr))] overflow-y-auto max-lg:pb-24">
         {days.map((day) => {
           const list = events.filter((event) => onDay(event, day)).sort(byStart);
           const due = tasksOnDay(tasks, day);
