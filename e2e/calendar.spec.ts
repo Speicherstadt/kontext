@@ -4,6 +4,7 @@ import { berlinClock, berlinDay } from "./berlin";
 import {
   addAttendees,
   choose,
+  deleteFromSeries,
   deletionSent,
   inboxSubjects,
   jmapAs,
@@ -360,14 +361,11 @@ test.describe("Kalender", () => {
 
     // The first date is skipped, then the whole series goes.
     await list.getByText(title, { exact: true }).first().click();
-    await page
-      .getByRole("dialog")
-      .getByRole("button", { name: "Nur diesen Termin löschen" })
-      .click();
+    await deleteFromSeries(page, "Nur diesen Termin löschen");
     await expect(list.getByText(title, { exact: true })).toHaveCount(1);
     await list.getByText(title, { exact: true }).click();
     const sent = await deletionSent(page);
-    await page.getByRole("dialog").getByRole("button", { name: "Serie löschen" }).click();
+    await deleteFromSeries(page, "Serie löschen");
     // Die Liste allein: Die Meldung nennt den Titel noch.
     await expect(list.getByText(title)).toHaveCount(0);
     await sent();
@@ -401,10 +399,7 @@ test.describe("Kalender", () => {
     // From the new series' second date on, gone; its first stays.
     await list.getByText(`${title} Baustelle`).nth(1).click();
     const sent = await deletionSent(page);
-    await page
-      .getByRole("dialog")
-      .getByRole("button", { name: "Diesen und alle folgenden löschen" })
-      .click();
+    await deleteFromSeries(page, "Diesen und alle folgenden löschen");
     await expect(list.getByText(`${title} Baustelle`)).toHaveCount(1);
     await expect(list.getByText(title, { exact: true })).toHaveCount(2);
     await sent();
@@ -913,10 +908,7 @@ test.describe("Kalender am Handy @phone", () => {
     await expect(list.getByText(title)).toHaveCount(3);
     await list.getByText(title).nth(1).click();
     const sent = await deletionSent(page);
-    await page
-      .getByRole("dialog")
-      .getByRole("button", { name: "Diesen und alle folgenden löschen" })
-      .click();
+    await deleteFromSeries(page, "Diesen und alle folgenden löschen");
     await expect(list.getByText(title)).toHaveCount(1);
     await sent();
   });

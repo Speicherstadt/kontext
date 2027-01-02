@@ -626,6 +626,15 @@ export const choose = async (select: Locator, option: string | RegExp) => {
     .click();
 };
 
+/** Löscht im geöffneten Termin einer Serie über das Menü „Löschen“. */
+export const deleteFromSeries = async (page: Page, choice: string) => {
+  await page.getByRole("dialog").getByRole("button", { name: "Löschen", exact: true }).click();
+  await page
+    .getByRole("menu", { name: "Löschen" })
+    .getByRole("menuitem", { name: choice, exact: true })
+    .click();
+};
+
 /**
  * Ein gelöschter Termin geht erst an den Server, wenn die Meldung mit „Rückgängig“ weg ist (zehn
  * Sekunden, ACTION_MS in src/components/ui/toast.tsx). Vor dem Klick aufrufen; was zurückkommt,

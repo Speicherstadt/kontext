@@ -207,11 +207,11 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   `leading` ganz links. Die Aktionen sind das letzte Element im Dialog und bleiben beim Scrollen am unteren Rand stehen,
   außer das Fenster ist niedriger als 320 px (400 % Zoom). Die Linie darüber erscheint nur, solange darunter noch Inhalt
   folgt (ohne Scroll-Timeline im Browser und mit „Bewegung reduzieren“ steht sie immer). Fehler des Formulars gehen als
-  `problem` an `DialogActions` statt an das Ende des Inhalts, das weggescrollt sein kann. Die Leiste bleibt am Handy (ab
-  375 px) bei höchstens zwei Reihen; was darüber hinausgeht, steht im Inhalt (Löschen einer Terminserie). Fokus kehrt auch
-  bei URL-geöffneten Dialogen zum Auslöser zurück, bei einem Menüeintrag zum Knopf des Menüs, außer etwas anderes hat ihn
-  schon; `Escape` schließt bei offener Combobox-Liste zuerst die Liste. Innen sind es rundum 20 px, unten mit
-  Home-Balken so viel, wie er braucht; `safe-bottom` ist für Leisten am Bildschirmrand und ließe nur 8 px.
+  `problem` an `DialogActions` statt an das Ende des Inhalts, das weggescrollt sein kann. Die Leiste bleibt am Handy bei
+  höchstens zwei Reihen; mehrere Arten zu löschen stehen in einem Menü (Terminserie). Fokus kehrt auch bei URL-geöffneten
+  Dialogen zum Auslöser zurück, bei einem Menüeintrag zum Knopf des Menüs, außer etwas anderes hat ihn schon; `Escape`
+  schließt bei offener Combobox-Liste zuerst die Liste. Innen sind es rundum 20 px, unten mit Home-Balken so viel, wie er
+  braucht; `safe-bottom` ist für Leisten am Bildschirmrand und ließe nur 8 px.
 - **Mail schreiben (`src/features/mail/composer-actions.tsx`, `composer-keys.ts`):** Tab weicht an drei Stellen von der
   sichtbaren Reihenfolge ab. Vom Betreff geht es gleich in den Text, an der Formatierungsleiste vorbei (Umschalt+Tab
   führt vom Text in die Leiste). Nach dem Text und den Anhängen kommen „Senden“ und „Später senden“, erst dann die Knöpfe

@@ -102,22 +102,77 @@ test("Termin: Der Fokus auf „Speichern“ lässt die Stelle im Formular stehen
   expect(await dialog.evaluate((sheet) => sheet.scrollTop)).toBe(0);
 });
 
-/** Bleiben sie stehen, dürfen die Aktionen den Inhalt nicht verdrängen: höchstens zwei Reihen. */
-test("Termin einer Serie: Die Aktionen bleiben am Handy flach @phone", async ({ page }) => {
+/** Legt einen Termin an und öffnet ihn in der Liste; aus einer Serie den zweiten. */
+const openEvent = async (page: Page, repeat?: string) => {
   const title = unique("Wartung");
   await loginAt(page, `/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T08:00`);
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Titel").fill(title);
-  await choose(dialog.getByLabel("Wiederholen"), "Wöchentlich");
+  if (repeat) await choose(dialog.getByLabel("Wiederholen"), repeat);
   await dialog.getByRole("button", { name: "Speichern" }).click();
   await expect(dialog).toHaveCount(0);
 
   await page.goto(`/calendar?date=${berlinDay(1)}&view=agenda`);
-  await page.getByRole("list", { name: "Liste" }).getByText(title).nth(1).click();
-  await expect(dialog.getByRole("button", { name: "Serie löschen" })).toBeVisible();
+  const entries = page.getByRole("list", { name: "Liste" }).getByText(title);
+  await entries.nth(repeat ? 1 : 0).click();
+  await expect(dialog.getByRole("button", { name: "Bearbeiten" })).toBeVisible();
+  await atRest(page);
+  return dialog;
+};
+
+/** „Löschen“ ganz links, „Bearbeiten“ ganz rechts in der letzten Reihe (DESIGN.md, „Dialoge“). */
+const checkEventActions = async (page: Page, rows: number, repeat?: string) => {
+  const dialog = await openEvent(page, repeat);
   const actions = dialog.locator("[data-dialog-actions]");
-  await expect(actions.getByRole("button", { name: "Bearbeiten" })).toBeVisible();
-  expect((await actions.boundingBox())!.height).toBeLessThanOrEqual(130);
+  const inner = await actions.evaluate((bar) => {
+    const { left, right } = bar.getBoundingClientRect();
+    const { paddingLeft, paddingRight } = getComputedStyle(bar);
+    return {
+      left: left + Number.parseFloat(paddingLeft),
+      right: right - Number.parseFloat(paddingRight),
+    };
+  });
+  const remove = (await actions.getByRole("button", { name: /löschen$/i }).boundingBox())!;
+  const edit = (await actions.getByRole("button", { name: "Bearbeiten" }).boundingBox())!;
+  expect(Math.abs(remove.x - inner.left), "Löschen links").toBeLessThan(1);
+  expect(Math.abs(edit.x + edit.width - inner.right), "Bearbeiten rechts").toBeLessThan(1);
+  const buttons = await actions
+    .getByRole("button")
+    .evaluateAll((all) => all.map((button) => button.getBoundingClientRect().top));
+  expect(new Set(buttons).size, "Reihen").toBe(rows);
+  return dialog;
+};
+
+for (const [what, repeat] of [
+  ["Einzelner Termin", undefined],
+  ["Termin einer Serie", "Wöchentlich"],
+] as const) {
+  test(`${what}: Löschen links, Bearbeiten rechts, in einer Reihe`, async ({ page }) => {
+    await checkEventActions(page, 1, repeat);
+  });
+
+  test(`${what}: Löschen links, Bearbeiten rechts, in zwei Reihen @phone`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await checkEventActions(page, 2, repeat);
+  });
+}
+
+test("Termin einer Serie: „Löschen“ öffnet mit der Tastatur ein Menü", async ({ page }) => {
+  const dialog = await openEvent(page, "Wöchentlich");
+  const remove = dialog.getByRole("button", { name: "Löschen", exact: true });
+  await remove.focus();
+  await page.keyboard.press("Enter");
+  const menu = page.getByRole("menu", { name: "Löschen" });
+  await expect(menu.getByRole("menuitem")).toHaveText([
+    "Nur diesen Termin löschen",
+    "Diesen und alle folgenden löschen",
+    "Serie löschen",
+  ]);
+  // Escape schließt nur das Menü.
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await expect(remove).toBeFocused();
 });
 
 test("Termin: Die Linie über den Aktionen zeigt, dass der Inhalt darunter weitergeht", async ({

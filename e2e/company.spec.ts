@@ -245,7 +245,11 @@ test.describe("Firmenverwaltung", () => {
     await dialog.getByLabel("Abwesenheitsnotiz einschalten").check();
     await choose(dialog.getByLabel("Vertretung"), "Anna Weber");
     await dialog.getByLabel("Betreff").fill("Nicht im Büro");
-    await dialog.getByRole("button", { name: "Speichern" }).click();
+    const save = dialog.getByRole("button", { name: "Speichern" });
+    const [sheet, button] = [(await dialog.boundingBox())!, (await save.boundingBox())!];
+    // Ganz rechts: 20 px Innenabstand und 1 px Rahmen.
+    expect(Math.round(sheet.x + sheet.width - button.x - button.width)).toBe(21);
+    await save.click();
     await expect(
       page.getByRole("status").filter({ hasText: "Abwesenheit gespeichert" }),
     ).toBeVisible();
