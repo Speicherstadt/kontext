@@ -55,7 +55,7 @@ const occurrence = (id: string, day: string) =>
     baseEventId: "serie",
     recurrenceId: `${day}T10:00:00`,
     calendarIds: { c1: true },
-    title: `Besprechung ${id}`,
+    title: id,
     start: `${day}T10:00:00`,
     duration: "PT1H",
   }) as unknown as CalendarEvent;
@@ -78,7 +78,7 @@ export const show = () => {
   return { onMove, onRender };
 };
 
-export const first = () => screen.getByText("Besprechung e1");
+export const first = () => screen.getByText("e1");
 export const edge = () =>
   document.querySelector<HTMLElement>(`[data-day="${DAYS[0]}"] [data-resize]`)!;
 export const press = (target: HTMLElement, clientY: number, pointerType = "mouse") =>

@@ -133,7 +133,7 @@ describe("Ziehen ohne gemeldetes Loslassen", () => {
     press(first(), 570);
     drag(626);
     // Das Loslassen ging verloren, etwa an einen Systemdialog; danach ein Klick auf einen anderen Termin.
-    const second = () => screen.getByText("Besprechung e2");
+    const second = () => screen.getByText("e2");
     press(second(), 570);
     release();
     fireEvent.click(second());
