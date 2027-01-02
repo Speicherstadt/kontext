@@ -154,7 +154,7 @@ drops out of the selection; another folder or a new search starts with no select
 
 “Mark as spam” (`!`) moves the mail to the spam folder and sets `$junk`, “Not spam”
 brings it back to the inbox and sets `$notjunk` (IANA keywords, RFC 8621 §2). Stalwart learns
-from both, from the move and from the keyword (`crates/jmap/src/email/set.rs`).
+from both, from the move and from the keyword (`crates/jmap/src/email/set/update.rs`).
 
 Archiving, moving to the trash, spam/not spam and moving within a mailbox
 are an `Email/set` that takes one folder out of `mailboxIds` and adds one. “Undo” in

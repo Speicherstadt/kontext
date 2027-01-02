@@ -76,6 +76,8 @@ export type TooltipProps = {
   side?: TooltipSide;
   /** A disabled control shows no hint; taken from the element when not given. */
   disabled?: boolean;
+  /** Das Element beschreibt sich selbst schon mit dem Hinweis: nicht ein zweites Mal vorlesen. */
+  described?: boolean;
   /** One element that takes a ref and the trigger's props: a button, a link, a Radix trigger. */
   children: ReactElement;
 };
@@ -146,6 +148,7 @@ export const Tooltip = ({
   onEscape,
   side = "bottom",
   disabled,
+  described = false,
   children,
   onFocus,
   ...forwarded
@@ -182,7 +185,7 @@ export const Tooltip = ({
           shortcut={shortcut}
           side={side}
           onEscape={onEscape}
-          spoken={spokenHint(label, name, shortcut)}
+          spoken={described ? " " : spokenHint(label, name, shortcut)}
         />
       ) : null}
     </TooltipPrimitive.Root>

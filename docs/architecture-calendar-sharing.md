@@ -54,13 +54,13 @@ token, without the server's key:
   one. Changed occurrences of a series are then already in its `recurrenceOverrides`; one without its series
   becomes an event of its own (`src/lib/ics-import.ts`). An event without a UID gets one derived from its
   content, so that importing a second time recognizes it.
-- **Comparing:** Stalwart allows a UID only once per account, not per calendar
-  (`crates/jmap/src/calendar_event/set/destroy.rs`, `assert_unique_uid`). So anything that has the same UID
-  anywhere in the target account counts as “already there”; if it is in a calendar the person cannot see,
-  Stalwart rejects the creation, and that also counts as already there.
+- **Comparing:** Stalwart allows a UID only once per account, not per calendar (`assert_is_unique` in
+  `crates/jmap/src/calendar_event/uid.rs`). So anything that has the same UID anywhere in the target account
+  counts as “already there”; if it is in a calendar the person cannot see, Stalwart rejects the creation, and
+  that also counts as already there.
 - **Writing:** `CalendarEvent/set` in the account of the target calendar, 100 events at a time, with
   `sendSchedulingMessages: false`. `method` (Google's export carries `METHOD:PUBLISH`) is dropped:
-  Stalwart rejects it on creation as immutable (`crates/jmap/src/calendar_event/set/`).
+  Stalwart rejects it on creation as immutable (`crates/jmap/src/calendar_event/set/patch.rs`).
   Migration uses the same preparation (`prepareEvent`).
 
 ## Sharing address books and calendars { #adressbucher-und-kalender-teilen }
@@ -106,7 +106,7 @@ Moving a contact to another address book means
 replacing its `addressBookIds` with the new one; that only works within one account and only where you may
 write in all the old address books and in the new one (`mayWrite`: “move them to or from this AddressBook”).
 Kontext only offers such targets (`src/lib/contact-selection.ts`, `moveTargets`); Stalwart checks the same
-(`crates/jmap/src/contact/set/`).
+(`crates/jmap/src/contact/set/update.rs`).
 
 With “Edit” you may change an event in someone else's calendar if you or the calendar's owner organizes it.
 Accepting and declining are only available in your own calendar.
@@ -219,16 +219,16 @@ mails, events and contacts there show after up to 30 seconds:
 ### Private events { #private-termine }
 
 “Private” in the editor sets `privacy: "private"` (RFC 8984 §4.4.3), offered only in your own calendars and
-those of shared mailboxes: Stalwart only lets the owner set anything other than `public`
-(`may_be_set_by` in `crates/groupware/src/calendar/privacy.rs`).
+those of shared mailboxes: Stalwart only lets the owner set anything other than `public` (`PrivacyNotAllowed` in
+`crates/jmap/src/calendar_event/set/create.rs` and `update.rs`).
 
 - The hiding is done by the server, not the app: whoever sees the event through a share (deputy, colleagues
   with read rights) only gets times, recurrence and `privacy` from `CalendarEvent/get` – no title, location,
   notes, attendees or reminders (`into_private_view` in `crates/groupware/src/calendar/privacy.rs`,
-  `crates/jmap/src/calendar_event/get/`). Text search does not find private events for them
+  `crates/jmap/src/calendar_event/get/project.rs`). Text search does not find private events for them
   (`crates/jmap/src/calendar_event/query/visibility.rs`), and they may not change or delete them
-  (`check_access`, same `privacy.rs`); the same applies via CalDAV. So even someone who queries the JMAP API directly
-  reads nothing more.
+  (`assert_privacy` in `crates/jmap/src/calendar_event/set/mod.rs`); the same applies via CalDAV. So even
+  someone who queries the JMAP API directly reads nothing more.
 - For members of a shared mailbox, its calendar counts as their own (`AccessToken::is_member`): they see
   everything, may change private events in it and mark events as private (`isOwner` in
   `src/features/calendar/queries.ts`).

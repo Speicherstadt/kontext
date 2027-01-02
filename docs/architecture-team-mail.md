@@ -19,12 +19,12 @@ their account id) and `state: "done"`. Stalwart requires a vendor name in domain
 namespaces (`crates/types/src/metadata/registry.rs`); it only patches into a namespace once
 it exists, which is why Kontext always writes the whole one (`src/lib/assignment.ts`).
 
-All members see the value (Email/get with `metadata/kontext.firsttris.github.io`), and
-`Email/changes` reports it like any change, so it reaches the other windows via push. Stalwart
-evaluates the filters itself (`crates/jmap/src/email/query.rs`): “Assigned to me” is
-`metadataTextEquals` on `assignee` with your own id and not done, “Open” is everything not
-done. The assignment lives with the mail, so also in the backup and when the mailbox is migrated;
-Kontext needs no table of its own for it.
+All members see the value (Email/get with `metadata/kontext.firsttris.github.io`), and `Email/changes` reports
+it like any change, so it reaches the other windows via push. Stalwart evaluates the filters itself
+(`crates/jmap/src/email/query/filter.rs`, `crates/jmap/src/api/metadata/query.rs`): “Assigned to me” is
+`metadataTextEquals` on `assignee` with your own id and not done, “Open” is everything not done. The assignment
+lives with the mail, so also in the backup and when the mailbox is migrated; Kontext needs no table of its own
+for it.
 
 In your own mailbox there is neither menu nor filter, and in one shared with you as a deputy or handed over no menu. Resurfaced mails are not pinned to the top in “Assigned to
 me” and “Open”, since they belong to someone. Only those whose folder gives them `maySetMetadata` may write the
@@ -37,7 +37,7 @@ Archiving ticks off the open mails assigned to whoever archives them (`finishedB
 - Moving a mail into the Archive folder by “Move to …” or by dragging counts as archiving.
 - Archiving it while making a task from it does not tick it off (`keepAssigned`): the work is still to be done.
 - Stalwart wants `maySetMetadata` in every folder involved and otherwise refuses the move as well
-  (`crates/jmap/src/email/set.rs`), so without it Kontext only archives the mail.
+  (`crates/jmap/src/email/set/update.rs`), so without it Kontext only archives the mail.
 - “Undo” opens the assignment again, unless someone changed it since.
 
 The menu offers only the members of the mailbox, plus whoever currently has the mail. JMAP does not name

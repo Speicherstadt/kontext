@@ -112,16 +112,16 @@ In `server/company/deleted-accounts.ts`.
   and the app does not show the button); in Community offboarding remains.
 - It is `x:Account/set` destroy (right `sysAccountDestroy`). Stalwart removes the account immediately, revokes its
   shares and schedules a `DestroyAccount` task that deletes the data (`schedule_account_destruction`,
-  `crates/jmap/src/registry/mapping/principal.rs`).
+  `crates/jmap/src/registry/mapping/principal/mod.rs`).
 - Without a license, or without `archiveDeletedAccountsFor` in `x:DataRetention`, the task is due immediately; with a
   license that much later (`deleted_accounts_retention`, `crates/common/src/enterprise/config.rs`).
 - **The list of deleted accounts** is the still pending tasks: `x:Task/query` with `{"@type": "DestroyAccount"}` and
-  `x:Task/get` via back-reference, which adds `due` (task_query, task_get in
-  `crates/jmap/src/registry/mapping/task.rs`).
-- **Restoring** means destroying the task (`x:Task/set` destroy, rights `sysTaskDestroy` and `taskDestroyAccount`):
-  Stalwart recreates the account under the old id with only name and domain and rebuilds the shares (branch
-  `Task::DestroyAccount` in `task.rs`; without a license “Account recovery is not supported in this deployment”).
-  Kontext then sets a new password and the shared mailboxes from the task (`memberGroupIds`).
+  `x:Task/get` via back-reference, which adds `due` (`query.rs` and `mod.rs` in
+  `crates/jmap/src/registry/mapping/task/`).
+- **Restoring** means destroying the task (`x:Task/set` destroy, rights `sysTaskDestroy` and
+  `taskDestroyAccount`): Stalwart recreates the account under the old id with only name and domain and rebuilds
+  the shares (`recover_account` in `task/recovery.rs`; without a license “Account recovery is not supported in
+  this deployment”). Kontext then sets a new password and the shared mailboxes from the task (`memberGroupIds`).
 - The company admin changes the retention with `x:DataRetention/set` and `ReloadSettings`.
 - The routes under `/api/company/deleted-accounts` answer 403 without Enterprise, without asking Stalwart; the app
   only requests them with Enterprise.

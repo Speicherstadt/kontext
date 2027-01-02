@@ -3,7 +3,7 @@
  * Liste und der Satz über der Mail. Der Server erinnert nach derselben Regel (server/overdue).
  */
 import { Hourglass } from "lucide-react";
-import { Tooltip } from "@/components/ui/tooltip";
+import { MarkSymbol } from "@/components/ui/mark";
 import type { EmailSummary } from "@/jmap/types";
 import { findRole } from "@/lib/mailboxes";
 import { deadlineOf, overdueBefore } from "@/lib/open-deadline";
@@ -36,12 +36,7 @@ const overdueText = (days: number) =>
 
 /** In der Liste: zu lange offen. */
 export const OverdueMark = ({ days }: { days: number }) => (
-  <Tooltip label={overdueText(days)}>
-    <span className="inline-flex h-[18px] shrink-0 items-center text-warn">
-      <Hourglass size={12} aria-hidden="true" />
-      <span className="sr-only">{overdueText(days)}</span>
-    </span>
-  </Tooltip>
+  <MarkSymbol icon={Hourglass} tone="warn" hint={overdueText(days)} />
 );
 
 /** Über der Mail, auch wenn es eine andere ihrer Unterhaltung ist. */

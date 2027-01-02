@@ -138,10 +138,11 @@ Closing or reloading the tab asks first; when the sign-in ends on its own, the w
 
 ## Event reminders { #erinnerungen-an-termine }
 
-Each event has at most one reminder, stored as a JSCalendar alert (RFC 8984 §4.5.2, in iCalendar a
-`VALARM`): an offset before the start (`OffsetTrigger`, `relativeTo: "start"`) and `action` “display”
-(notification) or “email” (mail). The form does not offer more than one because Stalwart only triggers the
-first reminder of an event (`next_alarm` in `crates/groupware/src/calendar/alarm.rs`).
+Each event has at most one reminder, stored as a JSCalendar alert (RFC 8984 §4.5.2, in iCalendar a `VALARM`): an
+offset before the start (`OffsetTrigger`, `relativeTo: "start"`) and `action` “display” (notification) or
+“email” (mail). The form offers only one. Stalwart triggers several, but skips those due within an hour
+(inclusive) after the last one it triggered (`minTriggerInterval` in `x:CalendarAlarm`; `build_next` in
+`crates/services/src/task_manager/tasks/alarm.rs`).
 
 The choices range
 from “At the start” to “1 week before”; for all-day events from “On the day” to “1 week before”, each at
@@ -150,7 +151,7 @@ the end, at a fixed time) are shown as “Own” and left unchanged on save. New
 15 minutes before by notification, as Kontext used to do for every event; events without a reminder do not
 remind.
 
-Stalwart triggers both, even when Kontext is closed (`crates/services/src/task_manager/alarm.rs`):
+Stalwart triggers both, even when Kontext is closed (`crates/services/src/task_manager/tasks/alarm.rs`):
 
 - **Email:** Stalwart sends it to your own address, sender “Stalwart Calendar” (configurable under
   `x:CalendarAlarm`, `fromName`), with its own English text. For this the account needs the permission
@@ -166,9 +167,10 @@ Stalwart triggers both, even when Kontext is closed (`crates/services/src/task_m
   opens the event; because the views load single occurrences of a series with their own ID, the calendar page
   also searches via the ID of the stored event and the day (`findLinkedEvent`).
 
-All-day events have no time zone; Stalwart computes their reminder in UTC
-(`next_alarm(now, Tz::Floating)`), so email and push arrive at 10 am (11 am in summer time) instead of
-9 am. Reminders for events in calendars of shared mailboxes go to everyone who sees the mailbox.
+All-day events have no time zone; Stalwart computes their reminder in the calendar's `timeZone`, which Kontext
+does not set, otherwise in UTC (`time_zone` in `crates/groupware/src/calendar/alarm/alerts.rs`), so email and
+push arrive at 10 am (11 am in summer time) instead of 9 am. Reminders for events in calendars of shared
+mailboxes go to everyone who sees the mailbox.
 
 ## Public holidays { #feiertage }
 

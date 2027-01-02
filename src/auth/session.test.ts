@@ -13,7 +13,7 @@ describe("applySession", () => {
     queryClient.setQueryData(["max", "mailboxes"], ["Posteingang"]);
     queryClient.setQueryData(["sandra", "mailboxes"], ["Posteingang"]);
     queryClient.setQueryData(["sandra", "emails", "inbox"], ["Angebot"]);
-    queryClient.setQueryData(["first-contact", "sandra", "kunde@w.test"], true);
+    queryClient.setQueryData(["sender-history", "sandra", "kunde@w.test"], true);
     queryClient.setQueryData(["tasks", "linked-mails", [["sandra", ["m1"]]]], ["Angebot"]);
     applySession(queryClient, sessionOf("max"));
     expect(queryClient.getQueryData(["session"])).toEqual(sessionOf("max"));

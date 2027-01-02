@@ -22,8 +22,8 @@ import { readingOffline } from "@/lib/reading-offline";
 import { signedOverEncrypted, smimeKind } from "@/lib/smime";
 import { tasksOfMail } from "@/lib/tasks";
 import { useEmailActions } from "@/mail-core/actions";
-import { useFirstContact } from "@/mail-core/first-contact";
 import { useBadgeAddresses } from "@/mail-core/own-addresses";
+import { useSenderHistory } from "@/mail-core/sender-history";
 import { m } from "@/paraglide/messages";
 import { CategoryChips } from "../categories/category-chips";
 import { useCategories } from "../categories/queries";
@@ -37,8 +37,6 @@ import { useStatusLabel, useTasks } from "../tasks/queries";
 import { AssignmentChip } from "./assignment";
 import { Attachments } from "./attachments";
 import { DeliveryReportCard, DeliveryReportsReceived } from "./delivery-reports";
-import { ExternalMark } from "./external-mark";
-import { FirstContactMark } from "./first-contact-mark";
 import { InvitationBar } from "./invitation-bar";
 import { MailBody } from "./mail-body";
 import { SenderWarnings } from "./message-details";
@@ -49,6 +47,7 @@ import { type useEmail, useMailAccounts } from "./queries";
 import { ReadersNote } from "./readers";
 import { ReceiptRequest, ReceiptsReceived } from "./receipts";
 import { ScheduledNotice } from "./scheduled-notice";
+import { SenderMarks } from "./sender-marks";
 import { useSenderPicture } from "./sender-picture";
 import { SpamAiNote } from "./spam-ai-note";
 import { TransportNote } from "./transport-note";
@@ -162,18 +161,19 @@ export const SenderLine = ({
   actions,
 }: View & DetailsToggle & { marks?: ReactNode; actions?: ReactNode }) => {
   const picture = useSenderPicture(email, email.from?.[0]);
-  const firstContact = useFirstContact(accountId, email);
+  const history = useSenderHistory(accountId, email);
   return (
-    <div className="flex items-center gap-3">
+    // Das Datum weicht, wo die Karte schmal ist: Sonst stünde es über den Marken.
+    <div className="@container flex items-center gap-3">
       <Avatar name={displayName(email.from?.[0])} {...picture} size={38} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 pointer-coarse:mb-1 pointer-coarse:gap-y-2">
           <span className="truncate font-medium">{displayName(email.from?.[0])}</span>
-          <ExternalMark
+          <SenderMarks
             from={email.from?.[0]}
             authenticationResults={email.authenticationResults}
+            history={history}
           />
-          {firstContact ? <FirstContactMark /> : null}
           {marks}
         </span>
         <span className="truncate text-[13px] text-muted">
@@ -204,12 +204,12 @@ export const SenderLine = ({
       {actions ? (
         <div className="flex shrink-0 flex-col items-end gap-1 self-start">
           {actions}
-          <span className="hidden text-[12px] text-muted sm:block">
+          <span className="hidden text-[12px] text-muted @[28rem]:block">
             {readingDate(email.receivedAt)}
           </span>
         </div>
       ) : (
-        <span className="hidden shrink-0 text-[13px] text-muted sm:block">
+        <span className="hidden shrink-0 text-[13px] text-muted @[28rem]:block">
           {readingDate(email.receivedAt)}
         </span>
       )}

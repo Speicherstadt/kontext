@@ -104,7 +104,7 @@ locked:
 ## Passkeys { #passkeys }
 
 Stalwart stores passkeys (WebAuthn) since 1.1.0, alongside the password (`x:Passkey`,
-`crates/jmap/src/registry/mapping/passkey.rs`); Better Auth still only holds the sessions. So there is no
+`crates/jmap/src/registry/mapping/account/passkey.rs`); Better Auth still only holds the sessions. So there is no
 second list next to Stalwart's accounts, and as soon as mail programs sign in to Stalwart via OAuth
 ([Roadmap](https://github.com/Speicherstadt/kontext/blob/main/ROADMAP.md)), the passkeys work there too.
 

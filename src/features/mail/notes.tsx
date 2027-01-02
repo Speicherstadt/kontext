@@ -8,8 +8,8 @@ import { type KeyboardEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
 import { Textarea } from "@/components/ui/input";
+import { MarkSymbol } from "@/components/ui/mark";
 import { useToast } from "@/components/ui/toast";
-import { Tooltip } from "@/components/ui/tooltip";
 import { isJmapError } from "@/jmap/client";
 import type { EmailSummary } from "@/jmap/types";
 import { noteDate } from "@/lib/format";
@@ -314,11 +314,4 @@ export const MailNotes = ({ accountId, email }: { accountId: string; email: Emai
 };
 
 /** In der Liste: Hier hat jemand etwas notiert. */
-export const NotesMark = () => (
-  <Tooltip label={m.mail_note()}>
-    <span className="inline-flex h-[18px] shrink-0 items-center">
-      <StickyNote size={12} aria-hidden="true" />
-      <span className="sr-only">{m.mail_note()}</span>
-    </span>
-  </Tooltip>
-);
+export const NotesMark = () => <MarkSymbol icon={StickyNote} hint={m.mail_note()} />;

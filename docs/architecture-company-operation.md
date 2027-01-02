@@ -32,8 +32,9 @@ Enterprise only: `GET /api/company/server-health?period=day|week` (`server/compa
 - **Rights:** `sysMetricGet`, `sysMetricQuery`, `sysTraceGet`, `sysTraceQuery`, `sysMetricsStoreGet`,
   `sysTracingStoreGet`.
 - **Storage** is the sum of `usedDiskQuota` of employees and shared mailboxes.
-- Kontext does not set up email notifications (Stalwart's `x:Alert`): Stalwart checks them every five minutes and
-  sends a mail every time the condition holds (`crates/common/src/enterprise/alerts.rs`).
+- Kontext does not set up email notifications (Stalwart's `x:Alert`): Stalwart checks them every five minutes
+  and sends one mail when the condition starts to hold, the next only after it stopped holding in between or
+  Stalwart restarted (`crates/common/src/enterprise/alerts/mod.rs`).
 
 ## Backup control { #backup }
 

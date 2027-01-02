@@ -3,8 +3,16 @@ import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Invocation } from "@/jmap/client";
-import type { FirstContactMail } from "@/lib/first-contact";
-import { useFirstContacts } from "./first-contact";
+import type { SenderMail } from "@/lib/sender-history";
+import { refreshSenderHistory, useSenderHistories } from "./sender-history";
+
+/** Welche der Mails „Erster Kontakt“ tragen. */
+const useFirstContacts = (mails: SenderMail[]) => {
+  const historyOf = useSenderHistories(mails);
+  return new Set(
+    mails.map((m) => `${m.accountId}/${m.id}`).filter((key) => historyOf(key).firstContact),
+  );
+};
 
 /** The only sender the account already had mail with. */
 const SUPPLIER = "alt@lieferant.example";
@@ -16,6 +24,8 @@ const server = vi.hoisted(() => ({
   /** Accounts that had mail with neu@kunde.example before. */
   knowsNew: new Set<string>(),
   contactsPending: false,
+  /** Seit wann im Spam von Konto a eine Mail von SPAMMER liegt. */
+  spamSince: "2026-11-30T09:00:00Z" as string | null,
   /** The folders of account a are still loading. */
   foldersPending: false,
 }));
@@ -25,6 +35,16 @@ vi.mock("@/auth/auth", () => {
     request: async (calls: Invocation[]) => {
       server.requests.push(calls);
       return calls.map(([name, args, id]) => {
+        if (name === "Email/get")
+          return [
+            name,
+            {
+              list: server.spamSince
+                ? [{ from: [{ name: null, email: SPAMMER }], receivedAt: server.spamSince }]
+                : [],
+            },
+            id,
+          ];
         const text = JSON.stringify(args.filter);
         const earlier =
           text.includes(SUPPLIER) ||
@@ -71,15 +91,16 @@ vi.mock("./own-addresses", () => ({
 
 const OUTSIDE = ["mx.weber-haustechnik.test; spf=pass smtp.mailfrom=x; dmarc=pass header.from=x"];
 
-const mail = (id: string, email: string, receivedAt: string, outside = true): FirstContactMail => ({
+const mail = (id: string, email: string, receivedAt: string, outside = true): SenderMail => ({
   accountId: "a",
   id,
   receivedAt,
   from: [{ name: null, email }],
   authenticationResults: outside ? OUTSIDE : null,
+  mailboxIds: { "a-inbox": true },
 });
 
-const page: FirstContactMail[] = [
+const page: SenderMail[] = [
   mail("second", "neu@kunde.example", "2026-12-03T09:00:00Z"),
   mail("first", "neu@kunde.example", "2026-12-02T09:00:00Z"),
   mail("supplier", SUPPLIER, "2026-12-02T08:00:00Z"),
@@ -107,8 +128,8 @@ describe("useFirstContacts", () => {
     );
     expect(server.requests).toHaveLength(1);
     // Once per sender: neu@, the supplier, anfrage@ and the spammer; nobody known, nothing from
-    // inside.
-    expect(server.requests[0]).toHaveLength(4);
+    // inside. Dazu zwei Aufrufe für den Spam-Ordner.
+    expect(server.requests[0]).toHaveLength(6);
   });
 });
 
@@ -157,5 +178,100 @@ describe("useFirstContacts with several accounts and while loading", () => {
     server.foldersPending = false;
     rerender();
     await waitFor(() => expect(result.current).toEqual(new Set(["a/spam-before"])));
+  });
+});
+
+describe("Frühere Mails im Spam", () => {
+  afterEach(() => {
+    cleanup();
+    server.spamSince = "2026-11-30T09:00:00Z";
+  });
+  const mails = [
+    mail("later", SPAMMER, "2026-12-02T03:00:00Z"),
+    mail("after-spam", SPAMMER, "2026-12-01T03:00:00Z"),
+    mail("before-spam", SPAMMER, "2026-11-01T03:00:00Z"),
+    { ...mail("is-spam", SPAMMER, "2026-12-03T03:00:00Z"), mailboxIds: { "a-junk": true } },
+    mail("contact", "petra@keller-elektro.test", "2026-12-01T06:00:00Z"),
+  ];
+
+  it("trägt jede spätere Mail der Adresse, keine ältere und keine im Spam, mit einer Anfrage", async () => {
+    server.requests = [];
+    const { result } = renderHook(() => useSenderHistories(mails), { wrapper });
+    await waitFor(() => expect(result.current("a/later").earlierSpam).toBe(true));
+    expect(result.current("a/after-spam").earlierSpam).toBe(true);
+    for (const id of ["before-spam", "is-spam", "contact"])
+      expect(result.current(`a/${id}`).earlierSpam).toBe(false);
+    expect(server.requests).toHaveLength(1);
+  });
+
+  it("bleibt stehen, wenn die Liste eine ältere Mail desselben Absenders nachlädt", async () => {
+    const queryClient = new QueryClient();
+    const newer = mail("newer", SPAMMER, "2026-12-12T03:00:00Z");
+    const older = mail("older", SPAMMER, "2026-12-11T03:00:00Z");
+    const seen: boolean[] = [];
+    const { result, rerender } = renderHook(
+      ({ rows }: { rows: SenderMail[] }) => {
+        const historyOf = useSenderHistories(rows);
+        seen.push(historyOf("a/newer").earlierSpam);
+        return historyOf;
+      },
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        ),
+        initialProps: { rows: [newer] },
+      },
+    );
+    await waitFor(() => expect(result.current("a/newer").earlierSpam).toBe(true));
+    seen.length = 0;
+    rerender({ rows: [newer, older] });
+    await waitFor(() => expect(result.current("a/older").firstContact).toBe(true));
+    expect(seen).not.toContain(false);
+  });
+
+  it("zeigt beim Nachladen den jüngsten Stand des Spam-Ordners, keinen älteren aus dem Cache", async () => {
+    server.spamSince = null;
+    const queryClient = new QueryClient();
+    const key = (before: string) => ["sender-history", "a", SPAMMER, before];
+    // Die Liste fragte zuerst, danach die geöffnete ältere Mail; nach „Spam leeren“ lud nur die Liste neu.
+    queryClient.setQueryData(
+      key("2026-12-12T03:00:00Z"),
+      { earlier: false, spamSince: null },
+      { updatedAt: 2000 },
+    );
+    queryClient.setQueryData(
+      key("2026-12-11T03:00:00Z"),
+      { earlier: false, spamSince: "2026-11-30T09:00:00Z" },
+      { updatedAt: 1000 },
+    );
+    const third = mail("third", SPAMMER, "2026-12-10T03:00:00Z");
+    const seen: boolean[] = [];
+    const { result } = renderHook(
+      () => {
+        const historyOf = useSenderHistories([third]);
+        seen.push(historyOf("a/third").earlierSpam);
+        return historyOf;
+      },
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        ),
+      },
+    );
+    await waitFor(() => expect(result.current("a/third").firstContact).toBe(true));
+    expect(seen).not.toContain(true);
+  });
+
+  it("verschwindet, wenn der Spam-Ordner sich ändert und neu gefragt wird", async () => {
+    const queryClient = new QueryClient();
+    const { result } = renderHook(() => useSenderHistories(mails), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      ),
+    });
+    await waitFor(() => expect(result.current("a/later").earlierSpam).toBe(true));
+    server.spamSince = null;
+    await refreshSenderHistory(queryClient, "a");
+    await waitFor(() => expect(result.current("a/later").earlierSpam).toBe(false));
   });
 });

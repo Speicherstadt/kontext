@@ -41,7 +41,7 @@ The [company administration](company-email-security.md#external) can turn on the
 company's own domains and registered partner domains, each with their subdomains.
 
 - **Reading:** outside mails carry a globe in the list and the “External” label.
-- **Hover text** and screen readers say “External · From outside the company”.
+- **The hint** “From outside the company” shows when you hover over either, or tap the label; screen readers read it too.
 - **Writing:** an outside recipient is tinted and carries the globe (“Outside the company”) in To, Cc, Bcc and Reply to.
 - **Suggestions** carry it too, so a wrong pick shows before sending. Appointment attendees get the same.
 - **Sending:** Kontext asks once, after “Forgot the attachment?” if that comes first.

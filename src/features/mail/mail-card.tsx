@@ -7,6 +7,7 @@
 import { ChevronDown, CornerUpLeft, LockKeyhole } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
+import { Mark } from "@/components/ui/mark";
 import { Bar, Loading } from "@/components/ui/placeholder";
 import type { EmailSummary, Mailbox } from "@/jmap/types";
 import { cn } from "@/lib/cn";
@@ -49,22 +50,10 @@ const useCardMailbox = (accountId: string, mailbox: Mailbox, mail: EmailSummary)
 
 export const cardElementId = (id: string) => `mail-card-${id}`;
 
-const Mark = ({ tone, children }: { tone: "received" | "sent"; children: string }) => (
-  <span
-    className={cn(
-      "shrink-0 rounded px-1.5 text-[11px] font-medium",
-      // Grün auf grüner Tönung hält hell keine 4,5:1; „gesendet“ daher neutral.
-      tone === "received" ? "bg-accent/10 text-accent-ink" : "bg-hover text-fg",
-    )}
-  >
-    {children}
-  </span>
-);
-
 const Marks = ({ card }: { card: ConversationCard<EmailSummary> }) => (
   <>
-    {card.latestReceived ? <Mark tone="received">{m.mail_card_latest_received()}</Mark> : null}
-    {card.latestSent ? <Mark tone="sent">{m.mail_card_latest_sent()}</Mark> : null}
+    {card.latestReceived ? <Mark tone="accent">{m.mail_card_latest_received()}</Mark> : null}
+    {card.latestSent ? <Mark>{m.mail_card_latest_sent()}</Mark> : null}
   </>
 );
 
