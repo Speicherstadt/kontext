@@ -8,6 +8,8 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- With the mouse, controls react up to their drawn edge: the day/week/month switch in the calendar and the other
+  switches like it, task rows in lists and in the calendar's list, and the attendees and resources of an appointment.
 - Confidential conversations: voice messages now play and show their length and waveform, and on iPhone and iPad
   “Download” on a photo opens the share menu. Before, the server's content security policy blocked both. If your own
   proxy sets a policy of its own, add `media-src 'self' blob:` to it.
