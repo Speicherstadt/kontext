@@ -50,9 +50,11 @@ export const SignatureInput = ({
   };
   return (
     <div className="flex flex-col gap-2">
-      <fieldset
+      {/* biome-ignore lint/a11y/useSemanticElements: auf einem <fieldset> wirkt `segments` nicht */}
+      <div
+        role="group"
         aria-label={m.signature_mode()}
-        className="segments m-0 flex w-fit gap-0.5 rounded-[10px] border-0 bg-subtle p-1"
+        className="segments flex w-fit gap-0.5 rounded-[10px] bg-subtle p-1"
       >
         {MODES.map(([value, name]) => (
           <button
@@ -68,7 +70,7 @@ export const SignatureInput = ({
             {name()}
           </button>
         ))}
-      </fieldset>
+      </div>
       {mode === "editor" ? (
         <div className="overflow-hidden rounded-lg border border-border">
           {editor ? (

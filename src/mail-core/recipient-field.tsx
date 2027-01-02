@@ -151,7 +151,7 @@ const Chips = ({
           title={address.email}
           className={cn(
             // `relative`: über der Tippfläche des × davor, sonst entfernte ein Tipp hier jene Adresse.
-            "relative inline-flex h-6 min-w-0 items-center gap-1 rounded-full border pr-1 pl-2.5 text-[13px]",
+            "relative inline-flex h-6 cursor-default min-w-0 items-center gap-1 rounded-full border pr-1 pl-2.5 text-[13px]",
             // In the line, with room for the field beside it.
             boxed ? "max-w-full" : "max-w-[calc(100%-24px)] pointer-coarse:max-w-[calc(100%-50px)]",
             external ? "border-warn/40 bg-warn/10" : "border-border",
@@ -253,7 +253,7 @@ const Box = ({
     {/* biome-ignore lint/a11y/noStaticElementInteractions: das Feld darin ist das Bedienelement */}
     <div
       onMouseDown={(event) => {
-        if (event.target !== event.currentTarget) return;
+        if (event.button !== 0 || event.target !== event.currentTarget) return;
         event.preventDefault();
         onFocusField();
       }}

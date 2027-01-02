@@ -98,16 +98,20 @@ export const TaskRow = ({
   return (
     <TaskContextMenu task={task}>
       <div
-        className={cn("group relative flex rounded-[10px] hover:bg-hover", active && "bg-subtle")}
+        className={cn(
+          // `z-[1]`: Der Fokusring des Links ragt über die Zeile hinaus, die nächste verdeckte ihn.
+          "group relative flex rounded-[10px] hover:bg-hover has-[a:focus-visible]:z-[1]",
+          active && "bg-subtle",
+        )}
       >
         {/* Eine eigene Spalte wie in der Mailliste: Ein Klick neben das Kästchen hakt ab; der Rest
             der Zeile bis an ihren Rand öffnet die Aufgabe. */}
-        <label className="tap-area flex shrink-0 px-3 pt-3">
+        <label className="group/tick tap-area flex shrink-0 px-3 pt-3">
           <Checkbox
             checked={done}
             onChange={onToggle}
             aria-label={m.tasks_toggle_done({ title: task.title })}
-            className="size-[18px] rounded-full"
+            className="size-[18px] rounded-full group-hover/tick:border-fg"
           />
         </label>
         <Link
@@ -127,7 +131,7 @@ export const TaskRow = ({
           <DeleteTaskButton
             label={m.tasks_delete_named({ title: task.title })}
             onDelete={onDelete}
-            className="absolute top-2 right-2 hidden bg-bg md:flex md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+            className="absolute top-2 right-2 hidden bg-bg opacity-0 group-hover:opacity-100 focus-visible:opacity-100 md:pointer-fine:flex"
           />
         ) : null}
       </div>

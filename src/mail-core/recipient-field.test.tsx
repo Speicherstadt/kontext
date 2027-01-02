@@ -53,6 +53,9 @@ describe("RecipientField", () => {
     const input = screen.getByRole("combobox", { name: "An" });
     fireEvent.mouseDown(screen.getByText("Petra Keller"));
     expect(document.activeElement).not.toBe(input);
+    // Ein Rechtsklick öffnet nur das Menü.
+    fireEvent.mouseDown(input.parentElement!, { button: 2 });
+    expect(document.activeElement).not.toBe(input);
     // Ohne preventDefault nähme der Browser den Fokus gleich wieder weg.
     expect(fireEvent.mouseDown(input.parentElement!)).toBe(false);
     expect(document.activeElement).toBe(input);

@@ -62,7 +62,7 @@ export const TaskChip = ({
   stacked = false,
 }: {
   entry: DayTask;
-  /** "sm" in the grids, "md" in the list, whose `relative` row opens the task all over. */
+  /** "sm" in the grids, "md" in the list, whose `relative` row opens the task all over and shows its focus ring. */
   size?: "sm" | "md";
   /**
    * One of rows right under each other (the all-day row, a month's day): on a phone each row is a
@@ -122,7 +122,7 @@ export const TaskChip = ({
             size === "sm" && "hover:underline",
             touch && "max-md:self-stretch max-md:items-center",
             size === "md" &&
-              "after:absolute after:inset-0 pointer-coarse:self-stretch pointer-coarse:items-center",
+              "outline-none after:absolute after:inset-0 pointer-coarse:self-stretch pointer-coarse:items-center",
           )}
         >
           {task.dueTime && !overdue && size === "sm" ? (

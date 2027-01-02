@@ -133,8 +133,12 @@ export const TaskDetail = ({ task, onClose }: { task: Task; onClose?: () => void
               done && "text-muted line-through",
             )}
           />
-          <fieldset className="segments m-0 flex flex-wrap gap-0.5 self-start rounded-[10px] border-0 bg-subtle p-1">
-            <legend className="sr-only">{m.tasks_status()}</legend>
+          {/* biome-ignore lint/a11y/useSemanticElements: auf einem <fieldset> wirkt `segments` nicht */}
+          <div
+            role="group"
+            aria-label={m.tasks_status()}
+            className="segments flex flex-wrap gap-0.5 self-start rounded-[10px] bg-subtle p-1"
+          >
             {columns.map((column) => (
               <button
                 key={column.id}
@@ -151,7 +155,7 @@ export const TaskDetail = ({ task, onClose }: { task: Task; onClose?: () => void
                 {columnLabel(column)}
               </button>
             ))}
-          </fieldset>
+          </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Label>
               {m.tasks_assignee()}

@@ -269,7 +269,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
         </Button>
       </div>
       <nav
-        aria-label="Ansicht"
+        aria-label={m.calendar_views()}
         className="segments order-last flex w-full gap-1 rounded-[10px] bg-subtle p-1 md:order-none md:w-auto"
       >
         {VIEWS.filter(([value]) => !(phone && isWeek(value))).map(([value, label]) => (
