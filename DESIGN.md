@@ -291,7 +291,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   - Textfelder treffen `:focus-visible` auch bei Klick und Tipp, der Ring erscheint also auch mit Maus und Finger; das
     ist gewollt.
   - Der Ring steht 2 px außerhalb. Ein Container mit `overflow` braucht dort Innenabstand, ein scrollender (Dialog,
-    Bottom-Sheet) `scroll-py-2`, damit ein Feld nahe am Rand beim Fokus ganz mit Ring zu sehen ist.
+    Bottom-Sheet) `scroll-py-2`, über stehenden Aktionen unten `scroll-pb-30`, damit ein Feld nahe am Rand beim Fokus
+    ganz mit Ring zu sehen ist.
     `e2e/field-focus.spec.ts` prüft das.
 - **Rahmen ohne Fokus:** bleibt `--border` (auf `--bg` rund 1,3:1). Grund: Ein Feld ist über Beschriftung und Lage zu
   erkennen; WCAG 1.4.11 (3:1) verlangt den Rahmenkontrast nur, wo das Feld ohne Rahmen nicht zu erkennen wäre.
