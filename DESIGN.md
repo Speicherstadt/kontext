@@ -233,8 +233,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
     (es wäre das ganze Blatt). Dunkler darf das Band nicht sein, sonst fällt Nebentext darauf unter 4,5:1.
   - Über einem einzelnen Tag ist nichts gefüllt: Er ist immer der gewählte.
   - Wochenleiste am Handy: heute in `--accent`, der gewählte Tag immer in `--primary`.
-  - Abweichend füllt die Datumsauswahl in Formularen (`month-grid.tsx`) den gewählten Tag immer in `--accent-fill`.
   - Erzwungene Farben: der gewählte Tag gerahmt, heute unterstrichen.
+  - Abweichend füllt die Datumsauswahl in Formularen (`month-grid.tsx`) den gewählten Tag immer in `--accent-fill`.
   - Screenreader hören das als Beschreibung (`useDayMarks`), denn der Router überschreibt `aria-current="date"`.
 - **Composer (Tiptap):** eigene Stile unter `.editor-content .ProseMirror` in `src/styles.css` (`15px`, `line-height:
   1.6`, Tabellen scrollbar, Bild-Größengriffe bei Hover/Auswahl).
