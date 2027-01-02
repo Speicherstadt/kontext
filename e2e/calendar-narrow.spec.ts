@@ -37,6 +37,19 @@ const fullDay = async (title: string) => {
   return () => client.call("CalendarEvent/set", { accountId, destroy: ids }, CALENDARS);
 };
 
+/** Was ein Test über die Oberfläche angelegt hat, wieder weg. */
+const removeEvents = async (title: string) => {
+  const client = jmapAs("jonas");
+  const accountId = await personalAccountId("jonas");
+  const { list } = await client.call<{ list: { id: string; title?: string }[] }>(
+    "CalendarEvent/get",
+    { accountId, properties: ["id", "title"] },
+    CALENDARS,
+  );
+  const destroy = list.filter((event) => event.title === title).map(({ id }) => id);
+  await client.call("CalendarEvent/set", { accountId, destroy }, CALENDARS);
+};
+
 const boxOf = async (locator: Locator) => (await locator.boundingBox())!;
 
 /** Ganz nach unten geschoben, liegt `last` frei über „Neuer Termin“. */
@@ -77,6 +90,28 @@ test.describe("Kalender am Handy @phone", () => {
       await lastIsFree(page, "day", title);
     } finally {
       await remove();
+    }
+  });
+
+  test("nach dem Speichern mit Enter bleibt kein Hinweis am „+“ stehen @phone", async ({
+    page,
+  }) => {
+    const title = unique("Mit Enter");
+    await loginAt(page, `/calendar?view=day&date=${DAY}`);
+    const add = page.getByRole("link", { name: "Neuer Termin", exact: true });
+    await add.tap();
+    const dialog = page.getByRole("dialog", { name: "Neuer Termin" });
+    await dialog.getByLabel("Titel").fill(title);
+    await page.keyboard.press("Enter");
+    try {
+      await expect(dialog).toHaveCount(0);
+      await expect(page.getByRole("main").getByRole("link", { name: title })).toBeVisible();
+      // Der Dialog gibt den Fokus zurück; erst dann könnte der Hinweis aufgehen.
+      await expect(add).toBeFocused();
+      await page.waitForTimeout(1000);
+      await expect(page.getByRole("tooltip")).toHaveCount(0);
+    } finally {
+      await removeEvents(title);
     }
   });
 
