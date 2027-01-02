@@ -2,9 +2,11 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Keyboard, LogOut, Phone, Search, Settings, ShieldUser } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { useAppIdentity } from "@/app-identity/queries";
 import { useAuth } from "@/auth/auth";
 import { useSession } from "@/auth/session";
 import { useIsCompanyAdmin } from "@/company-core/queries";
+import { AppIcon } from "@/components/app-mark";
 import {
   NavFactsProvider,
   useAdminNav,
@@ -129,6 +131,7 @@ const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
   const phone = usePhoneNav();
   const admin = useAdminNav();
   const { unsaved } = useFrameState();
+  const identity = useAppIdentity();
   const items = useNavItems();
   const rail = useOpenEntryInView(pathname, items.length + Number(phone) + Number(admin));
   return (
@@ -142,12 +145,7 @@ const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
         railFade,
       )}
     >
-      <div
-        aria-hidden="true"
-        className="mb-3.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-[13px] font-semibold text-onprimary"
-      >
-        K
-      </div>
+      <AppIcon color={identity.color} className="mb-3.5 size-8" />
       {items.map(({ to, label, icon: Icon }) => {
         const active = pathname.startsWith(to);
         return (

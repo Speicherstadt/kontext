@@ -36,6 +36,21 @@ describe("settings", () => {
     );
   });
 
+  it("nehmen Name und Farbe der App, leer wie nicht gesetzt, und melden eine unbekannte Farbe", () => {
+    const appOf = (own: Record<string, string>) => {
+      const env = readEnv({ BETTER_AUTH_SECRET: SECRET, ...own });
+      return [env.KONTEXT_APP_NAME, env.KONTEXT_APP_COLOR];
+    };
+    expect(appOf({})).toEqual(["Kontext", "gray"]);
+    expect(appOf({ KONTEXT_APP_NAME: "", KONTEXT_APP_COLOR: "" })).toEqual(["Kontext", "gray"]);
+    expect(appOf({ KONTEXT_APP_NAME: " Büro ", KONTEXT_APP_COLOR: "teal" })).toEqual([
+      "Büro",
+      "teal",
+    ]);
+    expect(() => appOf({ KONTEXT_APP_COLOR: "lila" })).toThrow(/KONTEXT_APP_COLOR/);
+    expect(() => appOf({ KONTEXT_APP_NAME: "x".repeat(41) })).toThrow(/KONTEXT_APP_NAME/);
+  });
+
   it("checks TRUSTED_PROXIES as comma-separated IP addresses or CIDRs", () => {
     expect(readEnv({ BETTER_AUTH_SECRET: SECRET }).TRUSTED_PROXIES).toBeUndefined();
     expect(

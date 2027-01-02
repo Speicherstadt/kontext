@@ -98,7 +98,7 @@ export const nav: Nav = [
         label: ["Company settings", "Einstellungen der Firma"],
         items: [
           ["company-mailboxes", "Shared mailboxes and rooms", "Postfächer und Räume"],
-          ["company-texts", "Signature, footer, logo", "Signatur, Pflichtangaben, Logo"],
+          ["company-texts", "Signature, footer, app name", "Signatur, Pflichtangaben, App-Name"],
           ["company-email-security", "Email security", "E-Mail-Sicherheit"],
           ["company-server", "Server, backup, log", "Server, Sicherung, Protokoll"],
         ],

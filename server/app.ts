@@ -7,6 +7,7 @@
 
 import { Hono } from "hono";
 import { version as packageVersion } from "../package.json";
+import { createAppIdentityStore } from "./app-identity/store";
 import { viewerOf } from "./chat/routes";
 import { createChatStore } from "./chat/store";
 import { attachClientIp, createKontextClientIp, remoteAddressOf } from "./client-ip";
@@ -170,6 +171,12 @@ export const createApp = async (env: Env) => {
   // Open like /healthz: the app's public files carry the version too, and their hashed names tell
   // one release from the next, so hiding it here would hide nothing.
   app.get("/api/version", (c) => c.json({ version: packageVersion }));
+  // Open too: the sign-in page shows them, and the browser installs the app with them.
+  const appIdentity = createAppIdentityStore(db, {
+    name: env.KONTEXT_APP_NAME,
+    color: env.KONTEXT_APP_COLOR,
+  });
+  app.get("/api/app", async (c) => c.json(await appIdentity.read()));
   mountSignIn(app, signIn);
   const smimeAuthorities = createAuthorityStore(db);
   const company = env.STALWART_ADMIN_KEY
@@ -179,6 +186,7 @@ export const createApp = async (env: Env) => {
         signIn,
         categories,
         senderLogos: logos.senderLogos,
+        appIdentity,
         smimeAuthorities,
         chatRetention: chat.retention,
         chatPruner: chat.pruner,
@@ -233,6 +241,6 @@ export const createApp = async (env: Env) => {
   mountDav(app, { env, db, grants, gate, tasks, snoozes, changed: tasksChanged, signIn: mcp });
   mountCategories(app, categories, session);
   mountJmap(app, createJmapProxy(env, auth, grants, gate), session);
-  if (env.STATIC_DIR) mountStatic(app, env.STATIC_DIR);
+  if (env.STATIC_DIR) mountStatic(app, env.STATIC_DIR, appIdentity.read);
   return { app, auth, db };
 };

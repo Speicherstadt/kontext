@@ -7,6 +7,7 @@ import { KeyRound, type LucideIcon, Smartphone } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/auth/auth";
 import { checkSso, startSso } from "@/auth/sso";
+import { AppMark } from "@/components/app-mark";
 import { Button } from "@/components/ui/button";
 import { Problem } from "@/components/ui/problem";
 import { passkeysSupported } from "@/lib/webauthn";
@@ -137,15 +138,7 @@ const Frame = ({
   return (
     <main className="flex min-h-full items-center justify-center bg-side px-4 py-10">
       <div className="flex w-full max-w-md flex-col gap-5 rounded-2xl border border-border bg-bg p-7 shadow-sm">
-        <div className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="flex size-9 items-center justify-center rounded-[10px] bg-primary text-[16px] font-semibold text-onprimary"
-          >
-            K
-          </span>
-          <span className="text-[18px] font-semibold">{m.app_name()}</span>
-        </div>
+        <AppMark />
         <h1 tabIndex={-1} className="m-0 text-[22px] font-semibold outline-none">
           {title}
         </h1>

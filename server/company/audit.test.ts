@@ -500,6 +500,12 @@ const CASES: Record<string, Case> = {
     details: { model: "claude-haiku-5-5", credentials: true },
   },
   "DELETE /assistant": { path: "/assistant", action: "settings.assistantRemove" },
+  "PUT /app": {
+    path: "/app",
+    body: { name: "Kontext Weber", color: "blue" },
+    action: "settings.app",
+    details: { name: "Kontext Weber", color: "blue" },
+  },
   "PUT /branding/logo": {
     path: "/branding/logo",
     body: { logo: PNG },

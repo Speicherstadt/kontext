@@ -1,6 +1,8 @@
 /** Settings of the Kontext server, read once from the environment and checked. */
 import { parseNetwork } from "@speicherstadt/auth-security/ip";
 import { z } from "zod";
+import { APP_COLORS, KONTEXT } from "../src/lib/app-identity";
+import { appNameSchema } from "./app-identity/schema";
 
 const isValidNetwork = (value: string): boolean => {
   try {
@@ -26,6 +28,9 @@ const secret = () =>
 
 const optional = <T extends z.ZodType>(type: T) =>
   z.preprocess((v) => v || undefined, type.optional());
+
+/** Compose passes a variable nobody set on as an empty one; then `type`'s default holds. */
+const orPreset = <T extends z.ZodType>(type: T) => z.preprocess((v) => v || undefined, type);
 
 const schema = z.object({
   /** Where the server listens. */
@@ -121,6 +126,12 @@ const schema = z.object({
    * What people type there goes to it from the server; empty turns the suggestions off.
    */
   PLACES_URL: z.union([z.literal(""), z.url()]).default("https://photon.komoot.io/api/"),
+  /**
+   * How this instance calls itself as an app, and the color of its icon, until the Firmenverwaltung sets them
+   * (app-identity/store.ts).
+   */
+  KONTEXT_APP_NAME: orPreset(appNameSchema.default(KONTEXT.name)),
+  KONTEXT_APP_COLOR: orPreset(z.enum(APP_COLORS).default(KONTEXT.color)),
   /** The built app (dist/); when set, the server delivers it too. Empty in dev (Vite does). */
   STATIC_DIR: z.string().optional(),
 });

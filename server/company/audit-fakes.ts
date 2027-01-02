@@ -3,6 +3,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Hono } from "hono";
+import { KONTEXT } from "../../src/lib/app-identity";
 import type { Authority } from "../smime/authorities";
 import { testDatabase } from "../test-database";
 import { type Roles, rolesValue, type StalwartAccount } from "./accounts";
@@ -246,6 +247,7 @@ export const companyWithAudit = (
       saveTrusted: nothing,
       trust: nothing,
     },
+    appIdentity: { read: async () => KONTEXT, save: nothing },
     senderLogos: { enabled: async () => true, setEnabled: nothing },
     smimeAuthorities: {
       list: async () => [OLD_AUTHORITY],

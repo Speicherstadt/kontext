@@ -50,6 +50,7 @@ const ACTIONS = {
     "assistant",
     "assistantRemove",
     "logo",
+    "app",
   ],
   data: [
     "backupSettings",
@@ -123,6 +124,7 @@ export type AuditField =
   | "time"
   | "date"
   | "secondStep"
+  | "color"
   | "provider"
   | "model"
   | "address"

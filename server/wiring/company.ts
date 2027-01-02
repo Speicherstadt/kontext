@@ -6,6 +6,7 @@
 
 import { dirname, join } from "node:path";
 import type { Hono } from "hono";
+import type { AppIdentityStore } from "../app-identity/store";
 import type { SessionAccount } from "../categories/routes";
 import type { CategoryStore } from "../categories/store";
 import type { ChatRetention, createChatPruner } from "../chat/retention";
@@ -65,6 +66,7 @@ export type CompanyDeps = {
   signIn: SignIn;
   categories: CategoryStore;
   senderLogos: Logos["senderLogos"];
+  appIdentity: AppIdentityStore;
   smimeAuthorities: AuthorityStore;
   chatRetention: ChatRetention;
   chatPruner: Pick<ReturnType<typeof createChatPruner>, "tick">;
@@ -135,6 +137,12 @@ const startAudit = (db: SignIn["db"]): AuditLog => {
   return audit;
 };
 
+/** Die Adresse der angemeldeten Person; null ohne Sitzung. */
+const emailOf =
+  (auth: SignIn["auth"]) =>
+  async (request: Request): Promise<string | null> =>
+    (await auth.api.getSession({ headers: request.headers }))?.user.email ?? null;
+
 export const mountCompany = async (app: Hono, deps: CompanyDeps) => {
   const { env, adminKey, signIn, categories } = deps;
   const { db, auth, grants, documents, ssoStore } = signIn;
@@ -182,12 +190,12 @@ export const mountCompany = async (app: Hono, deps: CompanyDeps) => {
     settings,
     externalHint: createExternalHintStore(db),
     senderLogos: deps.senderLogos,
+    appIdentity: deps.appIdentity,
     smimeAuthorities: deps.smimeAuthorities,
     signatureDetails,
     migrations,
     syncs,
-    currentEmail: async (request) =>
-      (await auth.api.getSession({ headers: request.headers }))?.user.email ?? null,
+    currentEmail: emailOf(auth),
     endSessions: endSessionsOf(db, grants, documents),
     chatRetention: deps.chatRetention,
     pruneChat: deps.chatPruner.tick,

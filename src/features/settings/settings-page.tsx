@@ -8,6 +8,7 @@ import { useAdminRight } from "@/company-core/queries";
 import { BackLink } from "@/components/back-link";
 import { NeedsNetwork } from "@/components/needs-network";
 import { AgentsSection } from "@/features/agents/agents-section";
+import { AppIdentitySection } from "@/features/company/app-identity-section";
 import { AssistantSection } from "@/features/company/assistant-section";
 import { AuditSection } from "@/features/company/audit-section";
 import { BackupSection } from "@/features/company/backup-section";
@@ -138,6 +139,7 @@ const CONTENT: Record<Section, () => ReactNode> = {
   ),
   "company-audit": () => <AuditSection />,
   "company-health": () => <ServerHealthSection />,
+  "company-app": () => <AppIdentitySection />,
   "company-branding": () => <BrandingSection />,
   "company-sso": () => <SsoSection />,
   phone: () => <PhoneSettingsSection />,

@@ -4,6 +4,8 @@
  * bar on a phone – with bars in the place of the content. It needs no router, sign-in or data, so
  * main.tsx can show it before any of them exists; the `_app` route shows it while it is pending.
  */
+import { shownIdentity } from "@/app-identity/shown";
+import { AppIcon } from "@/components/app-mark";
 import { useListColumn } from "@/components/shell/list-column";
 import { openWith } from "@/components/shell/open-with";
 import { Bar, ListPlaceholder, Loading, PlaceholderNav } from "@/components/ui/placeholder";
@@ -54,9 +56,7 @@ const RailPlaceholder = () => (
     aria-hidden="true"
     className="hidden h-full w-[60px] shrink-0 flex-col items-center gap-1.5 border-r border-border bg-side py-3.5 md:flex"
   >
-    <div className="mb-3.5 flex size-8 items-center justify-center rounded-lg bg-primary text-[13px] font-semibold text-onprimary">
-      K
-    </div>
+    <AppIcon color={shownIdentity().color} className="mb-3.5 size-8" />
     {Array.from({ length: 6 }, (_, index) => (
       // biome-ignore lint/suspicious/noArrayIndexKey: fixed buttons without identity
       <div key={index} className="flex size-10 items-center justify-center">

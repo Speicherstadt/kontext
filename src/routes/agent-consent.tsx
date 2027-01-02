@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { signedOAuthQuery } from "@/auth/oauth-query";
+import { AppMark } from "@/components/app-mark";
 import { Button } from "@/components/ui/button";
 import {
   CredentialFields,
@@ -92,15 +93,7 @@ function AgentConsentPage() {
         onSubmit={submit}
         className="flex w-full max-w-sm flex-col gap-5 rounded-2xl border border-border bg-bg p-7 shadow-sm"
       >
-        <div className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="flex size-9 items-center justify-center rounded-[10px] bg-primary text-[16px] font-semibold text-onprimary"
-          >
-            K
-          </span>
-          <span className="text-[18px] font-semibold">{m.app_name()}</span>
-        </div>
+        <AppMark />
         {oauthQuery && clientId ? (
           <>
             <div className="flex flex-col gap-1">

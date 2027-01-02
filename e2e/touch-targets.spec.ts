@@ -333,7 +333,7 @@ test.describe("Tippziele am Tablet", () => {
       await page.setViewportSize(viewport);
       for (const entry of await apps.locator("a, button").all()) await expectTarget(entry);
       // Das Zeichen darüber gibt dafür nichts her.
-      const { width, height } = await drawn(apps.getByText("K", { exact: true }));
+      const { width, height } = await drawn(apps.locator('img[src$="favicon.svg"]'));
       expect({ width, height }).toEqual({ width: 32, height: 32 });
     }
   });

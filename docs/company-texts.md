@@ -1,15 +1,15 @@
 ---
-title: "Company signature, legal footer and logo"
+title: "Company signature, legal footer, app name and logo"
 description: >-
-  One signature for everyone, the legally required footer under every mail, out-of-office
-  templates and your logo in mails from the server.
+  One signature for everyone, the legal footer under every mail, out-of-office templates,
+  the app's name and icon and your logo in mails from the server.
 ---
 
 # Texts and logo { #firmenweite-texte }
 
 Set once what everyone in the company uses.
 
-Jump to: [Signature](#company-signature) · [Legal footer](#legal-footer) · [Out-of-office templates](#templates) · [Logo](#firmenlogo)
+Jump to: [Signature](#company-signature) · [Legal footer](#legal-footer) · [Out-of-office templates](#templates) · [App name and icon](#app-name) · [Logo](#firmenlogo)
 
 ## Company signature
 
@@ -54,6 +54,20 @@ A few texts with a title (“Urlaub” (holiday), “Krank” (sick)) that each 
 3. Choose “Save”.
 
 Kontext fills in `{Name}`, `{Bis}` and `{Vertretung}`. A line whose value is missing (no end date, no deputy) is left out.
+
+## App name and icon { #app-name }
+
+If you use several Kontext servers on one device, for example one per company, give each its own name and icon color. Then the installed apps, browser tabs, sign-in pages and notifications can be told apart; on a computer, the icon is also at the top of the bar on the left.
+
+1. Open *Administration → App name and icon*.
+2. Enter a name, up to 40 characters. On a phone there is room for about 12 below the icon, so put what tells them apart first.
+3. Pick the color of the icon and choose “Save”.
+
+- **Visible to everyone:** the sign-in page shows name and icon, so anyone who opens the address sees them.
+- **New installations** have them at once, open browser tabs after a reload.
+- **Apps already installed** change only once you agree. In Chrome on a computer, open the app's three-dot menu and choose “Review app update”. On Android, Chrome asks by itself after a while, at most once a day. Other browsers may ask in their own way. On iPhone and iPad, delete the app and [add it again](app.md#als-app-installieren).
+
+Without company admin, or as a default for a new server, set them [on the server](installation-modules.md#app-name).
 
 ## Company logo { #firmenlogo }
 

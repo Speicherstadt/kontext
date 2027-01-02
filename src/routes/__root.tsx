@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Outlet, useLocation } from "@tanstack/react-router";
+import { useShowAppIdentity } from "@/app-identity/queries";
 import { useApplyTheme } from "@/components/theme/use-theme";
 import type { JmapClient } from "@/jmap/client";
 import { PwaStatus } from "@/pwa/pwa-status";
@@ -13,6 +14,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 function Root() {
   useApplyTheme();
+  useShowAppIdentity();
   return (
     <>
       <Outlet />

@@ -187,6 +187,7 @@ Set up the nightly backup before people work with the server: [Backups](installa
 - [Telephony](installation-telephony.md){ #telefonie }
 - [Documents](installation-modules.md#dokumente){ #dokumente }
 - [Location suggestions](installation-modules.md#ortsvorschlage){ #ortsvorschlage }
+- [App name and icon](installation-modules.md#app-name)
 - [Sender logos](installation-modules.md#absender-logos){ #absender-logos }
 - [AI agents](installation-modules.md#ki-agenten){ #ki-agenten }
 

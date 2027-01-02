@@ -70,6 +70,11 @@ describe("auditCsv", () => {
     expect(detailText({ field: "secondStep", value: "passkey" })).toBe("Mit: Passkey");
   });
 
+  it("nennt die Farbe des App-Symbols in Worten, eine unbekannte, wie sie ist", () => {
+    expect(detailText({ field: "color", value: "violet" })).toBe("Farbe: Violett");
+    expect(detailText({ field: "color", value: "chrom" })).toBe("Farbe: chrom");
+  });
+
   // Angriff: Den Namen eines Kontos wählt, wer es anlegt, oder der Anbieter über SCIM.
   it("macht einen Namen nicht zur Formel", () => {
     const attack = {

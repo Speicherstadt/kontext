@@ -129,6 +129,9 @@ services:
       SCHREIBZEUG_CLIENT_SECRET: ${SCHREIBZEUG_CLIENT_SECRET:-}
       # Place suggestions for an appointment's "Ort" (Photon); set but empty turns them off.
       PLACES_URL: ${PLACES_URL-https://photon.komoot.io/api/}
+      # Name and icon color of the app, until the Firmenverwaltung sets them.
+      KONTEXT_APP_NAME: ${KONTEXT_APP_NAME:-}
+      KONTEXT_APP_COLOR: ${KONTEXT_APP_COLOR:-}
     volumes:
       - kontext-data:/data
 

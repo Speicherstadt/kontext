@@ -129,7 +129,8 @@ if it has passed, the app signs out instead, and the server learns of it on the 
   [Notifications](architecture-notifications.md#benachrichtigungen).
 - **Unread count on the app icon** (Badging API) as the sum of all inboxes.
 - **App icon:** a folded paper plane, drawn once in `dev/icons.ts` and written with
-  `bun run icons` in all sizes to `public/` (favicon, manifest, Apple, maskable).
+  `bun run icons` in all sizes (favicon, manifest, Apple, maskable): Kontext's grey to `public/`, the other
+  [colors](#app-identity) to `public/icons/<color>/`.
   In the maskable icon the plane is smaller: Android only shows its inner circle
   (72 of 108 dp), some home screens add a ring on top, and the tip should not touch
   the edge there.
@@ -137,6 +138,25 @@ if it has passed, the app signs out instead, and the server learns of it on the 
   The small notification icon (`badge-96.png`) is a white plane on
   transparency: Android draws it in the status bar and notification only from the alpha channel,
   so an opaque image would become a white square there.
+
+### Name and icon per instance { #app-identity }
+
+An instance can have its own name and icon color (`src/lib/app-identity.ts`), so several installed apps can be told
+apart. They come from `company_setting` (key `appIdentity`, `PUT /api/company/app`), else from `KONTEXT_APP_NAME` and
+`KONTEXT_APP_COLOR` (`server/app-identity/store.ts`).
+
+- **In the files:** the server writes them into `index.html` and the manifest as it delivers them
+  (`server/app-identity/files.ts`); with Kontext's own name and grey the built, compressed files go out unchanged. The
+  manifest's `id` stays, so an installed app changes instead of becoming a second one.
+- **In the app:** the service worker keeps `index.html` until the next version, so the app also asks `GET /api/app`
+  (open without a session, like the page itself) and corrects title, favicon and the icon and title for iPhones
+  (`src/app-identity/`). It keeps the last answer on the device and puts it into a page from the service worker before
+  the first paint, also without a network. The service worker asks too, for the icon of a push notification.
+- **Not in the service worker's cache:** the manifest, or the browser would not see a change, and the other colors'
+  PNGs. Their small SVGs are in it: the app bar shows the icon without a network too.
+- **Fixed colors:** the server has no library to draw PNGs, so every color is drawn before the build. Each has its own
+  address, because browsers take an icon at the same address for unchanged
+  ([Chrome since version 144](https://developer.chrome.com/blog/improvements-to-web-app-updates)).
 
 ### Languages { #sprachen }
 

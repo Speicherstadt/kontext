@@ -1,15 +1,15 @@
 ---
 title: "Turn on optional features"
 description: >-
-  Turn on calls, Documents, location suggestions, sender logos and AI agents on your own Kontext
-  server, with the settings and ports each one needs.
+  Turn on calls, Documents, location suggestions, sender logos and AI agents on your own
+  server and name the app, with the settings and ports each one needs.
 ---
 
 # Optional features
 
 Each feature can stay off; without it, everything else works as before. Telephony needs Calls.
 
-Jump to: [Calls](#anrufe) · [Telephony](#telefonie) · [Documents](#dokumente) · [Locations](#ortsvorschlage) · [Sender logos](#absender-logos) · [AI agents](#ki-agenten)
+Jump to: [Calls](#anrufe) · [Telephony](#telefonie) · [Documents](#dokumente) · [Locations](#ortsvorschlage) · [App name and icon](#app-name) · [Sender logos](#absender-logos) · [AI agents](#ki-agenten)
 
 ## Calls { #anrufe }
 
@@ -72,6 +72,19 @@ In the “Location” field of an event, Kontext suggests addresses. For this, t
 - **Turn off:** `PLACES_URL=` (empty) in `.env` or `kontext.env`; the field still accepts any text.
 - **Own Photon** (for example with only the data for Germany): `PLACES_URL=https://photon.firma.de/api/`.
 - **Fair use:** komoot's public service is meant for moderate use; Kontext queries only after a pause in typing and from three letters on.
+
+## App name and icon { #app-name }
+
+What the installed app, the browser tab and the sign-in page call this server, and the color of its icon. Usually set under [*Administration → App name and icon*](company-texts.md#app-name); what is saved there wins. Without company admin, or as a default, in `.env` or `kontext.env`:
+
+```sh
+KONTEXT_APP_NAME="Kontext Weber"
+KONTEXT_APP_COLOR=blue
+```
+
+In `.env` a name with a space needs the quotation marks; in `kontext.env` (Quadlet) leave them out, Podman would make them part of the name.
+
+Colors: `gray` (default), `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `violet`, `pink`. With any other, or a name over 40 characters, the server does not start and names the variable.
 
 ## Sender logos { #absender-logos }
 

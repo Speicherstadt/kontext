@@ -24,7 +24,7 @@ Jump to: [Add someone](company-employees.md#add) · [Someone leaves](company-emp
 ### Company settings
 
 - [**Shared mailboxes and rooms**](company-mailboxes.md): info@ and rechnung@, meeting rooms, company cars.
-- [**Texts and logo**](company-texts.md): company signature, legal footer, out-of-office templates.
+- [**Texts and logo**](company-texts.md): company signature, legal footer, out-of-office templates, app name and icon.
 - [**Email security**](company-email-security.md): “External” hint, phishing reports, spam filter, encryption, Exchange.
 - [**Server, backup and records**](company-server.md): backups, server health, deleted mails, activity log.
 

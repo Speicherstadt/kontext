@@ -63,6 +63,9 @@ export default defineConfig(({ mode }) => ({
           "**/node-forge*.js",
           "**/*-{cyrillic,cyrillic-ext,vietnamese,symbols2}-wght-*.woff2",
           "screenshots/**",
+          // The other colors of the icon (src/lib/app-identity.ts); their small SVGs stay, the app
+          // shows its own without a network too.
+          "icons/**/*.png",
         ],
         maximumFileSizeToCacheInBytes: 4_000_000,
       },
