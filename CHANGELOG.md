@@ -38,6 +38,8 @@ Versions without an entry are left out.
 - **Upgrade** Stalwart 1.4.0: make a backup, then raise `STALWART_VERSION=1.4.0` in `deploy/.env` (Quadlet:
   `Image=…/stalwart:v1.4.0`) with this release, not before (installation guide, "Stalwart 1.4.0"). Only the links
   below need `STALWART_UPDATE_ROLE_PERMISSIONS=true`; once it was used, there is no way back to 1.3.2 without the backup.
+- Installed app: reading offline also works on a server without `STALWART_ADMIN_KEY`. Before, opening the app without
+  a network showed the sign-in page there (#843).
 - Calendar: “Link for people outside” lets someone without an account, such as a tax advisor or a club, subscribe to a
   calendar of yours or of a shared mailbox. It shows busy times only or details too, never attendees, and can expire,
   get a new address or be deleted; the administration can turn all links off (#871). **Upgrade** It needs Stalwart
