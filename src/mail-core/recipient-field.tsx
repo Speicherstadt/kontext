@@ -4,7 +4,7 @@
  * While the hint „Extern“ is on, addresses outside the company are marked as chips and as suggestions.
  */
 import { Globe, X } from "lucide-react";
-import { type KeyboardEvent, useId, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useId, useMemo, useRef, useState } from "react";
 import { useMediaQuery } from "@/components/use-media-query";
 import type { EmailAddress } from "@/jmap/types";
 import { parseAddresses } from "@/lib/addresses";
@@ -234,6 +234,36 @@ const SuggestionList = ({
   </div>
 );
 
+/** Das Feld als Kasten unter seiner Beschriftung; auch ein Klick auf seinen Rand geht ins Feld. */
+const Box = ({
+  label,
+  inputId,
+  onFocusField,
+  children,
+}: {
+  label: string;
+  inputId: string;
+  onFocusField: () => void;
+  children: ReactNode;
+}) => (
+  <div className="flex flex-col gap-1.5">
+    <label htmlFor={inputId} className="self-start text-[13px] text-muted">
+      {label}
+    </label>
+    {/* biome-ignore lint/a11y/noStaticElementInteractions: das Feld darin ist das Bedienelement */}
+    <div
+      onMouseDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        event.preventDefault();
+        onFocusField();
+      }}
+      className="relative flex pointer-coarse:min-h-11 min-h-9 flex-1 cursor-text flex-wrap items-center gap-1.5 rounded-lg border border-border bg-bg px-2 py-0.5 focus-within:border-muted focus-ring-within"
+    >
+      {children}
+    </div>
+  </div>
+);
+
 export const RecipientField = ({
   label,
   value,
@@ -292,12 +322,14 @@ export const RecipientField = ({
       {open ? <SuggestionList id={listId} boxed={boxed} input={input} outside={outside} /> : null}
     </>
   );
+  if (boxed)
+    return (
+      <Box label={label} inputId={inputId} onFocusField={() => field.current?.focus()}>
+        {entry}
+      </Box>
+    );
   // The label keeps its place on the left; only the chips and the input wrap beside it.
-  const row = boxed ? (
-    <div className="relative flex pointer-coarse:min-h-11 min-h-9 flex-1 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-bg px-2 py-0.5 focus-within:border-muted focus-ring-within">
-      {entry}
-    </div>
-  ) : (
+  return (
     <div className="relative flex min-w-0 flex-1 items-start gap-2.5 py-1 pointer-coarse:py-2">
       <label
         htmlFor={inputId}
@@ -307,13 +339,5 @@ export const RecipientField = ({
       </label>
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 py-0.5">{entry}</div>
     </div>
-  );
-  return boxed ? (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[13px] text-muted">{label}</span>
-      {row}
-    </div>
-  ) : (
-    row
   );
 };

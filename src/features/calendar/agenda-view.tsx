@@ -74,7 +74,7 @@ export const AgendaView = ({ from, today, events, tasks = [], isInvitation }: Pr
               {due.map((entry) => (
                 <li
                   key={entry.task.id}
-                  className="flex items-center gap-3 rounded-lg px-2 py-1 hover:bg-hover pointer-coarse:py-0"
+                  className="relative flex items-center gap-3 rounded-lg px-2 py-1 hover:bg-hover pointer-coarse:py-0"
                 >
                   <span className="w-[92px] shrink-0 font-mono text-[12px] text-muted">
                     {(!entry.overdue && entry.task.dueTime) || m.calendar_task()}

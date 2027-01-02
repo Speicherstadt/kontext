@@ -133,7 +133,7 @@ export const TaskDetail = ({ task, onClose }: { task: Task; onClose?: () => void
               done && "text-muted line-through",
             )}
           />
-          <fieldset className="m-0 flex flex-wrap gap-0.5 self-start rounded-[10px] border-0 bg-subtle p-1">
+          <fieldset className="segments m-0 flex flex-wrap gap-0.5 self-start rounded-[10px] border-0 bg-subtle p-1">
             <legend className="sr-only">{m.tasks_status()}</legend>
             {columns.map((column) => (
               <button

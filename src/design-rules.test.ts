@@ -184,9 +184,22 @@ describe("design rules", () => {
     expect(
       height(
         "src/mail-core/recipient-field.tsx",
-        /boxed \? \(\s*<div className="[^"]*\bmin-h-(\d+)/,
+        /const Box = [\s\S]*?className="relative [^"]*\bmin-h-(\d+)/,
       ),
     ).toBe(height("src/components/ui/input.tsx", /<input[\s\S]*?"h-(\d+) /));
+  });
+
+  it("lassen in einem Umschalter keinen Rand und keine Lücke ohne Ziel (`segments` in styles.css)", () => {
+    const bars = all.filter(({ text }) => /\bflex\b[^"]*\bbg-subtle p-1(?![\w.])/.test(text));
+    expect(bars.length).toBeGreaterThan(5);
+    expect(
+      bars
+        .filter(({ text }) => !/(?<![\w-])segments(?![\w-])/.test(text))
+        .map(({ where }) => where),
+    ).toEqual([]);
+    // So weit wie der Innenabstand der Leiste (p-1).
+    const css = readFileSync("src/styles.css", "utf8");
+    expect(css).toMatch(/\.segments > :is\(a, button\)::before \{[^}]*inset: -4px;/);
   });
 
   /** Bei Touch: DESIGN.md, „Tippziele“. Der Desktop mit Maus bleibt, wie er ist. */

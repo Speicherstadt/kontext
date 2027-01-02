@@ -52,7 +52,7 @@ export const SignatureInput = ({
     <div className="flex flex-col gap-2">
       <fieldset
         aria-label={m.signature_mode()}
-        className="m-0 flex w-fit gap-0.5 rounded-[10px] border-0 bg-subtle p-1"
+        className="segments m-0 flex w-fit gap-0.5 rounded-[10px] border-0 bg-subtle p-1"
       >
         {MODES.map(([value, name]) => (
           <button

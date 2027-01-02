@@ -279,6 +279,26 @@
   }
 }
 
+/* Umschalter (DESIGN.md, „Keine toten Ränder“): Der Rand der Leiste (p-1) und die Lücken darin gehören dem
+   Nachbarn, sonst zeigt die Maus dort einen Pfeil und der Klick geht ins Leere. Das ::before liegt hinter
+   allen gezeichneten Teilen, nimmt also keinem etwas weg. Bei Touch gilt `tap-area`. */
+@layer components {
+  @media not (pointer: coarse) {
+    .segments {
+      isolation: isolate;
+    }
+    .segments > :is(a, button) {
+      position: relative;
+    }
+    .segments > :is(a, button)::before {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      z-index: -1;
+    }
+  }
+}
+
 /* The compose editor (Tiptap): paragraphs and lists like in a mail. */
 .editor-content .ProseMirror {
   min-height: 100%;

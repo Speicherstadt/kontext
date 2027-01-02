@@ -48,6 +48,17 @@ describe("RecipientField", () => {
     expect(onChange).toHaveBeenCalledWith([petra]);
   });
 
+  it("im Kasten setzen Rand und Beschriftung den Cursor ins Feld, ein Klick auf eine Adresse nicht", () => {
+    render(<TwoRecipients boxed />);
+    const input = screen.getByRole("combobox", { name: "An" });
+    fireEvent.mouseDown(screen.getByText("Petra Keller"));
+    expect(document.activeElement).not.toBe(input);
+    // Ohne preventDefault nähme der Browser den Fokus gleich wieder weg.
+    expect(fireEvent.mouseDown(input.parentElement!)).toBe(false);
+    expect(document.activeElement).toBe(input);
+    expect(screen.getByText("An").closest("label")?.htmlFor).toBe(input.id);
+  });
+
   describe("removing an address with its ×", () => {
     const remove = (detail: number) => {
       render(<TwoRecipients />);
