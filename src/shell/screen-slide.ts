@@ -14,6 +14,7 @@ const MAIL_DEPTH = { folders: 0, list: LIST, reader: 2, compose: 3 } as const;
 
 /** Je App, was in der Suche der Adresse eine Ansicht über der Liste öffnet; je Eintrag eine Tiefe. */
 const OPENS: Readonly<Record<string, readonly (readonly string[])[]>> = {
+  admin: [["section"]],
   chat: [["channel"], ["thread"]],
   contacts: [["id", "manage"]],
   secure: [["message"]],

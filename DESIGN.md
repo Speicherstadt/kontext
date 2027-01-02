@@ -62,15 +62,17 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 
 - **App-Leiste links (Desktop):** schmale Navigationsleiste (`src/shell/app-shell.tsx`) für „Start“ (Kürzel `0`) und
   die Module Mail, Kalender, Kontakte, Aufgaben, Chat (`1`–`5`), optional Dokumente/Schreibzeug (`6`) und
-  Telefonie sowie Benutzermenü mit Speicherstand und Einstellungen.
+  Telefonie sowie Benutzermenü mit Speicherstand und Einstellungen. Wer die Firma verwaltet, hat über
+  den Einstellungen den Punkt „Verwaltung“ (`/admin`): Was für alle gilt, steht nicht zwischen den persönlichen
+  Einstellungen.
 - **Startseite (`src/features/start/`):** in jeder Breite eine Spalte, je Bereich eine Kachel mit Rahmen in voller
   Breite, höchstens 1040 px und zentriert; die Fensterbreite ordnet nie um. Am Handy zweizeilige Zeilen wie in der
   Mailliste (Avatar 28 px, Punkt für Ungelesen, Zeit rechts, getönte Markierte, derselbe Hover), ab `md` eine Zeile
   (40 px, bei Touch 44 px) mit mehr Angaben: Bild, erste Spalte (160 px, ab `lg` 192 px: wer oder wann), Inhalt, rechts
   Zeichen und Zeit. Die Spalten stehen in allen Kacheln untereinander (`tile-row.tsx`, ein DOM für beide Breiten). Eine
   leere Kachel bleibt klein und sagt es in einem Satz, ab `md` neben dem Titel; auch wenn alle leer sind, stehen sie da.
-  Dann sagt die Zeile unter der Begrüßung „Alles erledigt“ und nennt den nächsten Termin, immer einzeilig. Platzhalter sind so viele und so hoch
-  wie die Zeilen beim letzten Besuch: Was nachlädt, verschiebt nichts.
+  Dann sagt die Zeile unter der Begrüßung „Alles erledigt“ und nennt den nächsten Termin, immer einzeilig. Platzhalter
+  sind so viele und so hoch wie die Zeilen beim letzten Besuch: Was nachlädt, verschiebt nichts.
 - **Aufklappen in der Seitenleiste:** Abschnitte und Ordner mit Unterordnern tragen den Pfeil links in der
   Symbolspalte. Die Kopfzeile des eigenen Postfachs ist `font-semibold`, die der anderen `font-medium`.
 - **Zahlen in der Seitenleiste:** rechtsbündig untereinander, an der Kopfzeile wie an jeder Zeile, mit und ohne „…“.
@@ -223,7 +225,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Tastenkürzel (`shortcut`). Kürzel-Hilfe über `ShortcutsDialog`.
 - **Einstellungen:** Abschnitte in Karten (`src/components/settings-card.tsx`). Die Übersicht ist in Gruppen
   geordnet (`src/features/settings/settings-groups.ts`): Ein neuer Bereich kommt in die Gruppe, in der man ihn sucht,
-  eine Gruppe hat höchstens acht Einträge. Ein langer Name bricht um, sein Eintrag wächst mit.
+  eine Gruppe hat höchstens acht Einträge. Ein langer Name bricht um, sein Eintrag wächst mit. Gruppentitel
+  stehen in `--fg` (13 px, am Handy 14 px, 500) statt wie in anderen Seitenleisten in 12 px und `--muted`: Die Liste
+  ist so lang, dass man sie an den Gruppen überfliegt. Die Verwaltung ist gleich aufgebaut.
 - **„Extern“ in der Mailliste:** nur der Globus in `--muted` mit `Tooltip` und `sr-only`-Text, denn fast jede Mail trägt
   ihn; ausgeschrieben beim Lesen. Sicherheitshinweise („Erster Kontakt“, „Ähnliche Domain“, „Name passt nicht“)
   behalten in der Liste ihren Text.

@@ -62,7 +62,7 @@ On the phone the magnifying glass is above the mail list and in every area under
 - **Grouped** by kind, up to five each. “All results in “Mail”” (or Contacts, Calendar, Tasks) goes on in that area's search.
 - **Same results and rights** as each area's search: contacts by name, company, address and phone number; events of the calendars shown; tasks also by notes and checklist.
 - **Mails:** the [search operators](mail-organize.md#search) work too; trash and spam are left out.
-- **Settings** are found by the name of their page or of a card, for example “Passkeys”. You see only those you can open; company settings only as company admin.
+- **Settings** are found by the name of their page or of a card, for example “Passkeys”. You see only those you can open; the pages of *Administration* only as company admin.
 - **Not searched:** encrypted mails are not opened; chat has its own search.
 - **If one part does not answer,** the others still show results, and a line says what is missing.
 - **Ctrl+K rests** while a dialog or menu is open. Inside an open [document](documents.md) the key belongs to the document.

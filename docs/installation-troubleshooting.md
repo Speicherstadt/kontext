@@ -48,7 +48,7 @@ One person's failed sign-ins lock out everyone, or Stalwart bans nobody: `KONTEX
 ### Mail doesn't arrive or lands in spam
 
 - Port 25 unblocked by the provider and reverse DNS set ([VPS, step 5](vps.md#5-mail-sperre-aufheben)).
-- SPF, DKIM and DMARC set; Company admin checks what is missing under “Email security”.
+- SPF, DKIM and DMARC set; *Administration → Email security* shows what is missing.
 - Blocklists: [VPS, step 12](vps-go-live.md#12-mail-umstellen).
 
 ## Certificates and live updates { #web }

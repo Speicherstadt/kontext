@@ -80,7 +80,7 @@ From that date, Kontext shows only the setup page until you have signed in with 
 
 ## Lost the phone { #lost-phone }
 
-If your authenticator app or a passkey was on it, the company admin resets the second step (*Settings → Company → Employees*).
+If your authenticator app or a passkey was on it, the company admin resets the second step (*Administration → Employees*).
 
 - **What happens:** code and all passkeys are removed, and you are signed out of Kontext everywhere, also on the lost phone.
 - **Agents:** AI agents and app passwords from Kontext stop working.
@@ -90,7 +90,7 @@ If your authenticator app or a passkey was on it, the company admin resets the s
 
 ## Outlook and phone apps via Exchange (Beta) { #exchange }
 
-If Exchange is turned on in the company admin (*Settings → Company → Email security*), *Settings → Sync* shows the instructions for Outlook (Windows and Mac), iPhone/iPad (ActiveSync) and Android.
+If Exchange is turned on in the company admin (*Administration → Email security*), *Settings → Sync* shows the instructions for Outlook (Windows and Mac), iPhone/iPad (ActiveSync) and Android.
 
 - **Sync:** mail, calendar and contacts then sync directly, with push.
 - **With sign-in with code** this needs an app password from *Settings → Password and security → Mail programs and phones*.

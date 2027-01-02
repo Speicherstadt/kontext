@@ -19,7 +19,7 @@ test.describe("Exchange und ActiveSync", () => {
     await loginAt(page, "/settings?section=sync");
     await expect(page.getByText("Outlook und Handy-Apps (Exchange, Beta)")).toHaveCount(0);
 
-    await page.goto("/settings?section=company-security");
+    await page.goto("/admin?section=company-security");
     const toggle = page.getByRole("switch", { name: SWITCH });
     await expect(toggle).toBeVisible();
     try {
@@ -37,7 +37,7 @@ test.describe("Exchange und ActiveSync", () => {
 
 test.describe("Exchange und ActiveSync am Handy @phone", () => {
   test("zeigt den Schalter ohne seitliches Scrollen @phone", async ({ page }) => {
-    await loginAt(page, "/settings?section=company-security");
+    await loginAt(page, "/admin?section=company-security");
     await expect(page.getByRole("switch", { name: SWITCH })).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

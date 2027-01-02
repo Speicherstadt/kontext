@@ -98,7 +98,7 @@ const confidential = async (page: Page) => {
 };
 
 const employees = async (page: Page) => {
-  await page.goto("/settings?section=employees");
+  await page.goto("/admin?section=employees");
   await expect(page.getByRole("main").getByText("Anna Weber")).toBeVisible();
   await shot(page, "phone-employees");
 };

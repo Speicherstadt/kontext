@@ -1,22 +1,20 @@
 /**
- * Die Übersicht der Einstellungen in Gruppen (settings-groups.ts): am Desktop die Seitenleiste, am
- * Handy die erste Ansicht. Was es auf diesem Server nicht gibt, fehlt.
+ * Die Übersicht der Einstellungen oder der Verwaltung in Gruppen (settings-groups.ts): am Desktop die
+ * Seitenleiste, am Handy die erste Ansicht. Was es auf diesem Server nicht gibt, fehlt.
  */
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { useId, useLayoutEffect, useRef } from "react";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { cn } from "@/lib/cn";
-import { m } from "@/paraglide/messages";
-import { useVisibleGroups } from "./section-list";
-import type { Section, SettingsEntry, SettingsGroup } from "./settings-groups";
+import { type Section, sectionTarget } from "./sections";
+import type { SettingsEntry, SettingsGroup } from "./settings-groups";
 
 const SectionLink = ({ entry, current }: { entry: SettingsEntry; current: boolean }) => {
   const { id, label, icon: Icon } = entry;
   return (
     <Link
-      to="/settings"
-      search={{ section: id }}
+      {...sectionTarget(id)}
       aria-current={current ? "page" : undefined}
       // Mindesthöhe statt Höhe: Ein langer Name bricht um und schiebt den nächsten Eintrag weiter.
       className={cn(
@@ -31,26 +29,14 @@ const SectionLink = ({ entry, current }: { entry: SettingsEntry; current: boolea
   );
 };
 
-/** Eine Gruppe mit Namen; `under` nennt die Überschrift darüber für Screenreader mit („Firma“). */
-const Group = ({
-  group,
-  current,
-  under,
-}: {
-  group: SettingsGroup;
-  current: Section;
-  under?: string;
-}) => {
+const Group = ({ group, current }: { group: SettingsGroup; current: Section }) => {
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
-      <div id={id} className="px-2.5 text-[12px] font-medium text-muted">
+      <h2 id={id} className="m-0 px-2.5 text-[14px] font-medium md:text-[13px]">
         {group.label()}
-      </div>
-      <ul
-        aria-labelledby={under ? `${under} ${id}` : id}
-        className="m-0 flex list-none flex-col gap-px p-0"
-      >
+      </h2>
+      <ul aria-labelledby={id} className="m-0 flex list-none flex-col gap-px p-0">
         {group.entries.map((entry) => (
           <li key={entry.id}>
             <SectionLink entry={entry} current={entry.id === current} />
@@ -62,17 +48,19 @@ const Group = ({
 };
 
 export const SettingsNav = ({
+  title,
+  groups,
   current,
   hiddenOnPhone,
 }: {
+  title: string;
+  groups: SettingsGroup[];
   current: Section;
   hiddenOnPhone: boolean;
 }) => {
-  const { own, company } = useVisibleGroups();
-  const companyHeading = useId();
   const nav = useRef<HTMLElement>(null);
   const opened = useRef(current);
-  const count = [...own, ...company].flatMap(({ entries }) => entries).length;
+  const count = groups.flatMap(({ entries }) => entries).length;
   // Ein direkter Link kann auf einen Eintrag unter dem Rand zeigen. Wieder, wenn Einträge nachkommen
   // (die der Firma, die mit Lizenz), aber nicht nach einem Klick: Dann bleibt die Übersicht stehen.
   // biome-ignore lint/correctness/useExhaustiveDependencies: nur, wenn sich die Zahl der Einträge ändert
@@ -83,35 +71,18 @@ export const SettingsNav = ({
   return (
     <nav
       ref={nav}
-      aria-label={m.nav_settings()}
+      aria-label={title}
       className={cn(
         "h-full w-full shrink-0 flex-col gap-4 border-border bg-bg px-3 py-4 md:w-sidebar md:border-r md:bg-side",
         hiddenOnPhone ? "hidden md:flex" : "flex",
       )}
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-4">
-        <h1 className="m-0 px-2.5 text-[30px] leading-tight font-semibold md:text-[18px]">
-          {m.nav_settings()}
-        </h1>
-        {/* Own sections and the Firmenverwaltung are taller than a phone: they scroll, the tab bar stays. */}
-        <div className="-mx-3 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3">
-          {own.map((group) => (
-            <Group key={group.label()} group={group} current={current} />
-          ))}
-          {company.length > 0 ? (
-            <>
-              <div
-                id={companyHeading}
-                className="border-t border-border px-2.5 pt-4 text-[14px] font-semibold"
-              >
-                {m.company_heading()}
-              </div>
-              {company.map((group) => (
-                <Group key={group.label()} group={group} current={current} under={companyHeading} />
-              ))}
-            </>
-          ) : null}
-        </div>
+      <h1 className="m-0 px-2.5 text-[30px] leading-tight font-semibold md:text-[18px]">{title}</h1>
+      {/* Die Gruppen sind höher als ein Handy: Sie scrollen, die Tab-Leiste bleibt. */}
+      <div className="-mx-3 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3">
+        {groups.map((group) => (
+          <Group key={group.label()} group={group} current={current} />
+        ))}
       </div>
       <div className="-mx-3 -mb-4">
         <TabBar />

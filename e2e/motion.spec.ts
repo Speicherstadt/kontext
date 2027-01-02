@@ -111,7 +111,7 @@ test.describe("Bewegung am Handy @phone", () => {
     expect(await slid(page)).toEqual([BESIDE]);
   });
 
-  test("Chat, Aufgabe, Kontakt und Einstellungen öffnen ebenso", async ({ page }) => {
+  test("Chat, Aufgabe, Kontakt, Einstellungen und Verwaltung öffnen ebenso", async ({ page }) => {
     await openPhoneInbox(page);
     const opens = async (path: string, row: () => Locator) => {
       await page.goto(path);
@@ -133,6 +133,7 @@ test.describe("Bewegung am Handy @phone", () => {
     await expect(page.getByText(task)).toBeVisible();
     await opens("/tasks", () => page.locator('a[href*="task="]:visible').first());
     await opens("/settings", () => page.locator('a[href*="section="]:visible').first());
+    await opens("/admin", () => page.locator('a[href*="section="]:visible').first());
   });
 
   test("Ein Tipp beendet die Bewegung und trifft schon die neue Ansicht", async ({ page }) => {

@@ -19,7 +19,7 @@ For everyone at once, with `[Name]` and `[E-Mail]` per sender and `[Telefon]`, `
 
     “Save and apply to everyone” puts the default into every sender address. A signature somebody wrote themselves is kept under “More signatures” in their settings.
 
-1. Open *Settings → Company → Company signature* and write the text.
+1. Open *Administration → Company signature* and write the text.
 2. Check the preview, which fills the fields with sample details.
 3. Choose “Save and apply to everyone”. “Save” alone does not change employees' signatures yet.
 
@@ -39,7 +39,7 @@ What has to be under every business mail: company with legal form, registered of
 
     Whoever sends with another mail program over IMAP and SMTP (for example on the phone) does not get it: Kontext cannot add anything there.
 
-1. Open *Settings → Company → Legal footer*.
+1. Open *Administration → Legal footer*.
 2. Enter plain text. Line breaks are kept.
 3. Choose “Save”.
 
@@ -49,7 +49,7 @@ Kontext then adds it when sending under every mail of all employees, also from s
 
 A few texts with a title (“Urlaub” (holiday), “Krank” (sick)) that each person can pick for their out-of-office reply, and the company admin under “Set out of office”. At first there are none.
 
-1. Open *Settings → Company → Out-of-office templates* and choose “Add template”.
+1. Open *Administration → Out-of-office templates* and choose “Add template”.
 2. Enter title and text.
 3. Choose “Save”.
 
@@ -57,7 +57,7 @@ Kontext fills in `{Name}`, `{Bis}` and `{Vertretung}`. A line whose value is mis
 
 ## Company logo { #firmenlogo }
 
-Only with Stalwart Enterprise; with Community the entry is missing. It is under *Settings → Company → Company logo*.
+Only with Stalwart Enterprise; with Community the entry is missing. It is under *Administration → Company logo*.
 
 Stalwart sends some mails itself: the **reminder by mail** for an event, and mails about invitations when someone invites from the phone or a calendar program (CalDAV) or replies in the calendar. There the company logo appears instead of Stalwart's.
 

@@ -306,7 +306,7 @@ test("mehrere Vorlagen der Firma; „Für alle übernehmen“ löscht keine eige
   await reset("sandra", { [address("sandra")]: "Von Hand: S. Klein" });
   await login(page);
   try {
-    await page.goto("/settings?section=company-signature");
+    await page.goto("/admin?section=company-signature");
     await page.getByRole("textbox", { name: "Firmen-Signatur" }).click();
     await page.keyboard.type("[Name], Weber Haustechnik");
     await page.getByRole("button", { name: "Weitere Vorlage" }).click();

@@ -21,6 +21,7 @@ describe("slideBetween", () => {
     ["Kontakte → Zusammenführen", "/contacts", "/contacts?manage=cleanup"],
     ["Aufgaben → Aufgabe", "/tasks?show=today", "/tasks?show=today&task=1"],
     ["Einstellungen → Bereich", "/settings", "/settings?section=signature"],
+    ["Verwaltung → Bereich", "/admin", "/admin?section=employees"],
     ["Startseite → Mail", "/start", `${INBOX}?email=1`],
   ])("%s von rechts, zurück von links", (_, from, to) => {
     expect(slide(from, to)).toBe("forward");
