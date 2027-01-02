@@ -371,7 +371,7 @@ test.describe("Aufgaben im Kontext", () => {
     const bell = max.getByRole("button", { name: /^Benachrichtigungen, \d+ neu$/ });
     await bell.click();
     const popup = max.getByRole("dialog", { name: "Benachrichtigungen" });
-    const fresh = popup.getByRole("region", { name: "Neu für Sie" });
+    const fresh = popup.getByRole("region", { name: "Neu zugewiesen" });
     await expect(fresh.getByRole("link", { name: new RegExp(given) })).toContainText(
       "von Jonas Weber",
     );

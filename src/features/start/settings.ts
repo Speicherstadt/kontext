@@ -1,12 +1,26 @@
-/** Was die Startseite je Gerät behält: die Auswahl der Kacheln und den letzten Besuch. */
+/** Was die Startseite je Gerät behält: die Kacheln, ihre Größe und den letzten Besuch. */
 import { useEffect, useState } from "react";
-import { NO_TILE_CHOICE, parseTileChoice } from "@/lib/start-tiles";
+import { NO_TILE_CHOICE, parseTileChoice, parseTileRows, type TileRows } from "@/lib/start-tiles";
 import { storedValue } from "@/lib/stored-value";
 
 export const tileChoice = storedValue("kontext.start.tiles", {
   parse: parseTileChoice,
   format: (choice) => (choice === NO_TILE_CHOICE ? null : JSON.stringify(choice)),
 });
+
+/** Wie viele Zeilen jede Kachel hier zuletzt hatte (lib/start-tiles.ts). */
+export const tileRows = storedValue("kontext.start.rows", {
+  parse: parseTileRows,
+  format: (rows: TileRows) => JSON.stringify(rows),
+});
+
+/** Merkt sich die Größe der Kacheln für das nächste Laden, sobald alle geladen sind. */
+export const useKeepRows = (rows: TileRows, loaded: boolean) => {
+  const raw = JSON.stringify(rows);
+  useEffect(() => {
+    if (loaded && raw !== JSON.stringify(tileRows.get())) tileRows.set(JSON.parse(raw));
+  }, [raw, loaded]);
+};
 
 const VISIT_KEY = "kontext.start.visit";
 

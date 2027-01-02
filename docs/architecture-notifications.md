@@ -25,13 +25,18 @@ in `src/lib/start-tiles.ts`.
 - **No doubles:** an unread mail assigned to me leaves “New mails”, but only while “Assigned to me” is shown and has
   answered; otherwise it would be nowhere.
 - **Errors per tile:** every source has its own state (`SourceState`). Whoever does not answer gets a note and
-  “Try again” in that tile only. Telephony is the exception: until it answers, nobody knows whether there is any, so
-  its tile stays away. “All done” only appears once every source not hidden has answered with nothing.
-- **Encrypted mails** show the lock and the subject the mail list shows; nothing is decrypted for the page.
-- **Columns:** tiles go round in turn into one, two (from 768 px) or three (from 1280 px) columns and keep their own
-  height, so a short tile leaves no hole. The tab order runs down each column.
-- **Storage:** choice, order (`kontext.start.tiles`) and last visit (`kontext.start.visit`, with the account it
-  belongs to) are in the browser, like the tab bar. Unknown tiles drop out, new ones are added at the end.
+  “Try again” in that tile only. Telephony is the exception: without an answer nobody knows whether there is any, so
+  its tile stays away, even if it was there last time. “All done” under the date only appears once every source not
+  hidden has answered with nothing; the tiles stay.
+- **Encrypted mails** show the lock and the subject the mail list shows, no preview; nothing is decrypted for the page.
+- **One column at every width,** at most 1040 px: resizing the window never moves a tile. A row is one piece of DOM
+  (`tile-row.tsx`), two lines on the phone and one from 768 px, where CSS shows more of what is already loaded: a mail's
+  preview and attachment sign, from 1024 px an event's attendees. The rows of tasks are those of the tasks app.
+- **Nothing jumps while loading:** a tile that still loads takes the room of the rows it had last time
+  (`kontext.start.rows`; on the first visit a guess), and so does the picture before the first load. Telephony and
+  “Assigned to me”, which not everyone has, keep their place if they were there last time.
+- **Storage:** choice, order (`kontext.start.tiles`), the tiles' sizes and the last visit (`kontext.start.visit`, with
+  the account it belongs to) are in the browser, like the tab bar. Unknown tiles drop out, new ones are added at the end.
 
 `/` leads to Start or Mail (`kontext.openwith`, `src/components/shell/open-with.ts`); the installed app starts at
 `/`. Links, the way back after signing in and notifications name their target and are not affected. The picture
@@ -198,7 +203,8 @@ help (`?` or the keyboard icon at the bottom of the bar) and the settings show t
 - A checkbox counts as an input field, except for the keys of the calendar, of the contacts (not while editing), of
   the app bar and for `/`, `j` and `k` in the mail list (`onCheckbox` in `src/components/use-shortcuts.ts`): closing
   the context menu of a calendar or a task leaves the focus on its checkbox.
-- The same goes for Esc in mail and contacts: it first clears the selection; the open mail closes only with the next
+- The same goes for Esc in mail and contacts: after a [link's target](architecture-mail-checks.md#zielzeile), if one
+  shows, it first clears the selection; the open mail closes only with the next
   press (`last`), not while the key is held.
 
 `z` and Ctrl+Z belong to the notices, not to a page: `ToastProvider` (`src/components/ui/toast.tsx`) sits above

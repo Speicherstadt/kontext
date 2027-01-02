@@ -50,7 +50,7 @@ export const MonthView = ({
   const month = selected.slice(0, 7);
   const { hints, describedBy } = useDayMarks({ selected, today });
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="enter-fade flex min-h-0 flex-1 flex-col">
       {hints}
       <div className="grid grid-cols-7 border-b border-border">
         {WEEKDAYS.map((day) => (
@@ -59,7 +59,7 @@ export const MonthView = ({
           </span>
         ))}
       </div>
-      <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-6 overflow-y-auto max-md:pb-24">
+      <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-[repeat(6,minmax(min-content,1fr))] overflow-y-auto max-lg:pb-24 max-lg:scroll-pb-24">
         {days.map((day) => {
           const list = events.filter((event) => onDay(event, day)).sort(byStart);
           const due = tasksOnDay(tasks, day);

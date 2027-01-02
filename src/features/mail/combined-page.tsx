@@ -54,6 +54,7 @@ export const CombinedPage = ({
           <MailSidebar
             accountId={homeId}
             mailbox={undefined}
+            open={search.folders}
             {...(accountId ? { flagged: true } : { view: folder.id })}
           />
         ) : null

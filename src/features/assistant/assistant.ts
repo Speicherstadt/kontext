@@ -3,11 +3,9 @@
  * conversation lives in the app only; the server keeps nothing between questions.
  */
 import { useQuery } from "@tanstack/react-query";
+import type { Answer } from "../../../server/assistant/agent";
 
 export type Turn = { role: "user" | "assistant"; text: string };
-
-/** An answer: the text, what was created ("Entwurf an … liegt …"), whether it was cut short. */
-export type Answer = { text: string; done: string[]; incomplete: boolean };
 
 /** Why a question got no answer: asked too often, or the assistant or the server failed. */
 export type AskFailure = "too-many" | "failed";

@@ -38,7 +38,8 @@ const useMatchCounts = (shown: Shown[]): Record<string, number> => {
   return Object.fromEntries([...new Set(asked.map(({ id }) => id))].map((id) => [id, total(id)]));
 };
 
-export const CombinedFolderLinks = ({ active }: { active: string | undefined }) => {
+/** Die Sammelordner, die in der Seitenleiste stehen, mit ihrer Zahl; `active`: der offene. */
+export const useListedCombined = (active: string | undefined) => {
   const accounts = useMailAccounts();
   const mailboxes = useAllMailboxes();
   const me = usePersonalAccountId();
@@ -47,17 +48,23 @@ export const CombinedFolderLinks = ({ active }: { active: string | undefined }) 
     sources: combinedSources(folder, accounts, mailboxes, me),
   })).filter(({ folder, sources }) => isListed(folder, sources, active));
   const matches = useMatchCounts(shown);
-  if (!shown.length) return null;
+  return shown.map(({ folder, sources }) => ({
+    folder,
+    count: folder.count === "matches" ? (matches[folder.id] ?? 0) : folderCount(folder, sources),
+  }));
+};
+
+export const CombinedFolderLinks = ({ active }: { active: string | undefined }) => {
+  const listed = useListedCombined(active);
+  if (!listed.length) return null;
   return (
     <div className="flex flex-col">
-      {shown.map(({ folder, sources }) => (
+      {listed.map(({ folder, count }) => (
         <FilterLink
           key={folder.id}
           accountId="all"
           folder={folder}
-          count={
-            folder.count === "matches" ? (matches[folder.id] ?? 0) : folderCount(folder, sources)
-          }
+          count={count}
           active={folder.id === active}
         />
       ))}

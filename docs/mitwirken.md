@@ -28,7 +28,7 @@ Before every push, run the same checks as the CI; the commands are in the skill 
     - The README only when an area is added or removed.
 - **Changes to the look** with before and after screenshots in the description; the “before” pictures are taken before the first change.
 - **App texts** in German and English in `messages/de.json` and `messages/en.json`, none in the code.
-- **License:** Every commit carries `Signed-off-by:` (`git commit -s`); what that means is in [CONTRIBUTING.md](https://github.com/Speicherstadt/kontext/blob/main/CONTRIBUTING.md).
+- **License:** Every commit carries `Signed-off-by:` (`git commit -s`; from an agent session, see [With AI tools](#ki-werkzeuge)); what that means is in [CONTRIBUTING.md](https://github.com/Speicherstadt/kontext/blob/main/CONTRIBUTING.md).
 
 ## Taking something on { #etwas-uebernehmen }
 
@@ -56,7 +56,7 @@ The board moves the card forward, never back: issue assigned or pull request wit
 
 ## With AI tools { #ki-werkzeuge }
 
-Working with AI agents is explicitly fine, with any tool. For transparency, it is marked: in the commit with `Co-Authored-By: <Werkzeug oder Modell> <Adresse>`, in the description with a line like “🤖 Generated with <tool>”. Whoever submits the pull request remains responsible for the content.
+Working with AI agents is explicitly fine, with any tool. For transparency, it is marked: in the commit with `Co-Authored-By: <Werkzeug oder Modell> <Adresse>`, in the description with a line like “🤖 Generated with <tool>”. Whoever submits the pull request remains responsible for the content. Commits from an agent session carry the `Signed-off-by:` of the person responsible for that session, with name and address, never the tool's ([why](https://github.com/Speicherstadt/kontext/blob/main/CONTRIBUTING.md#license-of-contributions)).
 
 The rules for agents are in [`AGENTS.md`](https://github.com/Speicherstadt/kontext/blob/main/AGENTS.md), the steps for recurring tasks in the skills under `.agents/skills/`. Most of them come from the [Werkbank](https://github.com/Speicherstadt/werkbank) and are the same in all projects; changes to them belong there.
 

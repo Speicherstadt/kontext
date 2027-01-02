@@ -25,7 +25,7 @@ export const MenuTrigger = ({ onKeyDown, ...props }: ComponentProps<typeof Menu.
 );
 
 const contentClass =
-  "z-50 max-h-[70dvh] min-w-52 overflow-y-auto rounded-xl border border-border bg-bg p-1 text-[14px] shadow-lg";
+  "enter-pop z-50 max-h-[70dvh] min-w-52 overflow-y-auto rounded-xl border border-border bg-bg p-1 text-[14px] shadow-lg";
 const itemClass =
   "flex h-9 pointer-coarse:h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 outline-none data-[highlighted]:bg-hover";
 

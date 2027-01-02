@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ASSIGNMENT_NAMESPACE } from "@/lib/assignment";
 import { NO_TILE_CHOICE } from "@/lib/start-tiles";
-import { tileChoice } from "./settings";
+import { tileChoice, tileRows } from "./settings";
 import { StartPage } from "./start-page";
 
 const fresh = () => ({
@@ -25,6 +25,7 @@ const fresh = () => ({
   },
   assigned: { exists: true, mails: [] as unknown[], total: 0, isPending: false, noAnswer: false },
   me: "me",
+  ready: true,
   update: vi.fn(async () => undefined),
   navigate: vi.fn(),
 });
@@ -44,6 +45,7 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@/directory/queries", () => ({
   useMe: () => state.current.me,
+  usePrincipals: () => ({ isLoading: false }),
   usePeople: () => [
     { id: "me", name: "Jonas Weber", email: "" },
     { id: "anna", name: "Anna Weber", email: "" },
@@ -54,7 +56,7 @@ vi.mock("@/chat-core/use-chat-names", () => ({
   useChatNames: () => ({ me: "me", nameOf: () => "Anna", titleOf: () => "allgemein" }),
 }));
 vi.mock("@/mail-core/accounts", () => ({
-  useMailAccountState: () => ({ ready: true }),
+  useMailAccountState: () => ({ ready: state.current.ready }),
   useAllMailboxes: () => ({}),
   useMailboxesUnanswered: () => false,
 }));
@@ -134,6 +136,7 @@ vi.stubGlobal("matchMedia", () => ({
 }));
 
 beforeEach(() => {
+  tileRows.set({});
   localStorage.clear();
   tileChoice.set(NO_TILE_CHOICE);
   state.current = fresh();
@@ -141,15 +144,110 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Startseite", () => {
-  it("begrüßt und sagt, wenn nirgends etwas ansteht, statt leere Kacheln zu zeigen", () => {
+  it("begrüßt und sagt, wenn nirgends etwas ansteht, und lässt die Kacheln stehen", () => {
     state.current.feed.coming = [
       event("e", "Heizung prüfen", "2026-12-16T07:30:00Z", "2026-12-16T08:30:00Z"),
     ];
     render(<StartPage />);
     screen.getByRole("heading", { level: 1, name: "Guten Morgen, Jonas" });
-    screen.getByRole("heading", { name: "Alles erledigt" });
-    screen.getByRole("link", { name: /08:30, Heizung prüfen/ });
-    expect(tiles()).toEqual([]);
+    screen.getByText("Alles erledigt");
+    screen.getByRole("link", { name: "Morgen, 08:30, Heizung prüfen" });
+    expect(tiles()).toEqual(["Termine heute", "Neue Mails", "Aufgaben", "Mir zugewiesen", "Chat"]);
+    within(tile("Neue Mails")).getByText("Keine neuen Mails.");
+  });
+
+  it("bietet unter den Kacheln an, was man dann tun kann, mit der Taste dafür", () => {
+    const { unmount } = render(<StartPage />);
+    fireEvent.click(screen.getByRole("button", { name: /^C\s*Neue Mail$/ }));
+    expect(state.current.navigate).toHaveBeenCalledWith({
+      to: "/mail",
+      search: { compose: "new" },
+    });
+    screen.getByRole("button", { name: /Alles durchsuchen$/ });
+    screen.getByRole("button", { name: /Tastaturkürzel anzeigen$/ });
+    unmount();
+    state.current.feed.mails = [mail("1", "Angebot")];
+    render(<StartPage />);
+    expect(screen.queryByRole("button", { name: /Alles durchsuchen$/ })).toBeNull();
+  });
+
+  const line = () => document.querySelector("header > p")?.textContent;
+  const unread = (id: string) => ({
+    id,
+    kind: "channel",
+    name: id,
+    members: [],
+    unread: 1,
+    mentions: 0,
+  });
+
+  it("zählt Termine, Mails, überfällige Aufgaben und ungelesene Chats zusammen", () => {
+    state.current.feed.coming = [
+      event("e", "Abnahme", "2026-12-15T09:00:00Z", "2026-12-15T10:00:00Z"),
+    ];
+    state.current.feed.invitations = [
+      event("i", "Richtfest", "2026-12-17T09:00:00Z", "2026-12-17T10:00:00Z"),
+    ];
+    state.current.feed.mails = [mail("1", "Angebot"), mail("2", "Rechnung")];
+    state.current.tasks.tasks = [task("Pumpe", "2026-12-14")];
+    state.current.chat.channels = [unread("a"), unread("b")];
+    render(<StartPage />);
+    expect(line()).toBe("1 Termin, 2 neue Mails, 1 überfällige Aufgabe, 2 ungelesene Chats");
+  });
+
+  it("nennt nichts, ehe alles geladen ist, auch das Telefon: Der Satz wüchse sonst", () => {
+    state.current.feed.mails = [mail("1", "Angebot")];
+    state.current.phone.isPending = true;
+    const { rerender } = render(<StartPage />);
+    expect(line()).toBe("");
+    state.current.phone = { ...state.current.phone, isPending: false, noAnswer: true };
+    rerender(<StartPage />);
+    expect(line()).toBe("1 neue Mail");
+  });
+
+  it("nennt anderes Offenes nur, wenn die Zeile sonst leer wäre, und erst, wenn alles da ist", () => {
+    state.current.feed.invitations = [
+      event("i", "Richtfest", "2026-12-17T09:00:00Z", "2026-12-17T10:00:00Z"),
+    ];
+    state.current.assigned = { ...state.current.assigned, mails: [mail("1", "Angebot")], total: 3 };
+    state.current.tasks.tasks = [task("Pumpe", "2026-12-16")];
+    state.current.chat.isPending = true;
+    const { rerender } = render(<StartPage />);
+    expect(line()).toBe("");
+    state.current.chat.isPending = false;
+    rerender(<StartPage />);
+    expect(line()).toBe("1 offene Einladung, 3 zugewiesene Mails, 1 Aufgabe");
+    state.current.chat = { ...state.current.chat, channels: [unread("a")] };
+    rerender(<StartPage />);
+    expect(line()).toBe("1 ungelesener Chat");
+  });
+
+  it("nennt keine neuen Mails, wenn alle geladenen mir zugewiesen sind, sondern die zugewiesenen", () => {
+    const mine = Array.from({ length: 20 }, (_, index) =>
+      mail(`${index}`, `Angebot ${index}`, { assignee: "me" }),
+    );
+    state.current.feed.mails = mine;
+    // Die 20 neuesten Ungelesenen sind geladen, es gibt mehr.
+    state.current.feed.mailState.hasMore = true;
+    state.current.assigned = { ...state.current.assigned, mails: mine.slice(0, 5), total: 25 };
+    render(<StartPage />);
+    expect(line()).toBe("25 zugewiesene Mails");
+  });
+
+  it("zählt nichts aus einer ausgeblendeten Kachel", () => {
+    state.current.feed.mails = [mail("1", "Angebot")];
+    state.current.tasks.tasks = [task("Pumpe", "2026-12-14")];
+    tileChoice.set({ order: [], hidden: ["tasks"] });
+    render(<StartPage />);
+    expect(line()).toBe("1 neue Mail");
+  });
+
+  it("wartet nicht auf das Telefon, wenn die Kachel dafür ausgeblendet ist", () => {
+    state.current.feed.mails = [mail("1", "Angebot")];
+    state.current.phone.isPending = true;
+    tileChoice.set({ order: [], hidden: ["calls"] });
+    render(<StartPage />);
+    expect(line()).toBe("1 neue Mail");
   });
 
   it("sagt nicht „Alles erledigt“, solange etwas lädt oder nicht antwortet", () => {
@@ -254,6 +352,30 @@ describe("Startseite", () => {
     within(tile("Termine heute")).getByText("10:00–11:00");
   });
 
+  it("sagt vor der Sitzung nicht, es gäbe keine Aufgaben", () => {
+    tileRows.set({ tasks: 1 });
+    state.current.tasks.tasks = [task("Pumpe", "2026-12-14")];
+    state.current.me = "";
+    const { rerender } = render(<StartPage />);
+    expect(tile("Aufgaben").querySelectorAll("li")).toHaveLength(1);
+    state.current.me = "me";
+    rerender(<StartPage />);
+    within(tile("Aufgaben")).getByText("Pumpe");
+  });
+
+  it("behält den Platz, solange erst ein Teil der Postfächer oder Kalender geantwortet hat", () => {
+    tileRows.set({ mails: 4, events: 3 });
+    state.current.feed.mails = [mail("1", "Angebot")];
+    state.current.feed.mailState.isPending = true;
+    state.current.feed.coming = [
+      event("e", "Abnahme", "2026-12-15T09:00:00Z", "2026-12-15T10:00:00Z"),
+    ];
+    state.current.feed.eventState.isPending = true;
+    render(<StartPage />);
+    expect(tile("Neue Mails").querySelectorAll("li")).toHaveLength(4);
+    expect(tile("Termine heute").querySelectorAll("li")).toHaveLength(3);
+  });
+
   it("hakt eine Aufgabe ab und behält den Fokus in der Kachel", () => {
     state.current.tasks.tasks = [task("Pumpe", "2026-12-14")];
     render(<StartPage />);
@@ -263,20 +385,26 @@ describe("Startseite", () => {
     expect(tile("Aufgaben").contains(document.activeElement)).toBe(true);
   });
 
-  it("setzt den Fokus nach dem letzten Haken auf „Alles erledigt“, statt ihn zu verlieren", async () => {
+  it("behält den Fokus auch nach dem letzten Haken in der Kachel", () => {
     state.current.tasks.tasks = [task("Pumpe", "2026-12-14")];
     const { rerender } = render(<StartPage />);
     fireEvent.click(within(tile("Aufgaben")).getByRole("checkbox"));
     state.current.tasks.tasks = [];
     rerender(<StartPage />);
-    const done = screen.getByRole("heading", { name: "Alles erledigt" });
-    await vi.waitFor(() => expect(document.activeElement).toBe(done));
+    screen.getByText("Alles erledigt");
+    expect(tile("Aufgaben").contains(document.activeElement)).toBe(true);
   });
 
-  it("lässt den Fokus, wo er ist, wenn schon nichts ansteht", async () => {
+  it("nennt einen späteren nächsten Termin mit dem Datum, einen ganztägigen ohne Uhrzeit", () => {
+    const later = event("e", "Messe", "2026-12-18T07:30:00Z", "2026-12-18T08:30:00Z");
+    state.current.feed.coming = [later];
+    const { unmount } = render(<StartPage />);
+    screen.getByRole("link", { name: /^Fr\., 18\. Dez\., 08:30, Messe$/ });
+    unmount();
+    const allDay = event("e", "Urlaub", "2026-12-15T23:00:00Z", "2026-12-16T23:00:00Z");
+    state.current.feed.coming = [{ ...allDay, event: { ...allDay.event, showWithoutTime: true } }];
     render(<StartPage />);
-    await new Promise((resolve) => setTimeout(resolve));
-    expect(document.activeElement).toBe(document.body);
+    screen.getByRole("link", { name: "Morgen, Urlaub" });
   });
 
   it("zeigt verpasste Anrufe nur mit Telefonie", () => {
@@ -301,15 +429,15 @@ describe("Startseite", () => {
   it("nennt die Zahl seit dem letzten Besuch dieser Person, beim ersten Mal nichts", () => {
     state.current.feed.mails = [mail("1", "Angebot")];
     const { unmount } = render(<StartPage />);
-    expect(screen.queryByText(/seit Ihrem letzten Besuch/)).toBeNull();
+    expect(screen.queryByText(/seit dem letzten Besuch/)).toBeNull();
     unmount();
     localStorage.setItem("kontext.start.visit", `me ${Date.parse("2026-12-15T06:00:00Z")}`);
     const again = render(<StartPage />);
-    screen.getByText("1 seit Ihrem letzten Besuch");
+    screen.getByText("1 seit dem letzten Besuch");
     again.unmount();
     localStorage.setItem("kontext.start.visit", `anna ${Date.parse("2026-12-15T06:00:00Z")}`);
     render(<StartPage />);
-    expect(screen.queryByText(/seit Ihrem letzten Besuch/)).toBeNull();
+    expect(screen.queryByText(/seit dem letzten Besuch/)).toBeNull();
   });
 });
 
@@ -399,6 +527,72 @@ describe("wohin ein Eintrag führt", () => {
   });
 });
 
+describe("Größe der Kacheln", () => {
+  const ROWS = "kontext.start.rows";
+  const phone = (isPending: boolean) => ({ ...state.current.phone, isPending });
+
+  it("merkt sich die Zeilen erst, wenn alles geladen ist", () => {
+    state.current.feed.mails = [mail("1", "Angebot"), mail("2", "Anfrage")];
+    state.current.tasks.isPending = true;
+    const { rerender } = render(<StartPage />);
+    expect(localStorage.getItem(ROWS)).toBeNull();
+    state.current.tasks.isPending = false;
+    rerender(<StartPage />);
+    expect(JSON.parse(localStorage.getItem(ROWS) ?? "")).toEqual({
+      events: 0,
+      mails: 2,
+      tasks: 0,
+      assigned: 0,
+      chat: 0,
+    });
+  });
+
+  it("hält beim nächsten Laden so viel Platz frei, auch für das Telefon", () => {
+    tileRows.set({ mails: 4, calls: 3 });
+    state.current.phone = phone(true);
+    state.current.feed.mailState.isPending = true;
+    render(<StartPage />);
+    expect(tile("Neue Mails").querySelectorAll("li")).toHaveLength(4);
+    expect(tile("Verpasste Anrufe").querySelectorAll("li")).toHaveLength(3);
+    // Was darin steht, ist noch offen: Kein Satz behauptet, es gäbe nichts.
+    expect(within(tile("Verpasste Anrufe")).queryByText("Keine verpassten Anrufe.")).toBeNull();
+  });
+
+  it("hält „Mir zugewiesen“ den Platz, bis feststeht, ob es ein gemeinsames Postfach gibt", () => {
+    tileRows.set({ assigned: 3 });
+    state.current.ready = false;
+    state.current.assigned = { ...state.current.assigned, exists: false };
+    const { rerender } = render(<StartPage />);
+    expect(tile("Mir zugewiesen").querySelectorAll("li")).toHaveLength(3);
+    state.current.ready = true;
+    rerender(<StartPage />);
+    expect(tiles()).not.toContain("Mir zugewiesen");
+  });
+
+  it("behält die Zeilen einer Kachel, deren Quelle diesmal nicht antwortet", () => {
+    tileRows.set({ tasks: 4 });
+    state.current.tasks = { tasks: [], isPending: false, noAnswer: true };
+    state.current.feed.mails = [mail("1", "Angebot")];
+    render(<StartPage />);
+    expect(JSON.parse(localStorage.getItem(ROWS) ?? "")).toMatchObject({ mails: 1, tasks: 4 });
+  });
+
+  it("zeigt ohne Telefon beim letzten Mal keine Kachel dafür, solange es lädt", () => {
+    state.current.phone = phone(true);
+    render(<StartPage />);
+    expect(tiles()).not.toContain("Verpasste Anrufe");
+  });
+
+  it("nennt den Tag nicht leer, bevor die Sitzung da ist", () => {
+    state.current.me = "";
+    render(<StartPage />);
+    expect(
+      within(tile("Termine heute")).queryByText("Heute stehen keine Termine mehr an."),
+    ).toBeNull();
+    within(tile("Termine heute")).getByRole("status");
+  });
+});
+
 describe("letzter Besuch", () => {
   it("gilt auch, wenn die Sitzung erst nach der Seite da ist", () => {
     localStorage.setItem("kontext.start.visit", `me ${Date.parse("2026-12-15T06:00:00Z")}`);
@@ -407,7 +601,7 @@ describe("letzter Besuch", () => {
     const { rerender } = render(<StartPage />);
     state.current.me = "me";
     rerender(<StartPage />);
-    screen.getByText("1 seit Ihrem letzten Besuch");
+    screen.getByText("1 seit dem letzten Besuch");
   });
 });
 
