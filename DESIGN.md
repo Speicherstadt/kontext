@@ -186,13 +186,13 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 - **Dialoge (`src/components/ui/dialog.tsx`):** zentriert auf dem Desktop, Bottom-Sheet über der Tastatur auf dem Handy.
   `DialogActions` setzt die Hauptaktion ganz rechts, Abbrechen links daneben (`ghost`; ist Abbrechen der sichere Ausweg
   einer Warnung wie bei Link-Warnung und riskantem Anhang, ist es selbst die Hauptaktion), zerstörerische Aktionen über
-  `leading` ganz links. Die Aktionen sind das letzte Element im Dialog und bleiben beim Scrollen am unteren Rand stehen;
-  die Linie darüber erscheint nur, solange darunter noch Inhalt folgt (ohne Scroll-Timeline im Browser und mit
-  „Bewegung reduzieren“ steht sie immer). Fehler des Formulars gehen als `problem` an `DialogActions` statt an das Ende
-  des Inhalts, das weggescrollt sein kann. Die Leiste bleibt am Handy bei höchstens zwei Reihen; was darüber hinausgeht,
-  steht im Inhalt (Löschen einer Terminserie). Fokus kehrt auch bei URL-geöffneten Dialogen zum Auslöser zurück, bei einem
-  Menüeintrag zum Knopf des Menüs, außer etwas anderes hat ihn schon; `Escape` schließt bei offener Combobox-Liste
-  zuerst die Liste.
+  `leading` ganz links. Die Aktionen sind das letzte Element im Dialog und bleiben beim Scrollen am unteren Rand stehen,
+  außer das Fenster ist niedriger als 320 px (400 % Zoom). Die Linie darüber erscheint nur, solange darunter noch Inhalt
+  folgt (ohne Scroll-Timeline im Browser und mit „Bewegung reduzieren“ steht sie immer). Fehler des Formulars gehen als
+  `problem` an `DialogActions` statt an das Ende des Inhalts, das weggescrollt sein kann. Die Leiste bleibt am Handy (ab
+  375 px) bei höchstens zwei Reihen; was darüber hinausgeht, steht im Inhalt (Löschen einer Terminserie). Fokus kehrt auch
+  bei URL-geöffneten Dialogen zum Auslöser zurück, bei einem Menüeintrag zum Knopf des Menüs, außer etwas anderes hat ihn
+  schon; `Escape` schließt bei offener Combobox-Liste zuerst die Liste.
 - **Mail schreiben (`src/features/mail/composer-actions.tsx`, `composer-keys.ts`):** Tab weicht an drei Stellen von der
   sichtbaren Reihenfolge ab. Vom Betreff geht es gleich in den Text, an der Formatierungsleiste vorbei (Umschalt+Tab
   führt vom Text in die Leiste). Nach dem Text und den Anhängen kommen „Senden“ und „Später senden“, erst dann die Knöpfe
@@ -291,7 +291,7 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   - Textfelder treffen `:focus-visible` auch bei Klick und Tipp, der Ring erscheint also auch mit Maus und Finger; das
     ist gewollt.
   - Der Ring steht 2 px außerhalb. Ein Container mit `overflow` braucht dort Innenabstand, ein scrollender (Dialog,
-    Bottom-Sheet) `scroll-py-2`, über stehenden Aktionen unten `scroll-pb-30`, damit ein Feld nahe am Rand beim Fokus
+    Bottom-Sheet) `scroll-py-2`, über stehenden Aktionen unten deren Höhe (`--dialog-foot`), damit ein Feld nahe am Rand beim Fokus
     ganz mit Ring zu sehen ist.
     `e2e/field-focus.spec.ts` prüft das.
 - **Rahmen ohne Fokus:** bleibt `--border` (auf `--bg` rund 1,3:1). Grund: Ein Feld ist über Beschriftung und Lage zu

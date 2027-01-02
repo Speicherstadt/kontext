@@ -89,18 +89,21 @@ export const useVisibleHeight = () =>
       }
       root.style.setProperty("--keyboard-height", `${fit.keyboardHeight}px`);
     };
-    const onResize = () => {
+    const appHeight = () => root.style.getPropertyValue("--app-height");
+    const onChange = () => {
+      const before = appHeight();
       fitToView();
       // Nur über der Tastatur, und nur wenn sie kommt oder ihre Höhe ändert: Wer danach vom Feld
-      // wegscrollt, bleibt dort.
-      if (root.style.getPropertyValue("--app-height")) showFocusedField();
+      // wegscrollt, bleibt dort. Auch beim Scrollen: Hat Safari die Seite ganz hochgeschoben, zeigt
+      // erst ihr Rückweg, dass etwas verdeckt ist.
+      if (appHeight() && appHeight() !== before) showFocusedField();
     };
     fitToView();
-    viewport.addEventListener("resize", onResize);
-    viewport.addEventListener("scroll", fitToView);
+    viewport.addEventListener("resize", onChange);
+    viewport.addEventListener("scroll", onChange);
     return () => {
-      viewport.removeEventListener("resize", onResize);
-      viewport.removeEventListener("scroll", fitToView);
+      viewport.removeEventListener("resize", onChange);
+      viewport.removeEventListener("scroll", onChange);
       root.style.removeProperty("--app-height");
       root.style.removeProperty("--keyboard-height");
     };

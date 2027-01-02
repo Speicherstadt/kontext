@@ -122,6 +122,27 @@ describe("useVisibleHeight", () => {
     expect(scrolledFor("<textarea></textarea>", 508)).toEqual([[{ block: "nearest" }]]);
   });
 
+  it("holt das Feld auch in Sicht, wenn erst das Zurückscrollen der Seite die Tastatur zeigt", () => {
+    document.body.innerHTML = "<input>";
+    const field = document.body.firstElementChild as HTMLElement;
+    field.scrollIntoView = vi.fn();
+    field.focus();
+    // Ganz nach oben geschoben: Unter dem sichtbaren Ausschnitt liegt nichts mehr von der Seite.
+    const viewport = Object.assign(new EventTarget(), { height: 508, offsetTop: 336, scale: 1 });
+    vi.stubGlobal("visualViewport", viewport);
+    vi.spyOn(root, "clientHeight", "get").mockReturnValue(844);
+    const { unmount } = renderHook(() => useVisibleHeight());
+    viewport.dispatchEvent(new Event("resize"));
+    expect(field.scrollIntoView).not.toHaveBeenCalled();
+    viewport.offsetTop = 0;
+    viewport.dispatchEvent(new Event("scroll"));
+    expect(root.style.getPropertyValue("--app-height")).toBe("508px");
+    viewport.dispatchEvent(new Event("scroll"));
+    unmount();
+    document.body.innerHTML = "";
+    expect(field.scrollIntoView).toHaveBeenCalledOnce();
+  });
+
   it("scrollt nicht ohne Tastatur und nicht im Textfeld mit Formatierung", () => {
     expect(scrolledFor("<input>", 844)).toEqual([]);
     expect(scrolledFor('<div contenteditable="true" tabindex="0"></div>', 508)).toEqual([]);

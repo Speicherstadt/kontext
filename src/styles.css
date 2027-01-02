@@ -3,6 +3,9 @@
 @import "@fontsource-variable/geist-mono";
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Hoch genug für Aktionen, die in einem Dialog stehen bleiben (dialog.tsx). Darunter, etwa bei 400 % Zoom
+   (1280 × 1024 wird 320 × 256, WCAG 1.4.10), ließen sie dem Inhalt kaum Platz. */
+@custom-variant tall (@media (height >= 20rem));
 /* Touch in einem Behälter, in den nicht alle Einträge der App-Leiste passen (src/shell/app-shell.tsx). Seine
    Höhe zählt, nicht die des Fensters: Die Tastatur am iPad und Hinweise oben nehmen ihr Platz. */
 @custom-variant flat-touch {

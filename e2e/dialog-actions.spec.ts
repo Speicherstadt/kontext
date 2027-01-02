@@ -143,6 +143,18 @@ test("Termin: Die Linie über den Aktionen zeigt, dass der Inhalt darunter weite
   await expect.poll(line, "Mit „Bewegung reduzieren“ steht sie immer").toBe("1");
 });
 
+test("Termin bei 400 % Zoom: In einem so niedrigen Fenster scrollen die Aktionen mit", async ({
+  page,
+}) => {
+  // 1280 × 1024 bei 400 % (WCAG 1.4.10): Eine stehende Leiste ließe hier kaum Platz für den Inhalt.
+  await page.setViewportSize({ width: 320, height: 256 });
+  const dialog = await openNewEvent(page);
+  const save = dialog.getByRole("button", { name: "Speichern" });
+  await expect(save).not.toBeInViewport();
+  await dialog.evaluate((sheet) => sheet.scrollTo(0, sheet.scrollHeight));
+  await expect(save).toBeInViewport({ ratio: 1 });
+});
+
 const checkProblemInView = async (page: Page) => {
   const dialog = await openNewEvent(page);
   await dialog.getByRole("button", { name: "Speichern" }).click();
