@@ -127,6 +127,13 @@ describe("withoutRefilings", () => {
     expect(changes([entry("1", "destroyed")], ["e1"])).toEqual([null]);
   });
 
+  it("nennt einen Termin aus mehreren Kalendern einmal abgesagt, der nacheinander aus allen verschwand", () => {
+    expect(changes([entry("2", "destroyed"), entry("1", "destroyed")], [])).toEqual([
+      "cancelled",
+      null,
+    ]);
+  });
+
   it("nennt abgesagt, was in einen Kalender wechselte, den die Person nicht sieht", () => {
     expect(changes([entry("1", "destroyed")], [])).toEqual(["cancelled"]);
   });

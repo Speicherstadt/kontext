@@ -4,9 +4,10 @@
  * calendar, an address book or a mail folder (crates/common/src/storage/index/build.rs, `log_share_notification`); Stalwart keeps
  * them 30 days (`expungeShareNotifyAfter`). A CalendarEventNotification (draft-ietf-jmap-calendars)
  * lives in the calendar's account when someone else changed an event there, or an organizer's
- * update came in (crates/groupware/src/calendar/storage.rs, itip.rs); only others see it
- * (`can_view` in crates/groupware/src/calendar/notification.rs). Destroying either clears it for
- * the person only (crates/jmap/src/{share,calendar_event}_notification/set.rs).
+ * update came in (crates/groupware/src/calendar/notification/change.rs,
+ * crates/groupware/src/scheduling/ingest/merge.rs); only others see it (`can_view` in
+ * crates/groupware/src/calendar/notification/mod.rs). Destroying either clears it for the person
+ * only (crates/jmap/src/{share,calendar_event}_notification/set.rs).
  */
 import { ACCOUNT_NAME } from "../../server/stalwart-setup";
 import type { CalendarEvent } from "./jscalendar";
@@ -103,7 +104,7 @@ const patchBetween = (before: CalendarEvent | null, after: CalendarEvent | null)
  * crates/groupware/src/calendar/notification/change.rs). `history` sind die `destroyed` und
  * `created` dieser Termine, neueste zuerst; `existing` die Termine, die die Person noch sieht: Wer
  * nur aus einem von mehreren Kalendern verschwindet, hat kein `created`. Ein später gelöschter
- * Termin bleibt abgesagt, denn auf sein letztes `destroyed` folgt nichts.
+ * Termin bleibt abgesagt, und zwar einmal: Nur auf sein letztes `destroyed` folgt nichts.
  */
 export const withoutRefilings = (
   notices: EventNotice[],
@@ -115,8 +116,8 @@ export const withoutRefilings = (
     if (notice.type !== "destroyed" || !eventId) return notice;
     const ofEvent = history.filter((other) => other.calendarEventId === eventId);
     const next = ofEvent[ofEvent.findIndex((other) => other.id === notice.id) - 1];
+    if (!next && !existing.has(eventId)) return notice;
     const arrival = next?.type === "created" ? next : null;
-    if (!arrival && !existing.has(eventId)) return notice;
     const eventPatch = arrival ? patchBetween(notice.event, arrival.event) : {};
     return { ...notice, type: "updated", eventPatch };
   });
