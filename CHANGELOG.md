@@ -34,8 +34,13 @@ Versions without an entry are left out.
   with it, “Send” and the attached files stay, and the formatting bar is one row that scrolls sideways. Before, a
   reply could leave no room for the text at all (#849).
 - **Upgrade** Stalwart 1.4.0: make a backup, then raise `STALWART_VERSION=1.4.0` in `deploy/.env` (Quadlet:
-  `Image=…/stalwart:v1.4.0`) with this release, not before (installation guide, "Stalwart 1.4.0"). Kontext does not
-  need `STALWART_UPDATE_ROLE_PERMISSIONS=true`; once it was used, there is no way back to 1.3.2 without the backup.
+  `Image=…/stalwart:v1.4.0`) with this release, not before (installation guide, "Stalwart 1.4.0"). Only the links
+  below need `STALWART_UPDATE_ROLE_PERMISSIONS=true`; once it was used, there is no way back to 1.3.2 without the backup.
+- Calendar: “Link for people outside” lets someone without an account, such as a tax advisor or a club, subscribe to a
+  calendar of yours or of a shared mailbox. It shows busy times only or details too, never attendees, and can expire,
+  get a new address or be deleted; the administration can turn all links off (#871). **Upgrade** It needs Stalwart
+  1.4.0; servers set up earlier also need new rights in the default roles, and every server a reload of Caddy
+  (installation guide, "Links for people outside").
 - Calendar: with Stalwart 1.4.0, saving an appointment keeps the organizer's own “tentative” or “declined”, and
   importing a file counts an appointment that is already there as skipped, not as failed.
 - Calendar: the day you picked is now filled in the small month, in the week and in the month; before, it was nowhere
@@ -70,6 +75,8 @@ Versions without an entry are left out.
   they kept the rights they had.
 - On tablets and other touch screens, the icons in the bar on the left are larger and easier to hit. In a low window,
   such as a phone held sideways, they keep that size and the bar scrolls.
+- On phones and tablets, tapping an open selection box again closes it, for example the calendar of a new appointment.
+  Before, it opened again at once.
 
 ## 0.2.4 – 2026-12-29
 

@@ -12,6 +12,7 @@ import { AssistantSection } from "@/features/company/assistant-section";
 import { AuditSection } from "@/features/company/audit-section";
 import { BackupSection } from "@/features/company/backup-section";
 import { BrandingSection } from "@/features/company/branding-section";
+import { CalendarLinksSection } from "@/features/company/calendar-links-section";
 import { ChatSection } from "@/features/company/chat-section";
 import { EmployeesSection } from "@/features/company/employees-section";
 import { EncryptionGatewaySection } from "@/features/company/encryption-gateway-section";
@@ -125,6 +126,7 @@ const CONTENT: Record<Section, () => ReactNode> = {
     <>
       <ExternalHintSection />
       <SenderLogosSection />
+      <CalendarLinksSection />
     </>
   ),
   "company-smime": () => <SmimeAuthoritiesSection />,
