@@ -3,6 +3,8 @@
 @import "@fontsource-variable/geist-mono";
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Touch in einem Fenster, in das nicht alle Einträge der App-Leiste passen (src/shell/app-shell.tsx). */
+@custom-variant flat-touch (@media (pointer: coarse) and (max-height: 735px));
 
 /* Design tokens from the mockups (zinc, Geist). Light by default; `.on-paper` keeps them light in the
    dark theme too, for what goes out on white (the signature's editor). */

@@ -1,7 +1,7 @@
 /** The frame of every logged-in page: the app rail on the left (desktop), the page beside it. */
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Keyboard, LogOut, Phone, Search, Settings, ShieldUser } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useAuth } from "@/auth/auth";
 import { useSession } from "@/auth/session";
 import { useIsCompanyAdmin } from "@/company-core/queries";
@@ -56,7 +56,7 @@ const UserMenu = () => {
           <button
             type="button"
             aria-label={name}
-            className="tap-area flex pointer-coarse:shrink-0 items-center justify-center rounded-full outline-offset-2"
+            className="tap-area flex items-center justify-center rounded-full outline-offset-2"
           >
             <AccountAvatar name={name} size={30} />
           </button>
@@ -82,9 +82,12 @@ const UserMenu = () => {
   );
 };
 
-/** Bei Touch 44 px (DESIGN.md, „Tippziele“), auch im flachen Fenster: Dort scrollt die Leiste. */
+/**
+ * Bei Touch 44 px (DESIGN.md, „Tippziele“), auch im flachen Fenster: Dort scrollt die Leiste.
+ * Der Fokusring liegt über dem Nachbarn, sonst verdeckte ihn der offene Bereich darunter.
+ */
 const railEntry =
-  "flex size-10 pointer-coarse:size-11 pointer-coarse:shrink-0 items-center justify-center rounded-[10px] hover:bg-hover";
+  "flex size-10 pointer-coarse:size-11 pointer-coarse:shrink-0 items-center justify-center rounded-[10px] hover:bg-hover focus-visible:z-10";
 
 export const railButton = (active: boolean) =>
   cn(railEntry, active ? "bg-subtle text-fg" : "text-muted hover:text-fg");
@@ -95,6 +98,24 @@ const railLabel = (to: string, label: string, badges: AppBadges, unsavedDocument
     ? m.nav_documents_unsaved()
     : badgeLabel(to, label, badges[to] ?? 0);
 
+/**
+ * Solange unten etwas folgt, blendet die Leiste dort aus: Die Einträge enden je nach Höhe genau am Rand und
+ * sähen sonst vollständig aus. Der Streifen hat am Ende eigenen Platz, sonst verdeckte er das Benutzermenü.
+ */
+const railFade =
+  "flat-touch:scroll-pb-10 flat-touch:pb-0 flat-touch:after:pointer-events-none flat-touch:after:sticky flat-touch:after:bottom-0 flat-touch:after:h-10 flat-touch:after:w-full flat-touch:after:shrink-0 flat-touch:after:bg-linear-to-t flat-touch:after:from-side flat-touch:after:to-transparent";
+
+/** Holt den offenen Bereich ins Bild, auch wenn sein Eintrag (Telefon, Verwaltung) erst nachkommt. */
+const useOpenEntryInView = (pathname: string, entries: number) => {
+  const rail = useRef<HTMLElement>(null);
+  const app = pathname.split("/")[1];
+  // biome-ignore lint/correctness/useExhaustiveDependencies: nur bei einem anderen Bereich oder neuen Einträgen
+  useLayoutEffect(() => {
+    rail.current?.querySelector("[aria-current='page']")?.scrollIntoView({ block: "nearest" });
+  }, [app, entries]);
+  return rail;
+};
+
 const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const badges = useAppBadges();
@@ -102,12 +123,18 @@ const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
   const phone = usePhoneNav();
   const admin = useAdminNav();
   const { unsaved } = useFrameState();
+  const items = useNavItems();
+  const rail = useOpenEntryInView(pathname, items.length + Number(phone) + Number(admin));
   return (
     <nav
+      ref={rail}
       aria-label={m.nav_apps()}
       data-app-bar
       // Im flachen Fenster scrollt die Leiste; mit der Maus werden die Einträge vorher niedriger.
-      className="hidden h-full w-[60px] shrink-0 flex-col items-center gap-1.5 pointer-coarse:gap-0.5 scroll-py-2 overflow-y-auto border-r border-border bg-side py-3.5 md:flex"
+      className={cn(
+        "hidden h-full w-[60px] shrink-0 flex-col items-center gap-1.5 pointer-coarse:gap-0.5 scroll-py-2 overflow-y-auto overscroll-contain border-r border-border bg-side py-3.5 md:flex",
+        railFade,
+      )}
     >
       <div
         aria-hidden="true"
@@ -115,7 +142,7 @@ const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
       >
         K
       </div>
-      {useNavItems().map(({ to, label, icon: Icon }) => {
+      {items.map(({ to, label, icon: Icon }) => {
         const active = pathname.startsWith(to);
         return (
           <Tooltip key={to} label={label()} side="right">
@@ -150,7 +177,7 @@ const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
           </Link>
         </Tooltip>
       ) : null}
-      <div className="flex-1" />
+      <div className="flex-1 pointer-coarse:min-h-2.5" />
       <Tooltip label={m.search_all_open()} shortcut="searchAll" side="right">
         <button
           type="button"

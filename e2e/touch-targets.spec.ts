@@ -70,6 +70,26 @@ const openInbox = async (page: Page) => {
   await expect(page.getByRole("list", { name: "Posteingang" })).toBeVisible();
 };
 
+/** Die Farben am Fokusring (2 px Abstand, 2 px breit), mittig unter dem Eintrag. */
+const ringBelow = async (page: Page, entry: Locator) => {
+  const { x, y, width, height } = (await entry.boundingBox())!;
+  const shot = await page.screenshot({
+    clip: { x: Math.round(x + width / 2), y: Math.round(y + height + 2), width: 1, height: 2 },
+  });
+  return page.evaluate(
+    async (src) => {
+      const image = new Image();
+      image.src = src;
+      await image.decode();
+      const canvas = Object.assign(document.createElement("canvas"), { width: 1, height: 2 });
+      const context = canvas.getContext("2d")!;
+      context.drawImage(image, 0, 0);
+      return [0, 1].map((row) => [...context.getImageData(0, row, 1, 1).data.slice(0, 3)].join());
+    },
+    `data:image/png;base64,${shot.toString("base64")}`,
+  );
+};
+
 const noSidewaysScroll = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>("body *")]
@@ -308,6 +328,53 @@ test.describe("Tippziele am Tablet", () => {
     }
   });
 
+  test("am Handy quer steht der offene Bereich in der App-Leiste im Bild, und sie zeigt, dass es weitergeht", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await loginAt(page, "/settings", "jonas");
+    const apps = page.getByRole("navigation", { name: "Apps" });
+    await expect(apps.getByRole("link", { name: "Verwaltung", exact: true })).toBeVisible();
+    const open = apps.getByRole("link", { name: "Einstellungen", exact: true });
+    await expect(open).toHaveAttribute("aria-current", "page");
+    await expect(open).toBeInViewport({ ratio: 1 });
+
+    // Der Streifen am unteren Rand blendet aus, was dort anfängt, am Ende aber nicht das Benutzermenü.
+    const fade = await apps.evaluate((bar) => {
+      const { position, height } = getComputedStyle(bar, "::after");
+      bar.scrollTo({ top: bar.scrollHeight });
+      return { position, height: Number.parseFloat(height) };
+    });
+    expect(fade).toEqual({ position: "sticky", height: 40 });
+    const menu = (await apps.getByRole("button", { name: /^jonas@/ }).boundingBox())!;
+    expect(menu.y + menu.height).toBeLessThanOrEqual(390 - fade.height);
+  });
+
+  test.describe("mit Tastatur", () => {
+    test.use({ deviceScaleFactor: 1, colorScheme: "light" });
+
+    test("verdeckt der aktive Eintrag der App-Leiste den Fokusring darüber nicht", async ({
+      page,
+    }) => {
+      await loginAt(page, "/mail", "jonas");
+      const apps = page.getByRole("navigation", { name: "Apps" });
+      for (const [path, name] of [
+        ["/mail", "Start"],
+        ["/settings", "Verwaltung"],
+      ] as const) {
+        await page.goto(path);
+        const entry = apps.getByRole("link", { name, exact: true });
+        await expect(entry).toBeVisible();
+        await page.keyboard.press("Tab");
+        await entry.focus();
+        const fg = await entry.evaluate((element) =>
+          getComputedStyle(element).outlineColor.match(/\d+/g)!.slice(0, 3).join(),
+        );
+        expect(await ringBelow(page, entry), name).toEqual([fg, fg]);
+      }
+    });
+  });
+
   test("„Auswählen“ über Mails und Kontakten reagiert auf 44 px Höhe", async ({ page }) => {
     await openInbox(page);
     const select = page.getByRole("button", { name: "Auswählen", exact: true });
@@ -361,4 +428,14 @@ test("mit der Maus bleiben Knöpfe und Felder, wie sie sind, auch im schmalen Fe
       "none",
     );
   }
+});
+
+test("mit der Maus werden die Einträge der App-Leiste im flachen Fenster niedriger, statt zu scrollen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1180, height: 560 });
+  await loginAt(page, "/mail", "jonas");
+  const apps = page.getByRole("navigation", { name: "Apps" });
+  await expect(apps.getByRole("link", { name: "Verwaltung", exact: true })).toBeVisible();
+  expect(await apps.evaluate((bar) => bar.scrollHeight - bar.clientHeight)).toBe(0);
 });
