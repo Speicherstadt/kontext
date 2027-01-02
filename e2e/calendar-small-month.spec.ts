@@ -165,6 +165,29 @@ test.describe("Kleiner Monat", () => {
     await expect(mini(page, "2026-10-29")).toBeFocused();
   });
 
+  test("holt mit der Taste T den Fokus nicht zurück, wenn man daneben geklickt hat", async ({
+    page,
+  }) => {
+    await open(page, "");
+    await mini(page, TODAY).focus();
+    await page.locator("aside").getByText("Oktober 2026", { exact: true }).click();
+    await expect(mini(page, TODAY)).not.toBeFocused();
+    await page.keyboard.press("t");
+    await expect(page.locator("[data-mini-day]:focus")).toHaveCount(0);
+  });
+
+  test("bleibt stehen, wenn „Heute“ mit Strg in einem neuen Tab aufgeht", async ({ page }) => {
+    await open(page, "?date=2026-07-15");
+    await expect(mini(page, "2026-07-15")).toBeVisible();
+    const tab = page.context().waitForEvent("page");
+    await page
+      .getByRole("link", { name: "Heute", exact: true })
+      .click({ modifiers: ["ControlOrMeta"] });
+    await tab;
+    await expect(page).toHaveURL(/date=2026-07-15/);
+    await expect(mini(page, "2026-07-15")).toBeVisible();
+  });
+
   test("bleibt beim geblätterten Monat, wenn man einen Termin öffnet", async ({ page }) => {
     const client = jmapAs("jonas");
     const accountId = await personalAccountId("jonas");
