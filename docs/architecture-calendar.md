@@ -32,7 +32,7 @@ it was sent to; an event right before or after it thus stays busy (`withoutEvent
 Stalwart only answers from calendars whose availability you may read (`mayReadFreeBusy` or
 `mayReadItems` in `shareWith`), and leaves out events set to “Free”
 (`freeBusyStatus: "free"`, “Show as” in the editor), secret or cancelled ones
-(crates/jmap/src/principal/availability.rs). Calendars with `includeInAvailability: "none"` do not count.
+(crates/jmap/src/principal/availability/events.rs). Calendars with `includeInAvailability: "none"` do not count.
 If you may read the availability of none of the calendars someone can access, their shared mailboxes
 included, Stalwart 1.3.2 answers `forbidden` and the editor shows “No info”.
 
@@ -71,7 +71,7 @@ showing up under “Shared with me”.
   Stalwart 1.2 keeps them as `x:Account` with `@type: "Resource"` (`kind: "room" | "equipment"`,
   `booking: Automatic | Manual`, `Duration` in JMAP as milliseconds). `Principal/get` returns rooms as
   `type: "location"` and equipment as `type: "resource"` (`crates/jmap/src/principal/get.rs`);
-  `Principal/getAvailability` works directly for them (`principal/availability.rs`). In the event they are
+  `Principal/getAvailability` works directly for them (`principal/availability/mod.rs`). In the event they are
   entered per RFC 8984 §4.4.6 with `kind: "location"` or `"resource"`; Stalwart answers invitations
   automatically via iTIP, and managers (`delegateIds`) see the resource's calendar in their JMAP session.
 - **View:** on the desktop one row per attendee with bars across the day, the chosen time framed; on the
