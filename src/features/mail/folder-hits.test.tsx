@@ -59,7 +59,8 @@ afterEach(cleanup);
 
 it("findet „Vertraulich gesendet“, das in der Seitenleiste unter den Standardordnern steht", () => {
   filter("vertraulich");
-  expect(hits()).toEqual([expect.stringContaining("Vertraulich gesendet")]);
+  expect(hits()).toEqual(["Vertraulich gesendet2"]);
+  expect(screen.getByRole("link").getAttribute("href")).toBe("/secure");
 });
 
 it("nennt „Markiert“ eines anderen Postfachs nur, wenn dort etwas markiert ist", async () => {

@@ -352,6 +352,30 @@ describe("Startseite", () => {
     within(tile("Termine heute")).getByText("10:00–11:00");
   });
 
+  it("sagt vor der Sitzung nicht, es gäbe keine Aufgaben", () => {
+    tileRows.set({ tasks: 1 });
+    state.current.tasks.tasks = [task("Pumpe", "2026-12-14")];
+    state.current.me = "";
+    const { rerender } = render(<StartPage />);
+    expect(tile("Aufgaben").querySelectorAll("li")).toHaveLength(1);
+    state.current.me = "me";
+    rerender(<StartPage />);
+    within(tile("Aufgaben")).getByText("Pumpe");
+  });
+
+  it("behält den Platz, solange erst ein Teil der Postfächer oder Kalender geantwortet hat", () => {
+    tileRows.set({ mails: 4, events: 3 });
+    state.current.feed.mails = [mail("1", "Angebot")];
+    state.current.feed.mailState.isPending = true;
+    state.current.feed.coming = [
+      event("e", "Abnahme", "2026-12-15T09:00:00Z", "2026-12-15T10:00:00Z"),
+    ];
+    state.current.feed.eventState.isPending = true;
+    render(<StartPage />);
+    expect(tile("Neue Mails").querySelectorAll("li")).toHaveLength(4);
+    expect(tile("Termine heute").querySelectorAll("li")).toHaveLength(3);
+  });
+
   it("hakt eine Aufgabe ab und behält den Fokus in der Kachel", () => {
     state.current.tasks.tasks = [task("Pumpe", "2026-12-14")];
     render(<StartPage />);
