@@ -89,7 +89,7 @@ const FolderPage = ({ accountId, mailboxParam, search }: Props) => {
   return (
     <MailLayout
       search={search}
-      sidebar={<MailSidebar accountId={accountId} mailbox={mailbox} />}
+      sidebar={<MailSidebar accountId={accountId} mailbox={mailbox} open={search.folders} />}
       list={
         mailbox ? (
           <MessageList accountId={accountId} mailbox={mailbox} search={search} />

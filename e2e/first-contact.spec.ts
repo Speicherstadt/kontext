@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { assertSetOk } from "../src/jmap/client";
 import { address, jmapAs, login, mailboxWithRole, personalAccountId, unique } from "./helpers";
+import { atRest } from "./motion";
 import { deliverMail } from "./protocols";
 
 /** The visible mark; its explanation is a tooltip and read out with it. */
@@ -172,6 +173,7 @@ test.describe("Hinweis „Erster Kontakt“", () => {
       await open(page, first);
       await expect(mark(row(page, first))).toBeVisible();
       await expect(mark(page.locator("main li[aria-current='true'] header"))).toBeVisible();
+      await atRest(page);
       const { violations } = await new AxeBuilder({ page })
         .include("main li[aria-current='true'] header")
         .include('ul[aria-label="Posteingang"]')

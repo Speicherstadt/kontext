@@ -50,6 +50,7 @@ describe("MailCard zugeklappt", () => {
           copies: [],
         }}
         open={false}
+        byHand={false}
         selected={false}
         onToggle={() => undefined}
         onJump={() => undefined}
