@@ -103,8 +103,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Bildschirm, der einen anderen auf- und zuklappt, übernimmt dessen Gerüst; `e2e/phone-folders.spec.ts` misst es.
 - **Scrollbar:** dünn in `--border` (`scrollbar-width: thin`).
 - **Klickzeiger:** Buttons und jedes `label` mit einer aktiven Checkbox oder einem aktiven Radio zeigen ihn über
-  `src/styles.css`, beim Label auch über dem Text, der mitschaltet; nie `cursor-pointer` von Hand an solchen
-  Labels.
+  `src/styles.css`, beim Label auch über dem Text, der mitschaltet; ebenso das Label einer aktiven Auswahl
+  (`Select`), um sie herum oder mit `htmlFor` direkt davor. Labels von Text-, Datums- und Zeitfeldern zeigen ihn
+  nicht, in diese Felder tippt man. Nie `cursor-pointer` von Hand an solchen Labels.
 - **Keine toten Ränder:** Was wie ein Bedienelement aussieht, reagiert bis an seinen gezeichneten Rand, mit der Maus
   und bei Touch.
     - Eine Zeile, die beim Überfahren aufleuchtet, öffnet überall, nur die Spalte mit dem Kästchen schaltet dieses; der
