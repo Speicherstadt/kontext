@@ -60,6 +60,7 @@ const snooze = (route: Record<string, string>, count: 0 | 1, folderId?: string) 
       allPicked={false}
       onPickAll={f}
       onClear={f}
+      onMoved={f}
       onLeave={f}
       folderId={folderId}
       inJunk={false}

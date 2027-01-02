@@ -76,7 +76,7 @@ The images don't update themselves (not with Podman auto-update either): a new o
 
 ## Stalwart 1.4.0 { #stalwart-140 }
 
-Make a backup, then raise `STALWART_VERSION=1.4.0` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.4.0`) together with the new Kontext version, not before: with an older one, saving an appointment in the event editor sets the organizer's own “tentative” or “declined” to “accepted”.
+Make a backup, then raise `STALWART_VERSION=1.4.0` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.4.0`) together with the new Kontext version, not before: with an older one, saving an appointment in the event editor sets the organizer's own “tentative” or “declined” to “accepted”, and moving a mail into a colleague's mailbox loses its [internal notes and assignment](mail-team.md#notes) without asking.
 
 - **No extra step:** Stalwart's changelog asks for `STALWART_UPDATE_ROLE_PERMISSIONS=true` to add rights for its new calendar links. Kontext does not use them, and Caddy does not route the links' address (`/calfeed`), so they don't work from outside.
 - **If you set the variable anyway,** the default roles also get back rights newer than Stalwart 1.0 that you removed from them. A right listed under the role's `disabledPermissions` stays off.
