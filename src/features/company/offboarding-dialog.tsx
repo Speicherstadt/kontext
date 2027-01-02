@@ -3,7 +3,7 @@ import { type ReactNode, useState } from "react";
 import { type Company, type Employee, offboard } from "@/company-core/api";
 import { useCompanyChange } from "@/company-core/queries";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -123,18 +123,15 @@ export const OffboardingDialog = ({
             </Label>
           </>
         ) : null}
-        {problem ? (
-          <p role="alert" className="m-0 text-[13px] text-danger">
-            {problem}
-          </p>
-        ) : null}
-        <ConfirmButton
-          danger
-          label={m.company_offboarding_run()}
-          question={m.company_offboarding_confirm({ name })}
-          disabled={run.isPending}
-          onConfirm={() => void submit()}
-        />
+        <DialogActions problem={problem}>
+          <ConfirmButton
+            danger
+            label={m.company_offboarding_run()}
+            question={m.company_offboarding_confirm({ name })}
+            disabled={run.isPending}
+            onConfirm={() => void submit()}
+          />
+        </DialogActions>
       </div>
     </Dialog>
   );

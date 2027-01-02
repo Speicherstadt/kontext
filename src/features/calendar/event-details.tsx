@@ -215,6 +215,7 @@ export const EventDetails = ({ event, series, onEdit, onDuplicate, onDone }: Pro
           ))}
         </fieldset>
       ) : null}
+      {actions.deletion === "series" ? <SeriesDeletion actions={actions} /> : null}
       <DialogActions className="justify-start">
         {actions.editable ? (
           <Button variant="primary" onClick={onEdit}>
@@ -234,31 +235,34 @@ export const EventDetails = ({ event, series, onEdit, onDuplicate, onDone }: Pro
           </Button>
         ) : null}
         <div className="flex-1" />
-        <DeleteButtons actions={actions} />
+        {actions.deletion === "single" ? (
+          <Button variant="danger" onClick={() => void actions.removeOne()}>
+            {m.calendar_event_delete()}
+          </Button>
+        ) : null}
       </DialogActions>
       {task ? <TaskDialog starts={[task]} onClose={() => setTask(null)} /> : null}
     </div>
   );
 };
 
-/** Löschen wie im Menü (event-menu.tsx), ohne Rückfrage: einen Termin, eine Serie oder ab hier. */
-const DeleteButtons = ({ actions }: { actions: ReturnType<typeof useEventActions> }) =>
-  actions.deletion === "series" ? (
-    <>
-      <Button variant="outline" onClick={() => void actions.removeOne()}>
-        {m.calendar_delete_this()}
-      </Button>
-      {actions.removeFollowing ? (
-        <Button variant="outline" onClick={() => void actions.removeFollowing?.()}>
-          {m.calendar_delete_following()}
-        </Button>
-      ) : null}
-      <Button variant="danger" onClick={() => void actions.removeSeries()}>
-        {m.calendar_delete_series()}
-      </Button>
-    </>
-  ) : actions.deletion === "single" ? (
-    <Button variant="danger" onClick={() => void actions.removeOne()}>
-      {m.calendar_event_delete()}
+/**
+ * Löschen wie im Menü (event-menu.tsx), ohne Rückfrage: einen Termin, ab hier oder die Serie. Über den
+ * Aktionen, nicht darin: Mit drei Knöpfen mehr füllte die stehende Leiste am Handy ein Drittel des
+ * Bildschirms.
+ */
+const SeriesDeletion = ({ actions }: { actions: ReturnType<typeof useEventActions> }) => (
+  <div className="flex flex-wrap gap-2">
+    <Button variant="outline" onClick={() => void actions.removeOne()}>
+      {m.calendar_delete_this()}
     </Button>
-  ) : null;
+    {actions.removeFollowing ? (
+      <Button variant="outline" onClick={() => void actions.removeFollowing?.()}>
+        {m.calendar_delete_following()}
+      </Button>
+    ) : null}
+    <Button variant="danger" onClick={() => void actions.removeSeries()}>
+      {m.calendar_delete_series()}
+    </Button>
+  </div>
+);

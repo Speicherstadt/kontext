@@ -75,11 +75,11 @@ const RecoveryStep = ({ locked, onDone }: { locked: LockedKey; onDone: () => voi
         <Checkbox checked={kept} onChange={(event) => setKept(event.target.checked)} />
         {m.pgp_recovery_kept()}
       </label>
-      <div className="flex justify-end">
+      <DialogActions>
         <Button variant="primary" disabled={!kept} onClick={onDone}>
           {m.pgp_save_key()}
         </Button>
-      </div>
+      </DialogActions>
     </div>
   );
 };

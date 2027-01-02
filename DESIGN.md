@@ -189,7 +189,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   `leading` ganz links. Die Aktionen sind das letzte Element im Dialog und bleiben beim Scrollen am unteren Rand stehen;
   die Linie darüber erscheint nur, solange darunter noch Inhalt folgt (ohne Scroll-Timeline im Browser und mit
   „Bewegung reduzieren“ steht sie immer). Fehler des Formulars gehen als `problem` an `DialogActions` statt an das Ende
-  des Inhalts, das weggescrollt sein kann. Fokus kehrt auch bei URL-geöffneten Dialogen zum Auslöser zurück, bei einem
+  des Inhalts, das weggescrollt sein kann. Die Leiste bleibt am Handy bei höchstens zwei Reihen; was darüber hinausgeht,
+  steht im Inhalt (Löschen einer Terminserie). Fokus kehrt auch bei URL-geöffneten Dialogen zum Auslöser zurück, bei einem
   Menüeintrag zum Knopf des Menüs, außer etwas anderes hat ihn schon; `Escape` schließt bei offener Combobox-Liste
   zuerst die Liste.
 - **Mail schreiben (`src/features/mail/composer-actions.tsx`, `composer-keys.ts`):** Tab weicht an drei Stellen von der

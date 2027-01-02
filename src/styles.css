@@ -721,6 +721,19 @@
   padding-bottom: max(env(safe-area-inset-bottom), 8px);
 }
 
+/* Höhe eines Dialogs und ab `md` seine Mitte, auf ganze Pixel: Endete er auf einem halben, schnitte der
+   Browser Inhalt und Aktionen dort gemeinsam an, und unter den Aktionen schiene eine Zeile Inhalt durch.
+   Gerade Höhe, weil `-translate-y-1/2` sie halbiert. Ohne `round()` bleibt es beim halben Pixel. */
+@utility dialog-fit {
+  --dialog-space: min(92dvh, calc(var(--app-height, 100dvh) - var(--safe-top) - 8px));
+  --dialog-room: var(--dialog-space);
+  --dialog-middle: calc(var(--app-height, 100dvh) / 2);
+  @supports (width: round(down, 1px, 1px)) {
+    --dialog-room: round(down, var(--dialog-space), 2px);
+    --dialog-middle: round(down, calc(var(--app-height, 100dvh) / 2), 1px);
+  }
+}
+
 /* Die Linie über den Aktionen eines Dialogs (dialog.tsx) zeigt, dass der Inhalt unter ihnen weitergeht,
    und fehlt, sobald er ganz zu sehen ist. Ein Browser ohne Scroll-Timeline zeigt sie
    immer, ebenso „Bewegung reduzieren“. */
