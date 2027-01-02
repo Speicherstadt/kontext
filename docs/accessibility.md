@@ -66,6 +66,7 @@ A machine only finds part of the problems, though. Whether a label is understand
 
 - **Manual testing:** a complete pass with NVDA, VoiceOver and TalkBack is still pending, as is a test following the BITV test procedure by an independent body.
 - **Mails from outside:** how accessible a received HTML mail is depends on its sender.
+- **A link's target:** the mouse cannot be moved onto the line that shows it, which WCAG 1.4.13 requires.
 - **Zooming on the phone:** pinch-to-zoom is not possible (see [On the phone](#on-the-phone)); a strict reading of WCAG 1.4.4 requires it.
 - **Forced colors:** the size and color menus of the editor do not show the current choice.
 - **Video calls:** there are no live captions yet.

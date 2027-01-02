@@ -15,6 +15,7 @@ Jump to: [Move around](#move) · [Date and time](#dates) · [Write mail](#write)
 
 - **Skip to content** is the first tab stop (visible once focused): past the app bar and sidebar to the mail list, contact list or page content.
 - **Dialogs and menus** keep the focus; Escape closes them and the focus returns to what opened them. A new dialog starts in the first field.
+- **A [link's target](mail-security.md#links)** covering text: Escape hides it, without moving mouse or focus.
 - **Small month in the calendar:** one tab stop. Arrow keys go day by day (up and down by a week), Page Up and Page Down by a month, Enter shows the day.
 
 ## Date and time fields { #dates }
