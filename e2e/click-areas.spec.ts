@@ -19,6 +19,23 @@ const deadPoints = (box: Locator) =>
       }).length;
   });
 
+/** Punkte auf der Mittellinie von `target`, auf denen etwas anderes darüber liegt. */
+const coveredPoints = (target: Locator) =>
+  target.evaluate((element) => {
+    const { left, top, width, height } = element.getBoundingClientRect();
+    return Array.from({ length: Math.floor(width) - 1 }, (_, step) => step + 1).filter(
+      (x) => !element.contains(document.elementFromPoint(left + x, top + height / 2)),
+    );
+  });
+
+/** Fokus wie mit der Tastatur, damit der Ring erscheint. */
+const tabTo = async (page: Page, target: Locator) => {
+  await target.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(target).toBeFocused();
+};
+
 const createTask = async (page: Page, title: string) => {
   const response = await page.request.post("/api/tasks", {
     data: { accountId: await personalAccountId("jonas"), title, dueDate: berlinDay() },
@@ -73,6 +90,10 @@ test.describe("Klickflächen", () => {
       const entry = page.getByRole("listitem").filter({ has: link }).last();
       await expect(entry).toBeVisible();
       expect(await deadPoints(entry)).toBe(0);
+      // Den Fokusring trägt die Zeile, denn der Link darin zeigt keinen.
+      await tabTo(page, link);
+      await expect(entry).toHaveCSS("outline-style", "solid");
+      await expect(entry).toHaveCSS("outline-width", "2px");
       const line = (await entry.boundingBox())!;
       await page.mouse.click(line.x + 20, line.y + line.height / 2);
       await expect(page).toHaveURL(/\/tasks\?task=/);
@@ -81,20 +102,68 @@ test.describe("Klickflächen", () => {
     }
   });
 
+  test("Aufgaben: Der Zeiger über dem Kasten der Suche ist der Textzeiger", async ({ page }) => {
+    await loginAt(page, "/tasks");
+    const box = page.locator("label", { has: page.getByPlaceholder("Aufgaben suchen") });
+    await expect(box).toHaveCSS("cursor", "text");
+  });
+
+  test.describe("am Tablet", () => {
+    test.use({ viewport: { width: 1024, height: 1366 }, hasTouch: true, isMobile: true });
+
+    test("Aufgaben: Ein Tipp rechts in der Zeile öffnet, kein unsichtbarer Papierkorb", async ({
+      page,
+    }) => {
+      const title = unique("Tablet");
+      await loginAt(page, "/tasks");
+      await createTask(page, title);
+      try {
+        await page.reload();
+        const link = page.getByRole("link", { name: new RegExp(title) });
+        await expect(link).toBeVisible();
+        const box = (await page.locator("div.group", { has: link }).boundingBox())!;
+        await page.touchscreen.tap(box.x + box.width - 20, box.y + 20);
+        await expect(page).toHaveURL(/task=/);
+      } finally {
+        await deleteTask(page, title);
+      }
+    });
+  });
+
   test("Einstellungen: Der Umschalter der Signatur reagiert bis an den Rand", async ({ page }) => {
     await loginAt(page, "/settings?section=signature");
     const modes = page.getByRole("group", { name: "Signatur bearbeiten als" }).first();
     await expect(modes).toBeVisible();
     expect(await deadPoints(modes)).toBe(0);
+
+    // Auch mit dem Fokus der Tastatur nimmt ein Teil dem Nachbarn nichts weg.
+    const [editor, html] = ["Editor", "HTML"].map((name) => modes.getByRole("button", { name }));
+    await tabTo(page, editor!);
+    expect(await coveredPoints(html!)).toEqual([]);
   });
 
-  test("Firma: Die Zeile eines Postfachs öffnet auch neben ihren Knöpfen", async ({ page }) => {
+  test("Firma: Die Zeile eines Postfachs öffnet neben ihren Knöpfen, die Knöpfe bleiben frei", async ({
+    page,
+  }) => {
+    // „Gelöschte Elemente“ gibt es nur mit Enterprise (e2e/deleted-items.spec.ts).
+    await page.route("**/api/company/edition", (route) =>
+      route.fulfill({ json: { edition: "enterprise" } }),
+    );
+    await page.route("**/api/company/archive", (route) =>
+      route.fulfill({
+        json: { admin: true, retention: { known: true, ms: 86_400_000 }, accounts: [] },
+      }),
+    );
     await loginAt(page, "/admin?section=mailboxes");
     const row = page
       .getByRole("listitem")
-      .filter({ has: page.getByRole("button", { name: /^Regeln/ }) });
-    await expect(row.first()).toBeVisible();
-    expect(await deadPoints(row.first())).toBe(0);
+      .filter({ has: page.getByRole("button", { name: /^Regeln für/ }) })
+      .first();
+    const deleted = row.getByRole("button", { name: /^Gelöschte Elemente von/ });
+    await expect(deleted).toBeVisible();
+    expect(await deadPoints(row)).toBe(0);
+    for (const button of [deleted, row.getByRole("button", { name: /^Regeln für/ })])
+      expect(await coveredPoints(button)).toEqual([]);
   });
 
   test("Termin: Ein Klick auf den Rand des Felds für Teilnehmer setzt den Cursor hinein", async ({
