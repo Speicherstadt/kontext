@@ -137,6 +137,12 @@ const startAudit = (db: SignIn["db"]): AuditLog => {
   return audit;
 };
 
+/** Die Adresse der angemeldeten Person; null ohne Sitzung. */
+const emailOf =
+  (auth: SignIn["auth"]) =>
+  async (request: Request): Promise<string | null> =>
+    (await auth.api.getSession({ headers: request.headers }))?.user.email ?? null;
+
 export const mountCompany = async (app: Hono, deps: CompanyDeps) => {
   const { env, adminKey, signIn, categories } = deps;
   const { db, auth, grants, documents, ssoStore } = signIn;
@@ -189,8 +195,7 @@ export const mountCompany = async (app: Hono, deps: CompanyDeps) => {
     signatureDetails,
     migrations,
     syncs,
-    currentEmail: async (request) =>
-      (await auth.api.getSession({ headers: request.headers }))?.user.email ?? null,
+    currentEmail: emailOf(auth),
     endSessions: endSessionsOf(db, grants, documents),
     chatRetention: deps.chatRetention,
     pruneChat: deps.chatPruner.tick,
