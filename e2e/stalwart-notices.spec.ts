@@ -77,7 +77,7 @@ const jonasShares = async () => {
  * Sandra plans `count` appointments into a new calendar of info@ and moves one of them. Stalwart
  * keeps a notice of each new one for 30 days (`expungeSchedulingInboxAfter`); the bell never
  * shows those, so nobody dismisses them. Destroying the calendar takes its notices with it
- * (`reap_calendar_notifications`, crates/groupware/src/calendar/notification.rs).
+ * (`reap_calendar_notifications`, crates/groupware/src/calendar/notification/mod.rs).
  */
 const sandraPlansMany = async (count: number, moved: string) => {
   const sandra = jmapAs("sandra");

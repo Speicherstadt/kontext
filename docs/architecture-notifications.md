@@ -63,7 +63,7 @@ On top of that comes what Stalwart itself reports, under “Shares and changes�
 - **Changed events** (`CalendarEventNotification`, draft-ietf-jmap-calendars): if someone else changes an event in a
   calendar you can see – for example in info@'s calendar – or a change comes from an organizer, the entry is in the
   calendar's account; everyone except the person who made the change can see it (`can_view` in
-  `crates/groupware/src/calendar/notification.rs`).
+  `crates/groupware/src/calendar/notification/mod.rs`).
     - **Shown:** moves (start, duration, recurrence), cancellations (deleted or `status: cancelled`) and other
       changes. New events are already listed under “Invitations”, and replies from attendees come as mail.
     - **Moved to another calendar:** Stalwart 1.4.0 reports this as `destroyed` in the old calendar and `created` in the
