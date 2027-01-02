@@ -146,6 +146,16 @@ const roleOf = (email: string, id: string | null): string | null => {
   return stored.sharedWith.get(email) ?? roleOf(email, stored.parentId);
 };
 
+/**
+ * The folders down to and including this one, from the topmost the person may see (Schreibzeug's
+ * files/repository.ts `pathTo`).
+ */
+const pathTo = (email: string, id: string | null): ReturnType<typeof node>[] => {
+  const stored = id ? nodes.get(id) : undefined;
+  if (!id || !stored || !roleOf(email, id)) return [];
+  return [...pathTo(email, stored.parentId), node(id, stored)];
+};
+
 const failure = (status: number, kind: string, message = kind) =>
   Response.json({ error: { kind, message } }, { status });
 
@@ -184,7 +194,7 @@ const api = async (request: Request, url: URL) => {
     const folder = folderId ? nodes.get(folderId) : undefined;
     return Response.json({
       folder: folder && folderId ? node(folderId, folder) : null,
-      path: [],
+      path: pathTo(person.email, folderId),
       children: childrenOf(folderId, folderId ? undefined : person.email).map(([id, stored]) =>
         node(id, stored),
       ),
