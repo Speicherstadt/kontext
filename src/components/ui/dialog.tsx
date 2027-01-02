@@ -63,6 +63,9 @@ export const DialogActions = ({
     data-dialog-actions
     className={cn(
       "flex flex-wrap items-center justify-end gap-2",
+      // Der Abstand für Felder (scroll-pb-24 am Dialog) gilt nicht für die Knöpfe hier: Ihr Fokus
+      // scrollte sonst den Inhalt weg, obwohl sie schon zu sehen sind.
+      "in-data-dialog:**:-scroll-mb-24",
       // Der Schatten deckt die Pixelzeile darunter, wenn der Dialog auf einem halben Pixel steht.
       "in-data-dialog:shadow-[0_1px_0_var(--bg)]",
       "in-data-dialog:dialog-actions-line in-data-dialog:sticky in-data-dialog:bottom-0 in-data-dialog:z-10 in-data-dialog:-mx-5 in-data-dialog:-mt-2 in-data-dialog:bg-bg in-data-dialog:px-5 in-data-dialog:pt-3 in-data-dialog:safe-bottom",
