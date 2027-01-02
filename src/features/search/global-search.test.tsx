@@ -7,6 +7,7 @@ import { GlobalSearch } from "./global-search";
 
 const chunk = vi.hoisted(() => Promise.withResolvers<void>());
 const open = vi.hoisted(() => vi.fn());
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
 /** Das nachgeladene Paket; kommt erst, wenn der Test es freigibt. */
 vi.mock("./hits", async () => {
   await chunk.promise;
@@ -39,6 +40,15 @@ describe("GlobalSearch", () => {
     expect(screen.queryByRole("dialog")).not.toBeNull();
     fireEvent.keyDown(field(), { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("zeigt die Bereiche sofort, bevor die Treffer nachgeladen sind", () => {
+    render(<GlobalSearch />);
+    act(openSearch);
+    expect(screen.getByRole("group", { name: "Bereiche" })).not.toBeNull();
+    expect(screen.getByRole("option", { name: "Kalender" })).not.toBeNull();
+    fireEvent.change(field(), { target: { value: "kal" } });
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Kalender"]);
   });
 
   it("nimmt Getipptes an, bevor die Treffer nachgeladen sind, und behält Feld und Fokus", async () => {

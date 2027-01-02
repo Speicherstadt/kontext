@@ -252,6 +252,9 @@
   [data-skip-target]:focus-visible {
     outline-offset: -2px;
   }
+  [data-quiet-focus]:focus-visible {
+    outline: none;
+  }
   input::placeholder,
   textarea::placeholder {
     color: var(--muted);

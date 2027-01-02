@@ -119,9 +119,53 @@ describe("toEmailFilter", () => {
   });
 
   it("searches everywhere but trash and spam", () => {
-    expect(toEmailFilter(parseSearch("angebot von:keller", today), own)).toEqual({
+    expect(toEmailFilter(parseSearch('"neues bad" von:"petra keller"', today), own)).toEqual({
       operator: "AND",
-      conditions: [{ inMailboxOtherThan: ["tr", "ju"] }, { text: "angebot" }, { from: "keller" }],
+      conditions: [
+        { inMailboxOtherThan: ["tr", "ju"] },
+        { text: "neues bad" },
+        { from: "petra keller" },
+      ],
+    });
+  });
+  // `netc*` findet in Stalwart jedes Wort, das so anfängt (has_text, crates/store/src/search/document.rs).
+  it("findet Absender und Empfänger schon am Anfang ihres Namens", () => {
+    expect(toEmailFilter(parseSearch("Netc", today), { ...own, mailboxes: [] })).toEqual({
+      operator: "OR",
+      conditions: [
+        { text: "Netc" },
+        { from: "Netc*" },
+        { to: "Netc*" },
+        { cc: "Netc*" },
+        { bcc: "Netc*" },
+      ],
+    });
+    expect(toEmailFilter(parseSearch("von:kel", today), { ...own, mailboxes: [] })).toEqual({
+      operator: "OR",
+      conditions: [{ from: "kel" }, { from: "kel*" }],
+    });
+    expect(toEmailFilter(parseSearch("an:kel", today), { ...own, mailboxes: [] })).toEqual({
+      operator: "OR",
+      conditions: [{ to: "kel" }, { to: "kel*" }],
+    });
+  });
+  // Der Index trennt Adressen an jedem Zeichen, das weder Buchstabe noch Ziffer ist
+  // (crates/nlp/src/tokenizers/space.rs): Nur das letzte Stück ist angefangen.
+  it("findet auch eine angefangene Adresse", () => {
+    expect(toEmailFilter(parseSearch("von:info@netc", today), { ...own, mailboxes: [] })).toEqual({
+      operator: "OR",
+      conditions: [
+        { from: "info@netc" },
+        { operator: "AND", conditions: [{ from: "info" }, { from: "netc*" }] },
+      ],
+    });
+  });
+  it("sucht nicht nach Anfängen aus einem Buchstaben oder ohne Buchstaben", () => {
+    expect(toEmailFilter(parseSearch("a", today), { ...own, mailboxes: [] })).toEqual({
+      text: "a",
+    });
+    expect(toEmailFilter(parseSearch("von:@", today), { ...own, mailboxes: [] })).toEqual({
+      from: "@",
     });
   });
   it("maps flags and dates", () => {
@@ -150,7 +194,10 @@ describe("toEmailFilter", () => {
     expect(toEmailFilter(parseSearch("in:info@ angebot", today), own)).toBeNull();
     expect(toEmailFilter(parseSearch("in:info@ angebot", today), info)).toEqual({
       operator: "AND",
-      conditions: [{ inMailboxOtherThan: ["tr", "ju"] }, { text: "angebot" }],
+      conditions: [
+        { inMailboxOtherThan: ["tr", "ju"] },
+        { operator: "OR", conditions: expect.arrayContaining([{ text: "angebot" }]) },
+      ],
     });
     expect(toEmailFilter(parseSearch("in:jonas@", today), own)).not.toBeNull();
   });
@@ -170,7 +217,10 @@ describe("wordVariants", () => {
       operator: "AND",
       conditions: [
         { inMailboxOtherThan: ["tr", "ju"] },
-        { operator: "OR", conditions: [{ text: "angebote" }, { text: "angebot" }] },
+        {
+          operator: "OR",
+          conditions: expect.arrayContaining([{ text: "angebote" }, { text: "angebot" }]),
+        },
       ],
     });
   });

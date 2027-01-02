@@ -59,7 +59,9 @@ export const GlobalSearch = () => {
         event.preventDefault();
         if (returnTo.current?.isConnected) returnTo.current.focus();
       }}
-      className="h-[calc(var(--app-height,100dvh)-var(--safe-top)-8px)] overflow-hidden md:h-[min(560px,calc(var(--app-height,100dvh)-32px))] md:w-[min(640px,calc(100vw-32px))]"
+      // Am Handy reicht das Blatt bis hinter die Tastatur, nur sein Inhalt endet darüber: So steht es
+      // still, während sie aufgeht, statt zu schrumpfen und zu rutschen.
+      className="overflow-hidden max-md:top-[calc(var(--safe-top)+8px)] max-md:bottom-0 max-md:max-h-none max-md:pb-[calc(max(env(safe-area-inset-bottom),8px)+var(--keyboard-height,0px))] md:h-[min(560px,calc(var(--app-height,100dvh)-32px))] md:w-[min(640px,calc(100vw-32px))]"
     >
       <SearchPanel onPick={pick} onClose={closeSearch} />
     </Dialog>

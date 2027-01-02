@@ -8,6 +8,10 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Search: mails are found by the start of a sender's or recipient's name or address, so “netc” already brings up
+  “netcup GmbH”.
+- Search on the phone: “Search everything” opens with its list and no longer jumps while the keyboard comes up, and the
+  view behind a result no longer gets a white (in light mode black) frame.
 - Controls react up to their drawn edge, most noticeably with the mouse: the day/week/month switch in the calendar and
   the other switches like it, task rows in lists and in the calendar's list, shared mailboxes in the administration,
   and the attendees and resources of an appointment.
