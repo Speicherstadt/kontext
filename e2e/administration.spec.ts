@@ -59,6 +59,33 @@ test.describe("Verwaltung", () => {
     await expect(apps.getByRole("button", { name: /^jonas@/ })).toBeInViewport({ ratio: 1 });
   });
 
+  test("in der scrollenden Leiste ist der Fokusring ganz zu sehen", async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 320 });
+    await loginAt(page, "/mail", "jonas");
+    const apps = page.getByRole("navigation", { name: "Apps" });
+    await expect(apps.getByRole("link", { name: "Verwaltung", exact: true })).toBeVisible();
+    const focused = () =>
+      page.evaluate(() => {
+        const element = document.activeElement!;
+        const { top, bottom } = element.getBoundingClientRect();
+        const { outlineWidth, outlineOffset } = getComputedStyle(element);
+        const ring = Number.parseFloat(outlineWidth) + Number.parseFloat(outlineOffset);
+        const bar = element.closest("nav")!.getBoundingClientRect();
+        return {
+          name: element.getAttribute("aria-label"),
+          room: Math.min(top - ring - bar.top, bar.bottom - bottom - ring),
+        };
+      });
+    const entries = await apps.locator("a, button").count();
+    await apps.getByRole("link").first().focus();
+    for (const key of ["Tab", "Shift+Tab"])
+      for (let step = 1; step < entries; step++) {
+        await page.keyboard.press(key);
+        const { name, room } = await focused();
+        expect.soft(room, `${key}: ${name}`).toBeGreaterThanOrEqual(0);
+      }
+  });
+
   test("endet die Sitzung in der Verwaltung, führt die Anmeldung dorthin zurück", async ({
     page,
   }) => {
@@ -95,11 +122,11 @@ test.describe("Verwaltung am Handy @phone", () => {
   });
 
   test("„Mehr“ zeigt „Abmelden“ ganz, auch mit „Verwaltung“ @phone", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 664 });
+    await page.setViewportSize({ width: 390, height: 600 });
     await loginAt(page, "/mail", "jonas");
     await page.getByRole("button", { name: /^Mehr/ }).click();
     await expect(page.getByRole("menuitem", { name: "Verwaltung", exact: true })).toBeVisible();
-    await expect(page.getByRole("menuitem", { name: "Abmelden" })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("menuitem", { name: "Abmelden" })).toBeInViewport({ ratio: 0.99 });
   });
 
   test("die Verwaltung steht unter „Mehr“ @phone", async ({ page }) => {

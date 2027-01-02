@@ -106,7 +106,7 @@ const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
       aria-label="Apps"
       data-app-bar
       // Im flachen Fenster (Handy quer) werden die Einträge erst niedriger, dann scrollt die Leiste.
-      className="hidden h-full w-[60px] shrink-0 flex-col items-center gap-1.5 overflow-y-auto border-r border-border bg-side py-3.5 md:flex"
+      className="hidden h-full w-[60px] shrink-0 flex-col items-center gap-1.5 scroll-py-2 overflow-y-auto border-r border-border bg-side py-3.5 md:flex"
     >
       <div
         aria-hidden="true"
