@@ -141,6 +141,18 @@ test.describe("Suche über alles", () => {
     await expect(page).toHaveURL(/\/calendar/);
   });
 
+  test("findet eine Mail schon am Anfang des Namens in der Adresse", async ({ page }) => {
+    await login(page);
+    await openWithKey(page);
+    // Nicht „kell“: Das ist schon der Wortstamm von „Keller“, den Stalwart auch ohne Anfang findet.
+    await page.keyboard.type("hoffm");
+    await expect(
+      group(page, "Mail")
+        .getByRole("option", { name: /Markus Hoffmann/ })
+        .first(),
+    ).toBeVisible();
+  });
+
   test("führt mit allen Treffern in den Bereich", async ({ page }) => {
     await loginAt(page, "/contacts");
     await openWithKey(page);
@@ -229,6 +241,48 @@ test.describe("Suche über alles am Handy @phone", () => {
     expect(await violations(page)).toEqual([]);
     await dialog(page).getByRole("button", { name: "Schließen" }).click();
     await expect(more).toBeFocused();
+  });
+
+  test("rahmt die Ansicht hinter einem Treffer nicht ein @phone", async ({ page }) => {
+    await login(page);
+    for (const [name, words] of [
+      ["Mail", "keller"],
+      ["Kontakte", "petra keller"],
+      ["Bereiche", "kalender"],
+    ] as const) {
+      await page.goto("/mail");
+      await page.getByRole("button", { name: "Alles durchsuchen" }).click();
+      // Getippt, nicht `fill`: Erst nach einer Taste zeigt der Browser den Ring.
+      await expect(field(page)).toBeFocused();
+      await page.keyboard.type(words);
+      await group(page, name).getByRole("option").first().click();
+      const main = page.getByRole("main");
+      await expect(main).toBeFocused();
+      await expect(main).toHaveCSS("outline-style", "none");
+    }
+  });
+
+  test("steht still, während die Tastatur aufgeht, und endet über ihr @phone", async ({ page }) => {
+    await login(page);
+    await page.getByRole("button", { name: "Alles durchsuchen" }).click();
+    await expect(group(page, "Bereiche")).toBeVisible();
+    await atRest(page);
+    const before = await dialog(page).boundingBox();
+    // iPhone: Die Tastatur verkleinert nur den sichtbaren Ausschnitt (use-visible-height.ts).
+    const visible = await page.evaluate(() => {
+      const height = window.innerHeight - 320;
+      Object.defineProperty(window.visualViewport!, "height", { value: height });
+      window.visualViewport!.dispatchEvent(new Event("resize"));
+      return height;
+    });
+    const list = dialog(page).getByRole("listbox");
+    await expect
+      .poll(async () => {
+        const box = (await list.boundingBox())!;
+        return box.y + box.height;
+      })
+      .toBeLessThanOrEqual(visible);
+    expect(await dialog(page).boundingBox()).toEqual(before);
   });
 
   test("lässt „Neue Mail“ auch auf 320 px ganz im Rand @phone", async ({ page }) => {

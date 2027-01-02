@@ -8,6 +8,10 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Search: mails are found by the start of a sender's or recipient's name or address, so “netc” already brings up
+  “netcup GmbH”.
+- Search on the phone: “Search everything” opens with its list and no longer jumps while the keyboard comes up, and the
+  view behind a result no longer gets a white (in light mode black) frame.
 - Short texts beside “Assigned to me”, “My key” and the like no longer address you: “No open mails” instead of “No open
   mails for you”, “since the last visit” instead of “since your last visit”. In the bell, “New for you” is now
   “Newly assigned”.

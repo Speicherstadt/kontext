@@ -188,6 +188,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   einer Warnung wie bei Link-Warnung und riskantem Anhang, ist es selbst die Hauptaktion), zerstörerische Aktionen über
   `leading` ganz links. Fokus kehrt auch bei URL-geöffneten Dialogen zum Auslöser zurück, bei einem Menüeintrag zum
   Knopf des Menüs, außer etwas anderes hat ihn schon; `Escape` schließt bei offener Combobox-Liste zuerst die Liste.
+  Die Suche über alles reicht am Handy bis hinter die Tastatur, nur ihr Inhalt endet darüber: So steht sie still,
+  während die Tastatur aufgeht.
 - **Mail schreiben (`src/features/mail/composer-actions.tsx`, `composer-keys.ts`):** Tab weicht an drei Stellen von der
   sichtbaren Reihenfolge ab. Vom Betreff geht es gleich in den Text, an der Formatierungsleiste vorbei (Umschalt+Tab
   führt vom Text in die Leiste). Nach dem Text und den Anhängen kommen „Senden“ und „Später senden“, erst dann die Knöpfe
@@ -274,6 +276,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   `data-skip-target`) tragen ihn innen (`-2px`), außen wäre er am Fensterrand abgeschnitten.
   - Zeile der Mailliste: Ring um die ganze Zeile, innen (`-2px`). Grund: Die Zeile schneidet für das Wischen ab, was
     über sie hinausragt.
+  - Geht der Fokus nach einer Aktion nur mit (Treffer der Suche, Mail gesendet), bleibt der Bereich ohne Ring: Nach dem
+    Tippen rahmte er sonst die ganze Ansicht ein. Nur „Zum Inhalt springen“ zeigt ihn (`src/lib/focus-content.ts`).
 - **Eingabefelder:** Sie zeigen den Fokus mit demselben Ring wie Buttons und Links.
   - `Input`, `Textarea` und das Feld von `Select` (Variante `field`) behalten dafür den globalen `:focus-visible`-Ring.
   - Ein Feld aus Rahmen und blankem Feld darin (Icon, Chips, Composer: Pille am Handy, Rahmen ab `md`) trägt

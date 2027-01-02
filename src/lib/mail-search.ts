@@ -193,7 +193,7 @@ export const toEmailFilter = (
   query: SearchQuery,
   account: SearchAccount,
 ): Record<string, unknown> | null => {
-  const conditions: Record<string, unknown>[] = [];
+  const conditions: Condition[] = [];
   if (query.in) {
     const target = query.in.toLowerCase();
     if (target.includes("@")) {
@@ -211,10 +211,17 @@ export const toEmailFilter = (
   } else {
     conditions.push(...excludeTrash(account.mailboxes));
   }
-  for (const word of query.words) conditions.push(anyOf("text", wordVariants(word)));
-  for (const from of query.from) conditions.push({ from });
-  for (const to of query.to) conditions.push({ to });
-  for (const subject of query.subject) conditions.push(anyOf("subject", wordVariants(subject)));
+  for (const word of query.words)
+    conditions.push(
+      anyOf([
+        ...wordVariants(word).map((text) => ({ text })),
+        ...startsWith(["from", "to", "cc", "bcc"], word),
+      ]),
+    );
+  for (const from of query.from) conditions.push(anyOf([{ from }, ...startsWith(["from"], from)]));
+  for (const to of query.to) conditions.push(anyOf([{ to }, ...startsWith(["to"], to)]));
+  for (const subject of query.subject)
+    conditions.push(anyOf(wordVariants(subject).map((variant) => ({ subject: variant }))));
   for (const name of query.categories) {
     // A category is the account's own: where none has the name, nothing there can match.
     const category = account.categories.find(
@@ -229,13 +236,38 @@ export const toEmailFilter = (
   if (query.after) conditions.push({ after: midnight(query.after) });
   if (query.before) conditions.push({ before: midnight(query.before) });
   if (conditions.length === 0) return {};
-  return conditions.length === 1 ? conditions[0]! : { operator: "AND", conditions };
+  return allOf(conditions);
 };
 
-const anyOf = (property: string, values: string[]): Record<string, unknown> =>
-  values.length === 1
-    ? { [property]: values[0] }
-    : { operator: "OR", conditions: values.map((value) => ({ [property]: value })) };
+type Condition = Record<string, unknown>;
+
+const joinedBy =
+  (operator: "AND" | "OR") =>
+  (conditions: Condition[]): Condition =>
+    conditions.length === 1 ? conditions[0]! : { operator, conditions };
+const allOf = joinedBy("AND");
+const anyOf = joinedBy("OR");
+
+/** Ab so vielen Buchstaben sucht ein angefangenes Wort; einer allein träfe fast jede Adresse. */
+const MIN_START = 2;
+
+/**
+ * Bedingungen für ein angefangenes Wort in den Adressen („netc“ findet „netcup GmbH“). Stalwart findet
+ * sonst nur ganze Wörter, mit `*` am Ende aber jedes, das so anfängt (`has_text`,
+ * crates/store/src/search/document.rs). Der Index trennt Adressen an jedem Zeichen, das weder
+ * Buchstabe noch Ziffer ist (crates/nlp/src/tokenizers/space.rs), darum ist von „info@netc“ nur das
+ * letzte Stück angefangen. Nur Adressen: Im Text fände „net“ auch jedes „nett“. Wortgruppen bleiben,
+ * wie sie sind.
+ */
+const startsWith = (fields: string[], value: string): Condition[] => {
+  if (/\s/.test(value)) return [];
+  const parts = value.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const start = parts.at(-1) ?? "";
+  if (start.length < MIN_START) return [];
+  return fields.map((field) =>
+    allOf([...parts.slice(0, -1), `${start}*`].map((part) => ({ [field]: part }))),
+  );
+};
 
 /** German endings that are cut off to find the singular or base form. */
 const ENDINGS: [string, string][] = [

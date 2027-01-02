@@ -128,6 +128,12 @@ in exactly that form. So for every word the app also queries its base form (“A
 “Angebot”, “Rechnungen” → “Rechnung”). Stalwart does not find compound words (“Wartungsvertrag”
 for “Wartung”).
 
+**Senders and recipients** are also found by the start of a name or address (“netc” finds “netcup GmbH”, `von:info@netc`
+finds `info@netcup.example`), from two letters on: besides the word itself the app asks for `from`, `to`, `cc` and
+`bcc` with a `*` at the end, which Stalwart reads as “starts with” (`has_text` in
+`crates/store/src/search/document.rs`). Subject and text stay with whole words, otherwise “net” would bring every mail
+with “nett”.
+
 **Attachments:** Since Stalwart 1.0 the `text` filter also searches the text in PDF, Word, Excel,
 PowerPoint, OpenDocument, EPUB and RTF attachments (`crates/jmap/src/email/query/text.rs`, field
 `Attachment`), so also in mails that Kontext files from additional mailboxes. With every search
@@ -166,8 +172,9 @@ and tasks take it into their field and remove it from the address (`src/componen
 Settings and areas are filtered in the browser, from the list the settings' navigation uses
 (`useVisibleSections` in `src/features/settings/section-list.ts`); card titles are in `setting-hits.ts`.
 
-The start loads the key, the dialog and the field (`global-search.tsx`, `search-panel.tsx`), so nothing typed is lost and
-iOS opens its keyboard; where the results come from (`hit-source.ts`) is its own chunk, loaded when it is first opened.
+The start loads the key, the dialog, the field and the areas (`global-search.tsx`, `search-panel.tsx`, `areas.ts`), so the
+list is never empty at first, nothing typed is lost and iOS opens its keyboard; where the results come from
+(`hit-source.ts`) is its own chunk, loaded when it is first opened.
 Before a result opens, a mail being written is saved as a draft (`flushDrafts`).
 
 Ctrl+K is free in the editors: Tiptap's link extension has no key, and the chat uses only

@@ -3,17 +3,7 @@
  * mit denselben Abfragen und Rechten; hier kommen nur wenige je Bereich an.
  */
 import { useNavigate } from "@tanstack/react-router";
-import {
-  CalendarDays,
-  ListChecks,
-  Mail,
-  Search,
-  Settings,
-  ShieldUser,
-  User,
-  Users,
-} from "lucide-react";
-import { useAdminNav, usePhoneApps } from "@/components/shell/nav-items";
+import { CalendarDays, ListChecks, Mail, Search, User, Users } from "lucide-react";
 import { useSettled } from "@/components/use-settled";
 import { useContacts, useContactsAccountId } from "@/contacts-core/queries";
 import { usePeople } from "@/directory/queries";
@@ -23,7 +13,6 @@ import { useVisibleSections } from "@/features/settings/section-list";
 import { sectionTarget } from "@/features/settings/sections";
 import type { SettingsEntry } from "@/features/settings/settings-groups";
 import { useStatusLabel, useTasks } from "@/features/tasks/queries";
-import { containsWords } from "@/lib/contains-words";
 import { displayName, listDate } from "@/lib/format";
 import { isGroup } from "@/lib/groups";
 import {
@@ -40,6 +29,7 @@ import { LOCALE } from "@/lib/locale";
 import { dueLabel, taskMatches } from "@/lib/tasks";
 import { shownSubject } from "@/mail-core/opened-mails";
 import { m } from "@/paraglide/messages";
+import { useAreas } from "./areas";
 import type { Found, Group, Hit } from "./hit";
 import { settingHits } from "./setting-hits";
 
@@ -225,31 +215,6 @@ const useSettingsGroups = (text: string): Group[] => {
     })),
   });
   return [groupOf("settings", m.nav_settings(), own), groupOf("admin", m.nav_admin(), ofCompany)];
-};
-
-/** Die Bereiche als Sprungziele; ohne Suchtext alle. */
-const useAreas = (text: string): Group => {
-  const navigate = useNavigate();
-  const apps = usePhoneApps().map(({ to, label, icon }) => ({ to, label: label(), icon }));
-  const admin = useAdminNav();
-  const areas = [
-    ...apps,
-    ...(admin ? [{ to: "/admin" as const, label: m.nav_admin(), icon: ShieldUser }] : []),
-    { to: "/settings" as const, label: m.nav_settings(), icon: Settings },
-  ];
-  return {
-    id: "areas",
-    label: m.search_all_areas(),
-    hits: areas
-      .filter(({ label }) => !text || containsWords(label, text))
-      .map(({ to, label, icon }) => ({
-        id: `area-${to}`,
-        title: label,
-        icon,
-        terms: text.split(/\s+/),
-        open: () => navigate({ to }),
-      })),
-  };
 };
 
 export const useHits = (typed: string): Found => {
