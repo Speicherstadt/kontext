@@ -75,9 +75,10 @@ On top of that comes what Stalwart itself reports, under “Shares and changes�
       calendars shared by colleagues with `isSubscribed`, which Kontext does not set. Also left out is what the Kontext
       server writes into subscribed calendars (`server/subscriptions/`): with its key, the change is made by the account
       `kontext-server@…`, in development by the admin without an address.
-    - **Limit:** for each account, Kontext fetches the 50 newest entries excluding new events
-      (`CalendarEventNotification/query`): those stay unread for 30 days (`expungeSchedulingInboxAfter`), in a busy
-      info@ calendar more than a `…/get` without ids answers (500, `maxGetResults`).
+    - **Limit:** for each account, the bell shows the 50 newest changes. Kontext fetches the 200 newest entries, since
+      moves between calendars only drop out afterwards, and leaves out new events (`CalendarEventNotification/query`):
+      those stay unread for 30 days (`expungeSchedulingInboxAfter`), in a busy info@ calendar more than a `…/get`
+      without ids answers (500, `maxGetResults`).
 
 A click opens the calendar or contacts and deletes the entry with `…/set` `destroy`; Stalwart then hides it
 only for you, on all devices. Both kinds live under their account's key, so push keeps them up to date like
