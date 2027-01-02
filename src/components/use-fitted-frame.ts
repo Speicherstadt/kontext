@@ -3,7 +3,7 @@
  * the frame (a newsletter of 600 px on a phone) scaled down to its width, as Gmail and Apple Mail
  * do. Without that the frame would cut it off on the right.
  */
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type RefObject, useEffect, useRef, useState } from "react";
 
 /** Room below the content, so the last line's descenders are not cut. */
 const SPARE = 8;
@@ -27,15 +27,23 @@ const fitBody = (document: Document): number => {
   return Math.ceil(body.getBoundingClientRect().height) + SPARE;
 };
 
+/** Ob der Frame schon die Mail zeigt und nicht mehr das leere `about:blank` davor. */
+const showsMail = (document: Document | null): boolean =>
+  Boolean(document?.URL.startsWith("about:srcdoc") && document.readyState !== "loading");
+
 /**
- * The frame's ref and height. Fitted on load, and again whenever the body changes size: images
- * that load, a frame that gets wider or narrower.
+ * Der Frame und sein Stil. Gemessen, sobald die Mail im Frame steht, nach dem Laden und immer, wenn
+ * der Inhalt seine Größe ändert: Bilder kommen an, der Frame wird breiter oder schmaler.
+ *
+ * Bis zur ersten Messung ist er unsichtbar: Das leere Dokument davor ist hell, und auf einer dunklen
+ * Seite malt Safari es deckend weiß (CSS Color Adjustment, „color-scheme“ im Frame anders als in der
+ * Seite). Als weißer Kasten blitzte es bei jeder Mail auf.
  */
 export const useFittedFrame = (
   initialHeight: number,
-): [RefObject<HTMLIFrameElement | null>, number] => {
+): [RefObject<HTMLIFrameElement | null>, CSSProperties] => {
   const frame = useRef<HTMLIFrameElement>(null);
-  const [height, setHeight] = useState(initialHeight);
+  const [height, setHeight] = useState<number | null>(null);
 
   useEffect(() => {
     const element = frame.current;
@@ -43,7 +51,7 @@ export const useFittedFrame = (
     // let: lebt über die load-Ereignisse hinweg; jedes Laden ersetzt den Beobachter des alten
     // Dokuments, das Aufräumen trennt den letzten.
     let observer: ResizeObserver | undefined;
-    const fit = () => {
+    const measure = () => {
       const document = element.contentDocument;
       if (!document?.body) return;
       setHeight(fitBody(document));
@@ -54,12 +62,20 @@ export const useFittedFrame = (
       );
       observer.observe(document.body);
     };
-    element.addEventListener("load", fit);
+    // Nicht erst bei `load`: Das wartet auf jedes Bild der Mail.
+    const controller = new AbortController();
+    const measureOnceShown = () => {
+      if (controller.signal.aborted) return;
+      if (showsMail(element.contentDocument)) measure();
+      else requestAnimationFrame(measureOnceShown);
+    };
+    measureOnceShown();
+    element.addEventListener("load", measure, { signal: controller.signal });
     return () => {
-      element.removeEventListener("load", fit);
+      controller.abort();
       observer?.disconnect();
     };
   }, []);
 
-  return [frame, height];
+  return [frame, height === null ? { height: initialHeight, visibility: "hidden" } : { height }];
 };

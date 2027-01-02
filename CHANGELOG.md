@@ -8,6 +8,8 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Mail in the dark theme: on iPhone, iPad and in Safari, a white box no longer flashes up for a moment when you open a
+  mail. The same goes for the notes of an appointment, encrypted and confidential mails, and mails shared in the chat.
 - Controls react up to their drawn edge, most noticeably with the mouse: the day/week/month switch in the calendar and
   the other switches like it, task rows in lists and in the calendar's list, shared mailboxes in the administration,
   and the attendees and resources of an appointment.

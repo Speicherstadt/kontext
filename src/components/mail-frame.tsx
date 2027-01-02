@@ -66,7 +66,7 @@ export const MailFrame = ({
   /** Die Höhe, bis der Inhalt gemessen ist. */
   initialHeight: number;
 }) => {
-  const [frame, height] = useFittedFrame(initialHeight);
+  const [frame, style] = useFittedFrame(initialHeight);
   useForwardedKeys(frame);
   const links = useLinkGuard(frame, source, dark);
   useCopiedPictures(frame);
@@ -81,7 +81,7 @@ export const MailFrame = ({
         sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
         srcDoc={source}
         className="w-full border-0 bg-transparent"
-        style={{ height }}
+        style={style}
       />
       <LinkGuardParts links={links} />
     </>

@@ -2,11 +2,27 @@ import { act, within } from "@testing-library/react";
 import { vi } from "vitest";
 
 /**
+ * jsdom misst nichts und kennt keinen ResizeObserver; der Frame misst sich, sobald sein Dokument da
+ * ist (components/use-fitted-frame.ts). Ein eigener Ersatz des Tests bleibt.
+ */
+export const withResizeObserver = () => {
+  if ("ResizeObserver" in globalThis) return;
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+};
+
+/**
  * jsdom lädt kein `srcdoc`: Jeder Frame bekommt hier das Dokument, das sein `srcdoc` beschreibt,
  * unter der Adresse, an der die Prüfung der Links es erkennt (components/link-guard.tsx).
  * Zurückgenommen mit `vi.restoreAllMocks()`.
  */
 export const loadFrames = () => {
+  withResizeObserver();
   const loaded = new WeakMap<HTMLIFrameElement, { source: string; page: Document }>();
   vi.spyOn(HTMLIFrameElement.prototype, "contentDocument", "get").mockImplementation(function (
     this: HTMLIFrameElement,

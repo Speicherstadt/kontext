@@ -103,6 +103,10 @@ It adjusts these things for other people's mails:
   `zoom`, like Gmail and Apple Mail; otherwise it would be cut off on the right on a phone. The
   frame is as tall as the mail and adjusts when images load or it gets wider.
 
+  Until the mail's document is in the frame, `useFittedFrame` keeps the frame invisible: the empty
+  document before it is light, and Safari paints it opaque white on a dark page. The frame is measured
+  as soon as the mail is parsed, without waiting for its images.
+
 - **Outlook lines:** Outlook writes each line as a paragraph `MsoNormal` and removes its spacing in
   a `<style>` that gets lost on forwarding (Gmail). Kontext sets the spacing of these paragraphs to
   0 itself; otherwise each line would stand on its own.
