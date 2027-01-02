@@ -60,7 +60,7 @@ test.describe("Ziehen über den Rand des Zeitrasters", () => {
     const moved = await boxOf(block);
     await page.mouse.move(middle(moved), moved.y + moved.height - 3);
     await page.mouse.down();
-    await page.mouse.move(middle(moved), grid.y + grid.height - 2, { steps: 6 });
+    await page.mouse.move(middle(moved), grid.y + grid.height - 1, { steps: 6 });
     await expectToolbarCursor(page, "row-resize");
     await expect(preview).toContainText("00:00–24:00");
     await expect(preview.getByText("00:00–24:00")).toBeInViewport();
@@ -88,7 +88,7 @@ test.describe("Ziehen über den Rand des Zeitrasters", () => {
     await page.mouse.wheel(0, 112);
     await expect(preview).toHaveText("10:00–13:30");
 
-    await page.mouse.move(x, grid.y + grid.height - 2, { steps: 6 });
+    await page.mouse.move(x, grid.y + grid.height - 1, { steps: 6 });
     await expectToolbarCursor(page, "row-resize");
     await expect(preview).toHaveText("10:00–24:00");
     await expect(preview.getByText("10:00–24:00")).toBeInViewport();

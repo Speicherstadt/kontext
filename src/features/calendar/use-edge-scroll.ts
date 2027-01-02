@@ -6,10 +6,11 @@
 import { type RefObject, useEffect, useRef } from "react";
 
 /**
- * So nahe am Rand beginnt das Scrollen (px). Schmal, weil das Raster 8 px über dem Beginn des
- * Arbeitstags steht: Ein Termin soll sich dorthin ziehen lassen, ohne dass es losläuft.
+ * So nahe am Rand beginnt das Scrollen (px). Nicht breiter, weil das Raster anfangs 8 px über dem
+ * Beginn des Arbeitstags steht (week-grid.tsx): Ein Termin soll sich dorthin ziehen lassen, ohne
+ * dass es losläuft.
  */
-const EDGE = 16;
+const EDGE = 8;
 /** Höchstes Tempo, an der Kante und außerhalb (px pro Sekunde), gut fünf Stunden. */
 const MAX_SPEED = 300;
 /** So weit zieht man vom Druckpunkt zum Rand, bis es scrollt: Zur Seite zieht niemand ganz gerade. */

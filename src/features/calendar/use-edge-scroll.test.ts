@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { edgeSpeed } from "./use-edge-scroll";
 
-/** Sichtbar von 100 bis 700; der Rand ist 16 px breit, außerhalb gilt das volle Tempo (300 px/s). */
+/** Sichtbar von 100 bis 700; der Rand ist 8 px breit, außerhalb gilt das volle Tempo (300 px/s). */
 const VISIBLE = { top: 100, bottom: 700 };
 
 /** Gedrückt an dieser Stelle und seitdem nirgends weiter innen. */
@@ -10,12 +10,12 @@ const at = (y: number) => ({ top: y, bottom: y });
 describe("edgeSpeed", () => {
   it.each([
     { where: "in der Mitte", y: 400, speed: 0 },
-    { where: "gerade vor dem unteren Rand", y: 684, speed: 0 },
-    { where: "auf halbem Weg durch den unteren Rand", y: 692, speed: 150 },
+    { where: "gerade vor dem unteren Rand", y: 692, speed: 0 },
+    { where: "auf halbem Weg durch den unteren Rand", y: 696, speed: 150 },
     { where: "an der Unterkante", y: 700, speed: 300 },
     { where: "weit darunter", y: 2000, speed: 300 },
-    { where: "gerade vor dem oberen Rand", y: 116, speed: 0 },
-    { where: "auf halbem Weg durch den oberen Rand", y: 108, speed: -150 },
+    { where: "gerade vor dem oberen Rand", y: 108, speed: 0 },
+    { where: "auf halbem Weg durch den oberen Rand", y: 104, speed: -150 },
     { where: "weit darüber", y: -500, speed: -300 },
   ])("$where: $speed px/s", ({ y, speed }) => {
     expect(edgeSpeed(y, at(400), VISIBLE)).toBe(speed);
@@ -30,8 +30,8 @@ describe("edgeSpeed", () => {
   });
 
   it("scrollt, wenn man vom Rand weiter nach außen zieht", () => {
-    expect(edgeSpeed(98, at(110), VISIBLE)).toBe(-150);
-    expect(edgeSpeed(702, at(690), VISIBLE)).toBe(150);
+    expect(edgeSpeed(102, at(110), VISIBLE)).toBe(-150);
+    expect(edgeSpeed(698, at(690), VISIBLE)).toBe(150);
   });
 
   it("vergisst den Druck am Rand, sobald die Maus weiter innen war", () => {

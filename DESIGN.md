@@ -95,7 +95,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   oder ein Wechsel in ein anderes Fenster verwerfen es, ohne zu speichern, zu öffnen oder anderes zu schließen
   (`use-grid-drag.ts`, für Aufziehen, Verschieben und Länge). Nahe am oberen oder unteren Rand scrollt das Raster
   mit, mit „Bewegung reduzieren“ in Sprüngen von einer Stunde (`use-edge-scroll.ts`); die
-  Vorschau folgt der Maus nur im sichtbaren Teil, und ihre Uhrzeit bleibt oben im Blick. Ein Termin lässt sich nicht
+  Vorschau folgt der Maus nur im sichtbaren Teil, und ihre Uhrzeit bleibt im Blick, wenn der Anfang oben
+  hinausscrollt. Ein Termin lässt sich nicht
   über Mitternacht schieben: Danach ließe er sich nicht mehr ziehen.
 
 ## Bausteine

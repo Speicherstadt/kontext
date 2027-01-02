@@ -22,7 +22,7 @@ export const DAYS = ["2026-12-14", "2026-12-15"];
 /** Breite einer Tagesspalte in diesen Tests; eine Stunde ist 56 px hoch, 10:00 liegt bei 560. */
 export const COLUMN = 100;
 
-/** Der sichtbare Ausschnitt des Rasters: Es scrollt, sobald die Maus näher als 16 px am Rand ist. */
+/** Der sichtbare Ausschnitt des Rasters: Es scrollt, sobald die Maus näher als 8 px am Rand ist. */
 export const VISIBLE = { top: 100, bottom: 1000 };
 export const scroller = () => document.querySelector<HTMLElement>(".overflow-y-auto")!;
 

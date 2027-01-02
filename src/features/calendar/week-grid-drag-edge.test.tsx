@@ -143,6 +143,12 @@ describe("Wechsel in ein anderes Fenster beim Ziehen", () => {
     expect(opened).not.toHaveBeenCalled();
   });
 
+  it("lässt Escape nach einem Wechsel ohne Ziehen wirken", () => {
+    show();
+    fireEvent.blur(window);
+    expect(fireEvent.keyDown(document.body, { key: "Escape" })).toBe(true);
+  });
+
   it("lässt Escape wieder wirken, wenn das Loslassen dort verloren ging", () => {
     show();
     press(first(), 570);
@@ -166,10 +172,10 @@ describe("Vorschau und Mitscrollen am Rand", () => {
 
   it("scrollt nicht, wenn der Termin auf dem Beginn des Arbeitstags liegt, 8 px unter dem Rand", () => {
     show();
-    press(first(), 570);
+    press(first(), 561);
     scroller().scrollTop = 384;
-    // Gefasst 10 px unter der Oberkante: Die Maus ist dann 18 px unter dem Rand.
-    drag(VISIBLE.top + 18);
+    // Gefasst 1 px unter der Oberkante: Die Maus ist dann 9 px unter dem Rand.
+    drag(VISIBLE.top + 9);
     vi.advanceTimersByTime(1000);
     expect(scroller().scrollTop).toBe(384);
   });
@@ -198,8 +204,8 @@ describe("Vorschau und Mitscrollen am Rand", () => {
   it("scrollt nicht, wenn man am Rand drückt und zur Seite zieht", () => {
     show();
     scroller().scrollTop = 300;
-    press(first(), 985);
-    drag(985, COLUMN + 10);
+    press(first(), 995);
+    drag(995, COLUMN + 10);
     expect(preview()).not.toBeNull();
     vi.advanceTimersByTime(500);
     expect(scroller().scrollTop).toBe(300);
@@ -214,6 +220,16 @@ describe("Vorschau und Mitscrollen am Rand", () => {
     vi.advanceTimersByTime(1000);
     // 300 px in einer Sekunde, ein Bild mehr oder weniger.
     expect(scroller().scrollTop).toBeGreaterThan(580);
+  });
+
+  it("scrollt auch oben mit vollem Tempo, wenn man am Rand drückt, zur Mitte und zurück zieht", () => {
+    show();
+    press(first(), 102);
+    drag(600);
+    scroller().scrollTop = 600;
+    drag(VISIBLE.top);
+    vi.advanceTimersByTime(1000);
+    expect(scroller().scrollTop).toBeLessThan(320);
   });
 
   it("scrollt auch, wenn die Maus den Rand in derselben Viertelstunde erreicht", () => {
