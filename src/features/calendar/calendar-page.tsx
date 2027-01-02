@@ -266,7 +266,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
             <ChevronLeft size={16} />
           </Link>
         </Button>
-        <TodayButton onClick={resetMonth} />
+        <TodayButton onToday={resetMonth} />
         <Button asChild variant="ghost" size="iconSm" aria-label={m.calendar_next()}>
           <Link to="/calendar" search={(prev) => ({ ...prev, date: move(view, selected, 1) })}>
             <ChevronRight size={16} />
