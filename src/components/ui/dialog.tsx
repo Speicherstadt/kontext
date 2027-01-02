@@ -81,7 +81,7 @@ export const DialogActions = ({
       // Der Abstand für Felder (--dialog-foot am Dialog) gilt nicht für die Knöpfe hier: Ihr Fokus
       // scrollte sonst den Inhalt weg, obwohl sie schon zu sehen sind.
       "in-data-dialog:tall:**:scroll-mb-[calc(-1*var(--dialog-foot,120px))]",
-      "in-data-dialog:tall:dialog-actions-line in-data-dialog:tall:sticky in-data-dialog:bottom-0 in-data-dialog:z-10 in-data-dialog:-mx-5 in-data-dialog:-mt-2 in-data-dialog:bg-bg in-data-dialog:px-5 in-data-dialog:pt-3 in-data-dialog:safe-bottom",
+      "in-data-dialog:tall:dialog-actions-line in-data-dialog:tall:sticky in-data-dialog:bottom-0 in-data-dialog:z-10 in-data-dialog:-mx-5 in-data-dialog:-mt-2 in-data-dialog:bg-bg in-data-dialog:px-5 in-data-dialog:pt-3 in-data-dialog:pb-[max(env(safe-area-inset-bottom),20px)]",
       className,
     )}
   >
@@ -134,7 +134,9 @@ export const Dialog = ({
           className={cn(
             "enter-dialog dialog-fit fixed z-50 flex max-h-(--dialog-room) flex-col gap-4 scroll-py-2 overflow-y-auto border border-border bg-bg p-5 shadow-xl outline-none",
             // Above the keyboard on a phone: fixed sits on the page, which iOS doesn't shorten.
-            "inset-x-0 bottom-[var(--keyboard-height,0px)] rounded-t-2xl safe-bottom",
+            "inset-x-0 bottom-[var(--keyboard-height,0px)] rounded-t-2xl",
+            // Nicht `safe-bottom`: Das ließe ohne Home-Balken nur 8 px, neben 20 px an den Seiten.
+            "pb-[max(env(safe-area-inset-bottom),20px)]",
             // Den unteren Rand bringen die Aktionen mit; ein Feld hält beim Fokus Abstand zu ihnen.
             "has-data-dialog-actions:tall:scroll-pb-[var(--dialog-foot,120px)] has-data-dialog-actions:pb-0",
             // Centered in what one sees: a keyboard over the page (tablet) covers its lower part.

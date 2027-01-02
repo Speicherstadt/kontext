@@ -117,7 +117,7 @@ test("Termin einer Serie: Die Aktionen bleiben am Handy flach @phone", async ({ 
   await expect(dialog.getByRole("button", { name: "Serie löschen" })).toBeVisible();
   const actions = dialog.locator("[data-dialog-actions]");
   await expect(actions.getByRole("button", { name: "Bearbeiten" })).toBeVisible();
-  expect((await actions.boundingBox())!.height).toBeLessThanOrEqual(120);
+  expect((await actions.boundingBox())!.height).toBeLessThanOrEqual(130);
 });
 
 test("Termin: Die Linie über den Aktionen zeigt, dass der Inhalt darunter weitergeht", async ({

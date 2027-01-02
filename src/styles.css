@@ -236,6 +236,13 @@
   input:is([type="checkbox"], [type="radio"]):not(:disabled) {
     cursor: pointer;
   }
+  /* Ebenso ein Label, dessen Klick eine Auswahl öffnet (`Select`): um den Auslöser oder mit `for`
+     direkt davor. Nur `button`, denn Datums- und Zeitfelder sind ein `input` mit derselben Rolle
+     zum Tippen; ihre Labels bleiben wie bei jedem Textfeld ohne Klickzeiger. */
+  label:has(button[role="combobox"]:not(:disabled)),
+  label[for]:has(+ button[role="combobox"]:not(:disabled)) {
+    cursor: pointer;
+  }
   /* One line weight for every icon, whatever its size: lucide scales the stroke with the icon
      (2 of 24 units), so a 12px icon drew a hairline and a 32px one a heavy line, and single icons
      carried their own strokeWidth to make up for it. A non-scaling stroke is measured on the

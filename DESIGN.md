@@ -103,8 +103,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Bildschirm, der einen anderen auf- und zuklappt, übernimmt dessen Gerüst; `e2e/phone-folders.spec.ts` misst es.
 - **Scrollbar:** dünn in `--border` (`scrollbar-width: thin`).
 - **Klickzeiger:** Buttons und jedes `label` mit einer aktiven Checkbox oder einem aktiven Radio zeigen ihn über
-  `src/styles.css`, beim Label auch über dem Text, der mitschaltet; nie `cursor-pointer` von Hand an solchen
-  Labels.
+  `src/styles.css`, beim Label auch über dem Text, der mitschaltet; ebenso das Label einer aktiven Auswahl
+  (`Select`), um sie herum oder mit `htmlFor` direkt davor. Labels von Text-, Datums- und Zeitfeldern zeigen ihn
+  nicht, in diese Felder tippt man. Nie `cursor-pointer` von Hand an solchen Labels.
 - **Keine toten Ränder:** Was wie ein Bedienelement aussieht, reagiert bis an seinen gezeichneten Rand, mit der Maus
   und bei Touch.
     - Eine Zeile, die beim Überfahren aufleuchtet, öffnet überall, nur die Spalte mit dem Kästchen schaltet dieses; der
@@ -192,7 +193,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   `problem` an `DialogActions` statt an das Ende des Inhalts, das weggescrollt sein kann. Die Leiste bleibt am Handy (ab
   375 px) bei höchstens zwei Reihen; was darüber hinausgeht, steht im Inhalt (Löschen einer Terminserie). Fokus kehrt auch
   bei URL-geöffneten Dialogen zum Auslöser zurück, bei einem Menüeintrag zum Knopf des Menüs, außer etwas anderes hat ihn
-  schon; `Escape` schließt bei offener Combobox-Liste zuerst die Liste.
+  schon; `Escape` schließt bei offener Combobox-Liste zuerst die Liste. Innen sind es rundum 20 px, unten mit
+  Home-Balken so viel, wie er braucht; `safe-bottom` ist für Leisten am Bildschirmrand und ließe nur 8 px.
 - **Mail schreiben (`src/features/mail/composer-actions.tsx`, `composer-keys.ts`):** Tab weicht an drei Stellen von der
   sichtbaren Reihenfolge ab. Vom Betreff geht es gleich in den Text, an der Formatierungsleiste vorbei (Umschalt+Tab
   führt vom Text in die Leiste). Nach dem Text und den Anhängen kommen „Senden“ und „Später senden“, erst dann die Knöpfe
