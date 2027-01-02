@@ -269,8 +269,8 @@ export const CalendarPage = ({ search }: { search: Search }) => {
         </Button>
       </div>
       <nav
-        aria-label="Ansicht"
-        className="order-last flex w-full gap-1 rounded-[10px] bg-subtle p-1 md:order-none md:w-auto"
+        aria-label={m.calendar_views()}
+        className="segments order-last flex w-full gap-1 rounded-[10px] bg-subtle p-1 md:order-none md:w-auto"
       >
         {VIEWS.filter(([value]) => !(phone && isWeek(value))).map(([value, label]) => (
           <Link
@@ -280,7 +280,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
             aria-current={view === value ? "page" : undefined}
             className={cn(
               "tap-area flex h-7 flex-1 items-center justify-center rounded-md px-3 text-[13px] no-underline md:h-6 md:flex-none",
-              view === value ? "bg-bg text-fg shadow-sm" : "text-muted",
+              view === value ? "bg-bg text-fg shadow-sm" : "text-muted hover:text-fg",
             )}
           >
             {label()}
