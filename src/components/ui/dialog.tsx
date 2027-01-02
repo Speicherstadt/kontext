@@ -2,6 +2,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { type ReactNode, useInsertionEffect, useRef } from "react";
 import { cn } from "@/lib/cn";
+import { isFocusLost, returnTarget } from "@/lib/focus";
 import { m } from "@/paraglide/messages";
 
 type DialogProps = {
@@ -77,13 +78,14 @@ export const Dialog = ({
   // with `autoFocus` before this component's layout effects. Insertion effects run before both.
   const opener = useRef<HTMLElement | null>(null);
   useInsertionEffect(() => {
-    if (open && document.activeElement instanceof HTMLElement)
-      opener.current = document.activeElement;
+    if (open) opener.current = returnTarget();
   }, [open]);
   const returnFocus = (event: Event) => {
     onCloseAutoFocus?.(event);
     if (event.defaultPrevented || !opener.current?.isConnected) return;
     event.preventDefault();
+    // Was danach aufging (eine Rückfrage nach „Planen“), behält den Fokus.
+    if (!isFocusLost()) return;
     opener.current.focus();
   };
   return (

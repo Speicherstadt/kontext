@@ -264,6 +264,7 @@ test.describe("Chat: Reaktionen und Antworten", () => {
     await expect(thread).toBeVisible();
     // No keyboard over the thread just opened.
     await expect(thread.getByRole("textbox", { name: "Nachricht" })).not.toBeFocused();
+    await expect(thread.getByRole("button", { name: "Zurück zum Gespräch" })).toBeFocused();
 
     await thread.getByRole("button", { name: "Zurück zum Gespräch" }).click();
     await expect(thread).toHaveCount(0);

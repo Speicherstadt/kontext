@@ -89,8 +89,27 @@ export const standInsFor = (owner: HTMLElement): HTMLElement[] => {
   ];
 };
 
+/**
+ * Wohin der Fokus zurückgeht, wenn ein Dialog schließt: zu dem, was ihn beim Öffnen hatte. Ein Eintrag
+ * eines „…“-Menüs verschwindet mit dem Menü, dann zu dessen Knopf (Radix benennt das Menü nach ihm).
+ * Ein Blatt, das mit der Wahl schließt, nennt seinen Knopf selbst (`data-opener`, message-actions.tsx).
+ */
+export const returnTarget = (): HTMLElement | null => {
+  const active = document.activeElement;
+  if (!(active instanceof HTMLElement) || active === document.body) return null;
+  return openerOf(active);
+};
+
+/** Ein Untermenü nennt seinen Eintrag im Menü darüber, erst dieses den Knopf. */
+const openerOf = (element: HTMLElement): HTMLElement => {
+  const menu = element.closest<HTMLElement>('[role="menu"], [data-opener]');
+  const opener = menu?.dataset.opener ?? menu?.getAttribute("aria-labelledby");
+  const trigger = opener ? document.getElementById(opener) : null;
+  return trigger ? openerOf(trigger) : element;
+};
+
 /** Verschwindet ein Element, verwirft der Browser den Fokus; Radix setzt ihn auf den Dialog darum. */
-const isFocusLost = () => {
+export const isFocusLost = () => {
   const active = document.activeElement;
   return !active || active === document.body || active.matches(DIALOG);
 };
