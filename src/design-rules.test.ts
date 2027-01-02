@@ -162,6 +162,23 @@ describe("design rules", () => {
       for (const [, selector] of slides) expect(selector).toContain("::view-transition-");
     });
 
+    it("geben allem, was über den Ansichten schwebt, einen eigenen Namen", () => {
+      // Ohne ihn läge es am Handy unter den Bildern der gleitenden Ansichten, solange sie gleiten.
+      const floating = allCode().filter(({ text }) => /\benter-(?:notice|pop) fixed\b/.test(text));
+      expect(floating.length).toBeGreaterThan(0);
+      expect(
+        floating
+          .filter(({ text }) => !/\bover-screens-[a-z-]+/.test(text))
+          .map(({ where }) => where),
+      ).toEqual([]);
+      const names = [...css.matchAll(/@utility (over-screens-[\w-]+)/g)].map(([, name]) => name);
+      const used = allCode().flatMap(({ text }) =>
+        [...text.matchAll(/(?<=["'`\s])over-screens-[a-z-]+/g)].map(([name]) => name),
+      );
+      // Ein Name, den zwei zugleich tragen, hebt die ganze Bewegung auf.
+      expect(used.toSorted()).toEqual(names.toSorted());
+    });
+
     it("kommen aus den Klassen `enter-…`, daneben gibt es nur Pulsieren und Drehen", () => {
       const defined = new Set(
         [...css.matchAll(/@utility (enter-[\w-]+)/g)].map(([, name]) => name),
