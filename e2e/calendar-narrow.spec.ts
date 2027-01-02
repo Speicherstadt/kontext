@@ -5,6 +5,8 @@ const CALENDARS = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"
 
 /** Weit weg von den Terminen anderer Tests. */
 const DAY = "2031-05-14";
+/** In der Woche liegt nur die letzte Spalte unter dem Knopf. */
+const SUNDAY = "2031-05-18";
 
 /** Zwanzig Termine an einem Tag, der letzte endet kurz vor Mitternacht; räumen sich selbst weg. */
 const fullDay = async (title: string, day = DAY) => {
@@ -102,8 +104,21 @@ const focusStaysFree = async (page: Page, views: string[], title: string, day: s
   }
 };
 
-/** In der Woche liegt nur die letzte Spalte unter dem Knopf. */
-const SUNDAY = "2031-05-18";
+/** Im Monat dasselbe für Termine, Tage und „+17 weitere“. */
+const monthStaysFree = async (page: Page, size: { width: number; height: number }) => {
+  await page.setViewportSize(size);
+  await page.goto(`/calendar?view=month&date=${SUNDAY}`);
+  const day = page.locator(`[data-month-day="${SUNDAY}"]`);
+  // Am Handy stehen im Tag Punkte statt Links; beides kommt erst mit den Terminen.
+  await expect(
+    day
+      .getByRole("link", { name: /weitere/ })
+      .or(day.locator(".size-1\\.5"))
+      .first(),
+  ).toBeVisible();
+  for (const link of await page.locator("[data-month-day]").getByRole("link").all())
+    expect(await hiddenByAdd(link), `Monat: ${await link.textContent()}`).toBe(0);
+};
 
 test.describe("Kalender am Handy @phone", () => {
   test("ein fokussierter Termin liegt nicht unter „+“ @phone", async ({ page }) => {
@@ -112,6 +127,7 @@ test.describe("Kalender am Handy @phone", () => {
     try {
       await login(page);
       await focusStaysFree(page, ["day", "agenda"], title, SUNDAY);
+      await monthStaysFree(page, { width: 390, height: 560 });
     } finally {
       await remove();
     }
@@ -209,6 +225,7 @@ test.describe("Kalender zwischen Handy und Seitenleiste", () => {
   });
 
   test("ein fokussierter Termin liegt bei 900 px nicht unter „+“", async ({ page }) => {
+    test.slow(); // Jeder Eintrag in fünf Ansichten bekommt einmal den Fokus.
     await page.setViewportSize({ width: 900, height: 700 });
     const title = unique("Fokus");
     const remove = await fullDay(title, SUNDAY);
@@ -219,10 +236,12 @@ test.describe("Kalender zwischen Handy und Seitenleiste", () => {
       const hits = page.getByRole("list", { name: "Gefundene Termine" }).getByRole("link");
       await expect(hits).toHaveCount(20);
       for (const hit of await hits.all()) expect(await hiddenByAdd(hit), "Suche").toBe(0);
-      await page.goto(`/calendar?view=month&date=${SUNDAY}`);
-      const month = page.locator("[data-month-day]").getByRole("link");
-      await expect(page.getByRole("link", { name: /weitere/ }).first()).toBeVisible();
-      for (const link of await month.all()) expect(await hiddenByAdd(link), "Monat").toBe(0);
+      // In diesen Größen läge ein Tag oder „+17 weitere“ sonst unter dem Knopf.
+      for (const size of [
+        { width: 768, height: 700 },
+        { width: 900, height: 500 },
+      ])
+        await monthStaysFree(page, size);
     } finally {
       await remove();
     }
