@@ -14,7 +14,7 @@ export const pairBox = async (page: Page, controlPort: number) => {
   await line.getByLabel(either("phone_line_password")).fill("geheim");
   await line.getByRole("button", { name: either("company_save") }).click();
   const ring = page.getByRole("region", { name: either("phone_ring") });
-  await ring.getByLabel("Jonas Weber").check();
+  await ring.getByRole("checkbox", { name: "Jonas Weber" }).check();
   await ring.getByRole("button", { name: either("company_save") }).click();
   const boxes = page.getByRole("region", { name: either("phone_box") });
   await boxes.getByRole("button", { name: either("phone_box_pair") }).click();
