@@ -3,6 +3,15 @@
 @import "@fontsource-variable/geist-mono";
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Touch in einem Behälter, in den nicht alle Einträge der App-Leiste passen (src/shell/app-shell.tsx). Seine
+   Höhe zählt, nicht die des Fensters: Die Tastatur am iPad und Hinweise oben nehmen ihr Platz. */
+@custom-variant flat-touch {
+  @media (pointer: coarse) {
+    @container (max-height: 735px) {
+      @slot;
+    }
+  }
+}
 
 /* Design tokens from the mockups (zinc, Geist). Light by default; `.on-paper` keeps them light in the
    dark theme too, for what goes out on white (the signature's editor). */
