@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { beforeEach, expect, it } from "vitest";
-import { showIdentity, shownIdentity } from "./shown";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { showIdentity, showKeptIdentity, shownIdentity } from "./shown";
 
 const PAGE = readFileSync("index.html", "utf8");
 
@@ -22,4 +22,48 @@ it("zieht Titel und Symbole einer älteren Seite nach, auch die für das iPhone"
   expect(shownIdentity()).toEqual({ name: "Kontext Weber", color: "blue" });
   showIdentity({ name: "Kontext", color: "gray" });
   expect(of('link[rel="icon"]')).toContain('"/favicon.svg"');
+});
+
+describe("beim Start", () => {
+  const WEBER = { name: "Kontext Weber", color: "blue" } as const;
+  const old = { name: "Kontext", color: "gray" };
+  const freshPage = () => {
+    document.head.innerHTML = PAGE.slice(PAGE.indexOf("<head>") + 6, PAGE.indexOf("</head>"));
+  };
+  const fromWorker = (controller: object | null) =>
+    Object.defineProperty(navigator, "serviceWorker", {
+      value: { controller },
+      configurable: true,
+    });
+
+  afterEach(() => {
+    localStorage.clear();
+    Reflect.deleteProperty(navigator, "serviceWorker");
+  });
+
+  it("trägt eine Seite vom Service Worker gleich, was der Server zuletzt sagte", () => {
+    fromWorker({});
+    showIdentity(WEBER);
+    freshPage();
+    showKeptIdentity();
+    expect(shownIdentity()).toEqual(WEBER);
+  });
+
+  it("bleibt eine Seite vom Server, wie sie ist: Sie ist neuer als das Gemerkte", () => {
+    fromWorker(null);
+    showIdentity(WEBER);
+    freshPage();
+    showKeptIdentity();
+    expect(shownIdentity()).toEqual(old);
+  });
+
+  it.each([null, "kaputt", '{"name":"Weber","color":"chrom"}'])(
+    "übergeht Unlesbares: %s",
+    (raw) => {
+      fromWorker({});
+      if (raw) localStorage.setItem("kontext.appIdentity", raw);
+      showKeptIdentity();
+      expect(shownIdentity()).toEqual(old);
+    },
+  );
 });

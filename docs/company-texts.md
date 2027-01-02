@@ -57,15 +57,15 @@ Kontext fills in `{Name}`, `{Bis}` and `{Vertretung}`. A line whose value is mis
 
 ## App name and icon { #app-name }
 
-If you use several Kontext servers on one device, for example one per company, give each its own name and icon color. Then the installed apps, browser tabs, sign-in pages and notifications can be told apart; inside Kontext the icon is at the top of the bar on the left.
+If you use several Kontext servers on one device, for example one per company, give each its own name and icon color. Then the installed apps, browser tabs, sign-in pages and notifications can be told apart; on a computer, the icon is also at the top of the bar on the left.
 
 1. Open *Administration → App name and icon*.
-2. Enter a name, up to 40 characters. On a phone there is room for about 12 below the icon.
+2. Enter a name, up to 40 characters. On a phone there is room for about 12 below the icon, so put what tells them apart first.
 3. Pick the color of the icon and choose “Save”.
 
 - **Visible to everyone:** the sign-in page shows name and icon, so anyone who opens the address sees them.
-- **New installations** and browser tabs have them at once.
-- **Apps already installed** on Android and on computers take over the change after a while; the browser decides when and may ask first. On iPhone and iPad, delete the app and [add it again](app.md#als-app-installieren).
+- **New installations** have them at once, open browser tabs after a reload.
+- **Apps already installed** change only once you agree. In Chrome, open the app's three-dot menu and choose “Review app update”; other browsers may ask in their own way. On iPhone and iPad, delete the app and [add it again](app.md#als-app-installieren).
 
 Without company admin, or as a default for a new server, set them [on the server](installation-modules.md#app-name).
 

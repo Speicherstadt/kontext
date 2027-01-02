@@ -28,7 +28,7 @@ export const KONTEXT: AppIdentity = { name: "Kontext", color: "gray" };
 
 /**
  * Where a color's icons are. An address of its own for each: browsers take an icon for unchanged while its address
- * stays the same.
+ * stays the same (https://developer.chrome.com/blog/improvements-to-web-app-updates).
  */
 export const iconsOf = (color: AppColor): string =>
   color === KONTEXT.color ? "" : `/icons/${color}`;

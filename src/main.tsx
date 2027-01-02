@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-router";
 import { StrictMode, useCallback } from "react";
 import { createRoot } from "react-dom/client";
+import { showKeptIdentity } from "@/app-identity/shown";
 import { forgetAccountData } from "@/auth/account-data";
 import { AuthProvider, askSession, catchUpSignOut, createAppClient } from "@/auth/auth";
 import { deviceCopy } from "@/auth/device-copy";
@@ -41,6 +42,7 @@ const routePath = () =>
 
 // index.html says German; screen readers and hyphenation follow the language in use.
 document.documentElement.lang = getLocale();
+showKeptIdentity();
 
 // The app's shape at once, not a blank while the session is checked (start-screen.tsx); the
 // sign-in and the public pages keep the plain background.

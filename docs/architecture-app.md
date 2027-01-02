@@ -150,11 +150,13 @@ apart. They come from `company_setting` (key `appIdentity`, `PUT /api/company/ap
   manifest's `id` stays, so an installed app changes instead of becoming a second one.
 - **In the app:** the service worker keeps `index.html` until the next version, so the app also asks `GET /api/app`
   (open without a session, like the page itself) and corrects title, favicon and the icon and title for iPhones
-  (`src/app-identity/`). The service worker asks it too, for the icon of a push notification.
+  (`src/app-identity/`). It keeps the last answer on the device and puts it into a page from the service worker before
+  the first paint, also without a network. The service worker asks too, for the icon of a push notification.
 - **Not in the service worker's cache:** the manifest, or the browser would not see a change, and the other colors'
   PNGs. Their small SVGs are in it: the app bar shows the icon without a network too.
 - **Fixed colors:** the server has no library to draw PNGs, so every color is drawn before the build. Each has its own
-  address, because browsers take an icon at the same address for unchanged.
+  address, because browsers take an icon at the same address for unchanged. Chrome asks before it changes name or icon
+  of an installed app ([since version 144](https://developer.chrome.com/blog/improvements-to-web-app-updates)).
 
 ### Languages { #sprachen }
 

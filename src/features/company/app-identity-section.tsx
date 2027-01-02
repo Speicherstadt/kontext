@@ -51,7 +51,7 @@ const ColorChoice = ({
           aria-pressed={color === chosen}
           onClick={() => onChange(color)}
           className={cn(
-            "flex size-11 items-center justify-center rounded-lg hover:bg-hover",
+            "flex size-11 items-center justify-center rounded-xl hover:bg-hover",
             color === chosen && CHOSEN_COLOR,
           )}
         >

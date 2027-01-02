@@ -61,8 +61,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 ## Aufbau und Bildschirmgrößen
 
 - **App-Symbol (`src/components/app-mark.tsx`):** das Symbol der Instanz in ihrer Farbe (`dev/icons.ts`), oben in der
-  App-Leiste und mit dem Namen auf den Seiten davor (Anmelden, zweite Stufe, Freigabe). Die Farbe der Oberfläche
-  bleibt Zinc mit blauem Akzent, egal welche das Symbol hat.
+  App-Leiste, im Ladebild und in Besprechungen, mit dem Namen auf den Seiten davor (Anmelden, zweite Stufe,
+  Freigabe). Die Farbe der Oberfläche bleibt Zinc mit blauem Akzent, egal welche das Symbol hat.
 - **App-Leiste links (Desktop):** schmale Navigationsleiste (`src/shell/app-shell.tsx`) für „Start“ (Kürzel `0`) und
   die Module Mail, Kalender, Kontakte, Aufgaben, Chat (`1`–`5`), optional Dokumente/Schreibzeug (`6`) und
   Telefonie sowie Benutzermenü mit Speicherstand und Einstellungen. Wer die Firma verwaltet, hat über

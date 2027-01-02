@@ -2,14 +2,14 @@
 title: "Turn on optional features"
 description: >-
   Turn on calls, Documents, location suggestions, sender logos and AI agents on your own Kontext
-  server, with the settings and ports each one needs.
+  server, name the app, and see which settings and ports each needs.
 ---
 
 # Optional features
 
 Each feature can stay off; without it, everything else works as before. Telephony needs Calls.
 
-Jump to: [Calls](#anrufe) · [Telephony](#telefonie) · [Documents](#dokumente) · [Locations](#ortsvorschlage) · [Sender logos](#absender-logos) · [AI agents](#ki-agenten)
+Jump to: [Calls](#anrufe) · [Telephony](#telefonie) · [Documents](#dokumente) · [Locations](#ortsvorschlage) · [App name and icon](#app-name) · [Sender logos](#absender-logos) · [AI agents](#ki-agenten)
 
 ## Calls { #anrufe }
 
@@ -81,6 +81,8 @@ What the installed app, the browser tab and the sign-in page call this server, a
 KONTEXT_APP_NAME="Kontext Weber"
 KONTEXT_APP_COLOR=blue
 ```
+
+In `.env` a name with a space needs the quotation marks; in `kontext.env` (Quadlet) leave them out, Podman would make them part of the name.
 
 Colors: `gray` (default), `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `violet`, `pink`. With any other, or a name over 40 characters, the server does not start and names the variable.
 
