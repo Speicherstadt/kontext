@@ -17,9 +17,7 @@ const URL = "/api/signature-details";
 /** Null where the server has no Stalwart key and so no company signature. */
 const loadDetails = async (): Promise<SignatureDetails | null> => {
   const response = await fetch(URL, { credentials: "same-origin" });
-  // Without the route, the path falls through to the app's page (or a 404 in development).
-  const json = response.headers.get("content-type")?.includes("application/json");
-  if (response.status === 404 || (response.ok && !json)) return null;
+  if (response.status === 404) return null;
   if (!response.ok) throw new Error(response.statusText);
   return response.json();
 };

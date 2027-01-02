@@ -6,16 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useSession } from "@/auth/session";
 import { domainOf } from "@/lib/sender-check";
-
-export type ExternalHint = {
-  enabled: boolean;
-  /** The partner domains; they count as inside. */
-  partners: string[];
-  /** Outside, but no lookalike once their sender is confirmed (#448, lib/sender-check.ts `trustedFor`). */
-  trusted: string[];
-  /** The company's own mail domains. */
-  domains: string[];
-};
+import type { ExternalHint } from "../../server/company/external-hint";
 
 export const EXTERNAL_HINT_KEY = ["company", "external-hint"];
 

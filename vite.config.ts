@@ -73,7 +73,7 @@ export default defineConfig(({ mode }) => ({
         id: "/",
         name: "Kontext",
         short_name: "Kontext",
-        description: "Mail, Kalender und Kontakte, die dir gehören",
+        description: "Mail, Kalender und Kontakte, die Ihnen gehören",
         lang: "de",
         dir: "ltr",
         start_url: "/", // „Start“ oder Mail, je nach Gerät (routes/_app/index.tsx).

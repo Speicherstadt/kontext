@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Label } from "./input";
@@ -68,6 +68,29 @@ describe("Select", () => {
     render(<Field initial="a" />);
     open();
     expect(screen.getByRole("option", { name: "Buchhaltung" })).toBeTruthy();
+  });
+});
+
+describe("Select on touch", () => {
+  const touch = { pointerType: "touch", button: 0 };
+
+  /** Radix hört erst ab der nächsten Task auf das, was neben der Liste geschieht. */
+  const tap = async (element: Element) => {
+    fireEvent.pointerDown(element, touch);
+    fireEvent.pointerUp(element, touch);
+    fireEvent.click(element);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  };
+
+  it("closes on a second tap and stays closed until the next", async () => {
+    render(<Field initial="a" />);
+    const field = screen.getByRole("combobox", { name: "Absender" });
+    await tap(field);
+    expect(screen.queryByRole("listbox")).not.toBeNull();
+    await tap(field);
+    expect(screen.queryByRole("listbox")).toBeNull();
+    await tap(field);
+    expect(screen.queryByRole("listbox")).not.toBeNull();
   });
 });
 

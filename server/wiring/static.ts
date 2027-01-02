@@ -20,8 +20,11 @@ const serveStatic = (options: ServeStaticOptions) =>
         .catch(() => undefined),
   });
 
-/** Registered last: every path no route took belongs to the app's router. */
+/** Registered last: every path no route took belongs to the app's router, except under /api/. */
 export const mountStatic = (app: Hono, root: string) => {
+  // Nicht an die App: Ihre Seite käme als 200 zurück, und wer JSON erwartet, hielte eine Route,
+  // die es hier nicht gibt (ohne STALWART_ADMIN_KEY die Firmenverwaltung), für einen Fehler.
+  app.all("/api/*", (c) => c.json({ error: "Unbekannter Pfad" }, 404));
   // `precompressed`: the .br or .gz made at build time (dev/precompress.ts), as the browser
   // accepts; Caddy passes an encoded answer on as it is.
   app.use(
@@ -45,7 +48,7 @@ export const mountStatic = (app: Hono, root: string) => {
       },
     }),
   );
-  // Every other path belongs to the app's router.
+  // Every path left belongs to the app's router.
   app.get(
     "*",
     serveStatic({

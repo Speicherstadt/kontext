@@ -231,6 +231,11 @@ run() {
     echo "$code" >"$state/rc"
   } | tee "$state/run.log"
   finish
+  # systemd kennt nur diesen Code: `systemctl --failed` und `OnFailure=` hängen daran. 75 heißt
+  # übersprungen, weil eine andere Sicherung lief; gescheitert ist dann nichts.
+  rc="$(saved rc)"
+  [ "$rc" = 75 ] && return 0
+  return "${rc:-1}"
 }
 
 # Also after a run that was killed: without an exit code it counts as aborted.

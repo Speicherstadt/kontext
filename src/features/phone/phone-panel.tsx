@@ -279,7 +279,7 @@ export const PhonePanel = ({
       onMediaDeviceFailure={() => toast.show(m.call_no_device(), "error")}
       aria-label={m.phone_panel({ name: caller.name })}
       role="region"
-      className="fixed inset-0 z-40 flex flex-col gap-4 overflow-y-auto bg-bg p-5 safe-top safe-bottom md:inset-auto md:right-4 md:bottom-4 md:max-h-[calc(100dvh-2rem)] md:min-h-[420px] md:w-[320px] md:rounded-2xl md:border md:border-border md:shadow-2xl"
+      className="over-screens-phone enter-notice fixed inset-0 z-40 flex flex-col gap-4 overflow-y-auto bg-bg p-5 pt-[max(var(--safe-top),20px)] pb-[max(env(safe-area-inset-bottom),20px)] md:inset-auto md:right-4 md:bottom-4 md:max-h-[calc(100dvh-2rem)] md:min-h-[420px] md:w-[320px] md:rounded-2xl md:p-5 md:border md:border-border md:shadow-2xl"
     >
       <PhoneView call={call} open={open} />
     </LiveKitRoom>

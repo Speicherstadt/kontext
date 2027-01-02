@@ -4,6 +4,7 @@ import { berlinDay } from "./berlin";
 import { messageIn, newChannel, write } from "./chat-helpers";
 import { planMail } from "./held-mail";
 import { addMail, login, loginAt, unique } from "./helpers";
+import { atRest } from "./motion";
 
 /**
  * WCAG 2.2 AA as far as a machine can check it (axe-core): every page in light and dark, on the
@@ -29,6 +30,7 @@ const PAGES = [
 ];
 
 const violations = async (page: Page) => {
+  await atRest(page);
   const { violations } = await new AxeBuilder({ page })
     .withTags(WCAG)
     // Pinch zoom is off on purpose, like in an installed app (index.html, styles.css); text grows
@@ -116,6 +118,18 @@ test("Alle Seiten halten am Handy WCAG 2.2 AA ein, soweit axe es prüft @phone",
 }) => {
   test.setTimeout(120_000);
   await checkPages(page);
+});
+
+test("Der Ordner-Bildschirm am Handy hält WCAG 2.2 AA ein, auch gefiltert @phone", async ({
+  page,
+}) => {
+  await login(page);
+  await page.locator('a[href*="folders=true"]').click();
+  await expect(page.getByRole("link", { name: /^Posteingang/ })).toBeVisible();
+  await expectAccessible(page, "Ordner-Bildschirm");
+  await page.getByRole("searchbox", { name: "Ordner filtern" }).fill("e");
+  await expect(page.getByRole("link", { name: /^Erledigt info@/ })).toBeVisible();
+  await expectAccessible(page, "gefilterte Ordner");
 });
 
 /**

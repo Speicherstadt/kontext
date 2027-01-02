@@ -1,4 +1,4 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Locator, type Page, test } from "@playwright/test";
 import { jmapAs, loginAt, personalAccountId, unique } from "./helpers";
 
 const USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"];
@@ -79,13 +79,14 @@ test.describe("Ausgeblendete Kalender", () => {
 });
 
 test.describe("Klickzeiger", () => {
+  const cursor = (locator: Locator) => locator.evaluate((el) => getComputedStyle(el).cursor);
+
   // Ein Klick auf den Text eines Labels schaltet seine Checkbox; der Zeiger zeigt das dort auch.
   test("steht über dem Text eines Labels mit aktiver Checkbox, nicht bei deaktivierter", async ({
     page,
   }) => {
     await loginAt(page, "/calendar?event=new");
     const label = page.getByRole("dialog").locator("label").filter({ hasText: "Ganztägig" });
-    const cursor = (locator: typeof label) => locator.evaluate((el) => getComputedStyle(el).cursor);
     await expect.poll(() => cursor(label)).toBe("pointer");
 
     await page.evaluate(() => {
@@ -95,5 +96,47 @@ test.describe("Klickzeiger", () => {
       document.body.append(off);
     });
     expect(await cursor(page.locator("#e2e-disabled"))).not.toBe("pointer");
+  });
+
+  /** Über dem Label einer aktiven Auswahl der Klickzeiger, über dem derselben deaktivierten nicht. */
+  const expectPointerWhileEnabled = async (label: Locator, select: Locator) => {
+    await expect.poll(() => cursor(label)).toBe("pointer");
+    await select.evaluate((el: HTMLButtonElement) => {
+      el.disabled = true;
+    });
+    expect(await cursor(label)).not.toBe("pointer");
+  };
+
+  test("steht über einem Label um eine aktive Auswahl, nicht um ein Textfeld", async ({ page }) => {
+    await loginAt(page, "/calendar?event=new");
+    const dialog = page.getByRole("dialog");
+    const label = (text: string) => dialog.locator("label").filter({ hasText: text });
+    await expectPointerWhileEnabled(
+      label("Anzeigen als"),
+      dialog.getByRole("combobox", { name: "Anzeigen als" }),
+    );
+    expect(await cursor(label("Titel"))).not.toBe("pointer");
+  });
+
+  test("steht über einem Label vor einer aktiven Auswahl", async ({ page }) => {
+    await loginAt(page, "/settings?section=appearance");
+    await expectPointerWhileEnabled(
+      page.locator("label").filter({ hasText: /^Sprache$/ }),
+      page.getByRole("combobox", { name: "Sprache" }),
+    );
+  });
+
+  test("steht nicht über dem Label eines Datums- oder Zeitfelds", async ({ page }) => {
+    const title = unique("Zeiger prüfen");
+    await loginAt(page, "/tasks");
+    await page.getByRole("textbox", { name: "Neue Aufgabe" }).fill(`${title} morgen`);
+    await page.keyboard.press("Enter");
+    await page.getByRole("link", { name: new RegExp(title) }).click();
+    const detail = page.getByRole("article", { name: title });
+    const label = (text: string) => detail.locator("label").filter({ hasText: text });
+    // Dieselbe Ansicht zeigt ihn über der Auswahl; sonst wäre der Test auch ohne Regel grün.
+    await expect.poll(() => cursor(label("Zuständig"))).toBe("pointer");
+    expect(await cursor(label("Fällig"))).not.toBe("pointer");
+    expect(await cursor(label("Uhrzeit"))).not.toBe("pointer");
   });
 });

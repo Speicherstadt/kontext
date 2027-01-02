@@ -233,6 +233,13 @@
   input:is([type="checkbox"], [type="radio"]):not(:disabled) {
     cursor: pointer;
   }
+  /* Ebenso ein Label, dessen Klick eine Auswahl öffnet (`Select`): um den Auslöser oder mit `for`
+     direkt davor. Nur `button`, denn Datums- und Zeitfelder sind ein `input` mit derselben Rolle
+     zum Tippen; ihre Labels bleiben wie bei jedem Textfeld ohne Klickzeiger. */
+  label:has(button[role="combobox"]:not(:disabled)),
+  label[for]:has(+ button[role="combobox"]:not(:disabled)) {
+    cursor: pointer;
+  }
   /* One line weight for every icon, whatever its size: lucide scales the stroke with the icon
      (2 of 24 units), so a 12px icon drew a hairline and a 32px one a heavy line, and single icons
      carried their own strokeWidth to make up for it. A non-scaling stroke is measured on the
@@ -263,6 +270,8 @@
     *,
     ::before,
     ::after {
+      /* Schon vorbei, ehe das erste Bild kommt: Sonst stünde es einmal halb durchsichtig da. */
+      animation-delay: -1ms !important;
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
@@ -456,6 +465,216 @@
     outline-offset: var(--focus-offset);
   }
 }
+/* Bewegung (DESIGN.md, „Barrierefreiheit und Bewegung“): Was auftaucht, kommt ein Stück aus der
+   Richtung, aus der es stammt. Alle Eintritte stehen hier; eine Komponente nimmt nur die Klasse
+   `enter-…`. Die Animation läuft los, sobald das Element erscheint, auch aus `display: none`, und
+   endet ohne `transform`, das sonst `fixed` und `sticky` darin umlenkte. Das Schließen bleibt sofort:
+   Fokus und Tasten sollen nicht warten. Dafür steht `closed` ohne Animation da: Schließt jemand noch
+   im ersten Bild, hielte Radix (react-presence) die Eintrittsanimation für eine zum Verschwinden,
+   und ein Menü finge so lange die Klicks daneben ab. */
+:root {
+  --enter-curve: cubic-bezier(0.25, 0.5, 0.25, 1);
+  --enter-sheet-time: 240ms;
+  --enter-content-time: 180ms;
+  --enter-pop-time: 120ms;
+}
+/* Deckend schon vor dem Ende des Wegs: Sonst scheint ein Dialog lange durch, was hinter ihm steht. */
+@keyframes enter {
+  from {
+    opacity: var(--enter-opacity);
+    transform: translate(var(--enter-x), var(--enter-y));
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes enter-fade {
+  from {
+    opacity: 0.3;
+  }
+}
+/* Der Inhalt neben einer Liste, ab `md`; am Handy gleitet dort die ganze Ansicht. */
+@utility enter-content {
+  @media (width >= 48rem) {
+    --enter-opacity: 0.4;
+    --enter-x: 14px;
+    --enter-y: 0;
+    animation: enter var(--enter-content-time) var(--enter-curve);
+  }
+}
+/* An Ort und Stelle: Hintergrund eines Dialogs, aufgeklappte Karte, Kalenderansicht. */
+@utility enter-fade {
+  animation: enter-fade var(--enter-content-time) ease-out;
+  &[data-state="closed"] {
+    animation: none;
+  }
+}
+/* Am Handy ein Sheet von unten, sonst mit kleinem Weg in der Mitte. Die Mitte setzt Tailwind über
+   `translate`, das `transform` hier nicht berührt. Nicht die ganze Höhe: Beim Öffnen bekommt ein
+   Feld den Fokus, und iOS schöbe die Seite dorthin, wo es noch unter dem Rand läge. */
+@utility enter-dialog {
+  --enter-opacity: 0;
+  --enter-x: 0;
+  --enter-y: 72px;
+  animation: enter var(--enter-sheet-time) var(--enter-curve);
+  @media (width >= 48rem) {
+    --enter-y: 8px;
+    animation-duration: var(--enter-content-time);
+  }
+  &[data-state="closed"] {
+    animation: none;
+  }
+}
+/* Menü, Auswahl und Popover, aus der Richtung ihres Knopfs (`data-side` von Radix); ein Anruf oben. */
+@utility enter-pop {
+  --enter-opacity: 0;
+  --enter-x: 0;
+  --enter-y: -4px;
+  animation: enter var(--enter-pop-time) ease-out;
+  &[data-side="top"] {
+    --enter-y: 4px;
+  }
+  &[data-side="left"] {
+    --enter-x: 4px;
+    --enter-y: 0;
+  }
+  &[data-side="right"] {
+    --enter-x: -4px;
+    --enter-y: 0;
+  }
+  &[data-state="closed"] {
+    animation: none;
+  }
+}
+/* Meldung oder laufender Anruf am unteren Rand. */
+@utility enter-notice {
+  --enter-opacity: 0;
+  --enter-x: 0;
+  --enter-y: 8px;
+  animation: enter var(--enter-pop-time) ease-out;
+}
+
+/* Am Handy steht eine Ansicht nach der anderen da. Beim Öffnen schiebt sich die neue von rechts über die
+   alte, die ein Stück zurückweicht; zurück geht es umgekehrt. Beide sind dabei Bilder, die der Browser
+   zeigt (View Transitions); die Richtung nennt shell/screen-motion.ts. Es gleitet nur der Rahmen der
+   Ansichten, was außerhalb steht, bleibt. Die Bilder verschwinden mit ihrer Animation, darum darf sie
+   anders als oben am Ende stehen bleiben. */
+:root {
+  --slide: 300ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  /* Im dunklen Design trägt die Linie, dort ist der Schatten nicht zu sehen. */
+  --slide-edge: 0 0 0 1px var(--border), 0 0 24px rgb(0 0 0 / 0.2);
+}
+:root:active-view-transition-type(forward, back) {
+  view-transition-name: none;
+  & [data-screens] {
+    view-transition-name: screens;
+    /* Sonst schiene die alte Ansicht durch die neue. */
+    background: var(--bg);
+  }
+}
+/* Mailliste und Ordner liegen nebeneinander; ihre oberste Zeile und die Tab-Leiste stehen still. */
+:root:active-view-transition-type(beside) {
+  & [data-phone-bar] {
+    view-transition-name: phone-bar;
+  }
+  & [data-screens] [data-app-bar] {
+    view-transition-name: app-bar;
+  }
+}
+/* Was über den Ansichten schwebt, läge sonst so lange unter ihren Bildern. Jeder Name gilt nur einmal. */
+@utility over-screens-notices {
+  view-transition-name: notices;
+}
+@utility over-screens-ringing {
+  view-transition-name: ringing;
+}
+@utility over-screens-call {
+  view-transition-name: call;
+}
+@utility over-screens-ringing-phone {
+  view-transition-name: ringing-phone;
+}
+@utility over-screens-phone {
+  view-transition-name: phone;
+}
+@utility over-screens-status {
+  view-transition-name: status;
+}
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(*) {
+  display: none;
+}
+::view-transition-old(screens) {
+  display: block;
+}
+/* Der dunkle Grund dämpft die Ansicht, die halb unter der anderen liegt. */
+::view-transition-group(screens) {
+  background: black;
+}
+@keyframes slide-in {
+  from {
+    transform: translateX(var(--slide-from));
+  }
+}
+@keyframes slide-out {
+  to {
+    transform: translateX(var(--slide-to));
+  }
+}
+@keyframes slide-in-under {
+  from {
+    opacity: 0.85;
+    transform: translateX(-30%);
+  }
+}
+@keyframes slide-out-under {
+  to {
+    opacity: 0.85;
+    transform: translateX(-30%);
+  }
+}
+:root:active-view-transition-type(forward) {
+  --slide-from: 100%;
+  --slide-to: -100%;
+  &::view-transition-old(screens) {
+    animation: slide-out-under var(--slide);
+  }
+  &::view-transition-new(screens) {
+    box-shadow: var(--slide-edge);
+    animation: slide-in var(--slide);
+  }
+}
+:root:active-view-transition-type(back) {
+  --slide-from: -100%;
+  --slide-to: 100%;
+  &::view-transition-old(screens) {
+    z-index: 1;
+    box-shadow: var(--slide-edge);
+    animation: slide-out var(--slide);
+  }
+  &::view-transition-new(screens) {
+    animation: slide-in-under var(--slide);
+  }
+}
+:root:active-view-transition-type(beside) {
+  &::view-transition-group(screens) {
+    background: var(--bg);
+  }
+  &::view-transition-old(screens) {
+    box-shadow: none;
+    animation-name: slide-out;
+  }
+  &::view-transition-new(screens) {
+    box-shadow: none;
+    animation-name: slide-in;
+  }
+}
+
 /* Erzwungene Farben (Kontrastdesigns von Windows) nehmen jedem Element Fläche und Schatten, und damit
    das, woran ausgewählte und hervorgehobene Einträge sonst zu erkennen sind. Hier bekommen sie einen
    Rahmen in der Systemfarbe dafür, abgelesen an dem, was auch Screenreader hören. Der Rahmen liegt

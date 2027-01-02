@@ -51,14 +51,14 @@ const PhotoViewer = ({
   return (
     <DialogPrimitive.Root open onOpenChange={(open) => !open && onClose()}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/85" />
+        <DialogPrimitive.Overlay className="enter-fade fixed inset-0 z-40 bg-black/85" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
           onKeyDown={(event) => {
             if (event.key === "ArrowRight") step(1);
             if (event.key === "ArrowLeft") step(-1);
           }}
-          className="fixed inset-0 z-50 flex flex-col outline-none"
+          className="enter-fade fixed inset-0 z-50 flex flex-col outline-none"
         >
           <div className="flex items-center gap-2 p-3 text-white safe-top">
             <DialogPrimitive.Title className="m-0 flex-1 truncate text-[14px] font-medium">

@@ -10,6 +10,22 @@ Versions without an entry are left out.
 
 - Calendar: while you drag in the day and week view, the hours scroll along at the top and bottom edge, and the preview
   follows the mouse wheel. The pointer for dragging stays on the whole page until you let go (#690).
+- Caddy's log leaves out the secret part of addresses: links to calendars and video meetings, answers to
+  invitations and the token for joining a call. **Upgrade** Reload Caddy.
+- Short texts beside “Assigned to me”, “My key” and the like no longer address you: “No open mails” instead of “No open
+  mails for you”, “since the last visit” instead of “since your last visit”. In the bell, “New for you” is now
+  “Newly assigned”.
+- Start page on the PC: one wide tile per area below the other, as on the phone, with more in each line, such as the
+  start of a mail or who else is in an event. Tiles no longer change places when the window's width changes, and from
+  the second visit on they stay put while something still loads.
+- Start page: the tiles stay when nothing is waiting, each with a short sentence. What is due today, or
+  “All done” and your next appointment, has its own line under the date. On a PC, buttons for a new mail, the search and
+  the shortcuts follow below the tiles when all is done.
+- Folders on the phone: they open inside the frame of the mail list, so the top line with its small “New mail” button and
+  the tab bar stay where they are. New: “Filter folders” finds folders of all mailboxes by name.
+- On the phone, an opened mail, contact, task, chat or setting now slides over the list, and back out again when you go
+  back; the folders slide in beside the mail list. On the PC the content comes in with a short movement, as do dialogs
+  and menus. Nothing moves with “Reduce motion” switched on in the system; older browsers change views at once.
 - Controls react up to their drawn edge, most noticeably with the mouse: the day/week/month switch in the calendar and
   the other switches like it, task rows in lists and in the calendar's list, shared mailboxes in the administration,
   and the attendees and resources of an appointment.
@@ -18,12 +34,20 @@ Versions without an entry are left out.
   proxy sets a policy of its own, add `media-src 'self' blob:` to it.
 - Documents: when you choose a file or folder (in an appointment, task, contact, chat or mail), the path above the list
   names the open folder once, not twice.
+- Backup: when a backup fails, `kontext-backup.service` now fails too, so `systemctl --failed`, `OnFailure=` and a
+  monitoring of the units notice it. Before, only Administration showed it (#838).
 - Mail on the phone: while you write, you see your text above the keyboard again. Addresses and subject scroll away
   with it, “Send” and the attached files stay, and the formatting bar is one row that scrolls sideways. Before, a
   reply could leave no room for the text at all (#849).
+- Calendar on a tablet held upright or in a narrow window: “New event” is now the “+” at the bottom right, as on the
+  phone. Before, no button was visible there (#689).
+- Calendar with the keyboard: on the phone and in a narrow window, an event you reach with Tab is no longer partly hidden
+  behind the “+” (#893).
 - **Upgrade** Stalwart 1.4.0: make a backup, then raise `STALWART_VERSION=1.4.0` in `deploy/.env` (Quadlet:
   `Image=…/stalwart:v1.4.0`) with this release, not before (installation guide, "Stalwart 1.4.0"). Only the links
   below need `STALWART_UPDATE_ROLE_PERMISSIONS=true`; once it was used, there is no way back to 1.3.2 without the backup.
+- Installed app: reading offline also works on a server without `STALWART_ADMIN_KEY`. Before, opening the app without
+  a network showed the sign-in page there (#843).
 - Calendar: “Link for people outside” lets someone without an account, such as a tax advisor or a club, subscribe to a
   calendar of yours or of a shared mailbox. It shows busy times only or details too, never attendees, and can expire,
   get a new address or be deleted; the administration can turn all links off (#871). **Upgrade** It needs Stalwart
@@ -31,6 +55,12 @@ Versions without an entry are left out.
   (installation guide, "Links for people outside").
 - Calendar: with Stalwart 1.4.0, saving an appointment keeps the organizer's own “tentative” or “declined”, and
   importing a file counts an appointment that is already there as skipped, not as failed.
+- Calendar: “Today” and its key T bring the small month in the sidebar back to today, too. Before, it stayed on the
+  month you had paged to if today was already selected.
+- Team chat by keyboard: after editing a message or “Turn into task”, the focus is back on the message's
+  “Message actions” button instead of at the top of the page. On the phone, a thread opens with the focus on
+  “Back to conversation”. In every area, closing a dialog opened from a “…” menu returns the focus to the menu's
+  button (#780, #674).
 - Calendar: the day you picked is now filled in the small month, in the week and in the month; before, it was nowhere
   to be seen. Today has a light blue background. In the small month a tint shows the days of the day, week or list
   view next to it. Creating an event in the week selects its day, so “New event” goes on there. The focus stays in the
@@ -38,6 +68,8 @@ Versions without an entry are left out.
   taller on tablets.
 - Calendar: in the contrast themes of Windows, the dots of events stay visible in the list, in the search and in the
   month on the phone. Without them, a day with events looked like an empty one.
+- Team chat on the phone: with several files attached to a message being written, “Send” stays on the screen.
+  Before, the files pushed the conversation wider than the window (#779).
 - Mail on the phone: a draft opens at the top and without the keyboard, and the address, its label and “Cc / Bcc” stand
   in one line again. “Reply to” comes with “Cc / Bcc”. On every screen, a reply reopened from Drafts goes on above the
   quote, not behind it.
@@ -51,6 +83,9 @@ Versions without an entry are left out.
   server restarted. It also looks when you switch back to its window.
 - Updates: if a new version could not be installed, for example because the server was restarting, an open app still
   announces it once a later attempt works. Before, the notice could stay away until the app was reloaded.
+- S/MIME: node-forge 1.7.0 (was 1.5.0). Opening an encrypted mail no longer tells from the error whether its key was
+  padded correctly, which could have helped to decrypt other mails (GHSA-wvxr-g9gj-rrpp). Malformed certificates are
+  refused more strictly.
 - In the app, company admin is now called **Administration** and has its own icon in the bar on the left, on a phone its
   own entry under “More”. Before, it stood below your personal settings. Old links and bookmarks lead to the new place.
 - Settings: the group names in the overview are larger and darker, and screen readers can jump from one to the next.
@@ -63,6 +98,10 @@ Versions without an entry are left out.
   they kept the rights they had.
 - On tablets and other touch screens, the icons in the bar on the left are larger and easier to hit. In a low window,
   such as a phone held sideways, they keep that size and the bar scrolls.
+- On phones and tablets, tapping an open selection box again closes it, for example the calendar of a new appointment.
+  Before, it opened again at once.
+- Dialogs and the phone window: the buttons no longer sit close to the lower edge; there is as much space below them as
+  beside them (#885).
 
 ## 0.2.4 – 2026-12-29
 

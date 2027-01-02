@@ -5,7 +5,7 @@
  * actions.
  */
 import { ListChecks } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { isPending, shownKey } from "@/chat-core/queries";
 import { ContextMenu } from "@/components/ui/context-menu";
 import { useLongPress } from "@/components/use-long-press";
@@ -20,7 +20,7 @@ import { cn } from "@/lib/cn";
 import { LOCALE } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 import { ForgedNote, useOpened } from "./confidential";
-import { ActionSheet, useCopyText } from "./message-actions";
+import { ACTIONS_BUTTON, ActionSheet, actionsButton, useCopyText } from "./message-actions";
 import { MessageContent } from "./message-content";
 import { type MessageActions, MessageItems } from "./message-menu";
 import { ReactionBar, type ShownEmojis } from "./reactions";
@@ -144,6 +144,19 @@ const MadeTasks = ({ messageId }: { messageId: string }) => {
   ));
 };
 
+/** Mit dem Feld zum Bearbeiten ist auch der Fokus weg; er geht zum Aktionsknopf der Nachricht. */
+const useEditing = () => {
+  const [editing, setEditing] = useState(false);
+  const row = useRef<HTMLDivElement>(null);
+  const wasEditing = useRef(false);
+  useEffect(() => {
+    if (wasEditing.current && !editing && document.activeElement === document.body)
+      actionsButton(row.current)?.focus({ preventScroll: true });
+    wasEditing.current = editing;
+  }, [editing]);
+  return { row, editing, setEditing };
+};
+
 const Item = ({
   message: stored,
   own,
@@ -159,7 +172,7 @@ const Item = ({
   // In a confidential channel: the text as opened here; what leaves the chat (a task) is told
   // only that there was a message.
   const message = useOpened(stored);
-  const [editing, setEditing] = useState(false);
+  const { row, editing, setEditing } = useEditing();
   const [sheet, setSheet] = useState(false);
   const [emojis, setEmojis] = useState<ShownEmojis>(null);
   const opener = useId();
@@ -187,8 +200,10 @@ const Item = ({
         // A file in it keeps the browser's menu (save), a web link has its own (link-menu.tsx), a
         // photo too (message-files.tsx).
         keep="a[href]"
+        returnTo={ACTIONS_BUTTON}
       >
         <div
+          ref={row}
           data-message={message.id}
           {...(pressable ? press.handlers : {})}
           // The click that ends a long press would also follow a link or play a voice message.

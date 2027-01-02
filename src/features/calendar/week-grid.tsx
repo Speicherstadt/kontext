@@ -43,6 +43,9 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => ({ hour, label: timeLabel(
 const GUTTER = "[scrollbar-gutter:stable]";
 const FIXED_ROW = cn("grid shrink-0 overflow-y-hidden border-b border-border", GUTTER);
 
+/** Unten Platz für „+“ (calendar-page.tsx), am Ende und wenn der Browser zu einem Termin im Fokus scrollt. */
+const SCROLLER = cn("min-h-0 flex-1 overflow-y-auto max-lg:scroll-pb-24 max-lg:pb-24", GUTTER);
+
 /** The line at each full hour; the shading outside working hours draws it too, as it starts on one. */
 const HOUR_LINES = {
   backgroundImage: "linear-gradient(var(--border) 1px, transparent 1px)",
@@ -136,7 +139,7 @@ export const WeekGrid = ({
     allDay.some((list) => list.length > 0) || untimedTasks.some((list) => list.length > 0);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="enter-fade flex min-h-0 flex-1 flex-col">
       <div
         className={cn(FIXED_ROW, !showDayHeader && "hidden")}
         style={{ gridTemplateColumns: columns }}
@@ -164,7 +167,7 @@ export const WeekGrid = ({
           ))}
         </div>
       ) : null}
-      <div ref={scroller} className={cn("min-h-0 flex-1 overflow-y-auto max-md:pb-24", GUTTER)}>
+      <div ref={scroller} className={SCROLLER}>
         <div className="relative grid" style={{ gridTemplateColumns: columns }}>
           <div className="flex flex-col">
             {HOURS.map(({ hour, label }) => (

@@ -13,10 +13,22 @@ import type { Db } from "../db";
 import * as schema from "../db/schema";
 import { bad, bodyOf, type CompanyDeps, type Env } from "./context";
 
-export type ExternalHintSettings = { enabled: boolean; partners: string[] };
+export type ExternalHintSettings = {
+  enabled: boolean;
+  /** The partner domains; they count as inside. */
+  partners: string[];
+};
+
+/** What the app reads (`readExternalHint`). */
+export type ExternalHint = ExternalHintSettings & {
+  /** Outside, but no lookalike once their sender is confirmed (#448, src/lib/sender-check.ts `trustedFor`). */
+  trusted: string[];
+  /** The company's own mail domains. */
+  domains: string[];
+};
 
 export type ExternalHintStore = {
-  read: () => Promise<ExternalHintSettings & { trusted: string[] }>;
+  read: () => Promise<Omit<ExternalHint, "domains">>;
   save: (settings: ExternalHintSettings) => Promise<void>;
   /** The trusted domains as a whole (the Firmenverwaltung's list). */
   saveTrusted: (domains: string[]) => Promise<void>;
@@ -88,14 +100,16 @@ const domainList = (texts: string[]) => {
 };
 
 /** For everyone signed in: the switch and the domains that count as inside. */
-export const readExternalHint = (deps: CompanyDeps) => async (request: Request) => {
-  if (!(await deps.currentEmail(request))) return null;
-  const [settings, domains] = await Promise.all([
-    deps.externalHint.read(),
-    deps.management.listDomains(),
-  ]);
-  return { ...settings, domains: domains.map((domain) => normalDomain(domain.name)) };
-};
+export const readExternalHint =
+  (deps: CompanyDeps) =>
+  async (request: Request): Promise<ExternalHint | null> => {
+    if (!(await deps.currentEmail(request))) return null;
+    const [settings, domains] = await Promise.all([
+      deps.externalHint.read(),
+      deps.management.listDomains(),
+    ]);
+    return { ...settings, domains: domains.map((domain) => normalDomain(domain.name)) };
+  };
 
 /** The Firmenverwaltung's change; behind its check (routes.ts). */
 export const externalHintRoutes = ({ externalHint }: CompanyDeps) => {

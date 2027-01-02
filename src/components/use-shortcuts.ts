@@ -1,5 +1,5 @@
 /** Registers single-key shortcuts while the component is shown (see src/lib/shortcuts.ts). */
-import { useEffect, useRef } from "react";
+import { createContext, useContext, useEffect, useRef } from "react";
 import { dialogOpen, isTyping, shortcutKey } from "@/lib/shortcuts";
 
 type Options = {
@@ -16,12 +16,19 @@ type Options = {
 export const isCheckbox = (target: EventTarget | null) =>
   target instanceof HTMLInputElement && target.type === "checkbox";
 
+/**
+ * Was darin steht, nimmt keine Kürzel an: die bisherige Mail, die nur noch zu sehen ist, bis die
+ * nächste geladen ist. „Löschen“ träfe sonst die falsche.
+ */
+export const ShortcutsPaused = createContext(false);
+
 export const useShortcuts = (
   handlers: Record<string, (() => void) | undefined>,
   { onCheckbox = false, last = false }: Options = {},
 ): void => {
   const latest = useRef(handlers);
-  latest.current = handlers;
+  const paused = useContext(ShortcutsPaused);
+  latest.current = paused ? {} : handlers;
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const key = shortcutKey(event);
