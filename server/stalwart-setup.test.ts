@@ -527,7 +527,7 @@ describe("the role on a Stalwart updated from before 1.2 straight to 1.2.4", () 
       | undefined;
     const granted = Object.keys(created?.role.enabledPermissions ?? {});
     // By hand: the documented rights (docs/installation-company-admin.md) without the two groups of two.
-    expect(granted).toHaveLength(51 - 4);
+    expect(granted).toHaveLength(53 - 4);
     for (const right of ["sysEncryptionGet", "actionReloadSettings", "sysArchivedItemGet"])
       expect(granted).toContain(right);
     const message = result.ok ? result.value.message : "";

@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import type { CompanyDeps } from "./context";
-import { createExchange, exchangeRoutes, readExchange } from "./exchange";
+import { createExchange, readExchange } from "./exchange";
 import type { Invocation } from "./management";
+import { settingSwitchRoutes } from "./setting-switch";
 
 const fake = (handlers: Record<string, (args: Record<string, unknown>) => unknown>) => {
   const calls: [string, Record<string, unknown>][] = [];
@@ -42,7 +43,7 @@ describe("createExchange", () => {
       },
       "x:Action/set": () => ({ created: { r: { id: "1" } } }),
     });
-    const app = exchangeRoutes(createExchange(request));
+    const app = settingSwitchRoutes(createExchange(request));
     const response = await app.request("/", {
       method: "PUT",
       headers: { "content-type": "application/json" },
@@ -83,7 +84,7 @@ describe("createExchange", () => {
         throw new Error("forbidden");
       },
     });
-    const app = exchangeRoutes(createExchange(request));
+    const app = settingSwitchRoutes(createExchange(request));
     const response = await app.request("/", {
       method: "PUT",
       headers: { "content-type": "application/json" },

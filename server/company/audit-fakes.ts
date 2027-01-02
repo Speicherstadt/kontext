@@ -271,6 +271,7 @@ export const companyWithAudit = (
       removeKey: done,
     } as never,
     exchange: { read: async () => ({ known: true, enabled: true }), setEnabled: done },
+    calendarLinks: { read: async () => ({ known: true, enabled: true }), setEnabled: done },
     resources: {
       list: async () => [],
       create: async () => ({ ok: true, value: { id: "r2" } }),

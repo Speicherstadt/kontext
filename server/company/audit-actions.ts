@@ -25,6 +25,7 @@ const ACTIONS = {
     "gatewayKeyAdd",
     "gatewayKeyRemove",
     "exchange",
+    "calendarLinks",
     "phishing",
     "spamAi",
     "spamAiRemove",

@@ -8,15 +8,11 @@
 import { useNavigate } from "@tanstack/react-router";
 import { type DragEvent, useState } from "react";
 import { useSession } from "@/auth/session";
-import { useToast } from "@/components/ui/toast";
 import { fillTemplate } from "@/jmap/client";
 import type { EmailSummary } from "@/jmap/types";
 import { emlName } from "@/lib/compose";
-import { useMailActions } from "@/mail-core/actions";
-import { m } from "@/paraglide/messages";
 import { useEmlImport } from "./eml-import";
-import { useMovedNotice } from "./moved-notice";
-import { useSayMove } from "./undo";
+import { useMoveMails } from "./move-mails";
 
 const TYPE = "application/x-kontext-mail";
 
@@ -67,28 +63,26 @@ type Target = { accountId: string; mailboxId: string };
  * for the highlight.
  */
 export const useMailDrop = () => {
-  const { moveTo } = useMailActions();
-  const sayMove = useSayMove();
+  const moveMails = useMoveMails();
   const importEml = useEmlImport();
-  const toast = useToast();
-  const movedNotice = useMovedNotice();
   const navigate = useNavigate();
   const [over, setOver] = useState<string | null>(null);
 
-  const drop = async (mail: DraggedMail, target: Target, name: string) => {
-    if (mail.accountId === target.accountId && mail.from === target.mailboxId) return;
+  const drop = async (
+    { accountId, from, email }: DraggedMail,
+    { accountId: to, mailboxId }: Target,
+    label: string,
+  ) => {
+    if (accountId === to && from === mailboxId) return;
     // The moved mail may be the open one; it is gone from here, so the pane closes.
-    void navigate({
-      to: ".",
-      search: (prev) =>
-        prev.email === mail.email.id ? { ...prev, email: undefined, account: undefined } : prev,
-    });
-    try {
-      const move = await moveTo(mail.accountId, [mail.email], mail.from, target);
-      sayMove(movedNotice(mail.accountId, target.accountId, name), move);
-    } catch (error) {
-      toast.show(m.common_error({ message: (error as Error).message }), "error");
-    }
+    const closeMoved = () =>
+      navigate({
+        to: ".",
+        search: (prev) =>
+          prev.email === email.id ? { ...prev, email: undefined, account: undefined } : prev,
+      });
+    const target = { accountId: to, mailbox: { id: mailboxId }, label };
+    await moveMails({ accountId, emails: [email], from }, target, closeMoved);
   };
 
   return (target: Target, name: string) => {
