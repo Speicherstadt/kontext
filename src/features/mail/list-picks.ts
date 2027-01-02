@@ -40,7 +40,10 @@ export const useListPicks = (
   };
   /** Nimmt nur diese Mails aus der Auswahl, etwa nach dem Verschieben. */
   const unpick = (keys: string[]) => {
-    setPicks((current) => ({ keys: new Set([...current.keys].filter((k) => !keys.includes(k))) }));
+    setPicks((current) => ({
+      ...current,
+      keys: new Set([...current.keys].filter((key) => !keys.includes(key))),
+    }));
     setSelecting(false);
   };
   const pick = (key: string, shift: boolean) =>

@@ -184,7 +184,7 @@ export const useRowMenu = (picks: Picks, accountOf: (row: Row) => string, where:
         {...where}
         picked={inPicks ? picks.picked : [{ accountId: accountOf(row), email: row.email }]}
         onClear={inPicks ? picks.clear : () => undefined}
-        onMoved={picks.unpick}
+        onMoved={inPicks ? picks.unpick : () => undefined}
         onDialog={setDialog}
       />
     );
