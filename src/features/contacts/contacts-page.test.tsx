@@ -30,7 +30,8 @@ vi.mock("@/features/tasks/queries", () => ({
 }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show: vi.fn() }) }));
 vi.mock("@/features/presence/person-avatar", () => ({
-  PersonAvatar: ({ name }: { name: string }) => <span>{name}</span>,
+  PersonAvatar: () => null,
+  PresenceText: () => null,
 }));
 vi.mock("@/features/photos/colleague-avatar", () => ({
   ColleagueAvatar: ({ name }: { name: string }) => <span>{name}</span>,
