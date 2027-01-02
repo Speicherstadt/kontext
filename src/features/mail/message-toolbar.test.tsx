@@ -20,7 +20,10 @@ vi.mock("@/auth/auth", () => ({ useClient: () => ({}) }));
 vi.mock("@/components/ui/button", () => ({ Button: stub.children }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show: vi.fn() }) }));
 vi.mock("@/components/use-print-key", () => ({ usePrintKey: () => undefined }));
-vi.mock("@/mail-core/actions", () => ({ useEmailActions: () => ({}) }));
+vi.mock("@/mail-core/actions", () => ({
+  useEmailActions: () => ({}),
+  useMailActions: () => ({}),
+}));
 vi.mock("@/mail-core/conversation-settings", () => ({
   useConversationLayout: () => stub.layout,
   useConversationOrder: () => "newest",

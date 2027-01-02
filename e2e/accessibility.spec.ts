@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, type Request, test } from "@playwright/test";
+import { berlinDay } from "./berlin";
 import { messageIn, newChannel, write } from "./chat-helpers";
 import { planMail } from "./held-mail";
 import { addMail, login, loginAt, unique } from "./helpers";
@@ -16,6 +17,8 @@ const PAGES = [
   "/mail",
   "/compose",
   "/calendar",
+  // Gewählter Tag und heute nebeneinander.
+  `/calendar?date=${berlinDay(1)}`,
   "/contacts",
   "/chat",
   "/tasks",

@@ -59,6 +59,10 @@ If offboarding reports an error, the person may already be locked out while the 
 
 The colleague who takes over can do everything in the mailbox except send as its address.
 
+??? note "Handed over with Kontext 0.2.4 or earlier"
+
+    Mails moved into such a mailbox lose their [internal notes and assignment](mail-team.md#notes); Kontext asks first. Run “Offboard” again with the same colleague, so that they stay. Enter forwarding and the automatic reply again too, as they replace the earlier ones.
+
 ## Delete an account { #delete }
 
 !!! warning "Deleting can be final"

@@ -1,6 +1,8 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { CATEGORY_COLORS } from "../server/categories/categories";
 import { CALENDAR_COLORS } from "../src/features/calendar/calendar-colors";
+import { listCalendars } from "../src/jmap/calendar";
+import { createEvent, deleteEvent } from "../src/jmap/calendar-write";
 import { berlinDay } from "./berlin";
 import { address, formatWith, jmapAs, login, personalAccountId, unique } from "./helpers";
 
@@ -195,7 +197,38 @@ for (const colorScheme of ["light", "dark"] as const)
       const chosen = berlinDay(berlinDay(0).endsWith("-01") ? 1 : -1);
       await page.goto(`/calendar?date=${chosen}`);
       await expectFramed(page, page.locator(`[data-mini-day="${chosen}"]`));
-      await expectPlain(page.locator(`[data-mini-day="${berlinDay(0)}"]`));
+      const today = page.locator(`[data-mini-day="${berlinDay(0)}"]`);
+      await expectPlain(today);
+      // Blau gibt es hier nicht: Heute ist unterstrichen.
+      await expect(today).toHaveCSS("text-decoration-line", "underline");
+    });
+
+    for (const view of ["week", "month"])
+      test(`ist in der Ansicht der gewählte Tag gerahmt und heute unterstrichen (${view})`, async ({
+        page,
+      }) => {
+        // Ein anderer Tag derselben Woche: montags der Dienstag, sonst der Tag davor.
+        const monday = new Date(`${berlinDay(0)}T12:00:00Z`).getUTCDay() === 1;
+        const chosen = berlinDay(monday ? 1 : -1);
+        const link = (day: string) =>
+          page.locator(`[data-day-header="${day}"], [data-month-day="${day}"] > a:first-child`);
+        await page.goto(`/calendar?view=${view}&date=${chosen}`);
+        await expectFramed(page, link(chosen));
+        await expectPlain(link(berlinDay(0)));
+        const number =
+          view === "week" ? link(berlinDay(0)).locator("span").last() : link(berlinDay(0));
+        await expect(number).toHaveCSS("text-decoration-line", "underline");
+      });
+
+    test("ist heute auch dann unterstrichen, wenn es gewählt ist", async ({ page }) => {
+      await page.goto(`/calendar?view=month&date=${berlinDay(0)}`);
+      for (const day of [
+        page.locator(`[data-mini-day="${berlinDay(0)}"]`),
+        page.locator(`[data-month-day="${berlinDay(0)}"] > a:first-child`),
+      ]) {
+        await expectFramed(page, day);
+        await expect(day).toHaveCSS("text-decoration-line", "underline");
+      }
     });
 
     test("ist im kleinen Monat heute auch dann nicht gerahmt, wenn der gewählte Tag nicht zu sehen ist", async ({
@@ -337,8 +370,45 @@ test.describe("Am Handy @phone", () => {
     await page.goto("/calendar");
     const week = page.getByRole("navigation", { name: "Woche", exact: true });
     await expectFramed(page, week.locator('[aria-current="date"]'));
+    // Beim Öffnen ist heute gewählt und trotzdem als heute zu erkennen.
+    await expect(week.locator('[aria-current="date"] > span:last-child')).toHaveCSS(
+      "text-decoration-line",
+      "underline",
+    );
     await expect(week.getByRole("link")).toHaveCount(7);
     await expectPlain(week.locator("a:not([aria-current])").first());
+  });
+
+  test("behalten die Punkte der Termine ihre Farbe: im Monat, in der Liste und der Suche @phone", async ({
+    page,
+  }) => {
+    const client = jmapAs("max");
+    const accountId = await personalAccountId("max");
+    const [calendar] = await listCalendars(client, accountId);
+    const title = unique("Terminpunkt");
+    const day = berlinDay(0);
+    const id = await createEvent(client, accountId, calendar!.id, {
+      title,
+      start: `${day}T10:00:00`,
+      timeZone: "Europe/Berlin",
+      duration: "PT1H",
+    });
+    try {
+      await page.goto(`/calendar?view=month&date=${day}`);
+      const ground = await background(page.locator("body"));
+      const colored = async (dot: Locator) => {
+        await expect(dot).toBeVisible();
+        expect(await background(dot)).not.toBe(ground);
+      };
+      await colored(page.locator(`[data-month-day="${day}"] > a + span > span`).first());
+      await page.goto(`/calendar?view=agenda&date=${day}`);
+      const entry = page.getByRole("link", { name: new RegExp(title) });
+      await colored(entry.locator("span.rounded-full"));
+      await page.goto(`/calendar?view=month&date=${day}&q=${encodeURIComponent(title)}`);
+      await colored(entry.locator("span.rounded-full"));
+    } finally {
+      await deleteEvent(client, accountId, id);
+    }
   });
 
   test("gilt der Link zurück zur Übersicht nicht als offene Seite @phone", async ({ page }) => {

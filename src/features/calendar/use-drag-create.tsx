@@ -43,7 +43,7 @@ export const useDragCreate = (hourHeight: number) => {
     onDrop: (_, dropped) =>
       void navigate({
         to: "/calendar",
-        search: (prev) => ({ ...prev, event: "new", ...slotTimes(dropped) }),
+        search: (prev) => ({ ...prev, date: dropped.day, event: "new", ...slotTimes(dropped) }),
       }),
   });
 

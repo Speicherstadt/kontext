@@ -14,7 +14,10 @@ const thread = vi.hoisted(() => [
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => async () => undefined }));
 vi.mock("@/auth/auth", () => ({ useClient: () => ({}) }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show: vi.fn() }) }));
-vi.mock("@/mail-core/actions", () => ({ useEmailActions: () => actions }));
+vi.mock("@/mail-core/actions", () => ({
+  useEmailActions: () => actions,
+  useMailActions: () => actions,
+}));
 vi.mock("./conversation", () => ({
   useThread: (_account: string, id?: string) => (id ? thread : undefined),
 }));
