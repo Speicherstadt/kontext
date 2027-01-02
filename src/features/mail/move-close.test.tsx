@@ -29,7 +29,9 @@ vi.mock("@/mail-core/actions", () => ({
   useEmailActions: () => actions,
   useMailActions: () => actions,
 }));
-vi.mock("./conversation", () => ({ useThread: () => undefined }));
+const thread = vi.hoisted(() => ({ mails: undefined as object[] | undefined }));
+vi.mock("@/mail-core/thread-view", () => ({ useThreadView: () => Boolean(thread.mails) }));
+vi.mock("./conversation", () => ({ useThread: () => thread.mails }));
 vi.mock("./moved-notice", () => ({ useMovedNotice: () => () => "" }));
 vi.mock("./undo", () => ({ useOfferUndo: () => vi.fn(), useSayMove: () => vi.fn() }));
 
@@ -48,4 +50,20 @@ it("schließt nicht die Mail, die man während der Nachfrage am Server geöffnet
   server.answer(null);
   await waitFor(() => expect(actions.moveTo).toHaveBeenCalled());
   expect(view.search).toEqual({ email: "m2", source: "m2", compose: "reply" });
+});
+
+it("schließt die Unterhaltung auch, wenn darin die eigene Antwort offen ist", async () => {
+  actions.moveTo.mockClear();
+  thread.mails = [
+    { id: "m1", threadId: "t", mailboxIds: { in: true }, keywords: {} },
+    { id: "m2", threadId: "t", mailboxIds: { sent: true }, keywords: {} },
+  ];
+  view.search = { email: "m2" };
+  const mailbox = { id: "in", role: "inbox", name: "Posteingang" } as Mailbox;
+  const email = thread.mails[1] as EmailDetail;
+  const { result } = renderHook(() => useMailActions("info", mailbox, email), { wrapper });
+  result.current.moveTo({ accountId: "jonas", mailbox: { id: "x" }, label: "X" });
+  server.answer(null);
+  await waitFor(() => expect(actions.moveTo).toHaveBeenCalled());
+  expect(view.search.email).toBeUndefined();
 });

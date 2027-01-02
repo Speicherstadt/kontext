@@ -17,14 +17,20 @@ vi.mock("./moved-notice", () => ({ useMovedNotice: () => () => "" }));
 vi.mock("./undo", () => ({ useOfferUndo: () => vi.fn(), useSayMove: () => vi.fn() }));
 afterEach(cleanup);
 
-const onClear = vi.fn();
+const onMoved = vi.fn();
 const picked = ["m1", "m2"].map((id) => ({
   accountId: "info",
   email: { id, mailboxIds: { "info-in": true }, keywords: {} } as unknown as EmailSummary,
 }));
 
 const Bar = () => {
-  const bar = useSelectionActions({ picked, folderId: "info-in", inJunk: false, onClear });
+  const bar = useSelectionActions({
+    picked,
+    folderId: "info-in",
+    inJunk: false,
+    onClear: vi.fn(),
+    onMoved,
+  });
   const target = { accountId: "sandra", mailbox: { id: "in" }, label: "Posteingang" };
   return (
     <button type="button" onClick={() => bar.moveTo(target)}>
@@ -47,6 +53,6 @@ it("fragt vor dem Verschieben der Auswahl und behält sie bei „Abbrechen“", 
   });
   fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
   await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-  expect(onClear).not.toHaveBeenCalled();
+  expect(onMoved).not.toHaveBeenCalled();
   expect(actions.moveTo).not.toHaveBeenCalled();
 });
