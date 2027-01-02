@@ -33,7 +33,7 @@ This works in the day, week and work week view.
 Set your weekdays, also several time blocks per day, and your time zone under *Settings → Appearance → Working hours*.
 They are stored in your account on the server.
 
-- **Colleagues** see the times outside them as “Unavailable”, and likewise an invitation you declined or have not answered.
+- **Colleagues** see the times outside them as “Unavailable”, and likewise an invitation you have not answered. One you declined leaves the time free.
 - **“Who's free?”** suggests no events there.
 - **Your view:** day and week show the saved working hours, or 7 am to 6 pm if none are set.
 

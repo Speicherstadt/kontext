@@ -16,7 +16,7 @@ test.describe("Räume und Geräte", () => {
     const roomName = unique("Besprechungsraum");
     const day = thursday();
 
-    await loginAt(page, "/settings?section=resources");
+    await loginAt(page, "/admin?section=resources");
     await page.getByRole("button", { name: "Raum oder Gerät anlegen" }).click();
     const createDialog = page.getByRole("dialog");
     await createDialog.getByLabel("Name", { exact: true }).fill(roomName);
@@ -56,7 +56,7 @@ test.describe("Räume und Geräte", () => {
       });
     } finally {
       if (!page.isClosed()) {
-        await page.goto("/settings?section=resources");
+        await page.goto("/admin?section=resources");
         const entry = page.getByRole("button", { name: new RegExp(roomName) });
         if (await entry.isVisible()) {
           await entry.click();

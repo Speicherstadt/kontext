@@ -61,16 +61,16 @@ const asEnterprise = async (page: Page) => {
 
 test.describe("Serverzustand", () => {
   test("fehlt mit Stalwart Community", async ({ page }) => {
-    await loginAt(page, "/settings?section=employees");
+    await loginAt(page, "/admin?section=employees");
     await expect(page.getByTestId("stalwart-edition")).toHaveText("Community (kostenlos)");
     await expect(page.getByRole("link", { name: "Serverzustand" })).toHaveCount(0);
-    await page.goto("/settings?section=company-health");
+    await page.goto("/admin?section=company-health");
     await expect(page.getByText("braucht Stalwart Enterprise")).toBeVisible();
   });
 
   test("zeigt Mailverkehr und Zustellprobleme mit Stalwart Enterprise", async ({ page }) => {
     const periods = await asEnterprise(page);
-    await loginAt(page, "/settings?section=employees");
+    await loginAt(page, "/admin?section=employees");
     await page.getByRole("link", { name: "Serverzustand" }).click();
     const main = page.getByRole("main");
     await expect(main.getByText("1.234")).toBeVisible();
@@ -92,7 +92,7 @@ test.describe("Serverzustand", () => {
 test.describe("Serverzustand am Handy @phone", () => {
   test("passt ohne seitliches Scrollen @phone", async ({ page }) => {
     await asEnterprise(page);
-    await loginAt(page, "/settings?section=company-health");
+    await loginAt(page, "/admin?section=company-health");
     await expect(page.getByText("max@kunde.test")).toBeVisible();
     const width = page.viewportSize()?.width ?? 0;
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(

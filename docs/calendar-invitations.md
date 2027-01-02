@@ -23,7 +23,7 @@ When you invite colleagues, “Who's free?” shows who is busy and suggests the
 like Outlook's Scheduling Assistant.
 
 - **Visible to the company:** when colleagues are busy, without titles. You can switch that off per calendar.
-- **Outside working hours,** and invitations declined or not yet answered, show as [“Unavailable”](calendar.md#working-hours).
+- **Outside working hours,** and invitations not yet answered, show as [“Unavailable”](calendar.md#working-hours). Declined ones leave the time free.
 
 [How availability works](architecture-calendar.md#verfugbarkeit)
 

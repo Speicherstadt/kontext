@@ -8,7 +8,7 @@ import { deleteAccount, newEmployee, stamp } from "./company-helpers";
 import { address, choose, login } from "./helpers";
 
 const openAudit = async (page: Page) => {
-  await page.goto("/settings?section=company-audit");
+  await page.goto("/admin?section=company-audit");
   await expect(page.getByRole("status").filter({ hasText: /Eintr/ })).toBeVisible();
 };
 
@@ -116,7 +116,7 @@ test.describe("Protokoll der Firmenverwaltung", () => {
     await page.request.put("/api/company/legal-footer", { data: { text: "" } });
     await openAudit(page);
     await expect(entries(page).first()).toContainText("Pflichtangaben geändert");
-    const sections = page.getByRole("navigation", { name: "Einstellungen" });
+    const sections = page.getByRole("navigation", { name: "Verwaltung" });
     await sections.getByText("Team-Chat", { exact: true }).click();
     await expect(entries(page)).toHaveCount(0);
     const other = await page.request.put("/api/company/idle-logout", { data: { minutes: 0 } });
@@ -161,7 +161,7 @@ test.describe("Protokoll der Firmenverwaltung", () => {
     await page.context().clearCookies();
     await login(page, "anna");
     expect((await page.request.get(url)).status()).toBe(403);
-    await page.goto("/settings?section=company-audit");
+    await page.goto("/admin?section=company-audit");
     await expect(page.getByText("nur für Konten mit dem Recht")).toBeVisible();
   });
 

@@ -1,6 +1,7 @@
 /**
- * Die Übersicht der Einstellungen: jeder Bereich in der Gruppe, in der man ihn sucht. Die eigenen
- * für alle, die der Firma nur mit dem Recht für die Firmenverwaltung (section-list.ts).
+ * Die Übersichten der Einstellungen und der Verwaltung: jeder Bereich in der Gruppe, in der man ihn
+ * sucht. Die eigenen für alle, die der Firma nur mit dem Recht für die Firmenverwaltung
+ * (section-list.ts).
  */
 import {
   Activity,
@@ -39,9 +40,7 @@ import {
   VenetianMask,
 } from "lucide-react";
 import { m } from "@/paraglide/messages";
-import type { settingsSections } from "./sections";
-
-export type Section = (typeof settingsSections)[number];
+import type { Section } from "./sections";
 
 export type SettingsEntry = { id: Section; label: () => string; icon: LucideIcon };
 

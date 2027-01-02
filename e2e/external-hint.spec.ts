@@ -156,7 +156,7 @@ test.describe("Hinweis „Extern“", () => {
     const before = await server.read();
     const partner = `partner-${Date.now().toString(36)}.test`;
     try {
-      await page.goto("/settings?section=company-external");
+      await page.goto("/admin?section=company-external");
       await expect(page.getByRole("heading", { name: "Externe Empfänger" })).toBeVisible();
       await expect(
         page.getByText(/Als intern gelten die eigenen Domains: .*weber-haustechnik/),

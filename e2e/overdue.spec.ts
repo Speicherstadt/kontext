@@ -120,7 +120,7 @@ test("erinnert je Mail und Person einmal, nach dem Einschalten gesammelt, und ze
     await expect(row(page, "Angebot Wärmepumpe")).toBeVisible();
     await expect(page.getByText(/Seit mehr als .* offen/)).toHaveCount(0);
 
-    await page.goto("/settings?section=mailboxes");
+    await page.goto("/admin?section=mailboxes");
     await page.getByRole("button", { name: new RegExp(`^${local}@`) }).click();
     const dialog = page.getByRole("dialog", { name: "Postfach bearbeiten" });
     await choose(dialog.getByLabel("An offene Mails erinnern"), "Nach mehr als 5 Arbeitstagen");
