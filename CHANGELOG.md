@@ -73,6 +73,9 @@ Versions without an entry are left out.
   server restarted. It also looks when you switch back to its window.
 - Updates: if a new version could not be installed, for example because the server was restarting, an open app still
   announces it once a later attempt works. Before, the notice could stay away until the app was reloaded.
+- S/MIME: node-forge 1.7.0 (was 1.5.0). Opening an encrypted mail no longer tells from the error whether its key was
+  padded correctly, which could have helped to decrypt other mails (GHSA-wvxr-g9gj-rrpp). Malformed certificates are
+  refused more strictly.
 - In the app, company admin is now called **Administration** and has its own icon in the bar on the left, on a phone its
   own entry under “More”. Before, it stood below your personal settings. Old links and bookmarks lead to the new place.
 - Settings: the group names in the overview are larger and darker, and screen readers can jump from one to the next.
