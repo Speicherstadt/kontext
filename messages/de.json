@@ -2233,7 +2233,7 @@
   "company_app_name": "Name",
   "company_app_name_hint": "Auf dem Handy ist unter dem Symbol Platz für etwa 12 Zeichen; was die Apps unterscheidet, gehört nach vorn.",
   "company_app_color": "Farbe des Symbols",
-  "company_app_installed": "Schon installierte Apps ändern sich erst, wenn man zustimmt: in Chrome im Drei-Punkte-Menü der App unter „App-Update überprüfen“. Auf iPhone und iPad muss man die App löschen und neu zum Home-Bildschirm hinzufügen.",
+  "company_app_installed": "Schon installierte Apps ändern sich erst, wenn man zustimmt: in Chrome am Computer im Drei-Punkte-Menü der App unter „App-Update überprüfen“, auf Android fragt Chrome nach einiger Zeit von selbst. Auf iPhone und iPad muss man die App löschen und neu zum Home-Bildschirm hinzufügen.",
   "deleted_title": "Gelöschte Elemente",
   "deleted_community": "Endgültig Gelöschtes wiederherstellen gibt es nur mit Stalwart Enterprise; dieser Server läuft mit der Community-Ausgabe.",
   "deleted_hint": "Was endgültig gelöscht wurde, etwa beim Leeren des Papierkorbs, hebt Stalwart Enterprise noch eine Zeit lang auf. Wiederhergestellte Mails kommen in den Posteingang.",

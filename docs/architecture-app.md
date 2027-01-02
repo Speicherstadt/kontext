@@ -155,8 +155,8 @@ apart. They come from `company_setting` (key `appIdentity`, `PUT /api/company/ap
 - **Not in the service worker's cache:** the manifest, or the browser would not see a change, and the other colors'
   PNGs. Their small SVGs are in it: the app bar shows the icon without a network too.
 - **Fixed colors:** the server has no library to draw PNGs, so every color is drawn before the build. Each has its own
-  address, because browsers take an icon at the same address for unchanged. Chrome asks before it changes name or icon
-  of an installed app ([since version 144](https://developer.chrome.com/blog/improvements-to-web-app-updates)).
+  address, because browsers take an icon at the same address for unchanged
+  ([Chrome since version 144](https://developer.chrome.com/blog/improvements-to-web-app-updates)).
 
 ### Languages { #sprachen }
 

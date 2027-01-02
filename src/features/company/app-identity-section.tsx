@@ -72,7 +72,6 @@ const AppIdentityForm = ({ saved }: { saved: AppIdentity }) => {
     mutationFn: saveAppIdentity,
     onSuccess: (identity) => {
       queryClient.setQueryData(APP_IDENTITY_KEY, identity);
-      setChanged({});
       toast.show(m.company_saved());
     },
     onError: (error) => toast.show(m.common_error({ message: error.message }), "error"),
@@ -81,7 +80,12 @@ const AppIdentityForm = ({ saved }: { saved: AppIdentity }) => {
   const isSaved = typed === saved.name && color === saved.color;
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (typed && !isSaved && !save.isPending) save.mutate({ name: typed, color });
+    if (typed && !isSaved && !save.isPending)
+      save.mutate(
+        { name: typed, color },
+        // Was jemand ändert, während es noch speichert, bleibt stehen.
+        { onSuccess: () => setChanged((now) => (now === changed ? {} : now)) },
+      );
   };
 
   return (
