@@ -534,6 +534,15 @@
 @utility over-screens-call {
   view-transition-name: call;
 }
+@utility over-screens-ringing-phone {
+  view-transition-name: ringing-phone;
+}
+@utility over-screens-phone {
+  view-transition-name: phone;
+}
+@utility over-screens-status {
+  view-transition-name: status;
+}
 ::view-transition-group(*),
 ::view-transition-old(*),
 ::view-transition-new(*) {

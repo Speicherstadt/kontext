@@ -49,7 +49,7 @@ const useWorkerNavigation = () => {
 const Banner = ({ children }: { children: React.ReactNode }) => (
   <div
     role="status"
-    className="enter-notice fixed inset-x-3 bottom-[calc(5rem+var(--keyboard-height,0px))] z-50 mx-auto flex max-w-md items-center gap-3 rounded-xl border border-border bg-bg px-4 py-3 text-[14px] shadow-lg md:bottom-[calc(1rem+var(--keyboard-height,0px))]"
+    className="enter-notice pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-xl border border-border bg-bg px-4 py-3 text-[14px] shadow-lg"
   >
     {children}
   </div>
@@ -86,8 +86,9 @@ export const PwaStatus = ({ inApp = true }: { inApp?: boolean }) => {
     [registration, setNeedRefresh],
   );
 
+  if (!offline && !needRefresh) return null;
   return (
-    <>
+    <div className="over-screens-status pointer-events-none fixed inset-x-3 bottom-[calc(5rem+var(--keyboard-height,0px))] z-50 flex flex-col items-center gap-2 md:bottom-[calc(1rem+var(--keyboard-height,0px))]">
       {offline ? (
         <Banner>
           <WifiOff size={16} className="shrink-0 text-muted" />
@@ -107,6 +108,6 @@ export const PwaStatus = ({ inApp = true }: { inApp?: boolean }) => {
           </Button>
         </Banner>
       ) : null}
-    </>
+    </div>
   );
 };
