@@ -34,10 +34,9 @@ import {
   weekDays,
 } from "@/lib/jscalendar";
 import { calendarTasks } from "@/lib/task-context";
-import { workWeek } from "@/lib/work-hours";
 import { m } from "@/paraglide/messages";
 import { useTasks } from "../tasks/queries";
-import { AGENDA_DAYS, AgendaView } from "./agenda-view";
+import { AgendaView } from "./agenda-view";
 import { useBirthdayEvents } from "./birthdays";
 import { useCalendarKeys } from "./calendar-keys";
 import { CalendarList, CalendarsDialog } from "./calendar-list";
@@ -46,7 +45,7 @@ import { DeviceEventsNote } from "./device-events-note";
 import { EventDialog } from "./event-dialog";
 import { EventSearchResults } from "./event-search";
 import { MiniMonth } from "./mini-month";
-import { MonthView, monthDays } from "./month-view";
+import { MonthView } from "./month-view";
 import { useEventMutations } from "./mutations";
 import { printCalendar } from "./print-calendar";
 import {
@@ -57,6 +56,7 @@ import {
   useEvents,
   useMyAddresses,
 } from "./queries";
+import { AGENDA_DAYS, loadedRange, shownDays, type View } from "./shown-days";
 import { useTasksShown } from "./task-chip";
 import { TodayButton } from "./today-button";
 import type { Moved } from "./use-drag";
@@ -64,7 +64,6 @@ import { viewTitle } from "./view-title";
 import { WeekGrid } from "./week-grid";
 import { useWorkHours } from "./work-hours-setting";
 
-type View = "day" | "week" | "workweek" | "month" | "agenda";
 type Search = {
   date?: string;
   view?: View;
@@ -84,17 +83,6 @@ const VIEWS: [View, () => string][] = [
   ["agenda", m.calendar_agenda],
 ];
 
-/** The days a view loads and shows. Day and both weeks load the week, so switching is instant. */
-const range = (view: View, selected: string): { from: string; to: string } => {
-  if (view === "month") {
-    const days = monthDays(selected);
-    return { from: days[0]!, to: days.at(-1)! };
-  }
-  if (view === "agenda") return { from: selected, to: addDays(selected, AGENDA_DAYS - 1) };
-  const week = weekDays(selected);
-  return { from: week[0]!, to: week[6]! };
-};
-
 const move = (view: View, selected: string, direction: 1 | -1): string => {
   if (view === "month") return addMonths(selected, direction);
   return addDays(selected, direction * { day: 1, week: 7, workweek: 7, agenda: AGENDA_DAYS }[view]);
@@ -111,14 +99,8 @@ const DeviceNote = ({
   day: string;
 }) => {
   // Der Tag lädt seine Woche mit, die Arbeitswoche das Wochenende; gemeint sind nur die gezeigten.
-  const week = workWeek(day);
-  const shown =
-    view === "day"
-      ? { from: day, to: day }
-      : view === "workweek"
-        ? { from: week[0]!, to: week.at(-1)! }
-        : range(view, day);
-  return <DeviceEventsNote calendars={calendars} {...shown} />;
+  const shown = shownDays(view, day);
+  return <DeviceEventsNote calendars={calendars} from={shown[0]!} to={shown.at(-1)!} />;
 };
 
 /**
@@ -147,10 +129,9 @@ export const CalendarPage = ({ search }: { search: Search }) => {
   // A phone has no room for five or seven columns: either week becomes the day.
   const chosen = search.view ?? (phone ? "day" : "week");
   const view: View = phone && isWeek(chosen) ? "day" : chosen;
-  const week = weekDays(selected);
-  const days = view === "day" ? [selected] : view === "workweek" ? workWeek(selected) : week;
+  const days = shownDays(view, selected);
   const workHours = useWorkHours();
-  const { from, to } = range(view, selected);
+  const { from, to } = loadedRange(view, selected);
   const { data: stored, calendars, isPending } = useEvents(from, to);
   const birthdays = useBirthdayEvents(from, to);
   const events = birthdays.length ? [...stored, ...birthdays] : stored;
@@ -175,7 +156,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
   const print = () =>
     void printCalendar({
       kind: view === "month" ? "month" : "week",
-      days: view === "month" ? [selected] : view === "agenda" ? weekFrom(from) : week,
+      days: view === "month" ? [selected] : view === "agenda" ? weekFrom(from) : weekDays(selected),
       events,
       calendars,
     });
@@ -207,7 +188,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
   const header = (
     <div className="flex min-h-16 shrink-0 flex-wrap items-center gap-3 border-b border-border px-4 py-2 md:px-5">
       <h1 className="m-0 text-[22px] font-semibold capitalize md:text-[18px]">
-        {viewTitle(view === "month", selected, view === "agenda" ? [from, to] : days)}
+        {viewTitle(view === "month", selected, days)}
       </h1>
       {view === "day" || isWeek(view) ? (
         <span className="text-[13px] text-muted">
@@ -269,8 +250,8 @@ export const CalendarPage = ({ search }: { search: Search }) => {
         </Button>
       </div>
       <nav
-        aria-label="Ansicht"
-        className="order-last flex w-full gap-1 rounded-[10px] bg-subtle p-1 md:order-none md:w-auto"
+        aria-label={m.calendar_views()}
+        className="segments order-last flex w-full gap-1 rounded-[10px] bg-subtle p-1 md:order-none md:w-auto"
       >
         {VIEWS.filter(([value]) => !(phone && isWeek(value))).map(([value, label]) => (
           <Link
@@ -280,7 +261,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
             aria-current={view === value ? "page" : undefined}
             className={cn(
               "tap-area flex h-7 flex-1 items-center justify-center rounded-md px-3 text-[13px] no-underline md:h-6 md:flex-none",
-              view === value ? "bg-bg text-fg shadow-sm" : "text-muted",
+              view === value ? "bg-bg text-fg shadow-sm" : "text-muted hover:text-fg",
             )}
           >
             {label()}
@@ -301,10 +282,11 @@ export const CalendarPage = ({ search }: { search: Search }) => {
         compact={phone}
       />
     ) : view === "agenda" ? (
-      <AgendaView from={from} today={today} events={events} tasks={tasks} isInvitation={invited} />
+      <AgendaView days={days} today={today} events={events} tasks={tasks} isInvitation={invited} />
     ) : (
       <WeekGrid
         days={days}
+        selected={selected}
         events={events}
         tasks={tasks}
         isInvitation={invited}
@@ -317,7 +299,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
 
   return (
     <>
-      <aside className="hidden h-full w-sidebar shrink-0 flex-col gap-6 border-r border-border bg-side p-4 lg:flex">
+      <aside className="hidden h-full w-sidebar shrink-0 flex-col gap-6 overflow-y-auto border-r border-border bg-side p-4 lg:flex">
         <Button
           asChild
           variant="primary"
@@ -332,7 +314,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
             {m.calendar_new()}
           </Link>
         </Button>
-        <MiniMonth key={selected.slice(0, 7)} selected={selected} today={today} />
+        <MiniMonth selected={selected} today={today} shown={view === "month" ? [] : days} />
         <CalendarList onManage={() => setManaging(true)} />
         {invitations.length > 0 ? (
           <div className="mt-auto flex flex-col gap-2 rounded-xl border border-border bg-bg px-3.5 py-3">
@@ -364,7 +346,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
         ) : (
           <>
             {phone && view === "day" ? (
-              <DayStrip week={week} selected={selected} today={today} />
+              <DayStrip week={weekDays(selected)} selected={selected} today={today} />
             ) : null}
             <DeviceNote calendars={calendars} view={view} day={selected} />
             {body}

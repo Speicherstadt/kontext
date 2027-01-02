@@ -1,5 +1,6 @@
 /** Einstellungen, die zum Suchtext passen: der Bereich selbst oder eine Karte darin. */
-import type { Section, SettingsEntry } from "@/features/settings/settings-groups";
+import type { Section } from "@/features/settings/sections";
+import type { SettingsEntry } from "@/features/settings/settings-groups";
 import { containsWords } from "@/lib/contains-words";
 import { m } from "@/paraglide/messages";
 
@@ -22,7 +23,7 @@ const CARDS: Partial<Record<Section, (() => string)[]>> = {
     m.shortcuts_title,
   ],
   "company-chat": [m.company_assistant],
-  "company-external": [m.company_logos],
+  "company-external": [m.company_logos, m.company_calendar_links],
   "company-security": [
     m.company_gateway,
     m.company_exchange,

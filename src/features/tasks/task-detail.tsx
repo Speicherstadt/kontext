@@ -47,6 +47,41 @@ const createdFormat = new Intl.DateTimeFormat(LOCALE, {
   minute: "2-digit",
 });
 
+const StatusSwitch = ({
+  task,
+  onPick,
+}: {
+  task: Task;
+  onPick: (status: Task["status"]) => void;
+}) => {
+  const columns = useColumns(boardKey(task));
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: auf einem <fieldset> wirkt `segments` nicht
+    <div
+      role="group"
+      aria-label={m.tasks_status()}
+      className="segments flex flex-wrap gap-0.5 self-start rounded-[10px] bg-subtle p-1"
+    >
+      {columns.map((column) => (
+        <button
+          key={column.id}
+          type="button"
+          aria-pressed={task.status === column.id}
+          onClick={() => onPick(column.id)}
+          className={cn(
+            "tap-area h-7 pointer-coarse:h-9 rounded-md px-3 text-[13px]",
+            task.status === column.id
+              ? "bg-bg font-medium text-fg shadow-sm"
+              : "text-muted hover:text-fg",
+          )}
+        >
+          {columnLabel(column)}
+        </button>
+      ))}
+    </div>
+  );
+};
+
 export const TaskDetail = ({ task, onClose }: { task: Task; onClose?: () => void }) => {
   const deleteTask = useDeleteTask();
   const documentsConnected = useDocumentsConnected();
@@ -55,7 +90,6 @@ export const TaskDetail = ({ task, onClose }: { task: Task; onClose?: () => void
   const people = usePeople();
   const boards = useBoards();
   const me = useMe();
-  const columns = useColumns(boardKey(task));
   const [title, setTitle] = useState(task.title);
   const [notes, setNotes] = useState(task.notes);
   const done = task.status === "done";
@@ -90,7 +124,7 @@ export const TaskDetail = ({ task, onClose }: { task: Task; onClose?: () => void
   const owner = people.find((person) => person.id === task.accountId)?.name ?? "";
 
   return (
-    <article aria-label={task.title} className="flex h-full min-h-0 flex-col">
+    <article aria-label={task.title} className="enter-content flex h-full min-h-0 flex-col">
       <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border px-2 md:px-3">
         <button
           type="button"
@@ -133,25 +167,7 @@ export const TaskDetail = ({ task, onClose }: { task: Task; onClose?: () => void
               done && "text-muted line-through",
             )}
           />
-          <fieldset className="m-0 flex flex-wrap gap-0.5 self-start rounded-[10px] border-0 bg-subtle p-1">
-            <legend className="sr-only">{m.tasks_status()}</legend>
-            {columns.map((column) => (
-              <button
-                key={column.id}
-                type="button"
-                aria-pressed={task.status === column.id}
-                onClick={() => void save({ status: column.id })}
-                className={cn(
-                  "tap-area h-7 pointer-coarse:h-9 rounded-md px-3 text-[13px]",
-                  task.status === column.id
-                    ? "bg-bg font-medium text-fg shadow-sm"
-                    : "text-muted hover:text-fg",
-                )}
-              >
-                {columnLabel(column)}
-              </button>
-            ))}
-          </fieldset>
+          <StatusSwitch task={task} onPick={(status) => void save({ status })} />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Label>
               {m.tasks_assignee()}

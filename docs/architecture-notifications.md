@@ -25,13 +25,18 @@ in `src/lib/start-tiles.ts`.
 - **No doubles:** an unread mail assigned to me leaves “New mails”, but only while “Assigned to me” is shown and has
   answered; otherwise it would be nowhere.
 - **Errors per tile:** every source has its own state (`SourceState`). Whoever does not answer gets a note and
-  “Try again” in that tile only. Telephony is the exception: until it answers, nobody knows whether there is any, so
-  its tile stays away. “All done” only appears once every source not hidden has answered with nothing.
-- **Encrypted mails** show the lock and the subject the mail list shows; nothing is decrypted for the page.
-- **Columns:** tiles go round in turn into one, two (from 768 px) or three (from 1280 px) columns and keep their own
-  height, so a short tile leaves no hole. The tab order runs down each column.
-- **Storage:** choice, order (`kontext.start.tiles`) and last visit (`kontext.start.visit`, with the account it
-  belongs to) are in the browser, like the tab bar. Unknown tiles drop out, new ones are added at the end.
+  “Try again” in that tile only. Telephony is the exception: without an answer nobody knows whether there is any, so
+  its tile stays away, even if it was there last time. “All done” under the date only appears once every source not
+  hidden has answered with nothing; the tiles stay.
+- **Encrypted mails** show the lock and the subject the mail list shows, no preview; nothing is decrypted for the page.
+- **One column at every width,** at most 1040 px: resizing the window never moves a tile. A row is one piece of DOM
+  (`tile-row.tsx`), two lines on the phone and one from 768 px, where CSS shows more of what is already loaded: a mail's
+  preview and attachment sign, from 1024 px an event's attendees. The rows of tasks are those of the tasks app.
+- **Nothing jumps while loading:** a tile that still loads takes the room of the rows it had last time
+  (`kontext.start.rows`; on the first visit a guess), and so does the picture before the first load. Telephony and
+  “Assigned to me”, which not everyone has, keep their place if they were there last time.
+- **Storage:** choice, order (`kontext.start.tiles`), the tiles' sizes and the last visit (`kontext.start.visit`, with
+  the account it belongs to) are in the browser, like the tab bar. Unknown tiles drop out, new ones are added at the end.
 
 `/` leads to Start or Mail (`kontext.openwith`, `src/components/shell/open-with.ts`); the installed app starts at
 `/`. Links, the way back after signing in and notifications name their target and are not affected. The picture
@@ -63,19 +68,27 @@ On top of that comes what Stalwart itself reports, under “Shares and changes�
 - **Changed events** (`CalendarEventNotification`, draft-ietf-jmap-calendars): if someone else changes an event in a
   calendar you can see – for example in info@'s calendar – or a change comes from an organizer, the entry is in the
   calendar's account; everyone except the person who made the change can see it (`can_view` in
-  `crates/groupware/src/calendar/notification.rs`).
+  `crates/groupware/src/calendar/notification/mod.rs`).
     - **Shown:** moves (start, duration, recurrence), cancellations (deleted or `status: cancelled`) and other
       changes. New events are already listed under “Invitations”, and replies from attendees come as mail.
-    - **Left out:** Stalwart only reports calendars shared by colleagues with `isSubscribed`, which Kontext does not
-      set. Also left out is what the Kontext server writes into subscribed calendars (`server/subscriptions/`): with
-      its key, the change is made by the account `kontext-server@…`, in development by the admin without an address.
-    - **Limit:** for each account, Kontext fetches the 50 newest entries excluding new events
-      (`CalendarEventNotification/query`): those stay unread for 30 days (`expungeSchedulingInboxAfter`), in a busy
-      info@ calendar more than a `…/get` without ids answers (500, `maxGetResults`).
+    - **Moved to another calendar:** Stalwart 1.4.0 reports this as `destroyed` in the old calendar and `created` in the
+      new one (`refiled` in `crates/groupware/src/calendar/notification/change.rs`). For deleted events Kontext
+      therefore asks for these entries and whether the event still exists (`withoutRefilings`). A deletion counts as
+      “cancelled” only if the person no longer sees the event; what else changed along with the calendar is shown as
+      such, a new time as “moved”.
+    - **Left out:** changes to invitation and draft settings alone (such as `hideAttendees`). Stalwart only reports
+      calendars shared by colleagues with `isSubscribed`, which Kontext does not set. Also left out is what the Kontext
+      server writes into subscribed calendars (`server/subscriptions/`): with its key, the change is made by the account
+      `kontext-server@…`, in development by the admin without an address.
+    - **Limit:** for each account, the bell shows the 50 newest changes. Kontext fetches the 200 newest entries, since
+      moves between calendars only drop out afterwards, and leaves out new events (`CalendarEventNotification/query`):
+      those stay unread for 30 days (`expungeSchedulingInboxAfter`), in a busy info@ calendar more than a `…/get`
+      without ids answers (500, `maxGetResults`).
 
-A click opens the calendar or contacts and deletes the entry with `…/set` `destroy`; Stalwart then hides it
-only for you, on all devices. Both kinds live under their account's key, so push keeps them up to date like
-mail; new ones count toward the dot on the bell.
+A click opens the calendar or contacts and deletes the entry with `…/set` `destroy`, for an event together with its
+older entries that the bell does not show (`clearedWith`); Stalwart then hides it only for you, on all devices. Both
+kinds live under their account's key, so push keeps them up to date like mail; new ones count toward the dot on the
+bell.
 
 ### Badges { #abzeichen }
 

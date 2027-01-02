@@ -57,9 +57,6 @@ export const DocumentBrowser = ({
       id: node.id as string | null,
       name: node.name,
     })),
-    ...(listing.data?.folder
-      ? [{ id: listing.data.folder.id, name: listing.data.folder.name }]
-      : []),
   ];
   return (
     <>

@@ -933,7 +933,7 @@ test.describe("Screenshots @screenshots", () => {
     ).toBeVisible();
     await shot(page, "confidential");
 
-    await page.goto("/settings?section=employees");
+    await page.goto("/admin?section=employees");
     await expect(page.getByRole("main").getByText("Anna Weber")).toBeVisible();
     await shot(page, "settings-employees");
     await context.close();
@@ -987,7 +987,7 @@ test.describe("Screenshots @screenshots", () => {
   test("S/MIME-Stellen", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
-    await page.goto("/settings?section=company-smime");
+    await page.goto("/admin?section=company-smime");
     const remove = page.getByRole("button", {
       name: ui("company_smime_remove", { name: "Kontext Test-CA" }),
     });
@@ -1178,7 +1178,7 @@ test.describe("Screenshots @screenshots", () => {
       },
     });
     try {
-      await page.goto("/settings?section=employees");
+      await page.goto("/admin?section=employees");
       await page.getByRole("button", { name: /^Anna Weber/ }).click();
       await page
         .getByRole("dialog")

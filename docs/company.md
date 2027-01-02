@@ -7,8 +7,9 @@ description: >-
 
 # Company admin
 
-Under *Settings → Company* the boss (or the office manager) runs the company themselves – without
-Stalwart's admin interface and without IT skills.
+Under *Administration* the boss (or the office manager) runs the company themselves – without
+Stalwart's admin interface and without IT skills. It has its own icon above *Settings* at the bottom of the bar on the
+left, on a phone its own entry under *More*; only company admins see it.
 
 Jump to: [Add someone](company-employees.md#add) · [Someone leaves](company-employees.md#offboarding) · [Lost phone](company-second-step.md#zweite-stufe-zurucksetzen) · [Move from another system](company-migration.md)
 
@@ -45,7 +46,7 @@ Jump to: [Add someone](company-employees.md#add) · [Someone leaves](company-emp
 
     When you shorten it and choose “Save”, Kontext asks once and then deletes older messages, with their photos and files, at once and for good. After that it does so every hour.
 
-1. Open *Settings → Company → Team chat*.
+1. Open *Administration → Team chat*.
 2. Under “Keep messages” choose the period, from 30 days to 5 years, or “Forever”.
 3. Choose “Save”.
 

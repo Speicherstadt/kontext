@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Folder, READ_ONLY, readersOf, sharePatches } from "./sharing";
+import { type Folder, FULL_ACCESS, READ_ONLY, readersOf, sharePatches } from "./sharing";
 
 const folders: Folder[] = [
   { id: "in", role: "inbox", shareWith: { anna: READ_ONLY, old: READ_ONLY } },
@@ -27,5 +27,29 @@ describe("sharing", () => {
     expect(sharePatches(folders, ["anna", "old"], READ_ONLY)).toEqual({
       sent: { "shareWith/old": READ_ONLY },
     });
+  });
+
+  it("gives the right to notes and assignments on handing over, not for reading", () => {
+    expect(FULL_ACCESS.maySetMetadata).toBe(true);
+    expect(READ_ONLY.maySetMetadata).toBeUndefined();
+  });
+
+  // So bekommt auch, wer schon Vertretung war oder das Postfach früher übernahm, alle Rechte (#870).
+  it("hands over completely to someone who could already read, and keeps what they had", () => {
+    const { maySetMetadata: _, ...before } = FULL_ACCESS;
+    const shared: Folder[] = [
+      { id: "in", role: "inbox", shareWith: { heir: READ_ONLY } },
+      { id: "sent", role: "sent", shareWith: { heir: { ...before, mayShare: true } } },
+      { id: "done", role: null, shareWith: { heir: FULL_ACCESS } },
+    ];
+    expect(sharePatches(shared, ["heir"], FULL_ACCESS, [])).toEqual({
+      in: { "shareWith/heir": FULL_ACCESS },
+      sent: { "shareWith/heir": { ...FULL_ACCESS, mayShare: true } },
+    });
+  });
+
+  it("does not lower someone who may do more than read", () => {
+    const shared: Folder[] = [{ id: "in", role: "inbox", shareWith: { anna: FULL_ACCESS } }];
+    expect(sharePatches(shared, ["anna"], READ_ONLY)).toEqual({});
   });
 });

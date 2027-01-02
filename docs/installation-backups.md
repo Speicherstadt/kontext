@@ -81,13 +81,15 @@ crontab -l | grep -v 'deploy/backup.sh' | crontab -   # old cron entry, if any
 systemctl start kontext-backup.service                # first backup, log: journalctl -u kontext-backup
 ```
 
-With the units, Company admin shows the last run and the storage used under *Backup*, sets the time and backs up at the push of a button. Kontext gets no access to the server for this: it only places requests in its volume, which the units pick up ([Architecture](architecture-company-operation.md#backup)).
+With the units, *Administration → Backup* shows the last run and the storage used, sets the time and backs up at the push of a button. Kontext gets no access to the server for this: it only places requests in its volume, which the units pick up ([Architecture](architecture-company-operation.md#backup)).
 
 | Unit | Job |
 | --- | --- |
 | `kontext-backup.service` | calls `backup.sh`, output to the journal and to Kontext, status at start and end |
 | `kontext-backup.timer` | every night at 03:00 (Europe/Berlin), catches up on a missed night (`Persistent=true`) |
 | `kontext-backup-control.path` | watches the time and “Back up now” from Kontext and starts `kontext-backup-control.service` |
+
+If a backup fails, `kontext-backup.service` fails too: `systemctl --failed` lists it, and your monitoring or an `OnFailure=` of your own can report it. Put `OnFailure=` into a drop-in (`systemctl edit kontext-backup.service`): `install` overwrites the unit itself. A run skipped because another one was still going does not fail the unit, though *Administration → Backup* shows it as failed, with the reason.
 
 `backup.sh` locks via `flock`: never two runs at once, not even by hand or via cron. The mail server pauses for a few seconds; sending servers simply try again. The Kontext database is copied while running (`VACUUM INTO`).
 
@@ -97,7 +99,7 @@ With the units, Company admin shows the last run and the storage used under *Bac
 
 ### With cron instead { #cron }
 
-Without the units, cron still works; Company admin then shows “Control isn’t set up on the server”:
+Without the units, cron still works; *Administration → Backup* then shows “Control isn’t set up on the server”:
 
 ```bash
 crontab -e

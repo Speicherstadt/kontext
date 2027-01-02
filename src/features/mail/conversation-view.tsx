@@ -135,7 +135,15 @@ const useCardState = (email: Detail, cards: ConversationCard<EmailSummary>[]) =>
       card?.focus({ preventScroll: true });
     });
   };
-  return { newest, isOpen, folded, unfold: () => setUnfolded(true), toggle, jump };
+  return {
+    newest,
+    isOpen,
+    byHand: (id: string) => hand.has(id),
+    folded,
+    unfold: () => setUnfolded(true),
+    toggle,
+    jump,
+  };
 };
 
 const FoldedRow = ({ count, onUnfold }: { count: number; onUnfold: () => void }) => (
@@ -185,6 +193,7 @@ export const ConversationView = ({ accountId, mailbox, email }: Props) => {
               mailbox={mailbox}
               card={row.card}
               open={state.isOpen(row.card.mail.id)}
+              byHand={state.byHand(row.card.mail.id)}
               selected={row.card.mail.id === email.id}
               onToggle={() => state.toggle(row.card.mail.id)}
               onJump={state.jump}

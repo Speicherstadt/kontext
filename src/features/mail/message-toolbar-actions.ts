@@ -17,12 +17,12 @@ import { m } from "@/paraglide/messages";
 import { useBlockSender } from "../rules/block-sender";
 import { useThread } from "./conversation";
 import type { ComposeMode } from "./message-more-menu";
-import { useMovedNotice } from "./moved-notice";
+import { useMoveMails } from "./move-mails";
 import { usePrintMail } from "./print-mail";
 import { useMailAccounts } from "./queries";
 import { useRemoteImages } from "./remote-images";
 import { useReportPhishing } from "./report-phishing";
-import { useOfferUndo, useSayMove } from "./undo";
+import { useOfferUndo } from "./undo";
 import { useAnswerTarget } from "./use-conversation-cards";
 
 /** Closes the open mail (and its composer): back to the list. */
@@ -32,6 +32,19 @@ export const useCloseMail = () => {
     navigate({
       to: ".",
       search: (prev) => ({ ...prev, email: undefined, compose: undefined, source: undefined }),
+    });
+};
+
+/** Schließt eine dieser Mails, wenn sie noch offen ist; eine inzwischen geöffnete andere bleibt. */
+const useCloseMoved = (ids: string[]) => {
+  const navigate = useNavigate();
+  return () =>
+    navigate({
+      to: ".",
+      search: (prev) =>
+        ids.includes(prev.email ?? "")
+          ? { ...prev, email: undefined, compose: undefined, source: undefined }
+          : prev,
     });
 };
 
@@ -71,10 +84,10 @@ const useTargets = (accountId: string, mailbox: Mailbox, email: EmailDetail) => 
 export const useMailActions = (accountId: string, mailbox: Mailbox, email: EmailDetail) => {
   const actions = useEmailActions(accountId);
   const offerUndo = useOfferUndo();
-  const movedNotice = useMovedNotice();
-  const sayMove = useSayMove();
+  const moveMails = useMoveMails();
   const run = useRun();
   const { targets, ids } = useTargets(accountId, mailbox, email);
+  const closeMoved = useCloseMoved([email.id, ...ids]);
   const flagged = isFlagged(email);
   const { canRemove, canMarkSeen, canFlag } = mailboxRights(mailbox);
   // In Spam the same action takes a mail back out; own sent mail is no spam.
@@ -107,11 +120,7 @@ export const useMailActions = (accountId: string, mailbox: Mailbox, email: Email
     : undefined;
   const toggleFlag = () => void run(() => actions.setFlagged([email.id], !flagged), false);
   const moveTo = (target: { accountId: string; mailbox: { id: string }; label: string }) =>
-    void run(async () => {
-      const where = { accountId: target.accountId, mailboxId: target.mailbox.id };
-      const move = await actions.moveTo(targets, mailbox.id, where);
-      sayMove(movedNotice(accountId, target.accountId, target.label), move);
-    }, true);
+    void moveMails({ accountId, emails: targets, from: mailbox.id }, target, closeMoved);
   const markSpam = () => actions.markSpam(ids, mailbox.id, true);
   return {
     run,

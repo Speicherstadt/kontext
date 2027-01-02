@@ -47,7 +47,7 @@ const addUnread = async (user: string, mailbox: string, subject: string, assigne
   await client.call("Email/set", { accountId, update: { [email!.id]: change } }, METADATA);
 };
 
-/** Damit Kacheln da sind: Steht bei Max nichts an, zeigt die Seite nur „Alles erledigt“. */
+/** Damit bei Max in „Neue Mails“ etwas steht. */
 const somethingWaits = () => addUnread("max", "max", unique("Kachelprobe wartet"));
 
 const addTask = async (page: Page, title: string, dueDate: string) => {
@@ -68,6 +68,14 @@ const removeTask = async (page: Page, title: string) => {
 const tile = (page: Page, name: string) => page.getByRole("region", { name });
 const order = (page: Page) =>
   page.getByRole("region").evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
+
+const tileBoxes = (page: Page) =>
+  page.getByRole("region").evaluateAll((all) =>
+    all.map((one) => {
+      const { x, y, width, height } = one.getBoundingClientRect();
+      return { x, y, width, height };
+    }),
+  );
 
 test.describe("Startseite", () => {
   test("öffnet nach der Anmeldung und mit „0“; ein Link behält sein Ziel", async ({ page }) => {
@@ -189,12 +197,65 @@ test.describe("Startseite", () => {
     await page.reload();
     await expect(tile(page, "Chat")).toBeVisible();
     await expect(tile(page, "Aufgaben")).toHaveCount(0);
-    // Reihum auf drei Spalten: Chat, Neue Mails und Termine stehen oben.
-    const tops = await Promise.all(
-      ["Chat", "Neue Mails", "Termine heute"].map((name) => tile(page, name).boundingBox()),
+    expect((await order(page)).slice(0, 3)).toEqual(["Chat", "Neue Mails", "Termine heute"]);
+  });
+
+  test("stellt die Kacheln in jeder Breite gleich breit untereinander", async ({ page }) => {
+    await somethingWaits();
+    await loginAt(page, "/start", "max");
+    await expect(tile(page, "Neue Mails").getByRole("listitem").first()).toBeVisible();
+    const before = await order(page);
+    for (const width of [1600, 1280, 1000, 800]) {
+      await page.setViewportSize({ width, height: 900 });
+      const boxes = await tileBoxes(page);
+      expect(new Set(boxes.map((box) => box.x)).size, `${width}: eine Spalte`).toBe(1);
+      expect(new Set(boxes.map((box) => box.width)).size, `${width}: gleich breit`).toBe(1);
+      expect(boxes[0]!.width).toBeLessThanOrEqual(1040);
+      for (const [index, box] of boxes.slice(1).entries())
+        expect(box.y).toBeGreaterThanOrEqual(boxes[index]!.y + boxes[index]!.height);
+      expect(await order(page)).toEqual(before);
+    }
+  });
+
+  test("setzt eine Mail am Desktop in eine Zeile, am Handy in zwei", async ({ page }) => {
+    await loginAt(page, "/start");
+    const row = tile(page, "Neue Mails").getByRole("listitem").first();
+    const parts = row.locator("a > span").nth(1).locator("> span");
+    await expect(row).toBeVisible();
+    const single = (await row.boundingBox())!;
+    expect(single.height).toBeLessThanOrEqual(44);
+    const [name, subject] = [await parts.nth(0).boundingBox(), await parts.nth(1).boundingBox()];
+    expect(subject!.x).toBeGreaterThan(name!.x + 100);
+    await page.setViewportSize({ width: 390, height: 800 });
+    expect((await parts.nth(1).boundingBox())!.y).toBeGreaterThan(
+      (await parts.nth(0).boundingBox())!.y + 10,
     );
-    expect(new Set(tops.map((box) => box!.y)).size).toBe(1);
-    expect(tops.map((box) => box!.x)).toEqual(tops.map((box) => box!.x).sort((a, b) => a - b));
+  });
+
+  test("hält beim Laden den Platz frei: Was spät kommt, verschiebt keine Kachel", async ({
+    page,
+  }) => {
+    await somethingWaits();
+    await loginAt(page, "/start", "max");
+    await expect(tile(page, "Neue Mails").getByRole("listitem").first()).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem("kontext.start.rows")))
+      .toBeTruthy();
+    const settled = await tileBoxes(page);
+    const held = Promise.withResolvers<void>();
+    await page.route(/\/api\/(tasks|chat|phone)/, async (route) => {
+      await held.promise;
+      await route.continue();
+    });
+    await page.reload();
+    await expect(tile(page, "Neue Mails").getByRole("listitem").first()).toBeVisible();
+    await expect(tile(page, "Chat").getByRole("status")).toBeAttached();
+    const loading = await tileBoxes(page);
+    held.resolve();
+    await expect(tile(page, "Chat").getByRole("status")).toHaveCount(0);
+    const loaded = await tileBoxes(page);
+    expect(loading.map(({ y }) => Math.round(y))).toEqual(settled.map(({ y }) => Math.round(y)));
+    expect(loaded.map(({ y }) => Math.round(y))).toEqual(settled.map(({ y }) => Math.round(y)));
   });
 
   test("steht in der Suche über alles", async ({ page }) => {

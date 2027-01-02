@@ -11,10 +11,7 @@ const overviewInGroups = async (page: Page) => {
   const group = (name: string) => nav.getByRole("list", { name, exact: true });
   await expect(group("Mail").getByRole("link", { name: "Signatur" })).toBeAttached();
   await expect(group("Sicherheit").getByRole("link", { name: "Zugänge" })).toBeAttached();
-  await expect(
-    group("Firma Personen und Postfächer").getByRole("link", { name: "Mitarbeiter" }),
-  ).toBeAttached();
-  await expect(group("Firma Sicherheit").getByRole("link", { name: "Protokoll" })).toBeAttached();
+  await expect(nav.getByRole("link", { name: "Mitarbeiter" })).toHaveCount(0);
 
   // „Aufgaben in anderen Apps“ braucht zwei Zeilen: Sein Text bleibt im eigenen Eintrag.
   const outside = await nav.getByRole("listitem").evaluateAll((items) =>
@@ -43,8 +40,8 @@ test.describe("Einstellungen", () => {
       await expect(page.getByRole("link", { name: "Datensicherung" })).toBeAttached();
       await route.fulfill({ json: { edition: "enterprise" } });
     });
-    await loginAt(page, "/settings?section=company-backup", "jonas");
-    const nav = page.getByRole("navigation", { name: "Einstellungen" });
+    await loginAt(page, "/admin?section=company-backup", "jonas");
+    const nav = page.getByRole("navigation", { name: "Verwaltung" });
     await expect(nav.getByRole("link", { name: "Serverzustand" })).toBeAttached();
     await expect(nav.locator("[aria-current='page']")).toHaveText("Datensicherung");
     await expect(nav.locator("[aria-current='page']")).toBeInViewport({ ratio: 1 });
@@ -109,7 +106,7 @@ test.describe("Einstellungen", () => {
       "English",
     );
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.getByRole("heading", { name: "Appearance" }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Appearance", exact: true })).toBeVisible();
 
     await choose(page.getByRole("combobox", { name: "Language", exact: true }), /^Same as device/);
     await expect(page.getByRole("combobox", { name: "Sprache", exact: true })).toContainText(
@@ -282,19 +279,19 @@ test.describe("Einstellungen am Handy @phone", () => {
   });
 
   test("die Übersicht lässt sich bis zum letzten Eintrag scrollen @phone", async ({ page }) => {
-    await loginAt(page, "/settings", "jonas");
-    const last = page.getByRole("link", { name: "Umzug" });
-    // The Firmenverwaltung shows once the admin check answers; only then is the list full length.
+    await loginAt(page, "/admin", "jonas");
+    const last = page.getByRole("link", { name: "Datensicherung" });
+    // The Verwaltung shows once the admin check answers; only then is the list full length.
     await expect(last).toBeAttached();
     await expect(last).not.toBeInViewport();
     // Scrolled as a finger would, not programmatically: that also moves a clipped container.
-    const first = page.getByRole("link", { name: "Profil" });
+    const first = page.getByRole("link", { name: "Mitarbeiter" });
     const box = (await first.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.wheel(0, 2000);
     await expect(last).toBeInViewport();
     await last.click();
-    await expect(page.getByRole("heading", { name: "Umzug", level: 2 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Datensicherung", level: 2 })).toBeVisible();
   });
 });
 

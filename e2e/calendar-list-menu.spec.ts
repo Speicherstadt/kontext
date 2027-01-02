@@ -39,6 +39,7 @@ test.describe("Rechtsklick auf einen Kalender in der Seitenleiste", () => {
       await expect(menu.getByRole("menuitem")).toHaveText([
         "Name und Farbe",
         "Teilen",
+        "Link für Externe",
         "Erinnerung",
         "Als .ics exportieren",
         "Kalender löschen",

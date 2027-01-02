@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { addMail, login, loginAt, unique } from "./helpers";
+import { atRest } from "./motion";
 
 /** Strg+K: ein Suchfeld für Mails, Kontakte, Termine, Aufgaben, Einstellungen und Bereiche (#742). */
 const dialog = (page: Page) => page.getByRole("dialog", { name: "Alles durchsuchen" });
@@ -14,13 +15,15 @@ const openWithKey = async (page: Page) => {
   await expect(field(page)).toBeFocused();
 };
 
-const violations = async (page: Page) =>
-  (
+const violations = async (page: Page) => {
+  await atRest(page);
+  return (
     await new AxeBuilder({ page })
       .include('[role="dialog"]')
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
       .analyze()
   ).violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.html).join(", ")}`);
+};
 
 test.describe("Suche über alles", () => {
   test("Strg+K öffnet sie überall, Esc schließt sie und gibt den Fokus zurück", async ({
@@ -160,6 +163,19 @@ test.describe("Suche über alles", () => {
     await field(page).fill("Mitarbeiter");
     await expect(dialog(page).getByRole("status")).not.toHaveText("Suche läuft …");
     await expect(group(page, "Einstellungen")).toHaveCount(0);
+    await expect(group(page, "Verwaltung")).toHaveCount(0);
+  });
+
+  test("führt mit dem Recht in die Verwaltung und ihre Bereiche", async ({ page }) => {
+    await loginAt(page, "/contacts", "jonas");
+    await openWithKey(page);
+    await page.keyboard.type("Mitarbeiter");
+    await group(page, "Verwaltung").getByRole("option", { name: "Mitarbeiter" }).first().click();
+    await expect(page).toHaveURL(/\/admin\?section=employees$/);
+    await openWithKey(page);
+    await page.keyboard.type("Verwaltung");
+    await group(page, "Bereiche").getByRole("option", { name: "Verwaltung" }).click();
+    await expect(page).toHaveURL(/\/admin$/);
   });
 
   test("zeigt die übrigen Treffer mit Hinweis, wenn Mail und Kalender nicht antworten", async ({

@@ -1,7 +1,7 @@
 /** Wo der Fokus nach der Rückfrage steht, wenn mit dem Gelöschten auch der Auslöser weg ist. */
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { type ReactNode, useState } from "react";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { ConfirmProvider, useConfirm } from "./confirm";
 import { Dialog } from "./dialog";
 
@@ -267,6 +267,65 @@ it("geht aus der Ansicht des offenen Eintrags zu dessen Nachbarn in der Liste", 
   await confirmRemoval("B");
   await gone("B");
   expect(document.activeElement).toBe(screen.getByRole("link", { name: "C" }));
+});
+
+it("geht in die Liste, die am Handy erst kurz nach dem Eintrag erscheint", async () => {
+  Object.defineProperty(Element.prototype, "checkVisibility", {
+    configurable: true,
+    value(this: Element) {
+      return !this.closest(".hidden");
+    },
+  });
+  page(<Split />);
+  const list = screen.getByRole("navigation");
+  list.className = "hidden";
+  await confirmRemoval("B");
+  await gone("B");
+  expect(document.activeElement).toBe(document.body);
+  await act(async () => {
+    list.className = "flex";
+  });
+  expect(document.activeElement).toBe(screen.getByRole("link", { name: "C" }));
+});
+
+describe("Erscheint die Liste erst nach dem Eintrag", () => {
+  const removeWithHiddenList = async () => {
+    Object.defineProperty(Element.prototype, "checkVisibility", {
+      configurable: true,
+      value(this: Element) {
+        return !this.closest(".hidden");
+      },
+    });
+    page(
+      <>
+        <Split />
+        <input aria-label="Suchen" className="hidden" />
+      </>,
+    );
+    const list = screen.getByRole("navigation");
+    list.className = "hidden";
+    await confirmRemoval("B");
+    await gone("B");
+    return () =>
+      act(async () => {
+        list.className = "flex";
+      });
+  };
+
+  it("zieht der Fokus nicht um, wenn jemand inzwischen woanders ist", async () => {
+    const show = await removeWithHiddenList();
+    const field = screen.getByLabelText("Suchen");
+    field.focus();
+    await show();
+    expect(document.activeElement).toBe(field);
+  });
+
+  it("zieht der Fokus nach einer Sekunde nicht mehr um", async () => {
+    const show = await removeWithHiddenList();
+    await new Promise((done) => setTimeout(done, 1100));
+    await show();
+    expect(document.activeElement).toBe(document.body);
+  });
 });
 
 it("nimmt nichts in den Leisten der App, auch wenn sonst nichts mehr da ist", async () => {

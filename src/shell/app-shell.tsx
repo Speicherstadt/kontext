@@ -1,16 +1,17 @@
 /** The frame of every logged-in page: the app rail on the left (desktop), the page beside it. */
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Compass, Ellipsis, Keyboard, LogOut, Phone, Search, Settings } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { Keyboard, LogOut, Phone, Search, Settings, ShieldUser } from "lucide-react";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { useAuth } from "@/auth/auth";
 import { useSession } from "@/auth/session";
+import { useIsCompanyAdmin } from "@/company-core/queries";
 import {
   NavFactsProvider,
-  useMoreItems,
+  useAdminNav,
   useNavItems,
   usePhoneNav,
-  useTabItems,
 } from "@/components/shell/nav-items";
+import { closeHelp, openHelp, useHelpOpen } from "@/components/shell/open-help";
 import { openSearch } from "@/components/shell/open-search";
 import { TabBarProvider } from "@/components/shell/tab-bar-slot";
 import { ShortcutsDialog } from "@/components/shortcuts-dialog";
@@ -23,6 +24,7 @@ import {
   MenuTrigger,
 } from "@/components/ui/menu";
 import { Tooltip } from "@/components/ui/tooltip";
+import { useMediaQuery } from "@/components/use-media-query";
 import { useShortcuts } from "@/components/use-shortcuts";
 import { useVisibleHeight } from "@/components/use-visible-height";
 import { useFrameState } from "@/features/documents/frame-store";
@@ -31,32 +33,18 @@ import { useAppBadges } from "@/features/notifications/app-badges";
 import { OfflineBar } from "@/features/offline/offline-bar";
 import { usePhone } from "@/features/phone/queries";
 import { GlobalSearch } from "@/features/search/global-search";
-import { restartTour } from "@/features/tour/seen";
 import { Tour } from "@/features/tour/tour";
 import { cn } from "@/lib/cn";
-import { type AppBadges, badgeSum } from "@/lib/notifications";
-import { appTarget, MORE_TARGET } from "@/lib/tour";
+import type { AppBadges } from "@/lib/notifications";
+import { appTarget } from "@/lib/tour";
 import { m } from "@/paraglide/messages";
 import { AccountAvatar, StorageSummary, storageText, useOwnQuota } from "./account-avatar";
-import { AppName, badgeLabel, UnreadBadge } from "./app-name";
+import { badgeLabel, UnreadBadge } from "./app-name";
 import { useAppTarget, useRememberPlaces } from "./app-places";
 import { MenuVersion } from "./menu-version";
 import { SkipToContent } from "./skip-to-content";
-
-/** "Einführung" in the menus: the tour again, from the inbox where it points at most. */
-const TourItem = ({ user }: { user: string }) => {
-  const navigate = useNavigate();
-  return (
-    <MenuItem
-      onSelect={() => {
-        void navigate({ to: "/mail" });
-        restartTour(user);
-      }}
-    >
-      <Compass size={16} /> {m.tour_open()}
-    </MenuItem>
-  );
-};
+import { ShellTabBar } from "./tab-bar";
+import { TourItem } from "./tour-item";
 
 const UserMenu = () => {
   const { logout } = useAuth();
@@ -70,7 +58,7 @@ const UserMenu = () => {
           <button
             type="button"
             aria-label={name}
-            className="flex items-center justify-center rounded-full outline-offset-2"
+            className="tap-area flex items-center justify-center rounded-full outline-offset-2"
           >
             <AccountAvatar name={name} size={30} />
           </button>
@@ -96,11 +84,15 @@ const UserMenu = () => {
   );
 };
 
+/**
+ * Bei Touch 44 px (DESIGN.md, „Tippziele“), auch im flachen Fenster: Dort scrollt die Leiste.
+ * Der Fokusring liegt über dem Nachbarn, sonst verdeckte ihn der offene Bereich darunter.
+ */
+const railEntry =
+  "flex size-10 pointer-coarse:size-11 pointer-coarse:shrink-0 items-center justify-center rounded-[10px] hover:bg-hover focus-visible:z-10";
+
 export const railButton = (active: boolean) =>
-  cn(
-    "flex size-10 items-center justify-center rounded-[10px] hover:bg-hover",
-    active ? "bg-subtle text-fg" : "text-muted hover:text-fg",
-  );
+  cn(railEntry, active ? "bg-subtle text-fg" : "text-muted hover:text-fg");
 
 /** The rail's name of an app, with what waits there. */
 const railLabel = (to: string, label: string, badges: AppBadges, unsavedDocuments: boolean) =>
@@ -108,25 +100,55 @@ const railLabel = (to: string, label: string, badges: AppBadges, unsavedDocument
     ? m.nav_documents_unsaved()
     : badgeLabel(to, label, badges[to] ?? 0);
 
+/**
+ * Solange unten etwas folgt, blendet die Leiste dort aus: Die Einträge enden je nach Höhe genau am Rand und
+ * sähen sonst vollständig aus. Der Streifen hat am Ende eigenen Platz, sonst verdeckte er das Benutzermenü.
+ */
+const railFade =
+  "flat-touch:scroll-pb-10 flat-touch:pb-0 flat-touch:after:pointer-events-none flat-touch:after:sticky flat-touch:after:bottom-0 flat-touch:after:h-10 flat-touch:after:w-full flat-touch:after:shrink-0 flat-touch:after:bg-linear-to-t flat-touch:after:from-side flat-touch:after:to-transparent";
+
+/**
+ * Holt den offenen Bereich ins Bild, auch wenn sein Eintrag (Telefon, Verwaltung) erst nachkommt oder die
+ * Leiste erst nach dem Drehen ins Querformat da ist.
+ */
+const useOpenEntryInView = (pathname: string, entries: number) => {
+  const rail = useRef<HTMLElement>(null);
+  const app = pathname.split("/")[1];
+  const shown = useMediaQuery("(min-width: 768px)");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: nur bei einem anderen Bereich, neuen Einträgen oder einer neuen Leiste
+  useLayoutEffect(() => {
+    rail.current?.querySelector("[aria-current='page']")?.scrollIntoView({ block: "nearest" });
+  }, [app, entries, shown]);
+  return rail;
+};
+
 const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const badges = useAppBadges();
   const targetOf = useAppTarget();
   const phone = usePhoneNav();
+  const admin = useAdminNav();
   const { unsaved } = useFrameState();
+  const items = useNavItems();
+  const rail = useOpenEntryInView(pathname, items.length + Number(phone) + Number(admin));
   return (
     <nav
-      aria-label="Apps"
+      ref={rail}
+      aria-label={m.nav_apps()}
       data-app-bar
-      className="hidden h-full w-[60px] shrink-0 flex-col items-center gap-1.5 border-r border-border bg-side py-3.5 md:flex"
+      // Im flachen Fenster scrollt die Leiste; mit der Maus werden die Einträge vorher niedriger.
+      className={cn(
+        "flex h-full flex-col items-center gap-1.5 pointer-coarse:gap-0.5 scroll-py-2 overflow-y-auto overscroll-contain border-r border-border bg-side py-3.5",
+        railFade,
+      )}
     >
       <div
         aria-hidden="true"
-        className="mb-3.5 flex size-8 items-center justify-center rounded-lg bg-primary text-[13px] font-semibold text-onprimary"
+        className="mb-3.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-[13px] font-semibold text-onprimary"
       >
         K
       </div>
-      {useNavItems().map(({ to, label, icon: Icon }) => {
+      {items.map(({ to, label, icon: Icon }) => {
         const active = pathname.startsWith(to);
         return (
           <Tooltip key={to} label={label()} side="right">
@@ -135,10 +157,7 @@ const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
               data-tour={appTarget(to)}
               aria-label={railLabel(to, label(), badges, unsaved)}
               aria-current={active ? "page" : undefined}
-              className={cn(
-                "relative flex size-10 items-center justify-center rounded-[10px] hover:bg-hover",
-                active ? "bg-subtle text-fg" : "text-muted",
-              )}
+              className={cn("relative", railEntry, active ? "bg-subtle text-fg" : "text-muted")}
             >
               <Icon size={20} />
               <UnreadBadge count={badges[to] ?? 0} className="top-0.5 right-0.5" />
@@ -164,7 +183,7 @@ const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
           </Link>
         </Tooltip>
       ) : null}
-      <div className="flex-1" />
+      <div className="flex-1 pointer-coarse:min-h-2.5" />
       <Tooltip label={m.search_all_open()} shortcut="searchAll" side="right">
         <button
           type="button"
@@ -186,6 +205,19 @@ const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
           <Keyboard size={20} />
         </button>
       </Tooltip>
+      {admin ? (
+        <Tooltip label={m.nav_admin()} side="right">
+          <Link
+            to="/admin"
+            search={{}}
+            aria-label={m.nav_admin()}
+            aria-current={pathname.startsWith("/admin") ? "page" : undefined}
+            className={railButton(pathname.startsWith("/admin"))}
+          >
+            <ShieldUser size={20} />
+          </Link>
+        </Tooltip>
+      ) : null}
       <Tooltip label={m.nav_settings()} side="right">
         <Link
           to="/settings"
@@ -210,7 +242,8 @@ type ShellProps = { children: ReactNode; bell?: ReactNode; notice?: ReactNode };
 
 export const AppShell = ({ children, bell, notice }: ShellProps) => {
   const { enabled, allowed } = usePhone();
-  const facts = { documents: Boolean(useDocumentsUrl()), phone: enabled && allowed };
+  const admin = useIsCompanyAdmin();
+  const facts = { documents: Boolean(useDocumentsUrl()), phone: enabled && allowed, admin };
   return (
     <NavFactsProvider facts={facts}>
       <ShellFrame bell={bell} notice={notice}>
@@ -224,13 +257,13 @@ const ShellFrame = ({ children, bell, notice }: ShellProps) => {
   useVisibleHeight();
   useRememberPlaces();
   const navigate = useNavigate();
-  const [help, setHelp] = useState(false);
+  const help = useHelpOpen();
   // "?" shows all shortcuts, 0 opens the start page, 1–6 switch between the apps.
   const items = useNavItems();
   const targetOf = useAppTarget();
   useShortcuts(
     {
-      "?": () => setHelp(true),
+      "?": openHelp,
       ...Object.fromEntries(
         items.map(({ to }, index) => [String(index), () => void navigate(targetOf(to))]),
       ),
@@ -243,123 +276,17 @@ const ShellFrame = ({ children, bell, notice }: ShellProps) => {
       <OfflineBar />
       {notice}
       <div className="flex min-h-0 flex-1">
-        <Rail onHelp={() => setHelp(true)} bell={bell} />
-        <div className="flex min-w-0 flex-1">
+        <div className="hidden w-[60px] shrink-0 [container-type:size] md:block">
+          <Rail onHelp={openHelp} bell={bell} />
+        </div>
+        {/* Was am Handy beim Öffnen und Schließen gleitet (screen-motion.ts). */}
+        <div data-screens className="flex min-w-0 flex-1">
           <TabBarProvider tabBar={<ShellTabBar />}>{children}</TabBarProvider>
         </div>
       </div>
-      <ShortcutsDialog open={help} onOpenChange={setHelp} />
+      <ShortcutsDialog open={help} onOpenChange={(open) => !open && closeHelp()} />
       <GlobalSearch />
       <Tour />
     </div>
-  );
-};
-
-/** Not an app: what waits under "Mehr" is mixed, so it is "neu". */
-const MORE = "more";
-
-/** "Mehr" in the tab bar: the apps not in it, the account and signing out. */
-const MoreMenu = ({ badges }: { badges: AppBadges }) => {
-  const { logout } = useAuth();
-  const { data: session } = useSession();
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const moreItems = useMoreItems();
-  const targetOf = useAppTarget();
-  const active = [...moreItems.map((entry) => entry.to), "/settings"].some((to) =>
-    pathname.startsWith(to),
-  );
-  // An app moved under "Mehr" keeps its badge on the phone: on "Mehr" and on its entry.
-  const countOf = (to: string) => badges[to] ?? 0;
-  const count = badgeSum(
-    badges,
-    moreItems.map(({ to }) => to),
-  );
-  return (
-    <MenuRoot>
-      <MenuTrigger
-        data-tour={MORE_TARGET}
-        className={cn(
-          "relative flex w-16 flex-col items-center gap-1 text-[11px]",
-          active ? "font-medium text-fg" : "text-muted",
-        )}
-      >
-        <Ellipsis size={24} />
-        <AppName label={m.nav_more()} spoken={badgeLabel(MORE, m.nav_more(), count)} />
-        <UnreadBadge count={count} className="-top-1 left-[calc(50%+4px)]" />
-      </MenuTrigger>
-      <MenuContent side="top" align="end">
-        <MenuLabel>{session?.username ?? ""}</MenuLabel>
-        <StorageSummary />
-        <MenuSeparator />
-        <MenuItem onSelect={openSearch}>
-          <Search size={16} /> {m.search_all_open()}
-        </MenuItem>
-        {moreItems.map(({ to, label, icon: Icon }) => (
-          <MenuItem key={to} asChild>
-            <Link {...targetOf(to)} className="text-fg no-underline">
-              <Icon size={16} />{" "}
-              <AppName label={label()} spoken={badgeLabel(to, label(), countOf(to))} />
-              {countOf(to) > 0 ? (
-                <span aria-hidden="true" className="ml-auto font-mono text-[11px] text-muted">
-                  {countOf(to)}
-                </span>
-              ) : null}
-            </Link>
-          </MenuItem>
-        ))}
-        <MenuItem asChild>
-          <Link to="/settings" search={{}} className="text-fg no-underline">
-            <Settings size={16} /> {m.nav_settings()}
-          </Link>
-        </MenuItem>
-        <TourItem user={session?.username ?? ""} />
-        <MenuSeparator />
-        <MenuItem onSelect={logout}>
-          <LogOut size={16} /> {m.logout()}
-        </MenuItem>
-        <MenuSeparator />
-        <MenuVersion />
-      </MenuContent>
-    </MenuRoot>
-  );
-};
-
-/**
- * The tab bar of the phone views; each list screen places it at its bottom. Which apps it shows
- * is chosen under Einstellungen → Darstellung (per device).
- */
-export const ShellTabBar = () => {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const badges = useAppBadges();
-  const items = useTabItems();
-  const targetOf = useAppTarget();
-  return (
-    <nav
-      aria-label="Apps"
-      data-app-bar
-      className="flex shrink-0 justify-around border-t border-border bg-bg px-3 pt-2 safe-bottom md:hidden"
-    >
-      {items.map(({ to, label, icon: Icon }) => {
-        const active = pathname.startsWith(to);
-        const count = badges[to] ?? 0;
-        return (
-          <Link
-            key={to}
-            {...targetOf(to)}
-            data-tour={appTarget(to)}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "relative flex w-16 flex-col items-center gap-1 text-[11px] no-underline",
-              active ? "font-medium text-fg" : "text-muted",
-            )}
-          >
-            <Icon size={24} />
-            <AppName label={label()} spoken={badgeLabel(to, label(), count)} />
-            <UnreadBadge count={count} className="-top-1 left-[calc(50%+4px)]" />
-          </Link>
-        );
-      })}
-      <MoreMenu badges={badges} />
-    </nav>
   );
 };

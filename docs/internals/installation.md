@@ -16,6 +16,6 @@ with code paths that the pages on [Installation](https://kontext.email/installat
 - **vps-stalwart.md:** Everything from Setting up Stalwart also works through Stalwart's management API (JMAP, `x:<Objekt>/get|set`, the objects in Stalwart's `crates/registry/src/schema/structs.rs`), on the server against `127.0.0.1:8080`.
 - **vps-stalwart.md:** Kontext talks to it directly, without the header, and every request writes `X-Forwarded-For header is missing` to the log (Stalwart then uses the connection's address, `crates/http/src/request.rs`).
 - **vps-stalwart.md:** If the key is ever deleted and the setup command makes a new one, it sets a new password for this account (`server/stalwart-setup.ts`): repeat this step for the new key.
-- **vps-stalwart.md:** Kontext creates the role `Firmenverwaltung (Kontext)` the first time the company admin is opened, only with this name (`server/company/management.ts`)
+- **vps-stalwart.md:** Kontext creates the role `Firmenverwaltung (Kontext)` the first time someone signs in to Kontext, only with this name (`server/company/management.ts`)
 - **vps-stalwart.md:** After that, the boss creates all other employees and shared mailboxes **in Kontext**: Kontext also shares the calendars as “Availability only” with the colleagues (`newcomerPatches` in `server/company/availability.ts`).
 - **vps-go-live.md:** A test mail injected on the server itself into port 25 is no good for checking: without DKIM, Stalwart's spam filter rates it as spam, and spam goes into the spam folder before the rules (`server/rules/script.ts`).

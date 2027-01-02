@@ -41,7 +41,7 @@ export const FieldPopoverContent = ({
       sideOffset={6}
       collisionPadding={8}
       className={cn(
-        "z-[60] rounded-xl border border-border bg-bg text-[14px] text-fg shadow-lg outline-none",
+        "enter-pop z-[60] rounded-xl border border-border bg-bg text-[14px] text-fg shadow-lg outline-none",
         className,
       )}
       {...props}

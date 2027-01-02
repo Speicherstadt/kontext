@@ -10,6 +10,9 @@ import { mergeOrder } from "./reorder";
 export const START_TILES = ["events", "mails", "tasks", "assigned", "calls", "chat"] as const;
 export type StartTile = (typeof START_TILES)[number];
 
+/** So viele Einträge zeigt eine Kachel. */
+export const TILE_ROWS = 5;
+
 /** Die gewählte Reihenfolge und die ausgeblendeten Kacheln. */
 export type TileChoice = { order: string[]; hidden: string[] };
 
@@ -50,10 +53,43 @@ export const reorderTiles = (choice: TileChoice, order: readonly StartTile[]): T
 });
 
 /**
- * Die Kacheln reihum auf die Spalten, höchstens `columns`: Jede Spalte ist so hoch wie ihr Inhalt,
- * es bleiben keine Löcher, und eine Kachel wechselt ihren Platz nicht, wenn eine andere wächst.
+ * Wie viele Zeilen jede Kachel zuletzt hatte. Beim nächsten Laden hält sie so viel Platz frei, und
+ * was darunter steht, bleibt stehen. Eine Kachel, die es hier nicht gab, fehlt.
  */
-export const tileColumns = <T>(tiles: readonly T[], columns: number): T[][] =>
-  Array.from({ length: Math.min(columns, tiles.length) }, (_, column) =>
-    tiles.filter((_, index) => index % columns === column),
-  );
+export type TileRows = Partial<Record<StartTile, number>>;
+
+/** Beim ersten Mal, wenn es noch nichts zu merken gab: Ungelesene Mails sind dann meist viele. */
+const FIRST_ROWS: Record<StartTile, number> = {
+  events: 1,
+  mails: TILE_ROWS,
+  tasks: 2,
+  assigned: 2,
+  calls: 2,
+  chat: 2,
+};
+
+const rowsSchema = z.record(z.string(), z.number().int().min(0).max(TILE_ROWS));
+
+export const parseTileRows = (raw: string | null): TileRows => {
+  try {
+    const known = Object.entries(rowsSchema.catch({}).parse(JSON.parse(raw ?? "null")));
+    return Object.fromEntries(known.filter(([id]) => isTile(id)));
+  } catch {
+    return {};
+  }
+};
+
+export const expectedRows = (rows: TileRows, id: StartTile): number => rows[id] ?? FIRST_ROWS[id];
+
+/** Kacheln, die es nur mit gemeinsamem Postfach oder Telefon gibt. */
+const NOT_EVERYWHERE: readonly StartTile[] = ["assigned", "calls"];
+
+/** Was die Seite voraussichtlich zeigt, bevor irgendetwas geladen ist. */
+export const expectedTiles = (
+  choice: TileChoice,
+  rows: TileRows,
+): { id: StartTile; rows: number }[] =>
+  shownTiles(
+    choice,
+    START_TILES.filter((id) => rows[id] !== undefined || !NOT_EVERYWHERE.includes(id)),
+  ).map((id) => ({ id, rows: expectedRows(rows, id) }));

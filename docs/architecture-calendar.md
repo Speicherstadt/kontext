@@ -32,7 +32,7 @@ it was sent to; an event right before or after it thus stays busy (`withoutEvent
 Stalwart only answers from calendars whose availability you may read (`mayReadFreeBusy` or
 `mayReadItems` in `shareWith`), and leaves out events set to “Free”
 (`freeBusyStatus: "free"`, “Show as” in the editor), secret or cancelled ones
-(crates/jmap/src/principal/availability.rs). Calendars with `includeInAvailability: "none"` do not count.
+(crates/jmap/src/principal/availability/events.rs). Calendars with `includeInAvailability: "none"` do not count.
 If you may read the availability of none of the calendars someone can access, their shared mailboxes
 included, Stalwart 1.3.2 answers `forbidden` and the editor shows “No info”.
 
@@ -57,10 +57,11 @@ showing up under “Shared with me”.
 - **Working hours** (`src/jmap/calendar-settings.ts`, `src/lib/working-hours.ts`): each person maintains
   their working hours in Stalwart's singleton `x:CalendarSettings.workingHours` (days, several time blocks
   per day as a `List` object, times as `HH:MM`, time zone). Stalwart reports times outside them in
-  `Principal/getAvailability` as `busyStatus: "unavailable"`, and an invitation the person has declined or not answered
-  yet the same way, without saying which it is.
+  `Principal/getAvailability` as `busyStatus: "unavailable"`, and an invitation the person has not answered yet
+  the same way, without saying which it is. It leaves out a declined one (since 1.4.0,
+  `is_declined_or_delegated` in `crates/groupware/src/calendar/availability.rs`), so that time is free.
 
-  Kontext shows both, times outside working hours and such invitations, hatched as “Unavailable”, suggests no events there and derives the visible hour range of day and week views from them. If the
+  Kontext shows both, times outside working hours and unanswered invitations, hatched as “Unavailable”, suggests no events there and derives the visible hour range of day and week views from them. If the
   default role lacks the permissions `sysCalendarSettingsGet` / `sysCalendarSettingsUpdate` (servers before
   1.2), the card shows a hint about `STALWART_UPDATE_ROLE_PERMISSIONS=true`.
 
@@ -70,7 +71,7 @@ showing up under “Shared with me”.
   Stalwart 1.2 keeps them as `x:Account` with `@type: "Resource"` (`kind: "room" | "equipment"`,
   `booking: Automatic | Manual`, `Duration` in JMAP as milliseconds). `Principal/get` returns rooms as
   `type: "location"` and equipment as `type: "resource"` (`crates/jmap/src/principal/get.rs`);
-  `Principal/getAvailability` works directly for them (`principal/availability.rs`). In the event they are
+  `Principal/getAvailability` works directly for them (`principal/availability/mod.rs`). In the event they are
   entered per RFC 8984 §4.4.6 with `kind: "location"` or `"resource"`; Stalwart answers invitations
   automatically via iTIP, and managers (`delegateIds`) see the resource's calendar in their JMAP session.
 - **View:** on the desktop one row per attendee with bars across the day, the chosen time framed; on the

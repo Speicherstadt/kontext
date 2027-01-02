@@ -31,7 +31,7 @@ const { values: args } = parseArgs({
     control: { type: "string", default: "18097" },
   },
 });
-if (!args.code) throw new Error("--code fehlt (Einstellungen → Telefonie → Box koppeln)");
+if (!args.code) throw new Error("--code fehlt (Verwaltung → Telefonie → Box koppeln)");
 
 type PbxCallEvent = Parameters<PbxEvents["onCall"]>[0];
 

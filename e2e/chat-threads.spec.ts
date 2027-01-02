@@ -264,6 +264,7 @@ test.describe("Chat: Reaktionen und Antworten", () => {
     await expect(thread).toBeVisible();
     // No keyboard over the thread just opened.
     await expect(thread.getByRole("textbox", { name: "Nachricht" })).not.toBeFocused();
+    await expect(thread.getByRole("button", { name: "Zurück zum Gespräch" })).toBeFocused();
 
     await thread.getByRole("button", { name: "Zurück zum Gespräch" }).click();
     await expect(thread).toHaveCount(0);
@@ -343,7 +344,7 @@ test.describe("Firmenverwaltung: Team-Chat", () => {
     await login(page);
     // The assistant's card below has a "Speichern" of its own.
     const save = page.getByRole("button", { name: "Speichern" }).first();
-    await page.goto("/settings?section=company-chat");
+    await page.goto("/admin?section=company-chat");
     const keep = page.getByRole("combobox", { name: /Nachrichten aufbewahren/ });
     await choose(keep, "5 Jahre");
     await save.click();
@@ -358,7 +359,7 @@ test.describe("Firmenverwaltung: Team-Chat", () => {
     await expect(page.getByText(/Nachrichten bleiben 5 Jahre/)).toBeVisible();
 
     // Back to for ever, as the other tests expect.
-    await page.goto("/settings?section=company-chat");
+    await page.goto("/admin?section=company-chat");
     await choose(keep, "Unbegrenzt");
     await save.click();
     await expect(page.getByRole("status").filter({ hasText: /Gespeichert/ })).toBeVisible();

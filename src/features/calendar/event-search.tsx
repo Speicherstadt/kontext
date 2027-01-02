@@ -7,6 +7,8 @@ import { Repeat } from "lucide-react";
 import { useDeferredValue } from "react";
 import { Highlighted } from "@/components/highlighted";
 import { EmptyText } from "@/components/needs-network";
+import { COLOR_DOT } from "@/components/ui/color-choice";
+import { cn } from "@/lib/cn";
 import {
   dateKey,
   eventKey,
@@ -59,7 +61,7 @@ export const EventSearchResults = ({ words, onPick }: { words: string; onPick: (
               <span
                 aria-hidden="true"
                 style={calendarColor(event)}
-                className="mt-1.5 size-2 shrink-0 rounded-full bg-[var(--cal)]"
+                className={cn("mt-1.5 size-2 shrink-0 bg-[var(--cal)]", COLOR_DOT)}
               />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex items-center gap-1.5 text-[14px] font-medium">

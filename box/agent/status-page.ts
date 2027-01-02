@@ -35,7 +35,7 @@ ${row("Fritzbox", Boolean(state?.registered), state?.registered ? "angemeldet" :
 ${row("Konfiguration", state?.configVersion !== null && !state?.error, state?.error ?? (state?.configVersion ? "übernommen" : "noch keine"))}
 </table>`
     : `<p>Die Box ist noch nicht mit Kontext gekoppelt. Den Code gibt es in Kontext unter
-Einstellungen → Telefonie → „Box koppeln“.</p>
+Verwaltung → Telefonie → „Box koppeln“.</p>
 ${error ? `<p class="bad">${escapeHtml(error)}</p>` : ""}
 <form method="post" action="/pair">
 <label>Adresse von Kontext<input name="url" type="url" required placeholder="https://kontext.firma.de"></label>
