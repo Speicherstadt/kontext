@@ -98,6 +98,8 @@ Versions without an entry are left out.
   such as a phone held sideways, they keep that size and the bar scrolls.
 - On phones and tablets, tapping an open selection box again closes it, for example the calendar of a new appointment.
   Before, it opened again at once.
+- Dialogs and the phone window: the buttons no longer sit close to the lower edge; there is as much space below them as
+  beside them (#885).
 
 ## 0.2.4 – 2026-12-29
 
