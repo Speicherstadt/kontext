@@ -116,12 +116,16 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
     - Geprüft in `e2e/click-areas.spec.ts` und `src/design-rules.test.ts`.
 - **Zeiger im Zeitraster:** über freier Zeit der normale Pfeil wie in Kalendern üblich, auch wo ein Klick einen
   Termin anlegt; `grab` über einem verschiebbaren Termin, `row-resize` zum Aufziehen eines Zeitraums und an der
-  Unterkante eines Termins, `grabbing` beim Verschieben. Während gezogen wird, setzt das Raster den Zeiger für alles
-  darin (`draggingClass` in `use-drag.ts`): Der Zeiger fährt dabei über Stunden und andere Termine mit eigenem
-  Zeiger, der gezogene Termin selbst ist ausgeblendet.
-- **Ziehen im Zeitraster:** nur mit der Maus, Touch und Stift scrollen. `Escape` oder ein Abbruch durch den Browser
-  verwerfen es, ohne zu speichern, zu öffnen oder anderes zu schließen (`use-grid-drag.ts`, für Aufziehen,
-  Verschieben und Länge).
+  Unterkante eines Termins, `grabbing` beim Verschieben. Während gezogen wird, gilt der Zeiger auf der ganzen
+  Seite, als Klasse an `<html>` (`DRAGGING_CLASS` in `use-drag.ts`): Die Maus fährt dabei auch über Knöpfe, Stunden
+  und andere Termine mit eigenem Zeiger, der gezogene Termin selbst ist ausgeblendet.
+- **Ziehen im Zeitraster:** nur mit der Maus, Touch und Stift scrollen. `Escape`, ein Abbruch durch den Browser
+  oder ein Wechsel in ein anderes Fenster verwerfen es, ohne zu speichern, zu öffnen oder anderes zu schließen
+  (`use-grid-drag.ts`, für Aufziehen, Verschieben und Länge). Nahe am oberen oder unteren Rand scrollt das Raster
+  mit, mit „Bewegung reduzieren“ in Sprüngen von einer Stunde (`use-edge-scroll.ts`); die
+  Vorschau folgt der Maus nur im sichtbaren Teil, und ihre Uhrzeit bleibt im Blick, wenn der Anfang oben
+  hinausscrollt. Ein Termin lässt sich nicht
+  über Mitternacht schieben: Danach ließe er sich nicht mehr ziehen.
 
 ## Bausteine
 

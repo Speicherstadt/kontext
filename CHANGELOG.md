@@ -8,6 +8,8 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Calendar: while you drag in the day and week view, the hours scroll along at the top and bottom edge, and the preview
+  follows the mouse wheel. The pointer for dragging stays on the whole page until you let go (#690).
 - Caddy's log leaves out the secret part of addresses: links to calendars and video meetings, answers to
   invitations and the token for joining a call. **Upgrade** Reload Caddy.
 - Short texts beside “Assigned to me”, “My key” and the like no longer address you: “No open mails” instead of “No open
