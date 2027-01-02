@@ -175,16 +175,17 @@ export const SecureSentPage = ({ messageId }: { messageId?: string }) => {
         <TabBar />
       </section>
       <main
+        key={open?.id}
         className={cn(
           // scroll-pb: Platz für die Statuszeile der Links, wie in der Leseansicht (message-view.tsx).
           "h-full min-w-0 flex-1 scroll-pb-[calc(48px+env(safe-area-inset-bottom))] flex-col overflow-y-auto",
-          open ? "flex" : "hidden md:flex",
+          open ? "enter-content flex" : "hidden md:flex",
         )}
       >
         {open ? (
           <div className="mx-auto flex w-full max-w-[760px] flex-col gap-4 px-4 py-4 md:px-8 md:py-6">
             <BackLink to="/secure">{m.secure_list_link()}</BackLink>
-            <Opened key={open.id} message={open} />
+            <Opened message={open} />
           </div>
         ) : (
           <div className="flex flex-1 items-center justify-center text-[14px] text-muted">

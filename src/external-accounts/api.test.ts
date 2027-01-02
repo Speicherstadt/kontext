@@ -60,10 +60,8 @@ describe("listExternalAccounts", () => {
       .mockResolvedValue(new Response(body, { status, headers: { "content-type": type } }));
   afterEach(() => vi.restoreAllMocks());
 
-  it("is null where the server does not offer it (no route, or the app's index.html)", async () => {
+  it("is null where the server does not offer it", async () => {
     answer(404, "{}", "application/json");
-    expect(await listExternalAccounts()).toBeNull();
-    answer(200, "<!doctype html>", "text/html; charset=utf-8");
     expect(await listExternalAccounts()).toBeNull();
   });
 

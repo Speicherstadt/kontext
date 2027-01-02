@@ -3,10 +3,11 @@ import { Link } from "@tanstack/react-router";
 import { useChatNames } from "@/chat-core/use-chat-names";
 import { FROM_PARENT } from "@/components/use-back";
 import { type ChannelSummary, totalUnread } from "@/lib/chat";
-import { TILE_ROWS } from "@/lib/start-day";
+import { TILE_ROWS } from "@/lib/start-tiles";
 import { m } from "@/paraglide/messages";
 import { Badge, ChannelIcon, lastLine, PersonIcon, Sealed } from "../chat/channel-parts";
-import { ROW, RowIcon, RowText, type SourceState, Tile } from "./tile";
+import { Tile, type TileState } from "./tile";
+import { ROW, RowEnd, RowIcon, RowMain, RowName, RowText } from "./tile-row";
 
 export const ChatTile = ({
   channels,
@@ -15,11 +16,12 @@ export const ChatTile = ({
 }: {
   channels: ChannelSummary[];
   online: string[];
-  state: SourceState;
+  state: TileState;
 }) => {
   const { me, nameOf, titleOf } = useChatNames();
   return (
     <Tile
+      id="chat"
       title={m.nav_chat()}
       count={totalUnread(channels)}
       all={{ to: "/chat" }}
@@ -40,26 +42,27 @@ export const ChatTile = ({
                     size={28}
                   />
                 ) : (
-                  <span className="mt-0.5 text-muted">
+                  <span className="mt-0.5 text-muted md:mt-0">
                     <ChannelIcon channel={channel} size={16} />
                   </span>
                 )}
               </RowIcon>
-              <RowText>
-                <span className="flex items-center gap-2">
+              <RowText className="items-center">
+                <RowName className="flex items-center gap-2">
                   <span className="min-w-0 truncate font-semibold">{titleOf(channel)}</span>
                   <Sealed channel={channel} />
-                  <span className="flex-1" />
+                </RowName>
+                <RowMain className="truncate text-[13px] text-muted">
+                  {lastLine(channel, me, nameOf)}
+                </RowMain>
+                <RowEnd className="items-center">
                   {channel.mentions > 0 ? (
-                    <span className="shrink-0 text-[12px] font-medium text-accent-ink">
+                    <span className="text-[12px] font-medium text-accent-ink">
                       {m.start_mentioned()}
                     </span>
                   ) : null}
                   <Badge channel={channel} />
-                </span>
-                <span className="truncate text-[13px] text-muted">
-                  {lastLine(channel, me, nameOf)}
-                </span>
+                </RowEnd>
               </RowText>
             </Link>
           </li>

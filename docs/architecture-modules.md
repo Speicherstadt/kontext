@@ -84,7 +84,7 @@ or order.
   among the all-day ones. Checking off with “Undo” (the circle is small, the hit area around it
   larger, so a click next to it does not open the task); can be hidden under “My calendars”
   (the browser remembers this like hidden calendars).
-- **In the bell:** “New for you” – what someone else has assigned to me in the last 7 days
+- **In the bell:** “Newly assigned” – what someone else has assigned to me in the last 7 days
   (`assigned_by`, `assigned_at`; unseen ones count toward the dot on the bell) – and “Tasks
   due” from today and before.
 - **Push:** anyone who assigns a task to someone else sends them a notification.

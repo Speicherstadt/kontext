@@ -7,7 +7,7 @@ description: >-
 
 # Company admin on the server
 
-Under *Settings → Company*, the boss (or the office manager) creates employees and shared mailboxes, resets passwords and sign-in with a code, and locks accounts.
+Under *Administration*, the boss (or the office manager) creates employees and shared mailboxes, resets passwords and sign-in with a code, and locks accounts.
 
 Jump to: [Turn on](#firmenverwaltung-einschalten) · [By hand](#by-hand) · [Migration](#umzug) · [Lost phone](#wenn-jemand-sein-handy-mit-der-authenticator-app-verliert) · [Locked out](#zweite-stufe-notausgang)
 
@@ -59,6 +59,7 @@ Only if you don't use the setup command. Without the web interface, use the [set
 | `sysIndexQueueStatusGet` | show when Stalwart is building the search index |
 | `sysEncryptionGet`, `sysEncryptionUpdate`, `sysExternalPublicKeyGet`, `sysExternalPublicKeyCreate`, `sysExternalPublicKeyDestroy` | turn on [encryption by Stalwart](encryption-send.md#verschlusseln-durch-stalwart), manage recipients' keys |
 | `sysExchangeGet`, `sysExchangeUpdate` | Exchange and ActiveSync |
+| `sysCalendarGet`, `sysCalendarUpdate` | allow [calendar links for people outside](company-email-security.md#calendar-links) |
 | `sysActionCreate`, `actionReloadSettings` | have Stalwart reload the settings |
 
 #### What impersonate is used for { #impersonate }
@@ -79,7 +80,7 @@ Out of office and read access for shared mailboxes, and entering replies to invi
 
 ## Migration { #umzug }
 
-Under *Settings → Company → Migration*, the boss brings over the employees' data. What to prepare:
+Under *Administration → Migration*, the boss brings over the employees' data. What to prepare:
 
 ### Gmail, GMX and other IMAP servers { #migration-imap }
 
@@ -125,7 +126,7 @@ Employees turn on sign-in with a code themselves under *Settings → Password an
 
 If the phone is lost, the boss resets it:
 
-1. Open *Settings → Company → Employees* and reset the second step for the employee ([what that ends](company-second-step.md#zweite-stufe-zurucksetzen)).
+1. Open *Administration → Employees* and reset the second step for the employee ([what that ends](company-second-step.md#zweite-stufe-zurucksetzen)).
 2. The employee signs in with just the password again and sets up the code or a passkey anew.
 
 ## Nobody gets past the required second step { #zweite-stufe-notausgang }

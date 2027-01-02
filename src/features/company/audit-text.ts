@@ -59,6 +59,7 @@ export const ACTION_TEXT: Record<AuditAction, () => string> = {
   "security.gatewayKeyAdd": m.audit_security_gateway_key_add,
   "security.gatewayKeyRemove": m.audit_security_gateway_key_remove,
   "security.exchange": m.audit_security_exchange,
+  "security.calendarLinks": m.audit_security_calendar_links,
   "security.phishing": m.audit_security_phishing,
   "security.spamAi": m.audit_security_spam_ai,
   "security.spamAiRemove": m.audit_security_spam_ai_remove,

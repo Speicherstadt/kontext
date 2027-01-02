@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { openChannel } from "./chat-helpers";
 import { login, loginAt } from "./helpers";
+import { atRest } from "./motion";
 
 /**
  * Eingabefelder zeigen den Fokus mit demselben Ring wie Buttons und Links (DESIGN.md, „Barrierefreiheit
@@ -93,6 +94,7 @@ const darkest = async (
  * the ring, the strip shows only the page.
  */
 const expectRingNotClipped = async (page: Page, field: Locator) => {
+  await atRest(page);
   const box = (await field.boundingBox())!;
   const x = Math.round(box.x + box.width / 2);
   const y = Math.round(box.y + box.height / 2);
@@ -205,6 +207,7 @@ const checkRingInDialog = async (page: Page) => {
     .click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("Titel")).toBeVisible();
+  await atRest(page);
   for (let step = 0; step < 40; step++) {
     await page.keyboard.press("Tab");
     const room = await page.evaluate(() => {

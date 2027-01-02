@@ -12,9 +12,6 @@ import { toE164 } from "./phone";
 import { assignedToMe, calendarTasks } from "./task-context";
 import { dueGroup } from "./tasks";
 
-/** So viele Einträge zeigt eine Kachel. */
-export const TILE_ROWS = 5;
-
 /** Für „Guten Morgen“, „Guten Tag“ und „Guten Abend“. */
 export const dayPart = (now: Date): "morning" | "day" | "evening" => {
   const hour = minutesInDay(now, dateKey(now)) / 60;

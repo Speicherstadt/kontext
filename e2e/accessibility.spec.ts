@@ -1,8 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, type Request, test } from "@playwright/test";
+import { berlinDay } from "./berlin";
 import { messageIn, newChannel, write } from "./chat-helpers";
 import { planMail } from "./held-mail";
 import { addMail, login, loginAt, unique } from "./helpers";
+import { atRest } from "./motion";
 
 /**
  * WCAG 2.2 AA as far as a machine can check it (axe-core): every page in light and dark, on the
@@ -15,16 +17,20 @@ const PAGES = [
   "/mail",
   "/compose",
   "/calendar",
+  // Gewählter Tag und heute nebeneinander.
+  `/calendar?date=${berlinDay(1)}`,
   "/contacts",
   "/chat",
   "/tasks",
   "/settings",
-  "/settings?section=company-audit",
+  "/admin",
+  "/admin?section=company-audit",
   "/documents",
   "/second-step",
 ];
 
 const violations = async (page: Page) => {
+  await atRest(page);
   const { violations } = await new AxeBuilder({ page })
     .withTags(WCAG)
     // Pinch zoom is off on purpose, like in an installed app (index.html, styles.css); text grows
@@ -114,6 +120,18 @@ test("Alle Seiten halten am Handy WCAG 2.2 AA ein, soweit axe es prüft @phone",
   await checkPages(page);
 });
 
+test("Der Ordner-Bildschirm am Handy hält WCAG 2.2 AA ein, auch gefiltert @phone", async ({
+  page,
+}) => {
+  await login(page);
+  await page.locator('a[href*="folders=true"]').click();
+  await expect(page.getByRole("link", { name: /^Posteingang/ })).toBeVisible();
+  await expectAccessible(page, "Ordner-Bildschirm");
+  await page.getByRole("searchbox", { name: "Ordner filtern" }).fill("e");
+  await expect(page.getByRole("link", { name: /^Erledigt info@/ })).toBeVisible();
+  await expectAccessible(page, "gefilterte Ordner");
+});
+
 /**
  * The right-click menu of a mail with a submenu open, the "…" of the selection bar and the
  * right-click menu of a folder.
@@ -201,6 +219,23 @@ test("Das Rechtsklick-Menü eines Kalenders hält WCAG 2.2 AA ein", async ({ pag
   await page.getByText("Mein Kalender", { exact: true }).click({ button: "right" });
   await expect(page.getByRole("menu", { name: "Kalendermenü „Mein Kalender“" })).toBeVisible();
   await expectAccessible(page, "Rechtsklick auf einen Kalender");
+});
+
+/** Links für Externe, mit einem angelegten in der Liste. */
+test("Die Links für Externe zu einem Kalender halten WCAG 2.2 AA ein", async ({ page }) => {
+  const name = unique("Barrierefrei");
+  await loginAt(page, "/calendar");
+  await page.getByText("Mein Kalender", { exact: true }).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Link für Externe" }).click();
+  const dialog = page.getByRole("dialog", { name: "Link für Externe zu „Mein Kalender“" });
+  await dialog.getByLabel("Bezeichnung").fill(name);
+  await dialog.getByRole("button", { name: "Link anlegen" }).click();
+  const remove = dialog.getByRole("button", { name: `Link löschen: ${name}` });
+  await expect(remove).toBeVisible();
+  await expectAccessible(page, "Links für Externe");
+  await remove.click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Link löschen" }).click();
+  await expect(remove).toHaveCount(0);
 });
 
 /** The right-click menu of an appointment in the list, with the submenu of deleting open. */

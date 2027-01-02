@@ -7,9 +7,9 @@ description: >-
 
 # Email security { #e-mail-sicherheit }
 
-Protect everyone's mail under *Settings → Company → Email security*.
+Protect everyone's mail under *Administration → Email security*.
 
-Jump to: [External hint](#external) · [Phishing reports](#phishing) · [Domain check](#check) · [Encryption](#encryption) · [Exchange](#exchange-und-activesync-beta)
+Jump to: [External hint](#external) · [Calendar links](#calendar-links) · [Phishing reports](#phishing) · [Domain check](#check) · [Encryption](#encryption) · [Exchange](#exchange-und-activesync-beta)
 
 ## External recipients and lookalikes { #external }
 
@@ -36,6 +36,14 @@ Off until you turn on “Show sender logos” on the same page. Kontext then sho
 - **The server asks** the senders' websites for this.
 - **Who sees which:** partner and trusted domains count for everyone, domains in a shared address book for those who can see it. A contact in an address book you share with nobody does not count.
 - **Turned off,** the server asks no website and deletes the stored logos.
+
+## Calendar links for people outside { #calendar-links }
+
+People can give someone without an account a [link to a calendar](calendar-sharing.md#link). “Allow links for people outside” under *Administration → External recipients* turns this on or off for the whole company; it is on by default.
+
+- **Turned off,** no link answers any more, also those of shared mailboxes, and nobody can create one.
+- **Turned on again,** the existing links work as before.
+- **On, but the entry is missing?** A server set up before Stalwart 1.4.0 also needs [new rights in the default roles](installation-updates.md#calendar-links).
 
 ## Report phishing { #phishing }
 
@@ -71,7 +79,7 @@ Kontext shows the verdict when reading ([Mail](mail-security.md#ai)).
 
 - **Encrypt when sending:** switch on “Automatically encrypt mail to recipients with a known key”. Stalwart then encrypts mails to recipients outside the company whose key it knows.
 - **Their keys** are listed below: pasted, looked up by Stalwart (Web Key Directory, keys.openpgp.org) or learned from received mails. Each can be removed ([Encryption](encryption-send.md#verschlusseln-durch-stalwart)).
-- **S/MIME authorities** (*Settings → Company → S/MIME authorities*): add certificates your company trusts, in addition to Mozilla's list, for example the root of a state administration or a chamber. Each can be removed again ([details](encryption-send.md#authorities)).
+- **S/MIME authorities** (*Administration → S/MIME authorities*): add certificates your company trusts, in addition to Mozilla's list, for example the root of a state administration or a chamber. Each can be removed again ([details](encryption-send.md#authorities)).
 
 ## Outlook and phone apps (Exchange, Beta) { #exchange-und-activesync-beta }
 

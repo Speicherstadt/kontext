@@ -25,11 +25,11 @@ const setUpPasskeyUnlock = async (page: Page) => {
   await dialog.getByLabel("Passphrase Ihres Schlüssels").fill(PASSPHRASE);
   await dialog.getByRole("button", { name: "Weiter" }).click();
   await expect(
-    page.getByRole("status").filter({ hasText: "Ihr Passkey entsperrt jetzt Ihren Schlüssel." }),
+    page.getByRole("status").filter({ hasText: "Der Passkey entsperrt jetzt den Schlüssel." }),
   ).toBeVisible();
   await expect(
     ownCard(page)
-      .getByRole("list", { name: "Passkeys, die Ihren Schlüssel entsperren" })
+      .getByRole("list", { name: "Passkeys, die den Schlüssel entsperren" })
       .getByRole("listitem"),
   ).toHaveCount(1);
 };
@@ -68,7 +68,7 @@ test.describe("Verschlüsselung: mit Passkey entsperren", () => {
 
       // Nach dem Neuladen ist der Schlüssel gesperrt („Bis zum Neuladen“ ist der Standard).
       await page.reload();
-      await expect(ownCard(page)).toContainText("Ihr Schlüssel ist gesperrt.");
+      await expect(ownCard(page)).toContainText("Der Schlüssel ist gesperrt.");
 
       await openEncryptedMail(page, publicKey);
       const passphrase = page.getByLabel("Passphrase Ihres Schlüssels");

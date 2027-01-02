@@ -2,7 +2,7 @@
  * Colleagues' free and busy times for planning an appointment: what each attendee is doing at the
  * chosen time, and the next times in which everyone is free. Pure functions over the busy periods
  * that `Principal/getAvailability` returns (draft-ietf-jmap-calendars, Stalwart
- * crates/jmap/src/principal/availability.rs). Times are epoch milliseconds.
+ * crates/jmap/src/principal/availability/mod.rs). Times are epoch milliseconds.
  */
 import { addDays, dateKey, fromLocal, minutesInDay } from "./jscalendar";
 
@@ -141,7 +141,7 @@ export const dayBars = (
 
 /**
  * A period with the slot cut out of it: the parts before and after, none when it is inside.
- * "unavailable" is both the time outside working hours and an invitation declined or not answered yet
+ * "unavailable" is both the time outside working hours and an invitation not answered yet
  * (`ComponentBusy::busy_level`, crates/groupware/src/calendar/availability.rs). Only a period of
  * exactly the slot's times is taken for the invitation, a longer one for the working hours.
  */
@@ -162,7 +162,7 @@ const cutOut = (busy: Busy, slot: Slot): Busy[] =>
  * everyone it was sent to, and would otherwise clash with itself. Someone added just now has no
  * copy of it, so a period at that time there is a real appointment.
  * Stalwart joins touching and overlapping periods into one (BusyTimeline::merge_into,
- * crates/jmap/src/principal/availability.rs), so the old times are cut out of the period that
+ * crates/jmap/src/principal/availability/timeline.rs), so the old times are cut out of the period that
  * covers them, keeping an appointment right before or after.
  */
 export const withoutEvent = (

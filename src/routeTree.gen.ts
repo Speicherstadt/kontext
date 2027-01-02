@@ -15,6 +15,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as RsvpRouteImport } from './routes/rsvp'
 import { Route as SecondStepRouteImport } from './routes/second-step'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppCalendarRouteImport } from './routes/_app/calendar'
 import { Route as AppChatRouteImport } from './routes/_app/chat'
 import { Route as AppComposeRouteImport } from './routes/_app/compose'
@@ -58,6 +59,11 @@ const SecondStepRoute = SecondStepRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAdminRoute = AppAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => AppRoute,
 } as any)
 const AppCalendarRoute = AppCalendarRouteImport.update({
@@ -143,6 +149,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/rsvp': typeof RsvpRoute
   '/second-step': typeof SecondStepRoute
+  '/admin': typeof AppAdminRoute
   '/calendar': typeof AppCalendarRoute
   '/chat': typeof AppChatRoute
   '/compose': typeof AppComposeRoute
@@ -164,6 +171,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/rsvp': typeof RsvpRoute
   '/second-step': typeof SecondStepRoute
+  '/admin': typeof AppAdminRoute
   '/calendar': typeof AppCalendarRoute
   '/chat': typeof AppChatRoute
   '/compose': typeof AppComposeRoute
@@ -188,6 +196,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/rsvp': typeof RsvpRoute
   '/second-step': typeof SecondStepRoute
+  '/_app/admin': typeof AppAdminRoute
   '/_app/calendar': typeof AppCalendarRoute
   '/_app/chat': typeof AppChatRoute
   '/_app/compose': typeof AppComposeRoute
@@ -213,6 +222,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/rsvp'
     | '/second-step'
+    | '/admin'
     | '/calendar'
     | '/chat'
     | '/compose'
@@ -234,6 +244,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/rsvp'
     | '/second-step'
+    | '/admin'
     | '/calendar'
     | '/chat'
     | '/compose'
@@ -257,6 +268,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/rsvp'
     | '/second-step'
+    | '/_app/admin'
     | '/_app/calendar'
     | '/_app/chat'
     | '/_app/compose'
@@ -327,6 +339,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/admin': {
+      id: '/_app/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AppAdminRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/calendar': {
@@ -450,6 +469,7 @@ const AppDocumentsRouteWithChildren = AppDocumentsRoute._addFileChildren(
 )
 
 interface AppRouteChildren {
+  AppAdminRoute: typeof AppAdminRoute
   AppCalendarRoute: typeof AppCalendarRoute
   AppChatRoute: typeof AppChatRoute
   AppComposeRoute: typeof AppComposeRoute
@@ -466,6 +486,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAdminRoute: AppAdminRoute,
   AppCalendarRoute: AppCalendarRoute,
   AppChatRoute: AppChatRoute,
   AppComposeRoute: AppComposeRoute,

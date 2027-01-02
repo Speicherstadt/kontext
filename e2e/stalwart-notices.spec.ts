@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { berlinDay } from "./berlin";
-import { jmapAs, login, personalAccountId, unique } from "./helpers";
+import { jmapAs, login, mailboxAccountId, personalAccountId, unique } from "./helpers";
 
 const USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"];
 const PRINCIPALS = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:principals"];
@@ -36,8 +36,7 @@ const annaShares = async () => {
 /** Sandra enters an appointment into info@'s calendar and moves it a day on. */
 const sandraMoves = async (title: string) => {
   const sandra = jmapAs("sandra");
-  const session = await sandra.getSession();
-  const infoId = Object.entries(session.accounts).find(([, a]) => a.name.startsWith("info@"))![0];
+  const infoId = await mailboxAccountId("sandra", "info");
   const { list } = await sandra.call<{ list: { id: string }[] }>(
     "Calendar/get",
     { accountId: infoId },
@@ -78,12 +77,11 @@ const jonasShares = async () => {
  * Sandra plans `count` appointments into a new calendar of info@ and moves one of them. Stalwart
  * keeps a notice of each new one for 30 days (`expungeSchedulingInboxAfter`); the bell never
  * shows those, so nobody dismisses them. Destroying the calendar takes its notices with it
- * (`reap_calendar_notifications`, crates/groupware/src/calendar/notification.rs).
+ * (`reap_calendar_notifications`, crates/groupware/src/calendar/notification/mod.rs).
  */
 const sandraPlansMany = async (count: number, moved: string) => {
   const sandra = jmapAs("sandra");
-  const session = await sandra.getSession();
-  const infoId = Object.entries(session.accounts).find(([, a]) => a.name.startsWith("info@"))![0];
+  const infoId = await mailboxAccountId("sandra", "info");
   const calendar = await sandra.call<{ created: Record<string, { id: string }> }>(
     "Calendar/set",
     { accountId: infoId, create: { c: { name: unique("Einsätze") } } },
@@ -126,6 +124,40 @@ const sandraPlansMany = async (count: number, moved: string) => {
     );
 };
 
+/** Zwei neue Kalender von info@, in denen Sandra Termine anlegt, ändert und löscht. */
+const sandrasCalendars = async () => {
+  const sandra = jmapAs("sandra");
+  const accountId = await mailboxAccountId("sandra", "info");
+  const set = (method: string, changes: object) =>
+    sandra.call<{ created: Record<string, { id: string }> }>(
+      method,
+      { accountId, ...changes },
+      USING,
+    );
+  const { created } = await set("Calendar/set", {
+    create: { from: { name: unique("Büro") }, to: { name: unique("Baustellen") } },
+  });
+  const [from, to] = [created.from!.id, created.to!.id];
+  return {
+    plan: async (title: string) => {
+      const event = {
+        calendarIds: { [from]: true },
+        title,
+        start: `${berlinDay(3)}T09:00:00`,
+        timeZone: "Europe/Berlin",
+        duration: "PT1H",
+      };
+      return (await set("CalendarEvent/set", { create: { e: event } })).created.e!.id;
+    },
+    refile: (id: string, changes: object = {}) =>
+      set("CalendarEvent/set", { update: { [id]: { calendarIds: { [to]: true }, ...changes } } }),
+    change: (id: string, changes: object) =>
+      set("CalendarEvent/set", { update: { [id]: changes } }),
+    cancel: (id: string) => set("CalendarEvent/set", { destroy: [id] }),
+    remove: () => set("Calendar/set", { destroy: [from, to], onDestroyRemoveEvents: true }),
+  };
+};
+
 test.describe("Hinweise von Stalwart in der Glocke", () => {
   test("ein voller Kalender von info@ verdrängt die Änderungen nicht", async ({ page }) => {
     // More notices than one CalendarEventNotification/get without ids answers (maxGetResults,
@@ -165,7 +197,7 @@ test.describe("Hinweise von Stalwart in der Glocke", () => {
       // changes of the own account and its groups only (crates/common/src/storage/state.rs), so
       // Anna's new calendar may not be loaded here yet.
       const shares = changes.getByRole("link", {
-        name: /Anna Weber hat Ihnen einen Kalender freigegeben/,
+        name: /Anna Weber hat einen Kalender freigegeben/,
       });
       const shared = shares.first();
       await expect(shared).toBeVisible();
@@ -185,6 +217,44 @@ test.describe("Hinweise von Stalwart in der Glocke", () => {
     } finally {
       await removeEvent();
       await share.remove();
+    }
+  });
+
+  test("ein Termin in einem anderen Kalender ist nicht abgesagt, ein gelöschter schon", async ({
+    page,
+  }) => {
+    const calendars = await sandrasCalendars();
+    const [refiled, later, settings, deleted] = [
+      unique("Aufmaß"),
+      unique("Abnahme"),
+      unique("Begehung"),
+      unique("Rückbau"),
+    ];
+    try {
+      const refiledId = await calendars.plan(refiled);
+      await calendars.refile(refiledId);
+      await calendars.refile(await calendars.plan(later), { start: `${berlinDay(4)}T10:00:00` });
+      await calendars.change(await calendars.plan(settings), { hideAttendees: true });
+      await calendars.cancel(await calendars.plan(deleted));
+
+      await login(page);
+      await bell(page).click();
+      const changes = page
+        .getByRole("dialog", { name: "Benachrichtigungen" })
+        .getByRole("region", { name: "Freigaben und Änderungen" });
+      const about = (title: string) => changes.getByRole("link", { name: new RegExp(title) });
+      // Der gelöschte kam zuletzt: Steht er da, stünden auch die anderen da.
+      await expect(about(deleted)).toHaveAccessibleName(/Sandra Klein hat „.+“ abgesagt/);
+      await expect(about(refiled)).toHaveCount(0);
+      await expect(about(settings)).toHaveCount(0);
+      // Eine neue Zeit, die mit dem Kalender kam, steht weiter da.
+      await expect(about(later)).toHaveAccessibleName(/Sandra Klein hat „.+“ verschoben/);
+
+      // Ohne Neuladen: Wird der umsortierte Termin gelöscht, ist er abgesagt, und zwar einmal.
+      await calendars.cancel(refiledId);
+      await expect(about(refiled)).toHaveAccessibleName(/Sandra Klein hat „.+“ abgesagt/);
+    } finally {
+      await calendars.remove();
     }
   });
 });

@@ -4,20 +4,7 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import {
-  AlarmClock,
-  Archive,
-  CalendarClock,
-  File,
-  Folder,
-  Inbox,
-  LockKeyhole,
-  type LucideIcon,
-  Plus,
-  Send,
-  ShieldAlert,
-  Trash2,
-} from "lucide-react";
+import { Folder, LockKeyhole, Plus } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useClient } from "@/auth/auth";
 import { PlaceholderNav } from "@/components/ui/placeholder";
@@ -34,25 +21,13 @@ import { sortOrders } from "@/lib/reorder";
 import { m } from "@/paraglide/messages";
 import { useSecureMessages } from "../secure/queries";
 import { type CombinedFolder, FLAGGED, flaggedQuery, matchCount } from "./combined-folders";
+import { boxCount, folderIcon, holdsWaiting } from "./folder-looks";
 import { FolderRow } from "./folder-menu";
 import type { useMailDrop } from "./mail-drag";
 import { useMailAccounts, useUpdateFolders } from "./queries";
 import { DROP_LINE, type DragRow, type Moves, movesIn, useDragRows } from "./reorder";
 import { Count } from "./sidebar-count";
 import { FoldButton, setOpen, useFold } from "./sidebar-section";
-
-const ROLE_ICONS: Record<string, LucideIcon> = {
-  inbox: Inbox,
-  snoozed: AlarmClock,
-  drafts: File,
-  scheduled: CalendarClock,
-  sent: Send,
-  archive: Archive,
-  junk: ShieldAlert,
-  trash: Trash2,
-};
-
-const WAITING = new Set(["drafts", "snoozed", "scheduled"]);
 
 export const navClass = (active: boolean) =>
   cn(
@@ -85,11 +60,12 @@ export const SystemFolder = ({
   mailboxes,
   dropTarget,
 }: Folders & { box: Mailbox }) => {
-  const Icon = ROLE_ICONS[box.role ?? ""] ?? Folder;
+  const Icon = folderIcon(box);
   const active = box.id === mailbox?.id;
-  // Entwürfe, Wiedervorlage und Geplant: Hier zählt, was wartet, und abgelegt wird nichts.
-  const holdsWaiting = WAITING.has(box.role ?? "");
-  const target = holdsWaiting ? {} : dropTarget({ accountId, mailboxId: box.id }, mailboxName(box));
+  // Abgelegt wird nichts, wo zählt, was wartet (folder-looks.ts).
+  const target = holdsWaiting(box)
+    ? {}
+    : dropTarget({ accountId, mailboxId: box.id }, mailboxName(box));
   return (
     <FolderRow
       accountId={accountId}
@@ -108,8 +84,7 @@ export const SystemFolder = ({
       >
         <Icon size={16} />
         <span>{mailboxName(box)}</span>
-        {box.role === "inbox" || box.role === "junk" ? <Count value={box.unreadEmails} /> : null}
-        {holdsWaiting ? <Count value={box.totalEmails} /> : null}
+        <Count value={boxCount(box)} />
       </Link>
     </FolderRow>
   );
@@ -275,7 +250,7 @@ const FolderItem = ({
         >
           {hasChildren ? <span className="size-4 shrink-0" /> : <Folder size={16} />}
           <span className="truncate">{node.mailbox.name}</span>
-          <Count value={node.mailbox.unreadEmails} />
+          <Count value={boxCount(node.mailbox)} />
         </Link>
       </FolderRow>
       {hasChildren && open ? (

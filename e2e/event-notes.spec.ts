@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { teamsInvitationHtml, teamsJoinLink } from "../dev/seed-teams";
 import { berlinDay } from "./berlin";
 import { jmapAs, login, personalAccountId, unique } from "./helpers";
+import { atRest } from "./motion";
 
 // Notizen eines Termins in HTML, wie Outlook eine Teams-Einladung schreibt, und als Text (#575).
 
@@ -181,6 +182,8 @@ test.describe("Statuszeile über Links in Notizen", () => {
     try {
       await login(page);
       const dialog = await open(page, event.id);
+      await expect(dialog).toBeVisible();
+      await atRest(page);
       const box = await dialog.boundingBox();
       await dialog
         .frameLocator("iframe[title='Notizen']")

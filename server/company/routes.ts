@@ -16,7 +16,7 @@ import { deletedAccountRoutes } from "./deleted-accounts";
 import { readEdition } from "./edition";
 import { employeeRoutes } from "./employees";
 import { encryptionGatewayRoutes } from "./encryption-gateway";
-import { exchangeRoutes, readExchange } from "./exchange";
+import { readExchange } from "./exchange";
 import { externalHintRoutes, readExternalHint } from "./external-hint";
 import { idleLogoutRoutes, readIdleLogout } from "./idle-logout";
 import { legalFooterRoutes, readLegalFooter } from "./legal-footer";
@@ -32,6 +32,7 @@ import { checkDomain, httpsCheck } from "./security";
 import { senderLogoRoutes } from "./sender-logos";
 import { readSentCopies } from "./sent-copies";
 import { serverHealthRoutes } from "./server-health-routes";
+import { settingSwitchRoutes } from "./setting-switch";
 import { signatureRoutes } from "./signature-routes";
 import { authorityRoutes } from "./smime-authorities";
 import { spamAiRoutes } from "./spam-ai";
@@ -171,9 +172,11 @@ export const createCompanyRoutes = (deps: CompanyDeps) => {
   app.use("*", createAudit(deps.audit));
 
   /** Whether to show the Firmenverwaltung at all; asked by every signed-in user. */
-  app.get("/me", async (c) =>
-    c.json({ admin: Boolean(await load(c.req.raw, { folders: false })) }),
-  );
+  app.get("/me", async (c) => {
+    // Ohne Sitzung ist das Recht unbekannt, nicht entzogen.
+    if (!(await deps.currentEmail(c.req.raw))) return c.json({ error: "Nicht angemeldet" }, 401);
+    return c.json({ admin: Boolean(await load(c.req.raw, { folders: false })) });
+  });
 
   mountSignedInRoutes(app, deps);
 
@@ -219,7 +222,10 @@ export const createCompanyRoutes = (deps: CompanyDeps) => {
     app.route("/encryption-gateway", encryptionGatewayRoutes(deps.encryptionGateway));
   }
   if (deps.exchange) {
-    app.route("/exchange", exchangeRoutes(deps.exchange));
+    app.route("/exchange", settingSwitchRoutes(deps.exchange));
+  }
+  if (deps.calendarLinks) {
+    app.route("/calendar-links", settingSwitchRoutes(deps.calendarLinks));
   }
   if (deps.resources) app.route("/resources", resourceRoutes(deps.resources));
   if (deps.spamAi) app.route("/spam-ai", spamAiRoutes(deps.spamAi, deps));

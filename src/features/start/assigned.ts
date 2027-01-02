@@ -5,7 +5,7 @@ import { useMe } from "@/directory/queries";
 import { queryEmails } from "@/jmap/mail";
 import { findRole } from "@/lib/mailboxes";
 import { gaveNoAnswer } from "@/lib/query-answer";
-import { TILE_ROWS } from "@/lib/start-day";
+import { TILE_ROWS } from "@/lib/start-tiles";
 import { useAllMailboxes, useMailAccounts } from "@/mail-core/accounts";
 import { combinedFolder, combinedSources } from "../mail/combined-folders";
 import type { StartMail } from "./mail-tile";
