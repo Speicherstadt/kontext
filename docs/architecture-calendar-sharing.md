@@ -55,12 +55,12 @@ token, without the server's key:
   becomes an event of its own (`src/lib/ics-import.ts`). An event without a UID gets one derived from its
   content, so that importing a second time recognizes it.
 - **Comparing:** Stalwart allows a UID only once per account, not per calendar
-  (`crates/jmap/src/calendar_event/mod.rs`, `assert_is_unique_uid`). So anything that has the same UID
+  (`crates/jmap/src/calendar_event/set/destroy.rs`, `assert_unique_uid`). So anything that has the same UID
   anywhere in the target account counts as “already there”; if it is in a calendar the person cannot see,
   Stalwart rejects the creation, and that also counts as already there.
 - **Writing:** `CalendarEvent/set` in the account of the target calendar, 100 events at a time, with
   `sendSchedulingMessages: false`. `method` (Google's export carries `METHOD:PUBLISH`) is dropped:
-  Stalwart rejects it on creation as immutable (`crates/jmap/src/calendar_event/set.rs`).
+  Stalwart rejects it on creation as immutable (`crates/jmap/src/calendar_event/set/`).
   Migration uses the same preparation (`prepareEvent`).
 
 ## Sharing address books and calendars { #adressbucher-und-kalender-teilen }
@@ -86,15 +86,27 @@ own; this way the app shows exactly what is in the visible address books and cal
 the account it comes from; changing, moving and deleting go to that account.
 
 The name and color of a calendar belong to each person (draft-ietf-jmap-calendars, “per-user
-properties”; Stalwart puts them in the person's settings, `crates/jmap/src/calendar/set.rs`), and so does
-the name of an address book (`crates/jmap/src/addressbook/set.rs`). Kontext still only offers renaming and
-the color for your own calendars and address books.
+properties”; Stalwart puts them in the person's settings, `crates/jmap/src/calendar/set/patch.rs`), and so does
+the name of an address book (`crates/jmap/src/addressbook/set/patch.rs`).
+
+- **A colleague's calendar:** Kontext offers both, read rights are enough. The first change to any personal
+  setting (name, color, shown or hidden, reminder) copies the name and color the person saw until then into their
+  settings (`preferences_mut`, `crates/groupware/src/calendar/mod.rs`); later changes by the owner no longer reach them.
+- **Calendars of shared mailboxes:** Kontext offers neither. Members count as owners, and Stalwart 1.4 also stores
+  a member's change for the mailbox itself (`sync_owner_preferences`, same file), where members without settings of
+  their own read it. The same happens once someone the calendar was only shared with becomes a member. Kontext
+  therefore goes by the account's type in the directory (`ofColleague`, `src/features/calendar/queries.ts`).
+- **Stalwart administrators** (permission `impersonate`) count as members of every account, so Kontext does not offer
+  it to them for a colleague's calendar either; it recognizes them by `mayShare`, which its own sharing never grants.
+  One gap stays: whoever renames a calendar first and becomes an administrator later passes their name and color on with
+  their next change to it, such as hiding it. Nothing in the rights tells this beforehand.
+- **Address books:** only your own can be renamed.
 
 Moving a contact to another address book means
 replacing its `addressBookIds` with the new one; that only works within one account and only where you may
 write in all the old address books and in the new one (`mayWrite`: “move them to or from this AddressBook”).
 Kontext only offers such targets (`src/lib/contact-selection.ts`, `moveTargets`); Stalwart checks the same
-(`crates/jmap/src/contact/set.rs`).
+(`crates/jmap/src/contact/set/`).
 
 With “Edit” you may change an event in someone else's calendar if you or the calendar's owner organizes it.
 Accepting and declining are only available in your own calendar.
@@ -200,7 +212,7 @@ mails, events and contacts there show after up to 30 seconds:
   next load.
 - Birthdays and Tasks due are not calendars and stay per device.
 - For the calendars of shared mailboxes, Stalwart 1.0.1 takes over one member's settings on another member's
-  next `Calendar/set` (`inherit_owner_preferences`): if Anna changes the color, sharing or reminder of
+  next `Calendar/set` (`inherit_owner_preferences`): if Anna changes the reminder of
   info@'s calendar, which Jonas has hidden, it would be hidden for her too. That is why every change sends
   along your own `isVisible` (`withOwnVisibility`).
 
@@ -208,14 +220,14 @@ mails, events and contacts there show after up to 30 seconds:
 
 “Private” in the editor sets `privacy: "private"` (RFC 8984 §4.4.3), offered only in your own calendars and
 those of shared mailboxes: Stalwart only lets the owner set anything other than `public`
-(`assert_privacy_allowed` in `crates/jmap/src/calendar_event/privacy.rs`).
+(`may_be_set_by` in `crates/groupware/src/calendar/privacy.rs`).
 
 - The hiding is done by the server, not the app: whoever sees the event through a share (deputy, colleagues
   with read rights) only gets times, recurrence and `privacy` from `CalendarEvent/get` – no title, location,
   notes, attendees or reminders (`into_private_view` in `crates/groupware/src/calendar/privacy.rs`,
-  `crates/jmap/src/calendar_event/get.rs`). Text search does not find private events for them
-  (`crates/jmap/src/calendar_event/query.rs`), and they may not change or delete them
-  (`assert_privacy_access`); the same applies via CalDAV. So even someone who queries the JMAP API directly
+  `crates/jmap/src/calendar_event/get/`). Text search does not find private events for them
+  (`crates/jmap/src/calendar_event/query/visibility.rs`), and they may not change or delete them
+  (`check_access`, same `privacy.rs`); the same applies via CalDAV. So even someone who queries the JMAP API directly
   reads nothing more.
 - For members of a shared mailbox, its calendar counts as their own (`AccessToken::is_member`): they see
   everything, may change private events in it and mark events as private (`isOwner` in
