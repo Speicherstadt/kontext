@@ -370,6 +370,11 @@ test.describe("Am Handy @phone", () => {
     await page.goto("/calendar");
     const week = page.getByRole("navigation", { name: "Woche", exact: true });
     await expectFramed(page, week.locator('[aria-current="date"]'));
+    // Beim Öffnen ist heute gewählt und trotzdem als heute zu erkennen.
+    await expect(week.locator('[aria-current="date"] > span:last-child')).toHaveCSS(
+      "text-decoration-line",
+      "underline",
+    );
     await expect(week.getByRole("link")).toHaveCount(7);
     await expectPlain(week.locator("a:not([aria-current])").first());
   });
