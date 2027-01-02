@@ -295,6 +295,7 @@ type Props = {
   allPicked: boolean;
   onPickAll: () => void;
   onClear: () => void;
+  onMoved: (keys: string[]) => void;
   /** Die Leiste geht mit dem Fokus darin (use-bar-focus.ts). */
   onLeave: () => void;
   /** The open folder, where mails are taken out of; none in combined lists. */
@@ -307,9 +308,9 @@ type Props = {
 };
 
 export const SelectionBar = (props: Props) => {
-  const { picked, folderId, inJunk, isDraft, onClear } = props;
+  const { picked, folderId, inJunk, isDraft, onClear, onMoved } = props;
   const place = useParams({ strict: false });
-  const a = useSelectionActions({ picked, folderId, place, inJunk, onClear });
+  const a = useSelectionActions({ picked, folderId, place, inJunk, onClear, onMoved });
   const bar = useBarFocus(picked.length === 0, props.onLeave);
   return (
     <div

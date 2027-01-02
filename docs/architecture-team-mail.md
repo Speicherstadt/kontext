@@ -26,7 +26,7 @@ evaluates the filters itself (`crates/jmap/src/email/query.rs`): “Assigned to 
 done. The assignment lives with the mail, so also in the backup and when the mailbox is migrated;
 Kontext needs no table of its own for it.
 
-In your own mailbox there is neither menu nor filter. Resurfaced mails are not pinned to the top in “Assigned to
+In your own mailbox there is neither menu nor filter, and in one shared with you as a deputy or handed over no menu. Resurfaced mails are not pinned to the top in “Assigned to
 me” and “Open”, since they belong to someone. Only those whose folder gives them `maySetMetadata` may write the
 assignment; “Read only” does not give it, which is why the menu is missing there.
 
@@ -66,6 +66,13 @@ Stalwart 1.3.2:
 - **Moving and copying:** within the mailbox the notes stay on the mail. `Email/copy` into another account takes the
   shared metadata along, so notes and assignment go with a mail moved from info@ to rechnung@ or into your own mailbox,
   where they can still be read. They are also in the backup.
+- **Into a mailbox shared with you** (deputy, handover) Stalwart 1.4.0 copies them only where the folder gives you
+  `maySetMetadata` (`crates/jmap/src/email/copy.rs`), and the original is deleted after the copy.
+    - “Edit” and the handover grant the right; “View”, shares made with Kontext 0.2.4 or earlier and some from other
+      programs do not.
+    - “Move to …” and dragging therefore go through `src/features/mail/move-mails.ts`: for another mailbox it asks the
+      server for the right and the mails' metadata (`src/jmap/move-loss.ts`) and names what would be lost before it moves.
+    - Moving by IMAP loses them there without a question.
 - **Export:** the file of a mail (`.eml`, mbox, IMAP, forwarding as an attachment) does not contain metadata.
   Replying, forwarding and printing build on the mail's text and headers only, and the tools for AI agents
   hand on neither the assignment nor notes (`server/mcp/format.ts`).

@@ -287,7 +287,7 @@ export const MailNotes = ({ accountId, email }: { accountId: string; email: Emai
   const notes = [...earlier, email, ...later]
     .flatMap((mail) => notesOf(mail).map((note) => ({ mail, note })))
     .sort((a, b) => Date.parse(a.note.at) - Date.parse(b.note.at));
-  const mayAdd = Boolean(me && account && !account.isPersonal && mayNote(email));
+  const mayAdd = Boolean(me && account?.kind === "shared" && mayNote(email));
   if (!notes.length && !mayAdd) return null;
   const draftKey = `${accountId}/${email.id}`;
   return (

@@ -19,6 +19,18 @@ const monthTitle = new Intl.DateTimeFormat(LOCALE, {
   timeZone: "UTC",
 });
 
+const longDayWithYear = new Intl.DateTimeFormat(LOCALE, {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** „Montag, 21. Dezember 2026“, der Name eines Tages, von dem nur die Zahl zu sehen ist. */
+export const fullDay = (day: string): string =>
+  longDayWithYear.format(new Date(`${day}T12:00:00Z`));
+
 /** „Montag, 21. Dezember“ */
 export const dayTitle = (day: string): string => longDay.format(new Date(`${day}T12:00:00Z`));
 

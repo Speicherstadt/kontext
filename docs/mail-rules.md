@@ -69,6 +69,7 @@ Stalwart does not separate marking from viewing, so “View” includes it.
 
     A deputy cannot send on your behalf or create folders. Folders you create later are not included (share again), except Scheduled.
 
+- **Mailbox shared with “Edit” in Kontext 0.2.4 or earlier?** Share it again with “Edit”, so that mails your deputy moves to you keep their [internal notes and assignment](mail-team.md#notes). Under “What” tick only the mailbox: “Share” sets everything ticked to “Edit”.
 - **Live:** changes in what you shared show in their open app within 30 seconds, without reloading.
 - **Who has access** shows every colleague who may read or change any of it, including items shared one by one via “Share”.
 - **Revoke all** takes all of that away at once. Only when you are busy stays visible, as for everyone.

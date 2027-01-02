@@ -31,6 +31,8 @@
   --accent-fill: #2563eb;
   /* Blue text on a blue tint (bg-accent/10, /15): the accent gives only 3.8:1 there. */
   --accent-ink: #1d58d4;
+  /* Today in the calendar, on bg-accent/24 and there on the band (bg-accent/10): accent-ink gives 3.8:1. */
+  --today-ink: #1e40af;
   --danger: #b91c1c;
   /* Amber 800: "Extern" (text-warn on bg-warn/10, 15) keeps 4.5:1 even on a hovered or active row;
      amber 700 gave 4.4:1 on white and 4.0:1 on hover. */
@@ -92,6 +94,7 @@
   --onprimary: #09090b;
   --accent: #3b82f6;
   --accent-ink: #4f8ff7;
+  --today-ink: #60a5fa;
   --danger: #f87171;
   --warn: #f59e0b;
   --success: #22c55e;
@@ -130,6 +133,7 @@
   --color-accent: var(--accent);
   --color-accent-fill: var(--accent-fill);
   --color-accent-ink: var(--accent-ink);
+  --color-today-ink: var(--today-ink);
   --color-danger: var(--danger);
   --color-warn: var(--warn);
   --color-success: var(--success);
@@ -288,6 +292,37 @@
   }
 }
 
+/* Umschalter (DESIGN.md, „Keine toten Ränder“): Der Rand der Leiste (p-1) und die Lücken darin gehören dem
+   Nachbarn, sonst zeigt die Maus dort einen Pfeil und der Klick geht ins Leere. Das ::before liegt hinter
+   allen gezeichneten Teilen, nimmt also keinem etwas weg; dafür darf kein Teil einen eigenen Stapel haben,
+   auch nicht durch `tap-area`. Auf einem <fieldset> wirkt es nicht. */
+@layer components {
+  .segments {
+    isolation: isolate;
+  }
+  .segments > :is(a, button) {
+    position: relative;
+    isolation: auto;
+  }
+  .segments > :is(a, button)::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--spacing) * -1);
+    z-index: -1;
+  }
+  /* Der gewählte Nachbar rechts verdeckte sonst die Kante des Fokusrings. Damit liegt auch das ::before
+     vorn, deshalb endet es dann zum Nachbarn hin am gezeichneten Rand. */
+  .segments > :focus-visible {
+    z-index: 1;
+  }
+  .segments > :focus-visible:not(:first-child)::before {
+    left: 0;
+  }
+  .segments > :focus-visible:not(:last-child)::before {
+    right: 0;
+  }
+}
+
 /* The compose editor (Tiptap): paragraphs and lists like in a mail. */
 .editor-content .ProseMirror {
   min-height: 100%;
@@ -410,8 +445,12 @@
 }
 /* A field made of a frame and a bare input inside (icon, chips): the frame shows the ring, since the
    input's own outline would sit inside the frame. Only for the text field: a button inside the frame
-   (chip, composer tools) has the ring itself, and a second one on the frame would double it. */
+   (chip, composer tools) has the ring itself, and a second one on the frame would double it. A frame
+   that is a label puts the cursor into the field wherever it is clicked, so the pointer says so. */
 @utility focus-ring-within {
+  &:is(label) {
+    cursor: text;
+  }
   &:has(:is(input, textarea):focus-visible) {
     outline: var(--focus-ring);
     outline-offset: var(--focus-offset);
