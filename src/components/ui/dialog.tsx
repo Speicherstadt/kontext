@@ -40,6 +40,20 @@ const keepOpenForList = (event: KeyboardEvent) => {
 };
 
 /**
+ * Ein Feld hält beim Fokus Abstand zu den Aktionen, so hoch sie gerade sind: Eine Meldung, eine
+ * Rückfrage oder eine zweite Reihe am Handy macht sie höher. Die 8 px lassen Platz für den Fokusring.
+ */
+const keepFieldsAbove = (actions: HTMLElement | null) => {
+  const dialog = actions?.closest<HTMLElement>("[data-dialog]");
+  if (!actions || !dialog) return;
+  const observer = new ResizeObserver(() =>
+    dialog.style.setProperty("--dialog-foot", `${actions.offsetHeight + 8}px`),
+  );
+  observer.observe(actions);
+  return () => observer.disconnect();
+};
+
+/**
  * The footer of a dialog or form: the main action sits at the far right, "Cancel" and other
  * secondary actions to its left (DOM order = visual order, so Tab goes the same way). A
  * destructive or side action such as "Delete" goes in `leading`, at the far left.
@@ -60,12 +74,13 @@ export const DialogActions = ({
   children: ReactNode;
 }) => (
   <div
+    ref={keepFieldsAbove}
     data-dialog-actions
     className={cn(
       "flex flex-wrap items-center justify-end gap-2",
-      // Der Abstand für Felder (scroll-pb-30 am Dialog) gilt nicht für die Knöpfe hier: Ihr Fokus
+      // Der Abstand für Felder (--dialog-foot am Dialog) gilt nicht für die Knöpfe hier: Ihr Fokus
       // scrollte sonst den Inhalt weg, obwohl sie schon zu sehen sind.
-      "in-data-dialog:**:-scroll-mb-30",
+      "in-data-dialog:**:scroll-mb-[calc(-1*var(--dialog-foot,120px))]",
       "in-data-dialog:dialog-actions-line in-data-dialog:sticky in-data-dialog:bottom-0 in-data-dialog:z-10 in-data-dialog:-mx-5 in-data-dialog:-mt-2 in-data-dialog:bg-bg in-data-dialog:px-5 in-data-dialog:pt-3 in-data-dialog:safe-bottom",
       className,
     )}
@@ -121,7 +136,7 @@ export const Dialog = ({
             // Above the keyboard on a phone: fixed sits on the page, which iOS doesn't shorten.
             "inset-x-0 bottom-[var(--keyboard-height,0px)] rounded-t-2xl safe-bottom",
             // Den unteren Rand bringen die Aktionen mit; ein Feld hält beim Fokus Abstand zu ihnen.
-            "has-data-dialog-actions:scroll-pb-30 has-data-dialog-actions:pb-0",
+            "has-data-dialog-actions:scroll-pb-[var(--dialog-foot,120px)] has-data-dialog-actions:pb-0",
             // Centered in what one sees: a keyboard over the page (tablet) covers its lower part.
             "md:inset-auto md:top-(--dialog-middle) md:left-1/2 md:w-[min(520px,calc(100vw-32px))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl",
             className,
