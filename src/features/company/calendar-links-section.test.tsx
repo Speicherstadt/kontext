@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const save = vi.hoisted(() => vi.fn());
@@ -36,6 +36,23 @@ describe("der Schalter für Kalender-Links", () => {
     await waitFor(() =>
       expect(client.getQueryState(["calendar-links-available", "b"])?.isInvalidated).toBe(true),
     );
+  });
+
+  it("bleibt beim Speichern bedienbar, damit der Fokus hält, und speichert nicht doppelt", async () => {
+    const pause = () => act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+    const answer = Promise.withResolvers<{ known: boolean; enabled: boolean }>();
+    load.mockResolvedValue({ known: true, enabled: true });
+    save.mockReset().mockReturnValue(answer.promise);
+    show();
+    const toggle = await screen.findByRole<HTMLButtonElement>("switch");
+    fireEvent.click(toggle);
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    await pause();
+    expect(toggle.disabled).toBe(false);
+    fireEvent.click(toggle);
+    await pause();
+    expect(save).toHaveBeenCalledTimes(1);
+    answer.resolve({ known: true, enabled: false });
   });
 
   it("sagt, was fehlt, und lässt sich dann nicht umschalten", async () => {
