@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CalendarRef } from "./queries";
 
@@ -98,6 +98,33 @@ describe("the links of a calendar for people outside", () => {
     // Ein zweites Enter im Feld sendet das Formular.
     fireEvent.submit(day.closest("form")!);
     expect(call.mock.calls.filter(([method]) => method === "x:CalendarLink/set")).toEqual([]);
+  });
+
+  it("creates nothing with a last day in the past", async () => {
+    open([], { created: { l: { id: "l2" } } });
+    const day = screen.getByRole<HTMLInputElement>("combobox", { name: /^Gültig bis/ });
+    fireEvent.change(day, { target: { value: "01.06.2026" } });
+    fireEvent.blur(day);
+    create("Verein");
+    expect(day.validity.valid).toBe(false);
+    expect(call.mock.calls.filter(([method]) => method === "x:CalendarLink/set")).toEqual([]);
+  });
+
+  it("takes the complaint back once a day is picked in the month, and returns to the field", async () => {
+    open([]);
+    const day = screen.getByRole("combobox", { name: /^Gültig bis/ });
+    fireEvent.change(day, { target: { value: "31.06.2027" } });
+    fireEvent.blur(day);
+    expect(screen.getByRole("alert")).toBeTruthy();
+    fireEvent.keyDown(day, { key: "ArrowDown" });
+    const today = await waitFor(() => {
+      const button = document.querySelector<HTMLElement>('[data-day][tabindex="0"]');
+      if (!button) throw new Error("kein Tag");
+      return button;
+    });
+    fireEvent.click(today);
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(day));
   });
 
   it("says in which year a link was last fetched", async () => {

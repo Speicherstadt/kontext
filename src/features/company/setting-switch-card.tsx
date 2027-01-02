@@ -50,8 +50,11 @@ export const SettingSwitchCard = ({
         )}
         <Switch
           checked={data.enabled}
-          disabled={!data.known || toggle.isPending}
-          onChange={(enabled) => toggle.mutate(enabled, { onSuccess: refresh, onError: fail })}
+          // Beim Speichern nicht gesperrt, sonst verlöre der Schalter den Fokus.
+          disabled={!data.known}
+          onChange={(enabled) => {
+            if (!toggle.isPending) toggle.mutate(enabled, { onSuccess: refresh, onError: fail });
+          }}
         >
           <span className="text-[14px]">{label}</span>
         </Switch>

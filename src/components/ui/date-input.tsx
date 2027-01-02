@@ -90,8 +90,9 @@ const DateField = ({
       <Popover.Anchor asChild>
         <div className={cn("relative h-9 w-full min-w-[9.5rem]", className)}>
           <Input
-            ref={inputRef}
             {...input}
+            // Nach `input`: Der Slot von `Field` reicht ein eigenes, leeres `ref` durch.
+            ref={inputRef}
             role="combobox"
             aria-haspopup="dialog"
             aria-expanded={open}
@@ -140,6 +141,7 @@ const DateField = ({
           max={max}
           onPick={(day) => {
             field.choose(day);
+            onSettled?.(true);
             backToField.current = true;
             setOpen(false);
           }}
