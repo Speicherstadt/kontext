@@ -77,10 +77,13 @@ const tileBoxes = (page: Page) =>
     }),
   );
 
-type LoadingFrame = { tiles: string; line: string; greeting: string };
+type LoadingFrame = { tiles: string; bar: string; line: string; greeting: string };
 type LoadingWindow = Window & { loadingFrames?: LoadingFrame[] };
 
-/** Hält ab dem nächsten Laden jedes Bild fest: wo die Kacheln stehen und was darüber zu lesen ist. */
+/**
+ * Hält ab dem nächsten Laden jedes Bild fest: wo Kacheln und Tab-Leiste stehen, wie deckend die Kacheln
+ * sind und was darüber zu lesen ist.
+ */
 const recordLoading = (page: Page) =>
   page.addInitScript(() => {
     const frames: LoadingFrame[] = [];
@@ -90,7 +93,15 @@ const recordLoading = (page: Page) =>
       const boxes = [...document.querySelectorAll(".rounded-xl.border.p-2")];
       const visible = document.querySelector("main h1:not(:has(.sr-only))");
       frames.push({
-        tiles: boxes.map((box) => Math.round(box.getBoundingClientRect().y)).join(),
+        tiles: boxes
+          .map(
+            (box) =>
+              `${Math.round(box.getBoundingClientRect().y)}@${getComputedStyle(box).opacity}`,
+          )
+          .join(),
+        bar: [...document.querySelectorAll(".justify-around.border-t")]
+          .map((bar) => Math.round(bar.getBoundingClientRect().y))
+          .join(),
         line: document.querySelector("header > p")?.textContent ?? "",
         greeting: visible?.textContent ?? "",
       });
@@ -98,6 +109,36 @@ const recordLoading = (page: Page) =>
     };
     requestAnimationFrame(look);
   });
+
+/** Lädt die Startseite neu und prüft jedes Bild: kein leeres, kein Springen, kein Verblassen. */
+const loadsCalmly = async (page: Page, user: string) => {
+  await loginAt(page, "/start", user);
+  await expect(tile(page, "Neue Mails").getByRole("listitem").first()).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("kontext.start.rows")))
+    .toBeTruthy();
+  await recordLoading(page);
+  // Jede Quelle antwortet zu einer anderen Zeit: So zeigt sich jeder Zwischenstand.
+  for (const [path, ms] of [
+    [/\/api\/tasks/, 200],
+    [/\/api\/chat\/channels$/, 400],
+    [/\/api\/phone/, 600],
+  ] as const)
+    await page.route(path, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, ms));
+      await route.continue();
+    });
+  await page.reload();
+  await expect(page.locator("header > p")).toContainText(/neue Mail/);
+  const frames = await page.evaluate(() => (window as LoadingWindow).loadingFrames ?? []);
+  const started = frames.slice(frames.findIndex(({ tiles }) => tiles !== ""));
+  const distinct = (key: keyof LoadingFrame) => [...new Set(started.map((frame) => frame[key]))];
+  expect(distinct("tiles")).toHaveLength(1);
+  expect(distinct("bar")).toHaveLength(1);
+  // Erst der Balken, dann gleich der ganze Text.
+  expect(distinct("line")).toHaveLength(2);
+  expect(distinct("greeting")).toHaveLength(2);
+};
 
 test.describe("Startseite", () => {
   test("öffnet nach der Anmeldung und mit „0“; ein Link behält sein Ziel", async ({ page }) => {
@@ -280,34 +321,9 @@ test.describe("Startseite", () => {
     expect(loaded.map(({ y }) => Math.round(y))).toEqual(settled.map(({ y }) => Math.round(y)));
   });
 
-  test("baut sich beim Laden ohne Flackern auf: kein leeres Bild, kein Springen", async ({
-    page,
-  }) => {
+  test("baut sich beim Laden ohne Flackern auf", async ({ page }) => {
     await somethingWaits();
-    await loginAt(page, "/start", "max");
-    await expect(tile(page, "Neue Mails").getByRole("listitem").first()).toBeVisible();
-    await expect
-      .poll(() => page.evaluate(() => localStorage.getItem("kontext.start.rows")))
-      .toBeTruthy();
-    await recordLoading(page);
-    // Jede Quelle antwortet zu einer anderen Zeit: So zeigt sich jeder Zwischenstand.
-    for (const [path, ms] of [
-      [/\/api\/tasks/, 200],
-      [/\/api\/chat\/channels$/, 400],
-      [/\/api\/phone/, 600],
-    ] as const)
-      await page.route(path, async (route) => {
-        await new Promise((resolve) => setTimeout(resolve, ms));
-        await route.continue();
-      });
-    await page.reload();
-    await expect(page.locator("header > p")).toContainText(/neue Mail/);
-    const frames = await page.evaluate(() => (window as LoadingWindow).loadingFrames ?? []);
-    const distinct = (values: string[]) => [...new Set(values)];
-    const started = frames.slice(frames.findIndex(({ tiles }) => tiles !== ""));
-    expect(distinct(started.map(({ tiles }) => tiles))).toHaveLength(1);
-    expect(distinct(started.map(({ line }) => line))).toHaveLength(2);
-    expect(distinct(started.map(({ greeting }) => greeting))).toHaveLength(2);
+    await loadsCalmly(page, "max");
   });
 
   test("steht in der Suche über alles", async ({ page }) => {
@@ -336,6 +352,11 @@ test.describe("Startseite", () => {
 });
 
 test.describe("Startseite am Handy @phone", () => {
+  // Jonas hat Mails mit Abzeichen, deren Zeilen gleich hoch bleiben müssen.
+  test("baut sich beim Laden ohne Flackern auf @phone", async ({ page }) => {
+    await loadsCalmly(page, "jonas");
+  });
+
   test("passt auf 320 px, lässt sich mit dem Finger anpassen und führt zurück @phone", async ({
     page,
   }) => {
