@@ -33,7 +33,7 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 | `--fg`, `--muted` | Inhalt und Nebentext |
 | `--border` | Linien und Rahmen |
 | `--primary`, `--onprimary` | Hauptaktion und Text darauf |
-| `--accent`, `--accent-fill`, `--accent-ink` | Akzent (Blau); `--accent-fill` hinter weißem Text und `--accent-ink` auf blauer Fläche für WCAG-AA (4,5:1) |
+| `--accent`, `--accent-fill`, `--accent-ink`, `--today-ink` | Akzent (Blau); `--accent-fill` hinter weißem Text, `--accent-ink` auf blauer Fläche und `--today-ink` auf der kräftigeren von heute für WCAG-AA (4,5:1) |
 | `--success`, `--warn`, `--danger` | Erfolg (auch geprüft, frei, online, Anruf annehmen), Warnung, Fehler/Löschen; `--warn` hell so dunkel, dass Text auf seiner Tönung (`bg-warn/10`, `/15`) 4,5:1 hält |
 | `--flag`, `--flag-strong`, `--flag-ink` | Zeile einer markierten Mail (offen, ausgewählt oder unter der Maus `--flag-strong`) und ihre Flagge. Andere ausgewählte Zeilen tragen `bg-accent/8`, offen oder unter der Maus `/12` (auf `--side`, wie in den Kontakten, `/10`); `/15` ist für Nebentext zu dunkel |
 | `--hue-red`, `-orange`, `-yellow`, `-green`, `-teal`, `-blue`, `-violet`, `-pink`, `-gray` | Die eine Palette zum Unterscheiden: Kategorien, Kalender, Aufgabenspalten, Dateiarten. Der Punkt trägt die Farbe und steht außer in der Farbwahl und der Monatsansicht am Handy immer neben seinem Namen (er hält nicht überall 3:1); ein Abzeichen `bg-hue-…/12` mit `text-hue-…-ink` (4,5:1). Was etwas bedeutet (Fehler, Warnung, Erfolg), nimmt `--danger`, `--warn`, `--success`; Tailwinds Palette (`red-600`) ist gesperrt (`src/design-rules.test.ts`) |
@@ -65,9 +65,23 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Telefonie sowie Benutzermenü mit Speicherstand und Einstellungen. Wer die Firma verwaltet, hat über
   den Einstellungen den Punkt „Verwaltung“ (`/admin`): Was für alle gilt, steht nicht zwischen den persönlichen
   Einstellungen.
-- **Startseite (`src/features/start/`):** Kacheln mit Rahmen und den Zeilen der Mailliste (Avatar 28 px, Punkt für
-  Ungelesen, Zeit rechts, getönte Markierte, derselbe Hover); eine, zwei (ab `md`) oder drei Spalten (ab `xl`), höchstens
-  1400 px breit. Eine leere Kachel bleibt klein und sagt es in einem Satz.
+- **Startseite (`src/features/start/`):** in jeder Breite eine Spalte, je Bereich eine Kachel mit Rahmen in voller
+  Breite, höchstens 1040 px und zentriert; die Fensterbreite ordnet nie um.
+  - **Zeilen:** am Handy zweizeilig wie in der Mailliste (Avatar 28 px, Punkt für Ungelesen, Zeit rechts, getönte
+    Markierte, derselbe Hover), ab `md` eine Zeile (40 px, bei Touch 44 px) mit mehr Angaben: Bild, erste Spalte
+    (160 px, ab `lg` 192 px: wer oder wann), Inhalt, rechts Zeichen und Zeit. Die Spalten stehen in den Kacheln
+    untereinander (`tile-row.tsx`, ein DOM für beide Breiten); nur Aufgaben behalten die Zeile ihrer App, ab `md` Titel
+    und Angaben nebeneinander.
+  - **Leere Kachel:** bleibt klein stehen und sagt es in einem Satz, ab `md` neben dem Titel, auch wenn alle leer sind.
+  - **Zeile unter dem Datum:** 16 px Abstand, 24 px vor der ersten Kachel. Sie nennt, was heute ansteht, oder „Alles
+    erledigt“ mit dem nächsten Termin, und bleibt einzeilig: Was nicht hineinpasst, fällt hinten weg (Termine, Mails,
+    überfällige Aufgaben, Chats). Anderes Offenes nennt sie nur, wenn sie sonst leer wäre. Ihr Platz bleibt, solange
+    eine Kachel zu sehen ist.
+  - **Alles erledigt:** unter den Kacheln drei Knöpfe mit ihrer Taste (neue Mail, Suche, Kürzel), nur mit Maus.
+  - **Laden:** Platzhalter sind so viele und so hoch wie die Zeilen beim letzten Besuch: Was nachlädt, verschiebt
+    nichts. Zeilen kommen erst, wenn alle Postfächer oder Kalender der Kachel geantwortet haben. Begrüßung und Zeile
+    unter dem Datum warten hinter einem Balken, bis ihr Text feststeht. Zwischen Ladebild und Seite kommt kein leeres
+    Bild.
 - **Aufklappen in der Seitenleiste:** Abschnitte und Ordner mit Unterordnern tragen den Pfeil links in der
   Symbolspalte. Die Kopfzeile des eigenen Postfachs ist `font-semibold`, die der anderen `font-medium`.
 - **Zahlen in der Seitenleiste:** rechtsbündig untereinander, an der Kopfzeile wie an jeder Zeile, mit und ohne „…“.
@@ -84,10 +98,21 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Auto-Zoom (`src/styles.css`). In Mail und Kontakten scrollt der Kopf mit der Liste weg; nur die Auswahl-Leiste
   bleibt oben stehen (`list-frame.tsx`, `contacts-head.tsx`). Auch der Betreff einer geöffneten
   Unterhaltung scrollt mit weg; ab `md` bleibt er stehen (`conversation-view.tsx`).
+  Der Ordner-Bildschirm behält das Gerüst der Mailliste (`folder-screen.tsx`): Knopf links (`☰` wird zu `X`), Suche,
+  „Neue Mail“, Titel, Feld und Tab-Leiste stehen an derselben Stelle und sind gleich groß, der Grund ist `--bg`. Ein
+  Bildschirm, der einen anderen auf- und zuklappt, übernimmt dessen Gerüst; `e2e/phone-folders.spec.ts` misst es.
 - **Scrollbar:** dünn in `--border` (`scrollbar-width: thin`).
 - **Klickzeiger:** Buttons und jedes `label` mit einer aktiven Checkbox oder einem aktiven Radio zeigen ihn über
   `src/styles.css`, beim Label auch über dem Text, der mitschaltet; nie `cursor-pointer` von Hand an solchen
   Labels.
+- **Keine toten Ränder:** Was wie ein Bedienelement aussieht, reagiert bis an seinen gezeichneten Rand, mit der Maus
+  und bei Touch.
+    - Eine Zeile, die beim Überfahren aufleuchtet, öffnet überall, nur die Spalte mit dem Kästchen schaltet dieses; der
+      Abstand steht dafür im Link, nicht in der Zeile. Ausnahme: Zeilen zum Ziehen („Startseite anpassen“).
+    - Umschalter tragen `segments` (`src/styles.css`): Rand und Lücken der Leiste gehören dem Nachbarn. Nicht auf einem
+      `<fieldset>`, dort wirkt es nicht, sondern auf `role="group"`.
+    - Ein Kasten um ein Eingabefeld setzt den Cursor hinein und zeigt den Textzeiger.
+    - Geprüft in `e2e/click-areas.spec.ts` und `src/design-rules.test.ts`.
 - **Zeiger im Zeitraster:** über freier Zeit der normale Pfeil wie in Kalendern üblich, auch wo ein Klick einen
   Termin anlegt; `grab` über einem verschiebbaren Termin, `row-resize` zum Aufziehen eines Zeitraums und an der
   Unterkante eines Termins, `grabbing` beim Verschieben. Während gezogen wird, setzt das Raster den Zeiger für alles
@@ -131,9 +156,12 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
     Auswahlleiste endet jede in der Lücke), oder der Nachbar liegt darüber (`relative`, so das Feld hinter dem × einer
     Adresse).
   - **Behälter mit `overflow`** schneiden die Fläche ab: Eine Leiste, die seitlich scrollt, ist deshalb bei Touch
-    selbst 44 px hoch.
+    selbst 44 px hoch. In der App-Leiste sind die Einträge bei Touch wirklich 44 × 44 px groß (das
+    Benutzermenü über `tap-area`) und rücken enger zusammen; reicht die Höhe nicht, scrollt sie und
+    blendet unten aus, solange dort etwas folgt.
   - **Ausnahmen:** In der Leiste über der Mail bleiben die Symbole 36 px breit; Termine und Aufgaben im
-    Zeitraster und im Monat sind so hoch wie ihre Zeit oder Zeile; Links im Fließtext.
+    Zeitraster und im Monat sind so hoch wie ihre Zeit oder Zeile; Tage im kleinen Monat sind 44 px hoch, aber nur so
+    breit wie ein Siebtel der Seitenleiste; Links im Fließtext.
   - Eine Ansicht setzt keine eigene Höhe fürs Handy (`h-11 md:h-9`). `src/design-rules.test.ts` prüft die Bausteine und
     diese Regel, `e2e/touch-targets.spec.ts` misst und tippt neben den gezeichneten Rand.
 - **Menüs (`src/components/ui/menu.tsx`) und Popover (`src/components/ui/popover.tsx`):** nicht modal (`MenuRoot`;
@@ -153,11 +181,13 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   hält es offen. Reicht der Platz nicht (schmales Fenster), fehlt „Antworten“ in der Leiste. „…“ und Rechtsklick
   öffnen dasselbe Menü: Reaktionen als Reihe oben, dann die Aktionen, Bearbeiten und Löschen abgesetzt am Ende. Ein
   Bild hat dort Öffnen, Kopieren und Speichern. Die eigene Reaktion trägt in der Reihe einen Rahmen in `--accent`.
+  Nach dem Bearbeiten und nach einem Dialog steht der Fokus auf „Aktionen zur Nachricht“ (`data-message-actions`),
+  egal was die Nachricht enthält; nach einem Rechtsklick auf ein Foto auf dem Foto.
 - **Dialoge (`src/components/ui/dialog.tsx`):** zentriert auf dem Desktop, Bottom-Sheet über der Tastatur auf dem Handy.
   `DialogActions` setzt die Hauptaktion ganz rechts, Abbrechen links daneben (`ghost`; ist Abbrechen der sichere Ausweg
   einer Warnung wie bei Link-Warnung und riskantem Anhang, ist es selbst die Hauptaktion), zerstörerische Aktionen über
-  `leading` ganz links. Fokus kehrt auch bei URL-geöffneten Dialogen zum Auslöser zurück; `Escape` schließt bei offener
-  Combobox-Liste zuerst die Liste.
+  `leading` ganz links. Fokus kehrt auch bei URL-geöffneten Dialogen zum Auslöser zurück, bei einem Menüeintrag zum
+  Knopf des Menüs, außer etwas anderes hat ihn schon; `Escape` schließt bei offener Combobox-Liste zuerst die Liste.
 - **Mail schreiben (`src/features/mail/composer-actions.tsx`, `composer-keys.ts`):** Tab weicht an drei Stellen von der
   sichtbaren Reihenfolge ab. Vom Betreff geht es gleich in den Text, an der Formatierungsleiste vorbei (Umschalt+Tab
   führt vom Text in die Leiste). Nach dem Text und den Anhängen kommen „Senden“ und „Später senden“, erst dann die Knöpfe
@@ -225,6 +255,16 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   behalten in der Liste ihren Text.
 - **Termine im Zeitraster:** nur ganze Zeilen. Was in der Höhe nicht passt (zuerst der Ort, dann die Zeit), fehlt
   ganz; eine Stunde zeigt Titel, Zeit und Ort.
+- **Tage im Kalender:** Gefüllt heißt gewählt (`bg-primary text-onprimary`), dort beginnt „Neuer Termin“. Blau heißt
+  heute: `bg-accent/24` mit `text-today-ink` (600), sichtbar, aber leiser als die Wahl. Ist heute gewählt, ist es blau
+  gefüllt (`--accent-fill`). So im kleinen Monat, über der Woche und im Monat (`markColor` in `day-marks.tsx`).
+  - Kleiner Monat (`mini-month.tsx`): Ein Band in `bg-accent/10` zeigt die Tage der Ansicht daneben, im Monat keins
+    (es wäre das ganze Blatt). Dunkler darf das Band nicht sein, sonst fällt Nebentext darauf unter 4,5:1.
+  - Über einem einzelnen Tag ist nichts gefüllt: Er ist immer der gewählte.
+  - Wochenleiste am Handy: heute in `--accent`, der gewählte Tag immer in `--primary`.
+  - Erzwungene Farben: der gewählte Tag gerahmt, heute unterstrichen.
+  - Abweichend füllt die Datumsauswahl in Formularen (`month-grid.tsx`) den gewählten Tag immer in `--accent-fill`.
+  - Screenreader hören das als Beschreibung (`useDayMarks`), denn der Router überschreibt `aria-current="date"`.
 - **Composer (Tiptap):** eigene Stile unter `.editor-content .ProseMirror` in `src/styles.css` (`15px`, `line-height:
   1.6`, Tabellen scrollbar, Bild-Größengriffe bei Hover/Auswahl).
 
@@ -263,6 +303,37 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   aktiv gelten („Alle“ neben „Ungelesen“), braucht er `activeOptions={{ exact: true }}`.
 - **Bewegung** nur an Farbe, Deckkraft und `transform`, nie an Breite, Höhe oder Position. Pulsieren nur, was gerade
   live ist (Anruf, Aufnahme, Tippen, Laden).
+- **Eintritte:** Was auftaucht, kommt ein Stück aus der Richtung, aus der es stammt. Dauer, Kurve und Weg legt
+  `src/styles.css` fest; eine Komponente nimmt eine dieser Klassen, nichts Eigenes (geprüft in `src/design-rules.test.ts`).
+
+  | Klasse | Wofür | Bewegung |
+  | --- | --- | --- |
+  | `enter-content` | der Inhalt neben einer Liste ab `md` | 180 ms, 14 px von rechts |
+  | `enter-dialog` | Dialog | am Handy als Sheet 240 ms von unten, sonst 180 ms und 8 px |
+  | `enter-pop` | Menü, Auswahl, Popover, Karte eines Anrufs | 120 ms, 4 px vom Knopf weg |
+  | `enter-notice` | Meldung und Anruf am unteren Rand | 120 ms, 8 px von unten |
+  | `enter-fade` | an Ort und Stelle: Hintergrund eines Dialogs, aufgeklappte Karte, Kalenderansicht | 180 ms, nur Deckkraft |
+
+  - **Nur beim Auftauchen.** Eine Änderung am Offenen (gelesen, markiert, neue Antwort) startet nichts neu: Der `key`
+    folgt der Mail, dem Kontakt oder der Aufgabe, nicht ihrem Stand. Schließen ist sofort, damit Fokus und Tasten nicht
+    warten. Schnelles Blättern (j, k) kommt ohne Bewegung.
+  - **Kein leeres Bild:** Am Desktop beginnt der neue Inhalt nie ganz durchsichtig, denn der alte ist sofort weg. Lädt
+    eine Mail noch, bleibt die bisherige 150 ms stehen (nicht bedienbar, `use-next-mail.ts`), danach kommt ein
+    Platzhalter in ihrer Form (`mail-placeholder.tsx`). Neue Ansichten zeigen beim Laden einen Platzhalter statt eines
+    bloßen „Lädt …“.
+  - **Ruhig bleibt**, was beim Tippen oder Überfahren erscheint (Vorschläge, Tooltips), was in einer Liste dazukommt
+    oder geht, und die Auswahlleiste.
+- **Ansichten am Handy** gleiten gemeinsam, 300 ms: Die neue (Mail, Verfasser, Kanal, Kontakt, Aufgabe, Einstellung)
+  schiebt sich von rechts über die alte, die ein Stück zurückweicht und dunkler wird; zurück geht es umgekehrt.
+  Mailliste und Ordner liegen nebeneinander, ihre oberste Zeile und die Tab-Leiste stehen still.
+  - Der Browser zeigt dabei Bilder beider Ansichten (View Transitions, `src/shell/screen-motion.ts` und `slide-…` in
+    `src/styles.css`). Eine Komponente braucht dafür nichts, nur was fest über den Ansichten schwebt, eine Klasse
+    `over-screens-…` mit eigenem Namen, sonst läge es so lange darunter.
+  - Die Richtung folgt der Tiefe der Ansicht in der Adresse (`src/shell/screen-slide.ts`); eine neue Ansicht über einer
+    Liste trägt sich dort ein.
+  - Was gleitet, nimmt keine Tipps an. Darum beendet eine Berührung die Bewegung sofort und trifft die neue Ansicht.
+  - Nichts gleitet beim Laden, beim Wechsel der App über die Tab-Leiste, wenn der Browser den Wisch zurück selbst
+    zeigt, mit „Bewegung reduzieren“ und in Browsern ohne View Transitions samt Typen.
 - `prefers-reduced-motion: reduce` schaltet Animationen, Übergänge und Smooth-Scroll sofort ab (`src/styles.css`).
 - Keine Layout-Animationen (`transition-all`) und kein Wachsen bei Hover (`hover:scale*`, geprüft in
   `src/design-rules.test.ts`).
@@ -277,5 +348,10 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   öffentlichen Seiten, denn Kunden und Partner lesen sie mit. Eine Aufforderung heißt „Wählen Sie …“ oder steht in der
   Grundform („Datei wählen“), nie „Wähle …“. `src/messages-address.test.ts` meldet einen „du“-Text in
   `messages/de.json`. Was Personen selbst schreiben (Chat, Mails, Fragen an den Assistenten), bleibt, wie es ist.
+- **Eigenes in der Ich-Form, Sätze dazu neutral:** Namen für Eigenes heißen „Mein Postfach“, „Mir zugewiesen“, „Geteilt
+  mit mir“, englisch „My mailbox“, „Assigned to me“. Leertexte, Zahlen und kurze Sätze direkt dazu sprechen niemanden an:
+  „Keine offenen Mails“, „3 seit dem letzten Besuch“. Längere Hinweise und Aufforderungen siezen („Wählen Sie …“). Kein
+  Text mischt beides, außer er nennt eine Beschriftung in Anführungszeichen („Mein Board“). Der Test meldet in beiden
+  Sprachen jede Mischung und jeden Leertext (`*_empty`), der jemanden anspricht.
 - Screenshots (`bun run screenshots`, `e2e/screenshots.spec.ts`) nur mit den ausgedachten Testdaten „Weber
   Haustechnik“ (`dev/seed-data.ts`, `dev/seed-pim.ts`).

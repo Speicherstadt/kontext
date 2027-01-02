@@ -12,6 +12,7 @@ import { AssistantSection } from "@/features/company/assistant-section";
 import { AuditSection } from "@/features/company/audit-section";
 import { BackupSection } from "@/features/company/backup-section";
 import { BrandingSection } from "@/features/company/branding-section";
+import { CalendarLinksSection } from "@/features/company/calendar-links-section";
 import { ChatSection } from "@/features/company/chat-section";
 import { EmployeesSection } from "@/features/company/employees-section";
 import { EncryptionGatewaySection } from "@/features/company/encryption-gateway-section";
@@ -125,6 +126,7 @@ const CONTENT: Record<Section, () => ReactNode> = {
     <>
       <ExternalHintSection />
       <SenderLogosSection />
+      <CalendarLinksSection />
     </>
   ),
   "company-smime": () => <SmimeAuthoritiesSection />,
@@ -190,8 +192,9 @@ export const SettingsPage = ({
         hiddenOnPhone={Boolean(section)}
       />
       <main
+        key={current}
         className={cn(
-          "h-full min-w-0 flex-1 overflow-y-auto",
+          "enter-content h-full min-w-0 flex-1 overflow-y-auto",
           section ? "block" : "hidden md:block",
         )}
       >
@@ -202,7 +205,7 @@ export const SettingsPage = ({
             <p className="m-0 text-[14px] text-muted">{m.company_forbidden()}</p>
           ) : (
             <Suspense fallback={<p className="m-0 text-[14px] text-muted">{m.common_loading()}</p>}>
-              <Content key={current} section={current} />
+              <Content section={current} />
             </Suspense>
           )}
         </div>

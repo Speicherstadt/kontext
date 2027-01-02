@@ -76,13 +76,24 @@ The images don't update themselves (not with Podman auto-update either): a new o
 
 ## Stalwart 1.4.0 { #stalwart-140 }
 
-Make a backup, then raise `STALWART_VERSION=1.4.0` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.4.0`) together with the new Kontext version, not before: with an older one, saving an appointment in the event editor sets the organizer's own “tentative” or “declined” to “accepted”.
+Make a backup, then raise `STALWART_VERSION=1.4.0` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.4.0`) together with the new Kontext version, not before: with an older one, saving an appointment in the event editor sets the organizer's own “tentative” or “declined” to “accepted”, and moving a mail into a colleague's mailbox loses its [internal notes and assignment](mail-team.md#notes) without asking.
 
-- **No extra step:** Stalwart's changelog asks for `STALWART_UPDATE_ROLE_PERMISSIONS=true` to add rights for its new calendar links. Kontext does not use them, and Caddy does not route the links' address (`/calfeed`), so they don't work from outside.
-- **If you set the variable anyway,** the default roles also get back rights newer than Stalwart 1.0 that you removed from them. A right listed under the role's `disabledPermissions` stays off.
-- **Going back to 1.3.2** is only possible while no role has the new rights; with them, 1.3.2 refuses every sign-in, and only the backup helps. A server first set up with 1.4.0 has them from the start.
+- **No extra step,** unless you want [links for people outside](#calendar-links).
+- **Going back to 1.3.2** is only possible while no role has the rights for these links; with them, 1.3.2 refuses every sign-in, and only the backup helps. A server first set up with 1.4.0 has them from the start.
 - **Own MTA hooks, milters or TLS strategies** in Stalwart: read “Changed → SMTP” in its [changelog](https://github.com/stalwartlabs/stalwart/blob/v1.4.0/CHANGELOG.md); some now act more strictly.
 - **Server health (Enterprise)** shows fewer failed sign-ins: 1.4.0 no longer counts requests sent without credentials.
+
+### Links for people outside { #calendar-links }
+
+With 1.4.0, people can give someone without an account a [link to a calendar](calendar-sharing.md#link). A server first set up with 1.4.0 offers it right away. One set up earlier lacks the rights in its default roles; the [setup command](installation.md#einrichtungsbefehl) says so (“Hinweis: Den Standardrollen für Benutzer oder Gruppen fehlen Rechte für Kalender-Links”).
+
+1. Make a backup: after step 2 it is the only way back to 1.3.2.
+2. Start Stalwart once with `STALWART_UPDATE_ROLE_PERMISSIONS=true` ([how](#role-permissions)).
+3. Reload Caddy, so that it passes on the links' address (`/calfeed`).
+
+- **The variable** also gives the default roles back rights newer than Stalwart 1.0 that you removed from them. A right listed under the role's `disabledPermissions` stays off.
+- **Own roles** for people need `calendarLinkPublish` and `sysCalendarLinkGet`, `…Query`, `…Create`, `…Update` and `…Destroy`, those for shared mailboxes `calendarLinkPublish`.
+- **Turn them off for the whole company:** with the switch under [*Administration → External recipients*](company-email-security.md#calendar-links). The setup command, run after the update, gives the Kontext server the rights for it.
 
 ## Stalwart 1.3.2 { #stalwart-132 }
 

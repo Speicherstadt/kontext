@@ -100,6 +100,8 @@ export type Store = {
   imageSenders: string[];
   /** Arbeitszeiten je Konto (`x:CalendarSettings.workingHours`). */
   workingHours: Map<string, StalwartWorkingHours>;
+  /** Links für Externe zu einem Kalender (`x:CalendarLink`, src/demo/calendar-links.ts). */
+  calendarLinks: Map<string, StoredObject>;
   /** Wann Jonas' weiteres Postfach zuletzt abgerufen wurde (src/demo/external.ts), in ms. */
   externalRunAt: number;
   /** One state for everything; it counts the changes (RFC 8620 §1.2 `state`). */
@@ -340,6 +342,7 @@ export const createStore = (now = Date.now()): Store => {
     imageSenders: [],
     identities: new Map(),
     signatureFiles: new Map(),
+    calendarLinks: new Map(),
     workingHours: new Map(),
     // Der Server ruft alle zwei Minuten ab: vor einer Weile.
     externalRunAt: now - 60_000,

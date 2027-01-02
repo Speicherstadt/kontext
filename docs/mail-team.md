@@ -67,7 +67,13 @@ until Friday, agreed on the phone”.
 
 !!! warning "Moving a mail takes its notes along"
 
-    If you move a mail to another mailbox, its notes go with it, and the members there can read them.
+    If you move a mail to another mailbox, its notes and its assignment go with it, and whoever reads that mailbox
+    can read them.
+
+- **Older shares:** a colleague's mailbox shared or handed over to you with Kontext 0.2.4 or earlier cannot take notes and
+  assignments. Kontext then says what would be lost and moves the mail only if you choose “Move anyway”.
+- **To keep them,** have the mailbox [shared with “Edit” again](mail-rules.md#deputy), or
+  [handed over again](company-employees.md#offboarding).
 
 - **Visible:** every member sees a note with name and time.
 - **Changing:** you change and delete only your own notes.

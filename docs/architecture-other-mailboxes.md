@@ -97,9 +97,8 @@ recipient. So the Kontext server does both:
   SMTP delivery; fetched mails do not pass through them.
 
 Without the Stalwart key (`STALWART_ADMIN_KEY`) the feature does not exist; the entry in
-Settings is missing then (the route is missing, the server answers with 404 or, with `STATIC_DIR`,
-with the app's `index.html` – both mean “not offered” to the app). The “New
-mail” window only picks the sender once the other mailboxes are loaded too.
+Settings is missing then (the route is missing, the server answers with 404, which means “not offered”
+to the app). The “New mail” window only picks the sender once the other mailboxes are loaded too.
 
 ## Combined folders { #alle-posteingange }
 

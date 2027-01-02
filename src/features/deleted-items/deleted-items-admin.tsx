@@ -19,7 +19,7 @@ import { ARCHIVE_KEY, useArchive } from "./queries";
 /** True once the server says the archive is there (Enterprise, admin asked). */
 export const useArchiveAdmin = (): boolean => Boolean(useArchive().data?.admin);
 
-/** The button in an employee's or mailbox's row or dialog; nothing without Enterprise. */
+/** The button in an employee's dialog or a mailbox's row, above its click area; nothing without Enterprise. */
 export const DeletedItemsButton = ({
   label,
   onOpen,
@@ -33,7 +33,7 @@ export const DeletedItemsButton = ({
     <Button
       variant={compact ? "ghost" : "outline"}
       size={compact ? "sm" : "md"}
-      className={compact ? "mr-2 shrink-0" : undefined}
+      className={compact ? "relative z-[1] mr-2 shrink-0" : undefined}
       aria-label={label}
       onClick={onOpen}
     >

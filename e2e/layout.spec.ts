@@ -4,7 +4,7 @@ import { login } from "./helpers";
 /** The width of the column right of the rail: the module's sidebar. */
 const sidebarWidth = (page: Page) =>
   page.getByRole("navigation", { name: "Apps" }).evaluate((rail) => {
-    const column = [...(rail.nextElementSibling?.children ?? [])].find(
+    const column = [...(rail.parentElement?.nextElementSibling?.children ?? [])].find(
       (child) => child.getBoundingClientRect().width > 0,
     );
     return column?.getBoundingClientRect().width;

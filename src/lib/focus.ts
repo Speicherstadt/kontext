@@ -89,10 +89,48 @@ export const standInsFor = (owner: HTMLElement): HTMLElement[] => {
   ];
 };
 
+/**
+ * Wohin der Fokus zurückgeht, wenn ein Dialog schließt: zu dem, was ihn beim Öffnen hatte. Ein Eintrag
+ * eines „…“-Menüs verschwindet mit dem Menü, dann zu dessen Knopf (Radix benennt das Menü nach ihm).
+ * Ein Blatt, das mit der Wahl schließt, nennt seinen Knopf selbst (`data-opener`, message-actions.tsx).
+ */
+export const returnTarget = (): HTMLElement | null => {
+  const active = document.activeElement;
+  if (!(active instanceof HTMLElement) || active === document.body) return null;
+  return openerOf(active);
+};
+
+/** Ein Untermenü nennt seinen Eintrag im Menü darüber, erst dieses den Knopf. */
+const openerOf = (element: HTMLElement): HTMLElement => {
+  const menu = element.closest<HTMLElement>('[role="menu"], [data-opener]');
+  const opener = menu?.dataset.opener ?? menu?.getAttribute("aria-labelledby");
+  const trigger = opener ? document.getElementById(opener) : null;
+  return trigger ? openerOf(trigger) : element;
+};
+
 /** Verschwindet ein Element, verwirft der Browser den Fokus; Radix setzt ihn auf den Dialog darum. */
-const isFocusLost = () => {
+export const isFocusLost = () => {
   const active = document.activeElement;
   return !active || active === document.body || active.matches(DIALOG);
+};
+
+/** So lange darf die Ansicht auf sich warten lassen; später zöge der Fokus unerwartet um. */
+const APPEARS_WITHIN_MS = 1000;
+
+/**
+ * Am Handy erscheint die Liste erst mit dem Übergang dorthin (src/shell/screen-motion.ts), kurz nachdem
+ * der offene Eintrag verschwunden ist: Bis dahin ist noch kein Ersatz zu sehen.
+ */
+const holdFocusOnceShown = (owner: HTMLElement, standIns: HTMLElement[]) => {
+  const observer = new MutationObserver(() => {
+    if (!isFocusLost() || holdFocus(owner, standIns)) stop();
+  });
+  const timer = setTimeout(() => observer.disconnect(), APPEARS_WITHIN_MS);
+  const stop = () => {
+    observer.disconnect();
+    clearTimeout(timer);
+  };
+  observer.observe(document.body, { subtree: true, attributeFilter: ["class"] });
 };
 
 /**
@@ -116,7 +154,8 @@ export const holdFocus = (owner: HTMLElement, standIns: HTMLElement[]): boolean 
     if (target.isConnected) return;
     stop();
     // Ging der ganze Dialog um das Ziel, gibt er den Fokus im nächsten Takt selbst zurück.
-    if (isFocusLost() && !target.closest(DIALOG)) holdFocus(target, standIns);
+    if (!isFocusLost() || target.closest(DIALOG)) return;
+    if (!holdFocus(target, standIns)) holdFocusOnceShown(target, standIns);
   });
   // Ist das Ziel schon weg, hat Radix den Fokus gesetzt (siehe oben); dann entscheidet `observer`.
   const onMoved = () => {
