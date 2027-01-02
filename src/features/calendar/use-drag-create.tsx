@@ -1,8 +1,8 @@
 /**
  * Einen Zeitraum in der Zeitleiste mit der Maus aufziehen; beim Loslassen öffnet sich ein neuer
  * Termin für ihn, in 15-Minuten-Schritten innerhalb eines Tages. Ein Klick ohne Ziehen bleibt der
- * Link der Stunde (week-grid.tsx); Touch und Stift scrollen weiter das Raster. Escape oder ein
- * Abbruch durch den Browser verwerfen den Zeitraum (use-grid-drag.ts).
+ * Link der Stunde (week-grid.tsx); Touch und Stift scrollen weiter das Raster. Escape, ein
+ * Abbruch durch den Browser oder ein Fensterwechsel verwerfen den Zeitraum (use-grid-drag.ts).
  */
 import { useNavigate } from "@tanstack/react-router";
 import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
@@ -36,6 +36,7 @@ export const useDragCreate = (hourHeight: number, scroller: RefObject<HTMLElemen
   const minutesAt = (column: HTMLElement, y: number) =>
     ((y - column.getBoundingClientRect().top) / hourHeight) * 60;
   const { slot, start, onClickCapture } = useGridDrag<Drag, Slot>(scroller, {
+    hourHeight,
     slotAt: ({ day, column, anchor }, { y }) => ({
       day,
       ...selectedSlot(anchor, minutesAt(column, y)),
@@ -80,6 +81,9 @@ export const NewSlot = ({ slot, hourHeight }: { slot: Slot; hourHeight: number }
       height: Math.max((slot.height / 60) * hourHeight - 3, 20),
     }}
   >
-    {timeLabel(slot.top)}–{timeLabel(slot.top + slot.height)}
+    {/* Bleibt oben im Blick, wenn das Raster beim Ziehen mitscrollt. */}
+    <div className="sticky top-1">
+      {timeLabel(slot.top)}–{timeLabel(slot.top + slot.height)}
+    </div>
   </div>
 );

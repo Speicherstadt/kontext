@@ -1,8 +1,8 @@
 /**
  * Moving and resizing appointments in the time grid with the mouse, in 15-minute steps. The day
  * under the pointer is found by its `data-day` column. Touch and pen keep scrolling the grid; on a
- * phone the dialog changes the time. Escape and pointercancel leave the event where it was
- * (use-grid-drag.ts).
+ * phone the dialog changes the time. Escape, pointercancel and switching to another window
+ * leave the event where it was (use-grid-drag.ts).
  */
 import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
 import {
@@ -78,6 +78,7 @@ export const useDragEvents = (
   const { slot, start, onClickCapture } = useGridDrag<Drag, DragPreview & { mode: Mode }>(
     scroller,
     {
+      hourHeight,
       slotAt: ({ mode, grab, origin }, { x, y }, previous) => {
         const last = previous ?? { ...origin, mode };
         // Neben dem Raster bleibt der Tag, die Höhe der Maus zählt weiter.
@@ -87,7 +88,12 @@ export const useDragEvents = (
         const pointer = ((y - column.getBoundingClientRect().top) / hourHeight) * 60;
         return mode === "resize"
           ? { ...last, height: clamp(snap(pointer) - last.top, STEP, 1440 - last.top) }
-          : { ...last, day: column.dataset.day!, top: clamp(snap(pointer - grab), 0, 1440 - STEP) };
+          : {
+              ...last,
+              day: column.dataset.day!,
+              // Nicht über Mitternacht: Ziehen lässt sich nur, was in einen Tag passt (week-grid.tsx).
+              top: clamp(snap(pointer - grab), 0, Math.max(0, 1440 - last.height)),
+            };
       },
       onDrop: ({ event, mode }, drop) => {
         const { start, end } = droppedTimes(drop, mode);

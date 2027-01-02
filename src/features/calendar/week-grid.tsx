@@ -368,6 +368,8 @@ const EventBlock = ({
       // liegt außerhalb (der Abstand ist breiter als der Rand, sonst ragte sie hinein). Mit diesen Maßen passen Titel, Zeit und Ort genau in eine Stunde.
       className={cn(
         "flex h-full flex-col flex-wrap gap-x-3 overflow-hidden rounded-lg px-2 py-1 text-fg no-underline *:w-full *:shrink-0",
+        // Beim Ziehen bleiben Zeit und Ort oben im Blick; `hidden` hielte sie im Block fest.
+        times && "overflow-clip *:nth-2:sticky *:nth-2:top-1 *:nth-3:sticky *:nth-3:top-[17px]",
         eventClass(invitation),
       )}
     >

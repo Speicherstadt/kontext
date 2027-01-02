@@ -8,6 +8,8 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Calendar: while you drag in the day and week view, the hours scroll along at the top and bottom edge, and the preview
+  follows the mouse wheel. The pointer for dragging stays on the whole page until you let go (#690).
 - Mail on the phone: while you write, you see your text above the keyboard again. Addresses and subject scroll away
   with it, “Send” and the attached files stay, and the formatting bar is one row that scrolls sideways. Before, a
   reply could leave no room for the text at all (#849).
