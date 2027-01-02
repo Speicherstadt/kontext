@@ -33,8 +33,8 @@ const Composer = () => {
         disabled={false}
         onPick={async () => {
           // Wie beim Senden (composer-send.ts, `mayGo`): Die Rückfrage kommt erst nach einem `await`.
-          // Im Browser gehört sie noch zum Klick, und React zeigt sie vor der nächsten Task; in
-          // jsdom ist der Klick dann vorbei, deshalb `flushSync`.
+          // Meldet das Menü die Zeit noch im Klick, zeigt React sie im Browser vor der nächsten Task,
+          // in der Radix den Fokus zurückgibt; in jsdom erst danach, deshalb `flushSync`.
           await Promise.resolve();
           flushSync(() => external.ask(["b.brandt@example.test"], vi.fn()));
         }}

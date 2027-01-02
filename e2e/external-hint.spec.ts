@@ -68,6 +68,27 @@ const marksWhileWriting = async (page: Page) => {
   }
 };
 
+/** „Später senden“ mit einer festen Zeit: Der Fokus liegt in der Rückfrage, danach wieder am Knopf. */
+const keepsFocusInQuestion = async (page: Page) => {
+  await externalHintOn(page, { partners: [] });
+  await loginAt(page, "/compose");
+  const to = page.getByRole("combobox", { name: "An" });
+  await to.fill(PETRA);
+  await to.press("Enter");
+  await page.getByLabel("Betreff").fill(unique("Später"));
+  await page.getByRole("textbox", { name: "Ihre Nachricht …" }).fill("Passt Freitag?");
+  const later = page.getByRole("button", { name: "Später senden" });
+  await later.click();
+  await page.getByRole("menuitem").first().click();
+  const ask = page.getByRole("dialog", { name: "An externe Empfänger senden?" });
+  await expect(ask).toBeVisible();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(ask.getByRole("button", { name: "Zurück" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(ask).toHaveCount(0);
+  await expect(later).toBeFocused();
+};
+
 test.describe("Hinweis „Extern“", () => {
   test("markiert externe Empfänger schon beim Schreiben", async ({ page }) => {
     await marksWhileWriting(page);
@@ -75,6 +96,16 @@ test.describe("Hinweis „Extern“", () => {
 
   test("markiert externe Empfänger beim Schreiben am Handy @phone", async ({ page }) => {
     await marksWhileWriting(page);
+  });
+
+  test("lässt den Fokus nach „Später senden“ in der Rückfrage", async ({ page }) => {
+    await keepsFocusInQuestion(page);
+  });
+
+  test("lässt den Fokus nach „Später senden“ am Handy in der Rückfrage @phone", async ({
+    page,
+  }) => {
+    await keepsFocusInQuestion(page);
   });
 
   test("kennzeichnet Mails von außen, Partner nicht, und fragt vor dem Senden nach außen", async ({
