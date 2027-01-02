@@ -79,8 +79,9 @@ const checkActionsStay = async (page: Page) => {
   expect(gaps.below).toBeLessThan(1.5);
 };
 
-// Je nach Höhe liegt der untere Rand auf einem anderen Bruchteil eines Pixels.
-for (const height of [640, 644])
+// Je nach Höhe liegt der untere Rand auf einem anderen Bruchteil eines Pixels; bei einer ungeraden läge
+// auch die Mitte auf einem halben.
+for (const height of [640, 641, 644])
   test(`Termin: Speichern und Abbrechen bleiben beim Scrollen stehen (${height} px)`, async ({
     page,
   }) => {
