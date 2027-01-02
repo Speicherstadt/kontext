@@ -70,7 +70,10 @@ vi.mock("@/features/calls/call-buttons", () => ({ CallButtons: () => null }));
 vi.mock("@/features/documents/use-share-with", () => ({ useShareWith: () => ({}) }));
 vi.mock("@/features/links/item-link", () => ({ ItemLink: () => null }));
 vi.mock("@/features/photos/colleague-avatar", () => ({ ColleagueAvatar: () => null }));
-vi.mock("@/features/presence/person-avatar", () => ({ PersonAvatar: () => null }));
+vi.mock("@/features/presence/person-avatar", () => ({
+  PersonAvatar: () => null,
+  PresenceText: () => null,
+}));
 vi.mock("@/features/tasks/queries", () => ({
   useTasks: () => ({ tasks: [] }),
   useStatusLabel: () => () => "",

@@ -97,7 +97,8 @@ After that the live connection sends `presence` (who is online) and `people` (th
 away, online, phone, offline.
 
 - `PUT /api/presence/status` sets your own status, with an end or without (table `phone_status`). When one
-  ends, the server tells everyone (`watch` in `service.ts`).
+  ends, the server tells everyone: `watch` in `service.ts` sets a timer for the next end, in steps of at most
+  six hours, at every change and when the server starts.
 - A push subscription only says that the browser once agreed; whether the phone is on, no push
   service tells. An iPad that calls itself a Mac counts as a computer.
 - There is no “inactive” after a few minutes: an open app counts as online.

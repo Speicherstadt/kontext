@@ -59,10 +59,16 @@ test("Status am Handy unter „Mehr“ setzen @phone", async ({ page }) => {
   await sheet.getByRole("combobox", { name: "Erreichbarkeit" }).click();
   await page.getByRole("option", { name: "Bitte nicht stören" }).click();
   await sheet.getByRole("button", { name: "1 Stunde" }).click();
-  await sheet.getByRole("button", { name: "Schließen" }).click();
+  await expect(sheet).toHaveCount(0);
   await expect(more).toBeFocused();
   await more.click();
-  await page.getByRole("menuitem", { name: /^Status: Bitte nicht stören bis/ }).click();
+  const entry = page.getByRole("menuitem", { name: /^Status: Bitte nicht stören bis/ });
+  // On the narrowest phone the long entry still ends inside the screen.
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: size?.height ?? 640 });
+  await expect(entry).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize(size ?? { width: 412, height: 839 });
+  await entry.click();
   await sheet.getByRole("combobox", { name: "Erreichbarkeit" }).click();
   await page.getByRole("option", { name: "Erreichbar" }).click();
   await expect(sheet.getByRole("button", { name: "1 Stunde" })).toHaveCount(0);

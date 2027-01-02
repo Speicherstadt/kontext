@@ -141,7 +141,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   (online), Hörer (telefoniert), Strich (Bitte nicht stören), Uhr (abwesend), Handy (nur dort benachrichtigt), leerer
   Ring (offline). Alle sind gleich große Scheiben, 10 px an Avataren unter 32 px, sonst 12 px, ihre Mitte liegt auf dem
   Rand des Avatars. Kein Zeichen heißt: nicht bekannt. Der eigene Status steht im Menü am eigenen Bild, am Handy
-  unter „Mehr“ als Bottom-Sheet.
+  unter „Mehr“ als Bottom-Sheet, dazu auf der Telefonseite (`StatusForm`). Vorgelesen wird
+  nicht das Zeichen, sondern `PresenceText` nach dem Namen, außer wo der Status sichtbar danebensteht oder sich mit jeder
+  Nachricht wiederholt.
 - **Menüs (`src/components/ui/menu.tsx`) und Popover (`src/components/ui/popover.tsx`):** nicht modal (`MenuRoot`;
   `PopoverRoot` behält den Standard von Radix): Ein modales Menü versteckt die Seite per `aria-hidden`, deren Links aber
   fokussierbar bleiben (axe: `aria-hidden-focus`). `Escape` schließt es und gibt den Fokus an den Knopf zurück. Ein

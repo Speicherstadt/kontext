@@ -2,7 +2,7 @@
 import { Link } from "@tanstack/react-router";
 import { useChatNames } from "@/chat-core/use-chat-names";
 import { FROM_PARENT } from "@/components/use-back";
-import { PersonAvatar } from "@/features/presence/person-avatar";
+import { PersonAvatar, PresenceText } from "@/features/presence/person-avatar";
 import { type ChannelSummary, totalUnread } from "@/lib/chat";
 import { TILE_ROWS } from "@/lib/start-day";
 import { m } from "@/paraglide/messages";
@@ -42,6 +42,7 @@ export const ChatTile = ({
               <RowText>
                 <span className="flex items-center gap-2">
                   <span className="min-w-0 truncate font-semibold">{titleOf(channel)}</span>
+                  {channel.kind === "direct" ? <PresenceText id={other} /> : null}
                   <Sealed channel={channel} />
                   <span className="flex-1" />
                   {channel.mentions > 0 ? (

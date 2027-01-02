@@ -204,9 +204,8 @@ into the company's [presence](architecture-calls.md#erreichbarkeit).
 
 Presence also keeps Do not disturb and Away, with an end or without; whoever is unavailable drops out of the ring plan
 (`withoutUnavailable`, also with “in order”), gets no Web Push, and their desk phone does not ring
-(the box gets a new configuration, also when a status ends: with every configuration the
-service sets an alarm for the next end, at most six hours, and after a restart it sends it
-anyway when the box connects).
+(the box gets a new configuration, also when a status [ends](architecture-calls.md#erreichbarkeit), and after a
+restart anyway when it connects).
 
 ### Block list
 

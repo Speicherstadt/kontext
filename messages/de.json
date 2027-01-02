@@ -1713,6 +1713,7 @@
   "presence_away": "Abwesend",
   "presence_away_until": "Abwesend bis {time}",
   "presence_until": "Bis",
+  "presence_over": "Diese Zeit ist schon vorbei.",
   "presence_for_minutes": "{count} Minuten",
   "presence_for_hour": "1 Stunde",
   "presence_for_hours": "{count} Stunden",

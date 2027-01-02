@@ -6,6 +6,7 @@ import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-quer
 import { useToast } from "@/components/ui/toast";
 import { useMe } from "@/directory/queries";
 import {
+  currentStatuses,
   type People,
   type Presence,
   presenceOf,
@@ -65,7 +66,7 @@ export const useOwnStatus = () => {
   const toast = useToast();
   const me = useMe();
   const status = usePeopleData(({ statuses }) =>
-    statuses.find(({ memberId }) => memberId === me),
+    currentStatuses(statuses, new Date()).find(({ memberId }) => memberId === me),
   ) ?? { memberId: me, mode: "available" as const, until: null };
   const change = async (mode: StatusMode, until: string | null = null) => {
     const others = (people: People) => people.statuses.filter(({ memberId }) => memberId !== me);

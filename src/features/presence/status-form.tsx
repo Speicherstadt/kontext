@@ -1,20 +1,56 @@
 /**
- * One's own status with an exact time, on the Telefon page and in the phone's sheet: reachable, Bitte nicht stören (nothing
- * rings, the desk phone stays quiet) or away. Colleagues see it, and the others ring instead. The
- * menu under one's avatar sets the same from everywhere (status-items.tsx).
+ * One's own status with an exact time, on the Telefon page and in the phone's sheet: reachable,
+ * Bitte nicht stören (nothing rings, the desk phone stays quiet) or away. Colleagues see it, and the
+ * others ring instead. The menu under one's avatar sets the same from everywhere (status-items.tsx).
  */
 import { BellOff, CircleCheck, Clock } from "lucide-react";
+import { useState } from "react";
 import { DateTimeInput } from "@/components/ui/date-time-input";
 import { Select } from "@/components/ui/select";
+import { fromLocal, toLocal } from "@/lib/jscalendar";
 import type { StatusMode } from "@/lib/presence";
 import { m } from "@/paraglide/messages";
 import { useOwnStatus } from "./queries";
 
-/** "2026-10-25T17:00" in local time for the input, from an instant. */
-const localInput = (iso: string | null) => {
-  if (!iso) return "";
-  const date = new Date(iso);
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+/** Until when; an end that is over stays in the field and is not sent: it would end the status. */
+const UntilField = ({
+  until,
+  onPick,
+}: {
+  until: string | null;
+  onPick: (until: string | null) => void;
+}) => {
+  const [typed, setTyped] = useState<string | null>(null);
+  // Chosen elsewhere meanwhile, or the server refused: that counts, not what was typed.
+  const [known, setKnown] = useState(until);
+  if (known !== until) {
+    setKnown(until);
+    setTyped(null);
+  }
+  const now = new Date();
+  const endOf = (value: string) => (value ? fromLocal(`${value}:00`) : null);
+  const isOver = (end: Date | null) => end !== null && end.getTime() <= now.getTime();
+  const change = (value: string) => {
+    setTyped(value);
+    const end = endOf(value);
+    if (!isOver(end)) onPick(end?.toISOString() ?? null);
+  };
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <span className="text-muted">{m.presence_until()}</span>
+      <DateTimeInput
+        aria-label={m.presence_until()}
+        value={typed ?? (until ? toLocal(new Date(until)).slice(0, 16) : "")}
+        min={toLocal(now).slice(0, 10)}
+        onChange={change}
+      />
+      {typed && isOver(endOf(typed)) ? (
+        <span role="alert" className="text-[12px] text-danger">
+          {m.presence_over()}
+        </span>
+      ) : null}
+    </span>
+  );
 };
 
 export const StatusForm = () => {
@@ -33,16 +69,7 @@ export const StatusForm = () => {
         className="w-auto"
       />
       {status.mode === "available" ? null : (
-        <>
-          <span className="text-muted">{m.presence_until()}</span>
-          <DateTimeInput
-            aria-label={m.presence_until()}
-            value={localInput(status.until)}
-            onChange={(until) =>
-              void change(status.mode, until ? new Date(until).toISOString() : null)
-            }
-          />
-        </>
+        <UntilField until={status.until} onPick={(until) => void change(status.mode, until)} />
       )}
     </div>
   );

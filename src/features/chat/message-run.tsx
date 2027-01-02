@@ -271,7 +271,6 @@ export const Run = ({ run, ...rest }: Props) => {
           id={run.authorId}
           name={name}
           size={36}
-          silent
           className="hidden self-start md:inline-flex"
         />
       )}

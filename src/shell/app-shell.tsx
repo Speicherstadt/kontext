@@ -25,16 +25,19 @@ import {
 import { Tooltip } from "@/components/ui/tooltip";
 import { useShortcuts } from "@/components/use-shortcuts";
 import { useVisibleHeight } from "@/components/use-visible-height";
+import { useMe } from "@/directory/queries";
 import { useFrameState } from "@/features/documents/frame-store";
 import { useDocumentsUrl } from "@/features/documents/queries";
 import { useAppBadges } from "@/features/notifications/app-badges";
 import { OfflineBar } from "@/features/offline/offline-bar";
 import { usePhone } from "@/features/phone/queries";
+import { usePresence } from "@/features/presence/queries";
 import { StatusItems } from "@/features/presence/status-items";
 import { GlobalSearch } from "@/features/search/global-search";
 import { Tour } from "@/features/tour/tour";
 import { cn } from "@/lib/cn";
 import type { AppBadges } from "@/lib/notifications";
+import { presenceText } from "@/lib/presence";
 import { appTarget } from "@/lib/tour";
 import { m } from "@/paraglide/messages";
 import { AccountAvatar, StorageSummary, storageText, useOwnQuota } from "./account-avatar";
@@ -50,10 +53,15 @@ const UserMenu = () => {
   const { data: session } = useSession();
   const name = session?.username ?? "";
   const quota = useOwnQuota();
+  const presence = usePresence(useMe());
+  const hint = [
+    presence && m.presence_own({ status: presenceText(presence, new Date()) }),
+    quota && storageText(quota),
+  ].filter(Boolean);
   return (
     <MenuRoot>
       <MenuTrigger asChild>
-        <Tooltip label={quota ? storageText(quota) : undefined} side="right">
+        <Tooltip label={hint.join(" · ") || undefined} side="right">
           <button
             type="button"
             aria-label={name}

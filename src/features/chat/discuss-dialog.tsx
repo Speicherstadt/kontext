@@ -11,7 +11,7 @@ import { useChatNames } from "@/chat-core/use-chat-names";
 import { Dialog } from "@/components/ui/dialog";
 import { CheckboxField } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
-import { PersonAvatar } from "@/features/presence/person-avatar";
+import { PersonAvatar, PresenceText } from "@/features/presence/person-avatar";
 import type { EmailDetail, EmailSummary } from "@/jmap/types";
 import type { ChannelSummary, Person } from "@/lib/chat";
 import { mailCard } from "@/lib/chat-cards";
@@ -189,6 +189,7 @@ export const DiscussDialog = ({
                   <Hash size={16} className="text-muted" aria-hidden="true" />
                 )}
                 <span className="flex-1 truncate text-fg">{label(option)}</span>
+                {option.kind === "person" ? <PresenceText id={option.person.id} /> : null}
                 {option.kind === "channel" && option.why ? (
                   <span className="text-[12px] font-normal text-muted">{option.why}</span>
                 ) : null}

@@ -1,6 +1,7 @@
 /** How a person's presence reads, and for how long a status can be chosen. Pure. */
 import { m } from "@/paraglide/messages";
 import {
+  currentStatuses,
   type People,
   type PersonStatus,
   type Presence,
@@ -13,7 +14,7 @@ import { LOCALE } from "./locale";
 import { sendTimeLabel } from "./schedule";
 
 export type { People, PersonStatus, Presence };
-export { presenceOf, unavailableAt };
+export { currentStatuses, presenceOf, unavailableAt };
 
 export type StatusMode = PersonStatus["mode"];
 

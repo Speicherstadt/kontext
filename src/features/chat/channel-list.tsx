@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { ContextMenu } from "@/components/ui/context-menu";
 import { FROM_PARENT } from "@/components/use-back";
 import { ASSISTANT_ID, useAssistantEnabled } from "@/features/assistant/assistant";
-import { PersonAvatar } from "@/features/presence/person-avatar";
+import { PersonAvatar, PresenceText } from "@/features/presence/person-avatar";
 import { type ChannelSummary, shortTime, sortChannels, sortDirect } from "@/lib/chat";
 import { cn } from "@/lib/cn";
 import { readingOffline } from "@/lib/reading-offline";
@@ -167,6 +167,7 @@ export const ChannelSidebar = ({ channels, activeId, onNew }: Props) => {
                 >
                   <PersonAvatar id={person?.id} name={person?.name ?? title} size={22} />
                   <span className="flex-1 truncate">{title}</span>
+                  <PresenceText id={person?.id} />
                   <Sealed channel={channel} />
                   <Badge channel={channel} />
                 </Link>,
@@ -201,6 +202,7 @@ const PhoneRow = ({ row }: { row: ReturnType<typeof useRows>["named"][number] })
           <span className={cn("flex-1 truncate", unread ? "font-semibold" : "font-medium")}>
             {title}
           </span>
+          {person ? <PresenceText id={person.id} /> : null}
           <Sealed channel={channel} />
           {channel.lastMessageAt ? (
             <span className="font-mono text-[12px] text-muted">

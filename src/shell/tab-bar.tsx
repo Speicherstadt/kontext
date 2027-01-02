@@ -68,7 +68,7 @@ const MoreMenu = ({ badges }: { badges: AppBadges }) => {
           side="top"
           align="end"
           collisionPadding={8}
-          className="max-h-(--radix-dropdown-menu-content-available-height)"
+          className="max-h-(--radix-dropdown-menu-content-available-height) max-w-(--radix-dropdown-menu-content-available-width)"
         >
           <MenuLabel>{session?.username ?? ""}</MenuLabel>
           <StorageSummary />

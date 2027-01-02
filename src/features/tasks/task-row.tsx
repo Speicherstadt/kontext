@@ -5,7 +5,7 @@
 import { Link } from "@tanstack/react-router";
 import { BellRing, Mail, Repeat } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { PersonAvatar } from "@/features/presence/person-avatar";
+import { PersonAvatar, PresenceText } from "@/features/presence/person-avatar";
 import { cn } from "@/lib/cn";
 import { dueGroup, dueLabel, type Task } from "@/lib/tasks";
 import { m } from "@/paraglide/messages";
@@ -122,7 +122,15 @@ export const TaskRow = ({
           </span>
           <TaskFacts task={task} today={today} board={board} note={note} />
         </Link>
-        {assignee ? <PersonAvatar id={task.assigneeId} name={assignee} size={24} /> : null}
+        {assignee ? (
+          <>
+            <PersonAvatar id={task.assigneeId} name={assignee} size={24} />
+            <span className="sr-only">
+              {assignee}
+              <PresenceText id={task.assigneeId} />
+            </span>
+          </>
+        ) : null}
         {onDelete ? (
           <DeleteTaskButton
             label={m.tasks_delete_named({ title: task.title })}

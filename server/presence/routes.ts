@@ -24,6 +24,9 @@ export const createPresenceRoutes = ({ presence, viewerOf }: PresenceRouteDeps) 
   app.put("/status", async (c) => {
     const parsed = statusSchema.safeParse(await c.req.json().catch(() => ({})));
     if (!parsed.success) return c.json({ error: "Ungültig" }, 400);
+    const { mode, until } = parsed.data;
+    if (mode !== "available" && until && Date.parse(until) <= Date.now())
+      return c.json({ error: "Das Ende ist schon vorbei" }, 400);
     await presence.setStatus({ memberId: c.get("me"), ...parsed.data });
     return c.body(null, 204);
   });

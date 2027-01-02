@@ -17,15 +17,18 @@ import { useOwnStatus, usePresence } from "./queries";
 const StatusSub = ({
   icon,
   label,
+  chosen,
   onPick,
 }: {
   icon: ReactNode;
   label: string;
+  chosen: boolean;
   onPick: (until: string | null) => void;
 }) => (
   <MenuSub>
-    <MenuSubTrigger>
-      {icon} {label}
+    <MenuSubTrigger aria-current={chosen || undefined}>
+      {icon} <span className="flex-1">{label}</span>
+      {chosen ? <Check size={16} /> : null}
     </MenuSubTrigger>
     <MenuSubContent aria-label={label}>
       {statusChoices(new Date()).map((choice) => (
@@ -46,12 +49,25 @@ export const StatusItems = () => {
   return (
     <>
       <MenuLabel>{m.presence_own({ status: presenceText(presence, new Date()) })}</MenuLabel>
-      <MenuItem onSelect={() => void change("available")}>
+      <MenuItem
+        aria-current={status.mode === "available" || undefined}
+        onSelect={() => void change("available")}
+      >
         <CircleCheck size={16} /> {m.presence_available()}
         {status.mode === "available" ? <Check size={16} className="ml-auto" /> : null}
       </MenuItem>
-      <StatusSub icon={<BellOff size={16} />} label={m.presence_dnd()} onPick={pick("dnd")} />
-      <StatusSub icon={<Clock size={16} />} label={m.presence_away()} onPick={pick("away")} />
+      <StatusSub
+        icon={<BellOff size={16} />}
+        label={m.presence_dnd()}
+        chosen={status.mode === "dnd"}
+        onPick={pick("dnd")}
+      />
+      <StatusSub
+        icon={<Clock size={16} />}
+        label={m.presence_away()}
+        chosen={status.mode === "away"}
+        onPick={pick("away")}
+      />
       <MenuSeparator />
     </>
   );

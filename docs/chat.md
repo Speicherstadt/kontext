@@ -34,14 +34,14 @@ A sign on the picture tells, in the chat, on the start page, in tasks, in the em
 | Sign | Meaning |
 | --- | --- |
 | green dot | online: the app is open |
-| receiver | on a call |
+| receiver | on a [phone call](telephony.md); calls and video calls from the chat do not count |
 | dash | do not disturb |
 | clock | away |
 | small phone | the app is closed, but notifications arrive on the phone |
 | empty ring | offline |
 
-- **Your own status:** click your picture at the bottom left (on the phone: *More*) and choose *Do not disturb* or *Away*, for a while or until you change it.
-- **Colleagues see it** even when your app is closed. It keeps phone calls from ringing; chat and mail notifications still arrive.
+- **Your own status:** click your picture at the bottom left (on the phone: *More*, then *Status: …*) and choose *Do not disturb* or *Away*, for a while or until you change it. You can set an exact time there on the phone, and on the *Phone* page.
+- **Colleagues see it** even when your app is closed. It keeps phone calls from ringing, except one that a colleague transfers to you. Calls from the chat still ring, and chat and mail notifications still arrive.
 - **The small phone** does not say whether that phone is switched on. An iPad may count as a computer.
 
 ### Write messages { #write }

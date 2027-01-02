@@ -50,7 +50,10 @@ vi.mock("@/features/tasks/queries", () => ({
   useStatusLabel: () => () => "",
 }));
 vi.mock("@/features/photos/colleague-avatar", () => ({ ColleagueAvatar: () => null }));
-vi.mock("@/features/presence/person-avatar", () => ({ PersonAvatar: () => null }));
+vi.mock("@/features/presence/person-avatar", () => ({
+  PersonAvatar: () => null,
+  PresenceText: () => null,
+}));
 vi.mock("@/features/links/item-link", () => ({
   ItemLink: ({ children }: { children: ReactNode }) => <a href="/item">{children}</a>,
 }));

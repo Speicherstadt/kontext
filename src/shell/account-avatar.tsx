@@ -88,7 +88,7 @@ export const AccountAvatar = ({ name, size }: { name: string; size: number }) =>
       <span className="absolute inset-0 flex items-center justify-center">
         <Avatar name={name} photo={photo} size={size} />
       </span>
-      <PresenceBadge presence={presence} avatar={outer} silent />
+      <PresenceBadge presence={presence} avatar={outer} />
     </span>
   );
 };

@@ -9,7 +9,7 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from "@/components/ui/menu";
 import { useToast } from "@/components/ui/toast";
-import { PersonAvatar } from "@/features/presence/person-avatar";
+import { PersonAvatar, PresenceText } from "@/features/presence/person-avatar";
 import {
   insertMention,
   keptMentions,
@@ -196,6 +196,7 @@ export const MessageInput = ({
             >
               <PersonAvatar id={person.id} name={person.name} size={24} />
               {person.name}
+              <PresenceText id={person.id} />
             </button>
           ))}
         </div>

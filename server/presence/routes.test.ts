@@ -48,4 +48,12 @@ describe("/api/presence", () => {
     expect((await app.request("/status", put({ mode: "invisible" }))).status).toBe(400);
     expect((await app.request("/status", put({ mode: "away", until: "morgen" }))).status).toBe(400);
   });
+
+  it("refuses an end that is over: the status would be gone at once", async () => {
+    const app = setup();
+    const over = new Date(Date.now() - 60_000).toISOString();
+    expect((await app.request("/status", put({ mode: "dnd", until: over }))).status).toBe(400);
+    const back = await app.request("/status", put({ mode: "available", until: over }));
+    expect(back.status).toBe(204);
+  });
 });

@@ -1713,6 +1713,7 @@
   "presence_away": "Away",
   "presence_away_until": "Away until {time}",
   "presence_until": "Until",
+  "presence_over": "This time is already over.",
   "presence_for_minutes": "{count} minutes",
   "presence_for_hour": "1 hour",
   "presence_for_hours": "{count} hours",
