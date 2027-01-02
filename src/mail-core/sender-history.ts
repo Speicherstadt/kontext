@@ -102,8 +102,12 @@ export const useSenderHistories = (mails: SenderMail[]): ((key: string) => Sende
       // derselbe: Bis zur Antwort bleibt, was er zuletzt sagte; „Erster Kontakt“ wartet.
       placeholderData: () => {
         const last = queryClient
-          .getQueriesData<SenderAnswer>({ queryKey: [HISTORY, ask.accountId, ask.address] })
-          .findLast(([, answer]) => answer)?.[1];
+          .getQueryCache()
+          .findAll({ queryKey: [HISTORY, ask.accountId, ask.address] })
+          .filter(({ state }) => state.data)
+          .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)[0]?.state.data as
+          | SenderAnswer
+          | undefined;
         return last && { earlier: true, spamSince: last.spamSince };
       },
     })),

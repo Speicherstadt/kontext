@@ -140,8 +140,9 @@ on top, from no colleague (principal), own address or contact, can be one.
 - “Earlier mail in Spam” belongs to the same question: one `Email/query` per account on the spam folder
   (`inMailbox`, `from` any of the senders, oldest first, at most 200) with `Email/get` for `from` and `receivedAt`.
   Every later mail from that exact address gets the label, not one that lies in spam itself. Moving mail into or out
-  of spam, deleting it there and emptying the folder ask again; spam that arrives by itself counts after up to ten
-  minutes. With more than 200 mails from these senders in spam, the label can be missing for the later ones.
+  of spam, snoozing or deleting it there and emptying the folder ask again; spam that arrives by itself counts
+  once the answer is older than ten minutes and the list or mail is opened again. With more than 200 mails
+  from these senders in spam, the label can be missing for the later ones.
 - The rows ask together (`src/lib/batched.ts`), so loading a page costs one request, one more for every
   further 16 calls (Stalwart's default `maxMethodCalls`), and the answers are cached per account, address
   and date; the reading pane reuses them.

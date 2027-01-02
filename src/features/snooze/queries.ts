@@ -12,6 +12,7 @@ import { mailKey } from "@/lib/mail-id";
 import { findRole } from "@/lib/mailboxes";
 import { mailboxesKey, patchCachedEmails } from "@/mail-core/accounts";
 import { useWaiting } from "@/mail-core/scheduled-mails";
+import { refreshAfterMove } from "@/mail-core/sender-history";
 import { RESURFACED, type Snooze } from "../../../server/snooze/snooze";
 
 export { RESURFACED, type Snooze };
@@ -134,6 +135,7 @@ export const useSnoozeActions = () => {
         // Back again before: put away anew, it is no longer "wieder vorgelegt".
         await moveEmails(client, accountId, ids, from, to, { [RESURFACED]: null });
       } finally {
+        refreshAfterMove(queryClient, accountId, [from]);
         await settle(accountId);
       }
       return async () => {
@@ -141,6 +143,7 @@ export const useSnoozeActions = () => {
           await moveEmails(client, accountId, ids, to, from);
           await send("POST", "/remove", { accountId, emailIds: ids });
         } finally {
+          refreshAfterMove(queryClient, accountId, [from]);
           await settle(accountId);
         }
       };

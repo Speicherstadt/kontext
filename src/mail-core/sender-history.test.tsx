@@ -229,6 +229,39 @@ describe("Frühere Mails im Spam", () => {
     expect(seen).not.toContain(false);
   });
 
+  it("zeigt beim Nachladen den jüngsten Stand des Spam-Ordners, keinen älteren aus dem Cache", async () => {
+    server.spamSince = null;
+    const queryClient = new QueryClient();
+    const key = (before: string) => ["sender-history", "a", SPAMMER, before];
+    // Die Liste fragte zuerst, danach die geöffnete ältere Mail; nach „Spam leeren“ lud nur die Liste neu.
+    queryClient.setQueryData(
+      key("2026-12-12T03:00:00Z"),
+      { earlier: false, spamSince: null },
+      { updatedAt: 2000 },
+    );
+    queryClient.setQueryData(
+      key("2026-12-11T03:00:00Z"),
+      { earlier: false, spamSince: "2026-11-30T09:00:00Z" },
+      { updatedAt: 1000 },
+    );
+    const third = mail("third", SPAMMER, "2026-12-10T03:00:00Z");
+    const seen: boolean[] = [];
+    const { result } = renderHook(
+      () => {
+        const historyOf = useSenderHistories([third]);
+        seen.push(historyOf("a/third").earlierSpam);
+        return historyOf;
+      },
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        ),
+      },
+    );
+    await waitFor(() => expect(result.current("a/third").firstContact).toBe(true));
+    expect(seen).not.toContain(true);
+  });
+
   it("verschwindet, wenn der Spam-Ordner sich ändert und neu gefragt wird", async () => {
     const queryClient = new QueryClient();
     const { result } = renderHook(() => useSenderHistories(mails), {
