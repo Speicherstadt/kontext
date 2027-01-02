@@ -87,6 +87,19 @@ describe("the links of a calendar for people outside", () => {
     await vi.waitFor(() => expect(shown).toHaveBeenCalledWith("Link angelegt"));
   });
 
+  it("creates nothing either when Enter settles a day that does not exist", async () => {
+    open([], { created: { l: { id: "l2" } } });
+    const day = screen.getByRole("combobox", { name: /^Gültig bis/ });
+    fireEvent.change(screen.getByLabelText("Bezeichnung"), { target: { value: "Verein" } });
+    fireEvent.focus(day);
+    fireEvent.change(day, { target: { value: "31.06.2027" } });
+    fireEvent.keyDown(day, { key: "Enter" });
+    expect((await screen.findByRole("alert")).textContent).toContain("Diesen Tag gibt es nicht");
+    // Ein zweites Enter im Feld sendet das Formular.
+    fireEvent.submit(day.closest("form")!);
+    expect(call.mock.calls.filter(([method]) => method === "x:CalendarLink/set")).toEqual([]);
+  });
+
   it("says in which year a link was last fetched", async () => {
     open([link({ lastUsedAt: "2025-10-29T16:24:00Z" })]);
     const row = await screen.findByRole("listitem");

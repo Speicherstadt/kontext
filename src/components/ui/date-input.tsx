@@ -31,7 +31,7 @@ export type DateInputProps = {
   max?: string;
   className?: string;
   /**
-   * Beim Verlassen: ob der getippte Text ein Tag war. Sonst ist er verworfen („31.06.“), und wo ein
+   * Beim Verlassen und mit Enter: ob der getippte Text ein Tag war. Sonst ist er verworfen („31.06.“), und wo ein
    * leeres Feld etwas anderes bedeutet, muss das Formular es sagen.
    */
   onSettled?: (read: boolean) => void;
@@ -68,15 +68,20 @@ const DateField = ({
   const problem = rangeProblem(value, min, max);
   useEffect(() => inputRef.current?.setCustomValidity(problem), [problem]);
 
+  const settle = () => {
+    const read = field.settle();
+    onSettled?.(read);
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      field.settle();
+      settle();
       setOpen(true);
     } else if (event.key === "Enter" && field.typing && !event.ctrlKey && !event.metaKey) {
       // The typed day counts before Enter sends the form, which would still see the old one.
       event.preventDefault();
-      field.settle();
+      settle();
     }
   };
 
@@ -95,10 +100,7 @@ const DateField = ({
             value={field.text}
             disabled={disabled}
             onChange={(event) => field.type(event.target.value)}
-            onBlur={() => {
-              const read = field.settle();
-              onSettled?.(read);
-            }}
+            onBlur={settle}
             onKeyDown={onKeyDown}
             className="h-full pr-9 tabular-nums"
           />

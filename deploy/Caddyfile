@@ -21,8 +21,8 @@
 		# ({remote_host} war dort leer, caddyhttp/replacer.go).
 		0rtt off
 	}
-	# Fehler (502, solange Stalwart neu startet) schreibt Caddy mit der Adresse ins Log. Die eines
-	# Kalender-Links ist geheim; auch Stalwart schwärzt sie (crates/http/src/calendar_feed.rs).
+	# Die Adresse eines Kalender-Links ist geheim und steht nicht im Log; auch Stalwart schwärzt sie
+	# (crates/http/src/calendar_feed.rs).
 	log {
 		format filter {
 			request>uri regexp /calfeed/[^?]+ /calfeed/[redacted]

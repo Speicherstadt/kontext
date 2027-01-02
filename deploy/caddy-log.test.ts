@@ -1,5 +1,5 @@
 // @vitest-environment node
-/** Geheime Adressen in Caddys Log (deploy/Caddyfile mit dem echten Caddy), wenn ein Dienst fehlt. */
+/** Die geheime Adresse eines Kalender-Links steht nicht in Caddys Log (deploy/Caddyfile, echter Caddy). */
 import { type ChildProcess, spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, get } from "node:http";
@@ -35,7 +35,6 @@ let log = "";
 beforeAll(async () => {
   const [http, https, down] = [await freePort(), await freePort(), await freePort()];
   port = http;
-  // Kein Dienst läuft: so wie Stalwart bei einem Neustart oder Update.
   const text = readFileSync(join(import.meta.dirname, "Caddyfile"), "utf8")
     .replace(/ (kontext|stalwart|livekit|schreibzeug):\d+/g, ` 127.0.0.1:${down}`)
     .replace(
@@ -66,7 +65,7 @@ afterAll(() => {
   removeTempDir(root);
 });
 
-it("attack: a calendar link's secret is not in Caddy's log while Stalwart is down (#871)", async () => {
+it("keeps a calendar link's secret out of Caddy's log (#871)", async () => {
   const secret = "pwzrojmbtmvsiejcc6a3zrpefj";
   expect(await status(port, `/calfeed/jwilc2t3k0ab-${secret}.ics`)).toBe(502);
   await expect.poll(() => log).toContain("/calfeed/");

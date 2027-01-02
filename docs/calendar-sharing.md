@@ -69,6 +69,7 @@ A link lets someone outside subscribe to a calendar, for example your tax adviso
 | *Busy times only* (default) | when you are busy, no titles, places or notes |
 | *With details* | also title, place, notes, categories and the link to a video meeting; private events only as busy |
 
+- **In *Manage calendars*,** “Link for people outside” under a calendar's name shows that a link is valid right now.
 - **Anyone with the address** sees the calendar, so treat it like a password.
 - **Never shown:** attendees, and events another program marked as confidential.
 - **Past events:** up to about a year back.

@@ -5,7 +5,7 @@
  * (src/jmap/calendar-links.ts).
  */
 import { Copy, RefreshCw, Trash2 } from "lucide-react";
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { type ComponentProps, type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
 import { DateInput } from "@/components/ui/date-input";
@@ -49,6 +49,24 @@ const linkState = ({ detail, expiresAt, lastUsedAt }: CalendarLink): string => {
     .filter(Boolean)
     .join(" · ");
 };
+
+/** Ein Knopf an einem Link; vorgelesen wird dazu, an welchem. */
+const RowButton = ({
+  label,
+  name,
+  ...button
+}: Pick<ComponentProps<typeof Button>, "ref" | "onClick" | "children"> & {
+  label: string;
+  name: string;
+}) => (
+  <Button
+    variant="ghost"
+    size="iconSm"
+    aria-label={`${label}: ${name}`}
+    title={label}
+    {...button}
+  />
+);
 
 const LinkRow = ({
   link,
@@ -116,34 +134,20 @@ const LinkRow = ({
           </>
         ) : null}
       </span>
-      <Button
+      <RowButton
         ref={copyButton}
-        variant="ghost"
-        size="iconSm"
+        label={m.calendar_link_copy()}
+        name={name}
         onClick={() => void copy()}
-        aria-label={`${m.calendar_link_copy()}: ${name}`}
-        title={m.calendar_link_copy()}
       >
         <Copy size={16} />
-      </Button>
-      <Button
-        variant="ghost"
-        size="iconSm"
-        onClick={() => void askRenew()}
-        aria-label={`${m.calendar_link_renew()}: ${name}`}
-        title={m.calendar_link_renew()}
-      >
+      </RowButton>
+      <RowButton label={m.calendar_link_renew()} name={name} onClick={() => void askRenew()}>
         <RefreshCw size={16} />
-      </Button>
-      <Button
-        variant="ghost"
-        size="iconSm"
-        onClick={() => void askRemove()}
-        aria-label={`${m.calendar_link_delete()}: ${name}`}
-        title={m.calendar_link_delete()}
-      >
+      </RowButton>
+      <RowButton label={m.calendar_link_delete()} name={name} onClick={() => void askRemove()}>
         <Trash2 size={16} />
-      </Button>
+      </RowButton>
     </li>
   );
 };

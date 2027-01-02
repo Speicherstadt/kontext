@@ -43,6 +43,7 @@ People can give someone without an account a [link to a calendar](calendar-shari
 
 - **Turned off,** no link answers any more, also those of shared mailboxes, and nobody can create one.
 - **Turned on again,** the existing links work as before.
+- **On, but the entry is missing?** A server set up before Stalwart 1.4.0 also needs [new rights in the default roles](installation-updates.md#calendar-links).
 
 ## Report phishing { #phishing }
 
