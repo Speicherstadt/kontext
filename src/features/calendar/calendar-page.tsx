@@ -115,6 +115,28 @@ const Loading = () => (
   </div>
 );
 
+/** In der Seitenleiste: die ersten offenen Einladungen des gezeigten Zeitraums. */
+const OpenInvitations = ({ invitations }: { invitations: CalendarEvent[] }) => (
+  <div className="mt-auto flex flex-col gap-2 rounded-xl border border-border bg-bg px-3.5 py-3">
+    <span className="text-[12px] text-muted">
+      {invitations.length === 1 ? "1 offene Einladung" : `${invitations.length} offene Einladungen`}
+    </span>
+    {invitations.slice(0, 3).map((event) => (
+      <Link
+        key={event.id}
+        to="/calendar"
+        search={(prev) => ({ ...prev, event: event.id })}
+        className="flex flex-col text-fg no-underline"
+      >
+        <span className="font-medium">{event.title}</span>
+        <span className="text-[13px] text-muted">
+          {toLocal(eventTimes(event).start).slice(0, 16).replace("T", " ")}
+        </span>
+      </Link>
+    ))}
+  </div>
+);
+
 const weekFrom = (first: string): string[] =>
   Array.from({ length: 7 }, (_, index) => addDays(first, index));
 
@@ -323,28 +345,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
           resets={resets}
         />
         <CalendarList onManage={() => setManaging(true)} />
-        {invitations.length > 0 ? (
-          <div className="mt-auto flex flex-col gap-2 rounded-xl border border-border bg-bg px-3.5 py-3">
-            <span className="text-[12px] text-muted">
-              {invitations.length === 1
-                ? "1 offene Einladung"
-                : `${invitations.length} offene Einladungen`}
-            </span>
-            {invitations.slice(0, 3).map((event) => (
-              <Link
-                key={event.id}
-                to="/calendar"
-                search={(prev) => ({ ...prev, event: event.id })}
-                className="flex flex-col text-fg no-underline"
-              >
-                <span className="font-medium">{event.title}</span>
-                <span className="text-[13px] text-muted">
-                  {toLocal(eventTimes(event).start).slice(0, 16).replace("T", " ")}
-                </span>
-              </Link>
-            ))}
-          </div>
-        ) : null}
+        {invitations.length > 0 ? <OpenInvitations invitations={invitations} /> : null}
       </aside>
       <main className="flex h-full min-w-0 flex-1 flex-col">
         {header}
