@@ -141,7 +141,7 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 - **Menüs (`src/components/ui/menu.tsx`) und Popover (`src/components/ui/popover.tsx`):** nicht modal (`MenuRoot`;
   `PopoverRoot` behält den Standard von Radix): Ein modales Menü versteckt die Seite per `aria-hidden`, deren Links aber
   fokussierbar bleiben (axe: `aria-hidden-focus`). `Escape` schließt es und gibt den Fokus an den Knopf zurück. Hat
-  nach einer Wahl schon etwas anderes den Fokus, etwa eine Rückfrage, bleibt er dort. Ein Klick oder Tipp neben
+  nach einer Wahl im Menü schon etwas anderes den Fokus, etwa eine Rückfrage, bleibt er dort. Ein Klick oder Tipp neben
   ein offenes Menü oder Popover (Glocke, Reaktionen, Farbwahl) schließt es nur: Der Klick erreicht nicht, was dort
   liegt (am Handy öffnet keine Mail), der Fokus bleibt, wo der Druck ihn hingesetzt hat. Was schon auf
   das Drücken reagiert, wirkt weiter, etwa ein anderer Menüknopf; ein Rechtsklick auf die nächste Zeile öffnet deren
