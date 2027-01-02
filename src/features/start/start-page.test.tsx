@@ -154,6 +154,21 @@ describe("Startseite", () => {
     within(tile("Neue Mails")).getByText("Keine neuen Mails.");
   });
 
+  it("bietet unter den Kacheln an, was man dann tun kann, mit der Taste dafür", () => {
+    const { unmount } = render(<StartPage />);
+    fireEvent.click(screen.getByRole("button", { name: /^C\s*Neue Mail$/ }));
+    expect(state.current.navigate).toHaveBeenCalledWith({
+      to: "/mail",
+      search: { compose: "new" },
+    });
+    screen.getByRole("button", { name: /Alles durchsuchen$/ });
+    screen.getByRole("button", { name: /Tastaturkürzel anzeigen$/ });
+    unmount();
+    state.current.feed.mails = [mail("1", "Angebot")];
+    render(<StartPage />);
+    expect(screen.queryByRole("button", { name: /Alles durchsuchen$/ })).toBeNull();
+  });
+
   it("sagt nicht „Alles erledigt“, solange etwas lädt oder nicht antwortet", () => {
     state.current.tasks.isPending = true;
     const { unmount } = render(<StartPage />);

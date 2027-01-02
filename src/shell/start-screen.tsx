@@ -83,9 +83,10 @@ const TilesPlaceholder = () => (
   <div className="flex h-full min-w-0 flex-1 flex-col">
     <Loading className="min-h-0 flex-1 overflow-hidden">
       <div aria-hidden="true" className={cn(START_PAGE, "pb-0")}>
-        <div className="flex h-18 flex-col gap-3 pt-1 md:h-13">
+        <div className="flex h-22 flex-col pt-1">
           <Bar className="h-5 w-52 rounded-md" />
-          <Bar className="w-72 max-w-full" />
+          <Bar className="mt-3 w-32" />
+          <Bar className="mt-auto mb-1 w-72 max-w-full" />
         </div>
         <div className="flex flex-col gap-4">
           {expectedTiles(tileChoice.get(), tileRows.get()).map(({ id, rows }) => (

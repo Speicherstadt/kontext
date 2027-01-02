@@ -1,7 +1,7 @@
 /** The frame of every logged-in page: the app rail on the left (desktop), the page beside it. */
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Keyboard, LogOut, Phone, Search, Settings, ShieldUser } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { useAuth } from "@/auth/auth";
 import { useSession } from "@/auth/session";
 import { useIsCompanyAdmin } from "@/company-core/queries";
@@ -11,6 +11,7 @@ import {
   useNavItems,
   usePhoneNav,
 } from "@/components/shell/nav-items";
+import { closeHelp, openHelp, useHelpOpen } from "@/components/shell/open-help";
 import { openSearch } from "@/components/shell/open-search";
 import { TabBarProvider } from "@/components/shell/tab-bar-slot";
 import { ShortcutsDialog } from "@/components/shortcuts-dialog";
@@ -226,13 +227,13 @@ const ShellFrame = ({ children, bell, notice }: ShellProps) => {
   useVisibleHeight();
   useRememberPlaces();
   const navigate = useNavigate();
-  const [help, setHelp] = useState(false);
+  const help = useHelpOpen();
   // "?" shows all shortcuts, 0 opens the start page, 1–6 switch between the apps.
   const items = useNavItems();
   const targetOf = useAppTarget();
   useShortcuts(
     {
-      "?": () => setHelp(true),
+      "?": openHelp,
       ...Object.fromEntries(
         items.map(({ to }, index) => [String(index), () => void navigate(targetOf(to))]),
       ),
@@ -245,13 +246,13 @@ const ShellFrame = ({ children, bell, notice }: ShellProps) => {
       <OfflineBar />
       {notice}
       <div className="flex min-h-0 flex-1">
-        <Rail onHelp={() => setHelp(true)} bell={bell} />
+        <Rail onHelp={openHelp} bell={bell} />
         {/* Was am Handy beim Öffnen und Schließen gleitet (screen-motion.ts). */}
         <div data-screens className="flex min-w-0 flex-1">
           <TabBarProvider tabBar={<ShellTabBar />}>{children}</TabBarProvider>
         </div>
       </div>
-      <ShortcutsDialog open={help} onOpenChange={setHelp} />
+      <ShortcutsDialog open={help} onOpenChange={(open) => !open && closeHelp()} />
       <GlobalSearch />
       <Tour />
     </div>

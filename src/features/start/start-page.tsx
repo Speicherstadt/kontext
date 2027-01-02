@@ -5,8 +5,11 @@
 import { useNavigate } from "@tanstack/react-router";
 import { CircleCheck, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
+import { openHelp } from "@/components/shell/open-help";
+import { openSearch } from "@/components/shell/open-search";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Button } from "@/components/ui/button";
+import { ShortcutKeys } from "@/components/ui/kbd";
 import { useShortcuts } from "@/components/use-shortcuts";
 import { firstName } from "@/lib/chat";
 import { LOCALE } from "@/lib/locale";
@@ -47,10 +50,9 @@ const amount = (
   many: (input: { count: number | string }) => string,
 ) => (count === 1 ? one() : many({ count }));
 
-/** „✓ Alles erledigt · Nächster Termin: …“, immer einzeilig: Darunter soll nichts verrutschen. */
+/** „✓ Alles erledigt · Nächster Termin: …“; der Termin ist gekürzt, wenn er nicht in die Zeile passt. */
 const AllDone = ({ data: { next, shown, today } }: { data: StartData }) => (
-  // Am Handy bis an den Rand: Der Knopf zum Anpassen steht darüber.
-  <span className="-mr-12 flex min-w-0 items-center gap-1.5 md:mr-0 md:ml-0.5">
+  <span className="flex min-w-0 items-center gap-1.5">
     <CircleCheck size={16} aria-hidden="true" className="shrink-0 text-success" />
     <span className="shrink-0 font-medium text-fg">{m.start_done()}</span>
     {next && shown.includes("events") ? (
@@ -63,7 +65,7 @@ const AllDone = ({ data: { next, shown, today } }: { data: StartData }) => (
 );
 
 /** „3 Termine, 7 neue Mails, 1 überfällige Aufgabe“, nur aus Kacheln, die zu sehen sind. */
-const Summary = ({ data }: { data: StartData }) => {
+const Facts = ({ data }: { data: StartData }) => {
   const { shown, events, mails, mailCount, overdue } = data;
   const facts = [
     shown.includes("events") && events.length
@@ -74,57 +76,48 @@ const Summary = ({ data }: { data: StartData }) => {
       : "",
   ].filter(Boolean);
   const late = shown.includes("tasks") && overdue > 0;
-  const empty = !facts.length && !late;
-  if (empty && !data.done)
-    // Am Handy eine eigene Zeile: Sie ist schon da, ehe feststeht, was darin steht.
-    return shown.some((id) => data.stateOf(id).isPending) ? (
-      <span aria-hidden="true" className="block md:hidden">
-        {"\u00a0"}
-      </span>
-    ) : null;
   return (
     <>
-      <span aria-hidden="true" className="hidden whitespace-pre md:inline">
-        {" · "}
-      </span>
-      {empty ? (
-        <AllDone data={data} />
-      ) : (
-        <span className="block">
-          {facts.join(", ")}
-          {facts.length && late ? ", " : ""}
-          {late ? (
-            <span className="font-semibold text-danger">
-              {amount(overdue, m.start_sum_overdue_one, m.start_sum_overdue)}
-            </span>
-          ) : null}
+      {facts.join(", ")}
+      {facts.length && late ? ", " : ""}
+      {late ? (
+        <span className="font-semibold text-danger">
+          {amount(overdue, m.start_sum_overdue_one, m.start_sum_overdue)}
         </span>
-      )}
+      ) : null}
     </>
   );
 };
 
 const Header = ({ data, onCustomize }: { data: StartData; onCustomize: () => void }) => {
   return (
-    <header className="flex items-start gap-3">
-      <div className="min-w-0 flex-1">
-        <h1 className="m-0 text-[22px] leading-tight font-semibold">
-          {greeting(data.now, firstName(data.people.find(({ id }) => id === data.me)?.name ?? ""))}
-        </h1>
-        <p className="m-0 mt-1 text-[14px] text-muted md:flex">
-          <span className="shrink-0">{longDay.format(data.now)}</span>
-          <Summary data={data} />
-        </p>
+    <header className="flex flex-col gap-4">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <h1 className="m-0 text-[22px] leading-7 font-semibold">
+            {greeting(
+              data.now,
+              firstName(data.people.find(({ id }) => id === data.me)?.name ?? ""),
+            )}
+          </h1>
+          <p className="m-0 mt-1 text-[14px] leading-5 text-muted">{longDay.format(data.now)}</p>
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          title={m.start_customize()}
+          aria-label={m.start_customize()}
+          onClick={onCustomize}
+        >
+          <SlidersHorizontal size={20} />
+        </Button>
       </div>
-      <Button
-        variant="ghost"
-        size="icon"
-        title={m.start_customize()}
-        aria-label={m.start_customize()}
-        onClick={onCustomize}
-      >
-        <SlidersHorizontal size={20} />
-      </Button>
+      {/* Auch leer da, schon beim Laden: Was später darin steht, verschiebt keine Kachel. */}
+      {data.shown.length > 0 ? (
+        <p className="m-0 min-h-5 text-[14px] leading-5 text-muted">
+          {data.done ? <AllDone data={data} /> : <Facts data={data} />}
+        </p>
+      ) : null}
     </header>
   );
 };
@@ -191,12 +184,32 @@ const StartTileView = ({ id, data }: { id: StartTile; data: StartData }) => {
   }
 };
 
+/** Was man tun kann, wenn nichts ansteht, mit der Taste dafür; ohne Tastatur bleibt es weg. */
+const Shortcuts = ({ onCompose }: { onCompose: () => void }) => (
+  <ul className="m-0 -mx-3 hidden list-none flex-wrap gap-x-2 p-0 pointer-fine:flex">
+    {(
+      [
+        ["compose", m.mail_compose(), onCompose],
+        ["searchAll", m.search_all_open(), openSearch],
+        ["help", m.shortcuts_open(), openHelp],
+      ] as const
+    ).map(([action, label, onClick]) => (
+      <li key={action}>
+        <Button variant="ghost" size="sm" className="font-normal" onClick={onClick}>
+          <ShortcutKeys action={action} /> {label}
+        </Button>
+      </li>
+    ))}
+  </ul>
+);
+
 export const StartPage = () => {
   const data = useStart();
   const navigate = useNavigate();
   const [customizing, setCustomizing] = useState(false);
   const customize = () => setCustomizing(true);
-  useShortcuts({ c: () => void navigate({ to: "/mail", search: { compose: "new" } }) });
+  const compose = () => void navigate({ to: "/mail", search: { compose: "new" } });
+  useShortcuts({ c: compose });
   return (
     <div className="flex h-full min-w-0 flex-1 flex-col">
       <main className="min-h-0 flex-1 overflow-y-auto">
@@ -214,6 +227,7 @@ export const StartPage = () => {
               ))}
             </div>
           )}
+          {data.done ? <Shortcuts onCompose={compose} /> : null}
         </div>
       </main>
       <TabBar />
