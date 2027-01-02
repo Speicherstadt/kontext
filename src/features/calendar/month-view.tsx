@@ -50,7 +50,7 @@ export const MonthView = ({
   const month = selected.slice(0, 7);
   const { hints, describedBy } = useDayMarks({ selected, today });
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="enter-fade flex min-h-0 flex-1 flex-col">
       {hints}
       <div className="grid grid-cols-7 border-b border-border">
         {WEEKDAYS.map((day) => (

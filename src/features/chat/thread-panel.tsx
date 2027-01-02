@@ -116,7 +116,7 @@ export const ThreadPanel = ({
   return (
     <aside
       aria-label={m.chat_thread()}
-      className="flex h-full min-h-0 w-full flex-col border-border bg-bg lg:w-[400px] lg:shrink-0 lg:border-l"
+      className="enter-content flex h-full min-h-0 w-full flex-col border-border bg-bg lg:w-[400px] lg:shrink-0 lg:border-l"
     >
       <ThreadHeader title={title} focusBack={!desktop} onClose={onClose} />
       <div

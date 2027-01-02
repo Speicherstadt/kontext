@@ -114,6 +114,25 @@ export const isFocusLost = () => {
   return !active || active === document.body || active.matches(DIALOG);
 };
 
+/** So lange darf die Ansicht auf sich warten lassen; später zöge der Fokus unerwartet um. */
+const APPEARS_WITHIN_MS = 1000;
+
+/**
+ * Am Handy erscheint die Liste erst mit dem Übergang dorthin (src/shell/screen-motion.ts), kurz nachdem
+ * der offene Eintrag verschwunden ist: Bis dahin ist noch kein Ersatz zu sehen.
+ */
+const holdFocusOnceShown = (owner: HTMLElement, standIns: HTMLElement[]) => {
+  const observer = new MutationObserver(() => {
+    if (!isFocusLost() || holdFocus(owner, standIns)) stop();
+  });
+  const timer = setTimeout(() => observer.disconnect(), APPEARS_WITHIN_MS);
+  const stop = () => {
+    observer.disconnect();
+    clearTimeout(timer);
+  };
+  observer.observe(document.body, { subtree: true, attributeFilter: ["class"] });
+};
+
 /**
  * Fokussiert `owner` oder, wenn es ihn nicht mehr gibt, den ersten Ersatz. Was eine Rückfrage
  * löscht, verschwindet oft erst mit der Antwort des Servers. Deshalb schaut es weiter zu:
@@ -135,7 +154,8 @@ export const holdFocus = (owner: HTMLElement, standIns: HTMLElement[]): boolean 
     if (target.isConnected) return;
     stop();
     // Ging der ganze Dialog um das Ziel, gibt er den Fokus im nächsten Takt selbst zurück.
-    if (isFocusLost() && !target.closest(DIALOG)) holdFocus(target, standIns);
+    if (!isFocusLost() || target.closest(DIALOG)) return;
+    if (!holdFocus(target, standIns)) holdFocusOnceShown(target, standIns);
   });
   // Ist das Ziel schon weg, hat Radix den Fokus gesetzt (siehe oben); dann entscheidet `observer`.
   const onMoved = () => {

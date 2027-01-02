@@ -52,7 +52,7 @@ export const AgendaView = ({ days, today, events, tasks = [], isInvitation }: Pr
 
   return (
     // Am Handy unten Platz für „+“ (calendar-page.tsx), wie in den anderen Ansichten.
-    <div className="min-h-0 flex-1 overflow-y-auto max-md:pb-24">
+    <div className="enter-fade min-h-0 flex-1 overflow-y-auto max-md:pb-24">
       <ol aria-label={m.calendar_agenda()} className="m-0 list-none p-0">
         {busy.map(({ day, list, due }) => (
           <li key={day} className="border-b border-border px-4 py-3 md:px-5">

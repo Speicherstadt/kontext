@@ -258,7 +258,7 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
   test("„Zurück“ im Ordner-Bildschirm führt in die Liste über alle Postfächer zurück @phone", async ({
     page,
   }) => {
-    const back = page.getByRole("link", { name: "Zurück", exact: true });
+    const back = page.getByRole("link", { name: /^Zurück / });
 
     await page.goto("/mail/all/flagged?folders=true");
     await back.click();

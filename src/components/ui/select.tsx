@@ -186,7 +186,7 @@ export const Select = <T extends string>({
           sideOffset={6}
           collisionPadding={8}
           className={cn(
-            "z-50 max-h-[min(70dvh,var(--radix-select-content-available-height))] min-w-[max(var(--radix-select-trigger-width),12rem)] max-w-[calc(100vw-16px)]",
+            "enter-pop z-50 max-h-[min(70dvh,var(--radix-select-content-available-height))] min-w-[max(var(--radix-select-trigger-width),12rem)] max-w-[calc(100vw-16px)]",
             "overflow-hidden rounded-xl border border-border bg-bg text-[14px] text-fg shadow-lg",
           )}
         >

@@ -256,7 +256,7 @@ export const ActionSheet = ({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={close}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/40" />
+        <DialogPrimitive.Overlay className="enter-fade fixed inset-0 z-40 bg-black/40" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
           data-opener={opener}
@@ -272,7 +272,7 @@ export const ActionSheet = ({
             if (document.activeElement === document.body)
               document.getElementById(opener)?.focus({ preventScroll: true });
           }}
-          className="fixed inset-x-0 bottom-[var(--keyboard-height,0px)] z-50 flex flex-col gap-2 rounded-t-2xl border border-border bg-bg px-3 pt-2 pb-[max(env(safe-area-inset-bottom),12px)] shadow-xl outline-none"
+          className="enter-dialog fixed inset-x-0 bottom-[var(--keyboard-height,0px)] z-50 flex flex-col gap-2 rounded-t-2xl border border-border bg-bg px-3 pt-2 pb-[max(env(safe-area-inset-bottom),12px)] shadow-xl outline-none"
         >
           <span aria-hidden="true" className="mx-auto mb-1 h-1 w-10 rounded-full bg-border" />
           <DialogPrimitive.Title className="sr-only">
