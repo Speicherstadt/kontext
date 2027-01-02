@@ -70,7 +70,9 @@ export type CompanyDeps = {
   /** Mails beim Versand verschlüsseln: Stalwart's encryption gateway (encryption-gateway.ts). */
   encryptionGateway?: import("./encryption-gateway").EncryptionGateway;
   /** Exchange und ActiveSync: `x:Exchange.enable` (exchange.ts). */
-  exchange?: import("./exchange").Exchange;
+  exchange?: import("./setting-switch").SettingSwitch;
+  /** Kalender-Links für Externe: `x:Calendar.publishEnable` (calendar-links.ts). */
+  calendarLinks?: import("./setting-switch").SettingSwitch;
   /** Räume und Geräte (`x:Account` mit `@type: "Resource"`, resources.ts). */
   resources?: import("./resources").Resources;
   /** The Datensicherung, through files the host reads and writes (backup.ts). */

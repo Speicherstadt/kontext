@@ -371,7 +371,7 @@ test.describe("Signatur als HTML", () => {
     page,
   }) => {
     test.setTimeout(60_000);
-    await loginAt(page, "/settings?section=company-signature", "jonas");
+    await loginAt(page, "/admin?section=company-signature", "jonas");
     await pasteSource(page, SOURCE);
     await expect(page.locator("section[aria-label='Vorschau']")).toContainText("Anna Weber");
     const apply = async () => {

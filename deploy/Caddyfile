@@ -21,6 +21,13 @@
 		# ({remote_host} war dort leer, caddyhttp/replacer.go).
 		0rtt off
 	}
+	# Die Adresse eines Kalender-Links ist geheim und steht nicht im Log; auch Stalwart schwärzt sie
+	# (crates/http/src/calendar_feed.rs).
+	log {
+		format filter {
+			request>uri regexp /calfeed/[^?]+ /calfeed/[redacted]
+		}
+	}
 }
 
 # Hinter jedem reverse_proxy: nur die Adresse, die Caddy geprüft hat, zählt, damit kein Client eine
@@ -72,6 +79,17 @@
 		}
 	}
 
+	# Kalender-Links für Externe ohne Konto: nur die Dateien /calfeed/<id>-<secret>.ics (FEED_PATH in
+	# crates/scheduling/src/publish.rs, Stalwart 1.4.0). rewrite fragt Stalwart nach genau der
+	# geprüften Datei.
+	@calendar_link path_regexp feed ^/calfeed/([\w-]+\.ics)$
+	handle @calendar_link {
+		rewrite * /calfeed/{re.feed.1}
+		reverse_proxy stalwart:8080 {
+			import client_address
+		}
+	}
+
 	# Exchange (EWS, MAPI über HTTP, ActiveSync, Offline-Adressbuch, Autodiscover): Stalwart prüft
 	# das erste Pfadsegment ohne Groß-/Kleinschreibung (crates/common/src/config/exchange.rs,
 	# crates/http/src/request.rs). ActiveSync-Ping hält Verbindungen bis maxHeartbeat offen; Caddy
@@ -108,7 +126,7 @@
 		# Downloads und Chat-Dateien bringen "sandbox" mit, das diese nicht ersetzen darf. Im
 		# Verteiler steht Schreibzeug ohne Schema darin; eine Quelle ohne Schema gilt für das der
 		# Seite, also https (CSP Level 3, "Does url match expression in origin with redirect count?").
-		?Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; frame-src 'self' blob: {$SCHREIBZEUG_URL:https://schreibzeug.internal}; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+		?Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-src 'self' blob: {$SCHREIBZEUG_URL:https://schreibzeug.internal}; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 	}
 }
 

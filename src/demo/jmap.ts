@@ -4,6 +4,7 @@
  * there, every change accepted – so every screen opens.
  */
 import { CAPABILITIES } from "@/jmap/client";
+import { calendarLinkGet, calendarLinkSet } from "./calendar-links";
 import { collectionGet, collectionSet } from "./collections";
 import { cardGet, cardQuery, cardSet } from "./contacts";
 import { emailCopy, emailGet, emailQuery, emailSet, threadGet } from "./emails";
@@ -179,6 +180,8 @@ const METHODS: Record<string, Method> = {
   "Principal/query": principalQuery,
   "Principal/get": principalGet,
   "Principal/getAvailability": principalAvailability,
+  "x:CalendarLink/get": calendarLinkGet,
+  "x:CalendarLink/set": calendarLinkSet,
   "x:CalendarSettings/get": (store) => ({
     accountId: store.user ?? "",
     state: String(store.state),

@@ -110,15 +110,21 @@ export const useSeal = (channel: Pick<Channel, "id" | "confidential">) => {
   );
 };
 
-/** Local addresses of a message's files, opened here; empty until they are. */
-export const useSealedUrls = (files: ChatFile[], enabled: boolean) => {
+/**
+ * Eine hier entschlüsselte Datei: die Adresse zum Anzeigen und die Daten selbst, denn die CSP des
+ * Servers lässt `fetch` auf keine `blob:`-Adresse.
+ */
+export type OpenedFile = { url: string; blob: Blob };
+
+/** A message's files, opened here; empty until they are. */
+export const useSealedFiles = (files: ChatFile[], enabled: boolean) => {
   const key = useUnlockedKey();
   const ids = files.map((file) => file.id).join(",");
   const { data } = useQuery({
     queryKey: ["chat", "sealed-files", ids, key?.getFingerprint()],
     queryFn: async () => {
       const { decrypt, readMessage } = await openpgp();
-      const urls: Record<string, string> = {};
+      const openedFiles: Record<string, OpenedFile> = {};
       for (const file of files) {
         const response = await fetch(fileUrl(file.id), { credentials: "same-origin" });
         const { data: bytes } = await decrypt({
@@ -129,9 +135,10 @@ export const useSealedUrls = (files: ChatFile[], enabled: boolean) => {
           format: "binary",
         });
         // Photos stay photos; anything else only downloads (safe-blob.ts).
-        urls[file.id] = URL.createObjectURL(asFile(bytes as Uint8Array<ArrayBuffer>, file.type));
+        const blob = asFile(bytes as Uint8Array<ArrayBuffer>, file.type);
+        openedFiles[file.id] = { url: URL.createObjectURL(blob), blob };
       }
-      return urls;
+      return openedFiles;
     },
     enabled: enabled && Boolean(key) && files.length > 0,
     staleTime: Number.POSITIVE_INFINITY,

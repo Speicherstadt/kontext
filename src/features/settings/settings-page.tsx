@@ -1,9 +1,10 @@
 /**
- * Settings of the own account: name, signatures, out-of-office reply, deputy, mail rules,
- * password and 2FA, who has access, AI agents, look, about Kontext.
+ * Die Einstellungen des eigenen Kontos (`/settings`) und die Verwaltung (`/admin`), was für alle auf
+ * dem Server gilt: links die Übersicht, daneben der offene Bereich.
  */
 
 import { lazy, type ReactNode, Suspense } from "react";
+import { useAdminRight } from "@/company-core/queries";
 import { BackLink } from "@/components/back-link";
 import { NeedsNetwork } from "@/components/needs-network";
 import { AgentsSection } from "@/features/agents/agents-section";
@@ -11,6 +12,7 @@ import { AssistantSection } from "@/features/company/assistant-section";
 import { AuditSection } from "@/features/company/audit-section";
 import { BackupSection } from "@/features/company/backup-section";
 import { BrandingSection } from "@/features/company/branding-section";
+import { CalendarLinksSection } from "@/features/company/calendar-links-section";
 import { ChatSection } from "@/features/company/chat-section";
 import { EmployeesSection } from "@/features/company/employees-section";
 import { EncryptionGatewaySection } from "@/features/company/encryption-gateway-section";
@@ -43,8 +45,10 @@ import { AppearanceSection } from "./appearance-section";
 import { DeputySection } from "./deputy-section";
 import { MaskedEmailSection } from "./masked-email-section";
 import { ProfileSection } from "./profile-section";
+import { useVisibleGroups } from "./section-list";
+import type { Section } from "./sections";
 import { SecuritySection } from "./security-section";
-import { COMPANY_GROUPS, OWN_GROUPS, type Section } from "./settings-groups";
+import { COMPANY_GROUPS, OWN_GROUPS } from "./settings-groups";
 import { SettingsNav } from "./settings-nav";
 import { SignatureDetailsCard } from "./signature-details-card";
 import { SyncSection } from "./sync-section";
@@ -122,6 +126,7 @@ const CONTENT: Record<Section, () => ReactNode> = {
     <>
       <ExternalHintSection />
       <SenderLogosSection />
+      <CalendarLinksSection />
     </>
   ),
   "company-smime": () => <SmimeAuthoritiesSection />,
@@ -160,11 +165,32 @@ const titleOf = (section: Section) =>
     .find((entry) => entry.id === section)!
     .label();
 
-export const SettingsPage = ({ section }: { section: Section | undefined }) => {
-  const current = section ?? "profile";
+const AREAS = {
+  own: { to: "/settings", title: m.nav_settings, first: "profile" },
+  company: { to: "/admin", title: m.nav_admin, first: "employees" },
+} as const;
+
+export const SettingsPage = ({
+  area,
+  section,
+}: {
+  area: keyof typeof AREAS;
+  section: Section | undefined;
+}) => {
+  const denied = useAdminRight() === false && area === "company";
+  // Ohne das Recht steht neben dem Hinweis die eigene Übersicht statt einer leeren.
+  const shown = denied ? "own" : area;
+  const { to, title, first } = AREAS[shown];
+  const groups = useVisibleGroups()[shown];
+  const current = section ?? first;
   return (
     <>
-      <SettingsNav current={current} hiddenOnPhone={Boolean(section)} />
+      <SettingsNav
+        title={title()}
+        groups={groups}
+        current={current}
+        hiddenOnPhone={Boolean(section)}
+      />
       <main
         className={cn(
           "h-full min-w-0 flex-1 overflow-y-auto",
@@ -172,11 +198,15 @@ export const SettingsPage = ({ section }: { section: Section | undefined }) => {
         )}
       >
         <div className="mx-auto flex max-w-[640px] flex-col gap-6 px-4 pt-3 pb-12 md:px-8 md:pt-9">
-          <BackLink to="/settings">{m.nav_settings()}</BackLink>
+          <BackLink to={to}>{title()}</BackLink>
           <h2 className="m-0 text-[22px] font-semibold">{titleOf(current)}</h2>
-          <Suspense fallback={<p className="m-0 text-[14px] text-muted">{m.common_loading()}</p>}>
-            <Content key={current} section={current} />
-          </Suspense>
+          {denied ? (
+            <p className="m-0 text-[14px] text-muted">{m.company_forbidden()}</p>
+          ) : (
+            <Suspense fallback={<p className="m-0 text-[14px] text-muted">{m.common_loading()}</p>}>
+              <Content key={current} section={current} />
+            </Suspense>
+          )}
         </div>
       </main>
     </>

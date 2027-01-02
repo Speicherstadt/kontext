@@ -52,7 +52,7 @@ test.describe("Firmenverwaltung: S/MIME-Stellen", () => {
       ).trust.chain;
     expect(await trust()).toBe("untrusted");
     try {
-      await page.goto("/settings?section=company-smime");
+      await page.goto("/admin?section=company-smime");
       // DER, as .cer files usually come.
       await page
         .getByLabel("Zertifikat einer Stelle hinzufügen")
