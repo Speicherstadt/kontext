@@ -131,7 +131,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
     Auswahlleiste endet jede in der Lücke), oder der Nachbar liegt darüber (`relative`, so das Feld hinter dem × einer
     Adresse).
   - **Behälter mit `overflow`** schneiden die Fläche ab: Eine Leiste, die seitlich scrollt, ist deshalb bei Touch
-    selbst 44 px hoch.
+    selbst 44 px hoch. In der App-Leiste sind die Einträge bei Touch wirklich 44 × 44 px groß und rücken enger
+    zusammen; reicht die Höhe nicht, scrollt sie.
   - **Ausnahmen:** In der Leiste über der Mail bleiben die Symbole 36 px breit; Termine und Aufgaben im
     Zeitraster und im Monat sind so hoch wie ihre Zeit oder Zeile; Links im Fließtext.
   - Eine Ansicht setzt keine eigene Höhe fürs Handy (`h-11 md:h-9`). `src/design-rules.test.ts` prüft die Bausteine und

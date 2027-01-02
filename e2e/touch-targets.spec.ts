@@ -247,6 +247,13 @@ test.describe("Tippziele @phone", () => {
     await expect(page.getByRole("menu")).toHaveCount(0);
   });
 
+  test("gelten für jeden Eintrag der Tab-Leiste", async ({ page }) => {
+    await openInbox(page);
+    const tabs = page.getByRole("navigation", { name: "Apps" }).locator("a, button");
+    await expect(tabs).toHaveCount(5);
+    for (const tab of await tabs.all()) await expectTarget(tab);
+  });
+
   test.describe("im Kontrastmodus", () => {
     test.use({ contextOptions: { forcedColors: "active" } });
     test("bleibt die Fläche unsichtbar und da", async ({ page }) => {
@@ -283,6 +290,22 @@ test.describe("Tippziele am Tablet", () => {
     const search = page.getByRole("combobox", { name: "Suchen", exact: true }).locator("xpath=..");
     expect((await drawn(search)).height).toBe(TARGET);
     expect(await noSidewaysScroll(page)).toEqual([]);
+  });
+
+  test("gelten für jeden Eintrag der App-Leiste, auch im flachen Fenster", async ({ page }) => {
+    await loginAt(page, "/mail", "jonas");
+    const apps = page.getByRole("navigation", { name: "Apps" });
+    await expect(apps.getByRole("link", { name: "Verwaltung", exact: true })).toBeVisible();
+    for (const viewport of [
+      { width: 1180, height: 740 },
+      { width: 844, height: 390 },
+    ]) {
+      await page.setViewportSize(viewport);
+      for (const entry of await apps.locator("a, button").all()) await expectTarget(entry);
+      // Das Zeichen darüber gibt dafür nichts her.
+      const { width, height } = await drawn(apps.getByText("K", { exact: true }));
+      expect({ width, height }).toEqual({ width: 32, height: 32 });
+    }
   });
 
   test("„Auswählen“ über Mails und Kontakten reagiert auf 44 px Höhe", async ({ page }) => {
@@ -332,6 +355,8 @@ test("mit der Maus bleiben Knöpfe und Felder, wie sie sind, auch im schmalen Fe
     expect((await drawn(dialog.getByLabel("Titel"))).height).toBe(36);
     expect((await drawn(dialog.getByRole("button", { name: "Speichern" }))).height).toBe(36);
     expect((await drawn(close)).height).toBe(32);
+    if (viewport.width > 768)
+      expect((await drawn(page.locator("[data-app-bar] a").first())).height).toBe(40);
     expect(await close.evaluate((element) => getComputedStyle(element, "::after").content)).toBe(
       "none",
     );

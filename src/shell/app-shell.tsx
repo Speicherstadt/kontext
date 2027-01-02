@@ -56,7 +56,7 @@ const UserMenu = () => {
           <button
             type="button"
             aria-label={name}
-            className="flex items-center justify-center rounded-full outline-offset-2"
+            className="tap-area flex pointer-coarse:shrink-0 items-center justify-center rounded-full outline-offset-2"
           >
             <AccountAvatar name={name} size={30} />
           </button>
@@ -82,11 +82,12 @@ const UserMenu = () => {
   );
 };
 
+/** Bei Touch 44 px (DESIGN.md, „Tippziele“), auch im flachen Fenster: Dort scrollt die Leiste. */
+const railEntry =
+  "flex size-10 pointer-coarse:size-11 pointer-coarse:shrink-0 items-center justify-center rounded-[10px] hover:bg-hover";
+
 export const railButton = (active: boolean) =>
-  cn(
-    "flex size-10 items-center justify-center rounded-[10px] hover:bg-hover",
-    active ? "bg-subtle text-fg" : "text-muted hover:text-fg",
-  );
+  cn(railEntry, active ? "bg-subtle text-fg" : "text-muted hover:text-fg");
 
 /** The rail's name of an app, with what waits there. */
 const railLabel = (to: string, label: string, badges: AppBadges, unsavedDocuments: boolean) =>
@@ -105,12 +106,12 @@ const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
     <nav
       aria-label={m.nav_apps()}
       data-app-bar
-      // Im flachen Fenster (Handy quer) werden die Einträge erst niedriger, dann scrollt die Leiste.
-      className="hidden h-full w-[60px] shrink-0 flex-col items-center gap-1.5 scroll-py-2 overflow-y-auto border-r border-border bg-side py-3.5 md:flex"
+      // Im flachen Fenster scrollt die Leiste; mit der Maus werden die Einträge vorher niedriger.
+      className="hidden h-full w-[60px] shrink-0 flex-col items-center gap-1.5 pointer-coarse:gap-0.5 scroll-py-2 overflow-y-auto border-r border-border bg-side py-3.5 md:flex"
     >
       <div
         aria-hidden="true"
-        className="mb-3.5 flex size-8 items-center justify-center rounded-lg bg-primary text-[13px] font-semibold text-onprimary"
+        className="mb-3.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-[13px] font-semibold text-onprimary"
       >
         K
       </div>
@@ -123,10 +124,7 @@ const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
               data-tour={appTarget(to)}
               aria-label={railLabel(to, label(), badges, unsaved)}
               aria-current={active ? "page" : undefined}
-              className={cn(
-                "relative flex size-10 items-center justify-center rounded-[10px] hover:bg-hover",
-                active ? "bg-subtle text-fg" : "text-muted",
-              )}
+              className={cn("relative", railEntry, active ? "bg-subtle text-fg" : "text-muted")}
             >
               <Icon size={20} />
               <UnreadBadge count={badges[to] ?? 0} className="top-0.5 right-0.5" />
