@@ -25,4 +25,13 @@ describe("showSignature", () => {
     const stops = [...host.shadowRoot!.querySelectorAll<HTMLElement>("a, b")];
     expect(stops.map((stop) => stop.tabIndex)).toEqual([-1, -1]);
   });
+
+  it("zeigt ein Bild aus dem Internet auch dunkel", () => {
+    const host = document.createElement("div");
+    const src = "https://weber-haustechnik.test/logo.png";
+    showSignature(host, `<p style="color:black"><img src="${src}" alt="Logo"></p>`, true);
+    const root = host.shadowRoot!;
+    expect(root.querySelector("p")!.style.color).toBe("rgb(255, 255, 255)");
+    expect(root.querySelector("img")!.getAttribute("src")).toBe(src);
+  });
 });

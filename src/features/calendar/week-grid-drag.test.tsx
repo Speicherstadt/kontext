@@ -1,81 +1,18 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { Profiler, type ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type CalendarEvent, toLocal } from "@/lib/jscalendar";
-import type { Moved } from "./use-drag";
-import { WeekGrid } from "./week-grid";
-
-const opened = vi.hoisted(() => vi.fn());
-vi.mock("@tanstack/react-router", () => ({
-  Link: ({ children, to, search, params, ...rest }: Record<string, unknown>) => (
-    <a href="/calendar" {...rest} onClick={opened}>
-      {children as never}
-    </a>
-  ),
-  useNavigate: () => vi.fn(),
-}));
-vi.mock("./event-menu", () => ({ EventMenu: ({ children }: { children: ReactNode }) => children }));
-
-const DAYS = ["2026-12-14", "2026-12-15"];
-/** Breite einer Tagesspalte in diesen Tests; eine Stunde ist 56 px hoch, 10:00 liegt bei 560. */
-const COLUMN = 100;
-
-// jsdom rechnet kein Layout: Die Blöcke liegen an ihrem `top`, die Spalte ergibt sich aus x.
-const elementsFromPoint = document.elementsFromPoint;
-beforeEach(() => {
-  document.elementsFromPoint = (x: number) => [
-    document.querySelector(`[data-day="${DAYS[Math.floor(x / COLUMN)]}"]`)!,
-  ];
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
-    this: HTMLElement,
-  ) {
-    return new DOMRect(0, Number.parseFloat(this.style.top) || 0, COLUMN, 0);
-  });
-});
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-  opened.mockClear();
-  document.elementsFromPoint = elementsFromPoint;
-});
-
-const occurrence = (id: string, day: string) =>
-  ({
-    id,
-    accountId: "a",
-    baseEventId: "serie",
-    recurrenceId: `${day}T10:00:00`,
-    calendarIds: { c1: true },
-    title: `Besprechung ${id}`,
-    start: `${day}T10:00:00`,
-    duration: "PT1H",
-  }) as unknown as CalendarEvent;
-const events = [occurrence("e1", DAYS[0]!), occurrence("e2", DAYS[1]!)];
-
-const show = () => {
-  const onMove = vi.fn<(moved: Moved) => void>();
-  const onRender = vi.fn();
-  render(
-    <Profiler id="grid" onRender={onRender}>
-      <WeekGrid
-        days={DAYS}
-        events={events}
-        isInvitation={() => false}
-        canMove={() => true}
-        onMove={onMove}
-      />
-    </Profiler>,
-  );
-  return { onMove, onRender };
-};
-
-const first = () => screen.getByText("Besprechung e1");
-const edge = () => document.querySelector<HTMLElement>(`[data-day="${DAYS[0]}"] [data-resize]`)!;
-const press = (target: HTMLElement, clientY: number, pointerType = "mouse") =>
-  fireEvent.pointerDown(target, { button: 0, pointerType, clientX: 10, clientY });
-const drag = (clientY: number, clientX = 10) => fireEvent.pointerMove(window, { clientX, clientY });
-const release = () => fireEvent.pointerUp(window);
-const preview = () => screen.queryByTestId("drag-preview");
+import { fireEvent, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { toLocal } from "@/lib/jscalendar";
+import {
+  COLUMN,
+  drag,
+  edge,
+  events,
+  first,
+  opened,
+  press,
+  preview,
+  release,
+  show,
+} from "./week-grid-drag-kit";
 
 const DRAGS = [
   { name: "Verschieben", target: first, from: 570, to: 626, shown: "11:00–12:00" },
@@ -196,7 +133,7 @@ describe("Ziehen ohne gemeldetes Loslassen", () => {
     press(first(), 570);
     drag(626);
     // Das Loslassen ging verloren, etwa an einen Systemdialog; danach ein Klick auf einen anderen Termin.
-    const second = () => screen.getByText("Besprechung e2");
+    const second = () => screen.getByText("e2");
     press(second(), 570);
     release();
     fireEvent.click(second());

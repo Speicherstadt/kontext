@@ -1,12 +1,12 @@
 // @vitest-environment node
-/** Die geheime Adresse eines Kalender-Links steht nicht in Caddys Log (deploy/Caddyfile, echter Caddy). */
+/** Geheime Adressen stehen nicht in Caddys Log (deploy/Caddyfile, echter Caddy). */
 import { type ChildProcess, spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, get } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { removeTempDir } from "../dev/temp-dir";
 import { ensureCaddy } from "./caddy-binary";
 
@@ -65,9 +65,34 @@ afterAll(() => {
   removeTempDir(root);
 });
 
-it("keeps a calendar link's secret out of Caddy's log (#871)", async () => {
+/** Die Adresse, wie sie nach der Anfrage im Log steht; `start` ist ihr Anfang ohne Geheimnis. */
+const logged = async (path: string, start: string): Promise<string> => {
+  expect(await status(port, path)).toBe(502);
+  const uri = () => /"uri":"([^"]*)"/.exec(log.slice(log.lastIndexOf(`"uri":"${start}`)))?.[1];
+  await expect.poll(uri).toContain(start);
+  return uri()!;
+};
+
+describe("Caddy's log", () => {
   const secret = "pwzrojmbtmvsiejcc6a3zrpefj";
-  expect(await status(port, `/calfeed/jwilc2t3k0ab-${secret}.ics`)).toBe(502);
-  await expect.poll(() => log).toContain("/calfeed/");
-  expect(log.split("\n").find((line) => line.includes("/calfeed/"))).not.toContain(secret);
+
+  it.each([
+    ["a calendar link (#871)", `/calfeed/jwilc2t3k0ab-${secret}.ics`, "/calfeed/[redacted]"],
+    ["a meeting", `/meet/${secret}`, "/meet/[redacted]"],
+    ["joining a meeting", `/api/meet/${secret}/join`, "/api/meet/[redacted]"],
+    ["an answer to an invitation", `/rsvp?t=${secret}&r=accepted`, "/rsvp?t=[redacted]&r=accepted"],
+    ["an answer with the token last", `/rsvp?r=no&t=${secret}`, "/rsvp?r=no&t=[redacted]"],
+    ["joining a call", `/rtc/v1?x=1&access_token=${secret}`, "/rtc/v1?x=1&access_token=[redacted]"],
+    ["the answer page's own request", `/api/rsvp?t=${secret}`, "/api/rsvp?t=[redacted]"],
+  ])("names %s without its secret", async (_what, path, expected) => {
+    expect(await logged(path, path.slice(0, path.indexOf(secret)).replace(/jwilc.*/, ""))).toBe(
+      expected,
+    );
+  });
+
+  it("keeps other addresses as they are", async () => {
+    expect(await logged("/api/company/edition?x=1&start=2", "/api/company")).toBe(
+      "/api/company/edition?x=1&start=2",
+    );
+  });
 });

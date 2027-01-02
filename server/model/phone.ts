@@ -374,4 +374,5 @@ export const transferSchema = z.union([
   z.object({ to: z.string().min(1).max(64), join: z.boolean().default(false) }),
   z.object({ number: z.string().trim().min(3).max(40) }),
 ]);
+export const recordSchema = z.object({ on: z.boolean() });
 export const noteSchema = z.object({ note: z.string().max(2000) });

@@ -14,6 +14,8 @@ export type ColorChoice = { color: string; name: () => string };
 
 type Props = {
   title: string;
+  /** A line under the title, e.g. whom the change is for. */
+  hint?: string;
   nameLabel: string;
   name: string;
   color?: string;
@@ -22,7 +24,15 @@ type Props = {
   onClose: () => void;
 };
 
-export const NameDialog = ({ title, nameLabel, colors, onSave, onClose, ...start }: Props) => {
+export const NameDialog = ({
+  title,
+  hint,
+  nameLabel,
+  colors,
+  onSave,
+  onClose,
+  ...start
+}: Props) => {
   const [name, setName] = useState(start.name);
   const [color, setColor] = useState(start.color);
   const [busy, setBusy] = useState(false);
@@ -42,7 +52,7 @@ export const NameDialog = ({ title, nameLabel, colors, onSave, onClose, ...start
   };
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()} title={title}>
+    <Dialog open onOpenChange={(open) => !open && onClose()} title={title} description={hint}>
       <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
         <Label>
           {nameLabel}

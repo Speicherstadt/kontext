@@ -40,7 +40,7 @@ export const EventSearchResults = ({ words, onPick }: { words: string; onPick: (
   return (
     <ul
       aria-label={m.calendar_search_hits()}
-      className="m-0 flex min-h-0 flex-1 list-none flex-col gap-px overflow-y-auto p-2 max-md:pb-24 md:px-3"
+      className="m-0 flex min-h-0 flex-1 list-none flex-col gap-px overflow-y-auto p-2 max-lg:pb-24 max-lg:scroll-pb-24 md:px-3"
     >
       {hits.length === 0 && !isFetching ? (
         <li className="px-2.5 py-3 text-[13px] text-muted">

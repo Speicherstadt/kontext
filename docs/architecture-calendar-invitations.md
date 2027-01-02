@@ -92,7 +92,7 @@ of every mail it delivers if the sender was signed in (`crates/email/src/message
 to arrive. They then accept in the calendar as before.
 
 **Yes / No / Maybe** in the mail lead to `/rsvp?t=<token>&r=<antwort>`, a Kontext page without sign-in
-(`src/features/calendar/rsvp-page.tsx`).
+(`src/features/calendar/rsvp-page.tsx`). Caddy leaves the token out of its log (`deploy/Caddyfile`).
 
 - **Token:** the server signs it (`/api/invitations/links`, only for the organizer, who can read the event
   with their own token): HMAC-SHA-256 with a key derived from `BETTER_AUTH_SECRET`, for one account, one

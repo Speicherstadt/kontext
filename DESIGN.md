@@ -103,8 +103,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Bildschirm, der einen anderen auf- und zuklappt, übernimmt dessen Gerüst; `e2e/phone-folders.spec.ts` misst es.
 - **Scrollbar:** dünn in `--border` (`scrollbar-width: thin`).
 - **Klickzeiger:** Buttons und jedes `label` mit einer aktiven Checkbox oder einem aktiven Radio zeigen ihn über
-  `src/styles.css`, beim Label auch über dem Text, der mitschaltet; nie `cursor-pointer` von Hand an solchen
-  Labels.
+  `src/styles.css`, beim Label auch über dem Text, der mitschaltet; ebenso das Label einer aktiven Auswahl
+  (`Select`), um sie herum oder mit `htmlFor` direkt davor. Labels von Text-, Datums- und Zeitfeldern zeigen ihn
+  nicht, in diese Felder tippt man. Nie `cursor-pointer` von Hand an solchen Labels.
 - **Keine toten Ränder:** Was wie ein Bedienelement aussieht, reagiert bis an seinen gezeichneten Rand, mit der Maus
   und bei Touch.
     - Eine Zeile, die beim Überfahren aufleuchtet, öffnet überall, nur die Spalte mit dem Kästchen schaltet dieses; der
@@ -115,12 +116,16 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
     - Geprüft in `e2e/click-areas.spec.ts` und `src/design-rules.test.ts`.
 - **Zeiger im Zeitraster:** über freier Zeit der normale Pfeil wie in Kalendern üblich, auch wo ein Klick einen
   Termin anlegt; `grab` über einem verschiebbaren Termin, `row-resize` zum Aufziehen eines Zeitraums und an der
-  Unterkante eines Termins, `grabbing` beim Verschieben. Während gezogen wird, setzt das Raster den Zeiger für alles
-  darin (`draggingClass` in `use-drag.ts`): Der Zeiger fährt dabei über Stunden und andere Termine mit eigenem
-  Zeiger, der gezogene Termin selbst ist ausgeblendet.
-- **Ziehen im Zeitraster:** nur mit der Maus, Touch und Stift scrollen. `Escape` oder ein Abbruch durch den Browser
-  verwerfen es, ohne zu speichern, zu öffnen oder anderes zu schließen (`use-grid-drag.ts`, für Aufziehen,
-  Verschieben und Länge).
+  Unterkante eines Termins, `grabbing` beim Verschieben. Während gezogen wird, gilt der Zeiger auf der ganzen
+  Seite, als Klasse an `<html>` (`DRAGGING_CLASS` in `use-drag.ts`): Die Maus fährt dabei auch über Knöpfe, Stunden
+  und andere Termine mit eigenem Zeiger, der gezogene Termin selbst ist ausgeblendet.
+- **Ziehen im Zeitraster:** nur mit der Maus, Touch und Stift scrollen. `Escape`, ein Abbruch durch den Browser
+  oder ein Wechsel in ein anderes Fenster verwerfen es, ohne zu speichern, zu öffnen oder anderes zu schließen
+  (`use-grid-drag.ts`, für Aufziehen, Verschieben und Länge). Nahe am oberen oder unteren Rand scrollt das Raster
+  mit, mit „Bewegung reduzieren“ in Sprüngen von einer Stunde (`use-edge-scroll.ts`); die
+  Vorschau folgt der Maus nur im sichtbaren Teil, und ihre Uhrzeit bleibt im Blick, wenn der Anfang oben
+  hinausscrollt. Ein Termin lässt sich nicht
+  über Mitternacht schieben: Danach ließe er sich nicht mehr ziehen.
 
 ## Bausteine
 
@@ -188,6 +193,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   einer Warnung wie bei Link-Warnung und riskantem Anhang, ist es selbst die Hauptaktion), zerstörerische Aktionen über
   `leading` ganz links. Fokus kehrt auch bei URL-geöffneten Dialogen zum Auslöser zurück, bei einem Menüeintrag zum
   Knopf des Menüs, außer etwas anderes hat ihn schon; `Escape` schließt bei offener Combobox-Liste zuerst die Liste.
+  Innen sind es rundum 20 px, unten mit Home-Balken so viel, wie er braucht; `safe-bottom` ist für Leisten am
+  Bildschirmrand und ließe nur 8 px.
 - **Mail schreiben (`src/features/mail/composer-actions.tsx`, `composer-keys.ts`):** Tab weicht an drei Stellen von der
   sichtbaren Reihenfolge ab. Vom Betreff geht es gleich in den Text, an der Formatierungsleiste vorbei (Umschalt+Tab
   führt vom Text in die Leiste). Nach dem Text und den Anhängen kommen „Senden“ und „Später senden“, erst dann die Knöpfe

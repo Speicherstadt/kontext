@@ -26,11 +26,20 @@ import type { CalendarRef } from "./queries";
 export type CalendarDialog = "edit" | "share" | "link" | "reminder";
 
 /**
- * Own calendars can be renamed, shared and, but for the standard one, deleted; the reminder is
- * for every calendar one may write to; every calendar can be exported.
+ * Own calendars can be shared and, but for the standard one, deleted; the reminder is for every
+ * calendar one may write to; every calendar can be exported.
+ *
+ * Name und Farbe gelten je Person, auch an einem Kalender, den man nur lesen darf. Nicht so bei
+ * gemeinsamen Postfächern: Stalwart 1.4 legt die Änderung eines Mitglieds auch beim Postfach ab
+ * (`sync_owner_preferences`, crates/groupware/src/calendar/mod.rs), und wer noch nichts Eigenes
+ * gesetzt hat, sieht sie dann. Auch nicht für jemanden, mit dem so ein Kalender nur geteilt ist:
+ * Wird er später Mitglied, geht sein Name mit der nächsten Änderung an die anderen. Und nicht mit
+ * `mayShare`: Das vergibt Kontext nie (lib/sharing.ts), es hat aber ein Administrator von Stalwart,
+ * der in jedem Konto als Mitglied gilt (`is_member`, crates/common/src/auth/access_token.rs).
  */
 export const calendarActions = (calendar: CalendarRef) => ({
-  edit: calendar.isPersonal,
+  edit:
+    calendar.isPersonal || (calendar.ofColleague && calendar.calendar.myRights?.mayShare === false),
   share: calendar.isPersonal,
   reminder: calendar.mayWrite,
   remove: calendar.isPersonal && !calendar.calendar.isDefault,
@@ -96,6 +105,7 @@ export const CalendarDialogs = ({
     return (
       <NameDialog
         title={m.calendar_edit_title({ name: calendar.name })}
+        hint={calendar.isPersonal ? undefined : m.calendar_edit_only_you({ owner: calendar.owner })}
         nameLabel={m.calendar_calendar_name()}
         name={calendar.name}
         color={calendar.color}

@@ -25,7 +25,7 @@ import { calendarColor, eventClass } from "./event-style";
 import { EventTitle } from "./event-title";
 import { eventSearch } from "./queries";
 import { TaskChip } from "./task-chip";
-import { type DragPreview as Dropped, draggingClass, type Moved, useDragEvents } from "./use-drag";
+import { type DragPreview as Dropped, type Moved, useDragEvents } from "./use-drag";
 import { NewSlot, useDragCreate } from "./use-drag-create";
 import { dayTitle } from "./view-title";
 
@@ -42,6 +42,9 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => ({ hour, label: timeLabel(
  */
 const GUTTER = "[scrollbar-gutter:stable]";
 const FIXED_ROW = cn("grid shrink-0 overflow-y-hidden border-b border-border", GUTTER);
+
+/** Unten Platz für „+“ (calendar-page.tsx), am Ende und wenn der Browser zu einem Termin im Fokus scrollt. */
+const SCROLLER = cn("min-h-0 flex-1 overflow-y-auto max-lg:scroll-pb-24 max-lg:pb-24", GUTTER);
 
 /** The line at each full hour; the shading outside working hours draws it too, as it starts on one. */
 const HOUR_LINES = {
@@ -113,11 +116,11 @@ export const WeekGrid = ({
   workHours = DEFAULT_WORK_HOURS,
 }: Props) => {
   const now = useNow();
-  const { preview, dragging, handlers } = useDragEvents(HOUR_HEIGHT, onMove);
-  const dragged = preview ? events.find((event) => eventKey(event) === preview.id) : undefined;
-  const creating = useDragCreate(HOUR_HEIGHT);
-  const today = dateKey(now);
   const scroller = useRef<HTMLDivElement>(null);
+  const { preview, handlers } = useDragEvents(HOUR_HEIGHT, scroller, onMove);
+  const dragged = preview ? events.find((event) => eventKey(event) === preview.id) : undefined;
+  const creating = useDragCreate(HOUR_HEIGHT, scroller);
+  const today = dateKey(now);
 
   // Start where the working day begins.
   const { startHour } = workHours;
@@ -164,11 +167,8 @@ export const WeekGrid = ({
           ))}
         </div>
       ) : null}
-      <div ref={scroller} className={cn("min-h-0 flex-1 overflow-y-auto max-md:pb-24", GUTTER)}>
-        <div
-          className={cn("relative grid", draggingClass(Boolean(creating.slot), dragging))}
-          style={{ gridTemplateColumns: columns }}
-        >
+      <div ref={scroller} className={SCROLLER}>
+        <div className="relative grid" style={{ gridTemplateColumns: columns }}>
           <div className="flex flex-col">
             {HOURS.map(({ hour, label }) => (
               <div
@@ -350,6 +350,8 @@ const EventBlock = ({
       // liegt außerhalb (der Abstand ist breiter als der Rand, sonst ragte sie hinein). Mit diesen Maßen passen Titel, Zeit und Ort genau in eine Stunde.
       className={cn(
         "flex h-full flex-col flex-wrap gap-x-3 overflow-hidden rounded-lg px-2 py-1 text-fg no-underline *:w-full *:shrink-0",
+        // Beim Ziehen bleiben Zeit und Ort oben im Blick; `hidden` hielte sie im Block fest.
+        times && "overflow-clip *:nth-2:sticky *:nth-2:top-1 *:nth-3:sticky *:nth-3:top-[17px]",
         eventClass(invitation),
       )}
     >

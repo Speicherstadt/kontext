@@ -87,8 +87,20 @@ the account it comes from; changing, moving and deleting go to that account.
 
 The name and color of a calendar belong to each person (draft-ietf-jmap-calendars, “per-user
 properties”; Stalwart puts them in the person's settings, `crates/jmap/src/calendar/set/patch.rs`), and so does
-the name of an address book (`crates/jmap/src/addressbook/set/patch.rs`). Kontext still only offers renaming and
-the color for your own calendars and address books.
+the name of an address book (`crates/jmap/src/addressbook/set/patch.rs`).
+
+- **A colleague's calendar:** Kontext offers both, read rights are enough. The first change to any personal
+  setting (name, color, shown or hidden, reminder) copies the name and color the person saw until then into their
+  settings (`preferences_mut`, `crates/groupware/src/calendar/mod.rs`); later changes by the owner no longer reach them.
+- **Calendars of shared mailboxes:** Kontext offers neither. Members count as owners, and Stalwart 1.4 also stores
+  a member's change for the mailbox itself (`sync_owner_preferences`, same file), where members without settings of
+  their own read it. The same happens once someone the calendar was only shared with becomes a member. Kontext
+  therefore goes by the account's type in the directory (`ofColleague`, `src/features/calendar/queries.ts`).
+- **Stalwart administrators** (permission `impersonate`) count as members of every account, so Kontext does not offer
+  it to them for a colleague's calendar either; it recognizes them by `mayShare`, which its own sharing never grants.
+  One gap stays: whoever renames a calendar first and becomes an administrator later passes their name and color on with
+  their next change to it, such as hiding it. Nothing in the rights tells this beforehand.
+- **Address books:** only your own can be renamed.
 
 Moving a contact to another address book means
 replacing its `addressBookIds` with the new one; that only works within one account and only where you may
@@ -113,7 +125,8 @@ the links with the person's token (`src/jmap/calendar-links.ts`). What a link sh
 - **For the whole company,** the administration switches `publishEnable` in `x:Calendar` and reloads the settings
   (`server/company/calendar-links.ts`).
 - **The address** is `/calfeed/<id>-<secret>.ics`. Caddy passes on only files of this form and asks Stalwart for
-  exactly the one it checked; nothing else of Stalwart becomes public.
+  exactly the one it checked; nothing else of Stalwart becomes public. It leaves the file name out of its log
+  (`deploy/Caddyfile`).
 - **The service worker** leaves `/calfeed/` alone; otherwise it would open the app instead of the file.
 
 ### Deputy { #vertretung }
@@ -199,7 +212,7 @@ mails, events and contacts there show after up to 30 seconds:
   next load.
 - Birthdays and Tasks due are not calendars and stay per device.
 - For the calendars of shared mailboxes, Stalwart 1.0.1 takes over one member's settings on another member's
-  next `Calendar/set` (`inherit_owner_preferences`): if Anna changes the color, sharing or reminder of
+  next `Calendar/set` (`inherit_owner_preferences`): if Anna changes the reminder of
   info@'s calendar, which Jonas has hidden, it would be hidden for her too. That is why every change sends
   along your own `isVisible` (`withOwnVisibility`).
 

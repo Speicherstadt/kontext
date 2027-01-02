@@ -8,6 +8,10 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Calendar: while you drag in the day and week view, the hours scroll along at the top and bottom edge, and the preview
+  follows the mouse wheel. The pointer for dragging stays on the whole page until you let go (#690).
+- Caddy's log leaves out the secret part of addresses: links to calendars and video meetings, answers to
+  invitations and the token for joining a call. **Upgrade** Reload Caddy.
 - Short texts beside “Assigned to me”, “My key” and the like no longer address you: “No open mails” instead of “No open
   mails for you”, “since the last visit” instead of “since your last visit”. In the bell, “New for you” is now
   “Newly assigned”.
@@ -35,6 +39,10 @@ Versions without an entry are left out.
 - Mail on the phone: while you write, you see your text above the keyboard again. Addresses and subject scroll away
   with it, “Send” and the attached files stay, and the formatting bar is one row that scrolls sideways. Before, a
   reply could leave no room for the text at all (#849).
+- Calendar on a tablet held upright or in a narrow window: “New event” is now the “+” at the bottom right, as on the
+  phone. Before, no button was visible there (#689).
+- Calendar with the keyboard: on the phone and in a narrow window, an event you reach with Tab is no longer partly hidden
+  behind the “+” (#893).
 - **Upgrade** Stalwart 1.4.0: make a backup, then raise `STALWART_VERSION=1.4.0` in `deploy/.env` (Quadlet:
   `Image=…/stalwart:v1.4.0`) with this release, not before (installation guide, "Stalwart 1.4.0"). Only the links
   below need `STALWART_UPDATE_ROLE_PERMISSIONS=true`; once it was used, there is no way back to 1.3.2 without the backup.
@@ -47,6 +55,8 @@ Versions without an entry are left out.
   (installation guide, "Links for people outside").
 - Calendar: with Stalwart 1.4.0, saving an appointment keeps the organizer's own “tentative” or “declined”, and
   importing a file counts an appointment that is already there as skipped, not as failed.
+- Calendar: “Today” and its key T bring the small month in the sidebar back to today, too. Before, it stayed on the
+  month you had paged to if today was already selected.
 - Team chat by keyboard: after editing a message or “Turn into task”, the focus is back on the message's
   “Message actions” button instead of at the top of the page. On the phone, a thread opens with the focus on
   “Back to conversation”. In every area, closing a dialog opened from a “…” menu returns the focus to the menu's
@@ -73,6 +83,11 @@ Versions without an entry are left out.
   server restarted. It also looks when you switch back to its window.
 - Updates: if a new version could not be installed, for example because the server was restarting, an open app still
   announces it once a later attempt works. Before, the notice could stay away until the app was reloaded.
+- Signatures: “Light / Dark” above the preview of an HTML signature shows whether its logo and colors still work in a
+  mail read in the dark theme. The signature itself does not change (#744).
+- S/MIME: node-forge 1.7.0 (was 1.5.0). Opening an encrypted mail no longer tells from the error whether its key was
+  padded correctly, which could have helped to decrypt other mails (GHSA-wvxr-g9gj-rrpp). Malformed certificates are
+  refused more strictly.
 - In the app, company admin is now called **Administration** and has its own icon in the bar on the left, on a phone its
   own entry under “More”. Before, it stood below your personal settings. Old links and bookmarks lead to the new place.
 - Settings: the group names in the overview are larger and darker, and screen readers can jump from one to the next.
@@ -87,6 +102,10 @@ Versions without an entry are left out.
   such as a phone held sideways, they keep that size and the bar scrolls.
 - On phones and tablets, tapping an open selection box again closes it, for example the calendar of a new appointment.
   Before, it opened again at once.
+- Calendar: give a calendar a colleague shared with you your own name and color, even a read-only one; only you see it.
+  Right-click “Tasks due” or “Birthdays” in the sidebar to go to the tasks or the contacts (#542).
+- Dialogs and the phone window: the buttons no longer sit close to the lower edge; there is as much space below them as
+  beside them (#885).
 
 ## 0.2.4 – 2026-12-29
 

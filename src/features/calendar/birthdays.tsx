@@ -3,6 +3,8 @@
  * the address books the user can see (lib/birthdays.ts). Read-only; a click opens the contact.
  * Shown unless switched off under "Meine Kalender" ("birthdays" in the hidden calendars).
  */
+import { Link } from "@tanstack/react-router";
+import { Users } from "lucide-react";
 import { useId, useMemo } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useContacts } from "@/contacts-core/queries";
@@ -54,7 +56,17 @@ export const BirthdaysToggle = ({ menu = false }: { menu?: boolean }) => {
     </label>
   );
   return menu ? (
-    <ShowMenu name={m.calendar_birthdays()} shown={shown} onShown={show} color={CALENDAR_PINK}>
+    <ShowMenu
+      name={m.calendar_birthdays()}
+      shown={shown}
+      onShown={show}
+      color={CALENDAR_PINK}
+      link={
+        <Link to="/contacts">
+          <Users size={16} /> {m.calendar_contacts_open()}
+        </Link>
+      }
+    >
       {row}
     </ShowMenu>
   ) : (

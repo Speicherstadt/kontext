@@ -45,6 +45,10 @@ company logo.
 - One from HTML source is wrapped in `<div data-signature-html>`; the composer keeps that as one closed block
   (`src/mail-core/signature/block.ts`) and shows it in a shadow root, and in a quoted mail the mark is taken off.
   Rules from a `<style>` (Outlook) are written to the elements they apply to (`src/lib/signature-styles.ts`).
+- The preview of the HTML source switches between light and dark (`src/mail-core/signature/frame.ts`). Dark goes through
+  `sanitizeMailHtml(…, { dark: true })` like a mail being read, only for display: source, saved and sent signature stay
+  as they are, and the dark preview cannot be selected, so its colors are never copied into a signature. The editor has
+  no such switch, because there the colors are part of the content.
 - The browser sanitizes it when it is saved, when it is shown and when a mail is written
   (`src/lib/signature-html.ts`); the server checks only the size of the company template.
 - Uploaded and embedded pictures are stored inside it as `data:` URIs; one with a web address stays a link to the

@@ -21,11 +21,13 @@
 		# ({remote_host} war dort leer, caddyhttp/replacer.go).
 		0rtt off
 	}
-	# Die Adresse eines Kalender-Links ist geheim und steht nicht im Log; auch Stalwart schwärzt sie
-	# (crates/http/src/calendar_feed.rs).
+	# Was eine Adresse zum Schlüssel macht, steht nicht im Log: die Datei eines Kalender-Links (wie in
+	# Stalwart, crates/http/src/calendar_feed.rs), der Raum einer Besprechung (/meet/<id>,
+	# server/calls/meet-routes.ts), das Token einer Einladung (?t=, server/invitations/token.ts) und das
+	# zum Beitreten bei LiveKit (/rtc?access_token=, server/calls/livekit.ts).
 	log {
 		format filter {
-			request>uri regexp /calfeed/[^?]+ /calfeed/[redacted]
+			request>uri regexp "(/calfeed/|/meet/|[?&](?:t|access_token)=)[^?&]+" "${1}[redacted]"
 		}
 	}
 }

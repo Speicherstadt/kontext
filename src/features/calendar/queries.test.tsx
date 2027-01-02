@@ -28,7 +28,9 @@ vi.mock("@/auth/session", () => ({
     },
   }),
 }));
-vi.mock("@/directory/queries", () => ({ usePrincipals: () => ({ data: [] }) }));
+// Das Verzeichnis; leer, solange es nicht geladen ist.
+const directory = vi.hoisted(() => ({ data: [] as { id: string; type: string }[] }));
+vi.mock("@/directory/queries", () => ({ usePrincipals: () => directory }));
 
 const read = { mayReadItems: true };
 const lists: Record<string, unknown[]> = {
@@ -49,7 +51,7 @@ const Wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={client}>{children}</QueryClientProvider>
 );
 
-describe("useCalendarRefs: Farben", () => {
+describe("useCalendarRefs", () => {
   beforeEach(() => {
     localStorage.setItem("kontext.hiddenCalendars", "[]");
     server.call.mockImplementation(async (_method, args) => ({
@@ -81,5 +83,21 @@ describe("useCalendarRefs: Farben", () => {
     const { result } = renderHook(() => useCalendarRefs(), { wrapper: Wrapper });
     await waitFor(() => expect(result.current.calendars).toHaveLength(1));
     expect(result.current.calendars[0]!.color).toBe("#ee6c02");
+  });
+
+  it.each([
+    ["einer Person", [{ id: "i", type: "individual" }], true],
+    ["einem gemeinsamen Postfach", [{ id: "i", type: "group" }], false],
+    ["jemandem, den das Verzeichnis noch nicht nennt", [], false],
+  ])("ordnet einen fremden Kalender von %s zu", async (_whose, principals, expected) => {
+    directory.data = principals;
+    const { result } = renderHook(() => useCalendarRefs(), { wrapper: Wrapper });
+    await waitFor(() => expect(result.current.calendars).toHaveLength(6));
+    directory.data = [];
+
+    const ofColleague = (key: string) =>
+      result.current.calendars.find((calendar) => calendar.key === key)?.ofColleague;
+    expect(ofColleague("i:i1")).toBe(expected);
+    expect(ofColleague("a:a1")).toBe(false);
   });
 });
