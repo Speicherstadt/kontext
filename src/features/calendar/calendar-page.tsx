@@ -123,11 +123,28 @@ const isWeek = (view: View): boolean => view === "week" || view === "workweek";
 
 const useIsPhone = (): boolean => useMediaQuery("(max-width: 767px)");
 
+/** „+“ unten rechts, solange die Seitenleiste mit ihrem Knopf fehlt (unter `lg`). */
+const FloatingNewEvent = ({ selected }: { selected: string }) => {
+  const finger = useMediaQuery("(pointer: coarse)");
+  return (
+    // Bei Touch kein Hinweis: Nach Enter im Dialog bliebe er über dem Knopf stehen.
+    <Tooltip label={finger ? undefined : m.calendar_new()} shortcut="newEvent" side="top">
+      <Link
+        to="/calendar"
+        search={(prev) => ({ ...prev, event: "new", start: `${selected}T09:00` })}
+        aria-label={m.calendar_new()}
+        className="fixed right-5 bottom-[calc(6rem+var(--keyboard-height,0px))] z-30 flex size-14 items-center justify-center rounded-2xl bg-primary text-onprimary shadow-lg md:bottom-[calc(1.25rem+var(--keyboard-height,0px))] lg:hidden"
+      >
+        <Plus size={24} />
+      </Link>
+    </Tooltip>
+  );
+};
+
 export const CalendarPage = ({ search }: { search: Search }) => {
   const today = dateKey(new Date());
   const selected = search.date ?? today;
   const phone = useIsPhone();
-  const finger = useMediaQuery("(pointer: coarse)");
   // A phone has no room for five or seven columns: either week becomes the day.
   const chosen = search.view ?? (phone ? "day" : "week");
   const view: View = phone && isWeek(chosen) ? "day" : chosen;
@@ -355,17 +372,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
             {isPending ? <Loading /> : null}
           </>
         )}
-        {/* Bei Touch keiner: Nach Enter im Dialog bliebe er über dem Knopf stehen. */}
-        <Tooltip label={finger ? undefined : m.calendar_new()} shortcut="newEvent" side="top">
-          <Link
-            to="/calendar"
-            search={(prev) => ({ ...prev, event: "new", start: `${selected}T09:00` })}
-            aria-label={m.calendar_new()}
-            className="fixed right-5 bottom-[calc(6rem+var(--keyboard-height,0px))] z-30 flex size-14 items-center justify-center rounded-2xl bg-primary text-onprimary shadow-lg md:bottom-[calc(1.25rem+var(--keyboard-height,0px))] lg:hidden"
-          >
-            <Plus size={24} />
-          </Link>
-        </Tooltip>
+        <FloatingNewEvent selected={selected} />
         <TabBar />
       </main>
       {search.event ? (
