@@ -7,6 +7,7 @@ import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DateInput } from "@/components/ui/date-input";
+import { DialogActions } from "@/components/ui/dialog";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { dateKey } from "@/lib/jscalendar";
@@ -165,14 +166,11 @@ export const VacationForm = ({
           placeholder={m.settings_vacation_message_placeholder()}
         />
       </Label>
-      {problem ? (
-        <p role="alert" className="m-0 text-[13px] text-danger">
-          {problem}
-        </p>
-      ) : null}
-      <Button type="submit" variant="primary" className="self-start" disabled={saving}>
-        {m.contacts_save()}
-      </Button>
+      <DialogActions problem={problem} className="justify-start">
+        <Button type="submit" variant="primary" disabled={saving}>
+          {m.contacts_save()}
+        </Button>
+      </DialogActions>
     </form>
   );
 };

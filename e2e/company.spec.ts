@@ -338,7 +338,10 @@ test.describe("Firmenverwaltung", () => {
     await choose(dialog.getByLabel("Neue Mails weiterleiten an"), "Anna Weber");
     await expect(dialog.getByLabel("Nachricht")).toHaveValue(/Anna Weber \(anna@/);
     await dialog.getByRole("button", { name: "Austritt durchführen" }).click();
-    await dialog.getByRole("button", { name: "Ja, weiter" }).click();
+    await page
+      .getByRole("alertdialog", { name: /^Karl Geht wird gesperrt/ })
+      .getByRole("button", { name: "Austritt durchführen" })
+      .click();
     await expect(
       page.getByRole("status").filter({ hasText: "Austritt von Karl Geht" }),
     ).toBeVisible();

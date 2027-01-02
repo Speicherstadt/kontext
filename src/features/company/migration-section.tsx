@@ -17,7 +17,7 @@ import {
 } from "@/company-core/api";
 import { useCompany, useCompanyChange } from "@/company-core/queries";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { uploadInPieces } from "@/lib/chunked-upload";
@@ -249,19 +249,11 @@ const UploadDialog = ({ company, onClose }: { company: Company; onClose: () => v
             <span className="text-[12px] text-muted">{m.company_migration_upload_keep_open()}</span>
           </div>
         ) : null}
-        {problem ? (
-          <p role="alert" className="m-0 text-[13px] text-danger">
-            {problem}
-          </p>
-        ) : null}
-        <Button
-          type="submit"
-          variant="primary"
-          className="self-end"
-          disabled={!file || percent !== null}
-        >
-          {m.company_migration_start()}
-        </Button>
+        <DialogActions problem={problem}>
+          <Button type="submit" variant="primary" disabled={!file || percent !== null}>
+            {m.company_migration_start()}
+          </Button>
+        </DialogActions>
       </form>
     </Dialog>
   );

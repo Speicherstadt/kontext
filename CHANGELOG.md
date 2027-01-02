@@ -8,6 +8,11 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Dialogs: “Save”, “Cancel” and the other actions stay at the bottom while the content scrolls, e.g. in a new
+  appointment. What is wrong with a form is shown next to them, so you see it without scrolling.
+  For an appointment of a series, the buttons for deleting are now above them, at the end of the details.
+- iPhone: a field you tap in a dialog or form, such as the attendees of an appointment, stays visible above the
+  keyboard. Before, it could end up hidden below it.
 - Calendar: while you drag in the day and week view, the hours scroll along at the top and bottom edge, and the preview
   follows the mouse wheel. The pointer for dragging stays on the whole page until you let go (#690).
 - Caddy's log leaves out the secret part of addresses: links to calendars and video meetings, answers to

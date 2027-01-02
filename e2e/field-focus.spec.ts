@@ -217,11 +217,13 @@ const checkRingInDialog = async (page: Page) => {
       if (!field.matches("input, [role=combobox]")) return {};
       const box = field.getBoundingClientRect();
       const edge = sheet.getBoundingClientRect();
+      // Die Aktionen am Fuß stehen über dem Inhalt: Ein Feld darunter wäre verdeckt.
+      const actions = sheet.querySelector("[data-dialog-actions]")?.getBoundingClientRect();
       const ring = 4;
       return {
         name: field.getAttribute("aria-label") ?? field.id ?? field.tagName,
         above: box.top - ring - edge.top,
-        below: edge.bottom - (box.bottom + ring),
+        below: (actions?.top ?? edge.bottom) - (box.bottom + ring),
       };
     });
     if (!room) break;

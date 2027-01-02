@@ -85,12 +85,7 @@ const ImportDialog = ({ onClose }: { onClose: () => void }) => {
             }}
           />
         </Label>
-        {problem ? (
-          <span role="alert" className="text-[13px] text-danger">
-            {problem}
-          </span>
-        ) : null}
-        <DialogActions>
+        <DialogActions problem={problem}>
           <Button variant="ghost" onClick={onClose}>
             {m.common_cancel()}
           </Button>

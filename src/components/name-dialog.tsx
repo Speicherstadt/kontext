@@ -80,12 +80,7 @@ export const NameDialog = ({
             </div>
           </fieldset>
         ) : null}
-        {problem ? (
-          <p role="alert" className="m-0 text-[13px] text-danger">
-            {problem}
-          </p>
-        ) : null}
-        <DialogActions>
+        <DialogActions problem={problem}>
           <Button type="button" variant="ghost" onClick={onClose}>
             {m.common_cancel()}
           </Button>

@@ -3,6 +3,9 @@
 @import "@fontsource-variable/geist-mono";
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Hoch genug für Aktionen, die in einem Dialog stehen bleiben (dialog.tsx). Darunter, etwa bei 400 % Zoom
+   (1280 × 1024 wird 320 × 256, WCAG 1.4.10), ließen sie dem Inhalt kaum Platz. */
+@custom-variant tall (@media (height >= 20rem));
 /* Touch in einem Behälter, in den nicht alle Einträge der App-Leiste passen (src/shell/app-shell.tsx). Seine
    Höhe zählt, nicht die des Fensters: Die Tastatur am iPad und Hinweise oben nehmen ihr Platz. */
 @custom-variant flat-touch {
@@ -726,6 +729,45 @@
 }
 @utility safe-bottom {
   padding-bottom: max(env(safe-area-inset-bottom), 8px);
+}
+
+/* Höhe eines Dialogs und ab `md` seine Mitte, auf ganze Pixel: Endete er auf einem halben, schnitte der
+   Browser Inhalt und Aktionen dort gemeinsam an, und unter den Aktionen schiene eine Zeile Inhalt durch.
+   Gerade Höhe, weil `-translate-y-1/2` sie halbiert. Ohne `round()` bleibt es beim halben Pixel. */
+@utility dialog-fit {
+  --dialog-space: min(92dvh, calc(var(--app-height, 100dvh) - var(--safe-top) - 8px));
+  --dialog-room: var(--dialog-space);
+  --dialog-middle: calc(var(--app-height, 100dvh) / 2);
+  @supports (width: round(down, 1px, 1px)) {
+    --dialog-room: round(down, var(--dialog-space), 2px);
+    --dialog-middle: round(down, calc(var(--app-height, 100dvh) / 2), 1px);
+  }
+}
+
+/* Die Linie über den Aktionen eines Dialogs (dialog.tsx) zeigt, dass der Inhalt unter ihnen weitergeht,
+   und fehlt, sobald er ganz zu sehen ist. Ein Browser ohne Scroll-Timeline zeigt sie
+   immer, ebenso „Bewegung reduzieren“. */
+@utility dialog-actions-line {
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    /* Rahmen statt Fläche: Mit erzwungenen Farben fielen Hintergründe weg. */
+    border-top: 1px solid var(--border);
+    @supports (animation-timeline: scroll()) {
+      @media (prefers-reduced-motion: no-preference) {
+        opacity: 0;
+        animation: dialog-actions-line linear;
+        animation-timeline: scroll();
+      }
+    }
+  }
+}
+@keyframes dialog-actions-line {
+  from,
+  99% {
+    opacity: 1;
+  }
 }
 
 /* iOS Safari zooms into a focused field whose text is smaller than 16px and stays zoomed in: the

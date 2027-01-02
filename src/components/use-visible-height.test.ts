@@ -98,6 +98,77 @@ describe("useVisibleHeight", () => {
     expect(keyboard).toBe("336px");
   });
 
+  /** Der Fokus liegt im Element, dann kommt die Tastatur; was dabei in Sicht gescrollt wurde. */
+  const scrolledFor = (html: string, height: number) => {
+    document.body.innerHTML = html;
+    const field = document.body.firstElementChild as HTMLElement;
+    field.scrollIntoView = vi.fn();
+    field.focus();
+    expect(document.activeElement).toBe(field);
+    const viewport = Object.assign(new EventTarget(), { height: 844, offsetTop: 0, scale: 1 });
+    vi.stubGlobal("visualViewport", viewport);
+    vi.spyOn(root, "clientHeight", "get").mockReturnValue(844);
+    const { unmount } = renderHook(() => useVisibleHeight());
+    viewport.height = height;
+    viewport.dispatchEvent(new Event("resize"));
+    viewport.dispatchEvent(new Event("scroll"));
+    unmount();
+    document.body.innerHTML = "";
+    return vi.mocked(field.scrollIntoView).mock.calls;
+  };
+
+  it("holt das Feld einmal in Sicht, wenn die Tastatur kommt", () => {
+    expect(scrolledFor("<input>", 508)).toEqual([[{ block: "nearest" }]]);
+    expect(scrolledFor("<textarea></textarea>", 508)).toEqual([[{ block: "nearest" }]]);
+  });
+
+  it("holt das Feld auch in Sicht, wenn erst das Zurückscrollen der Seite die Tastatur zeigt", () => {
+    document.body.innerHTML = "<input>";
+    const field = document.body.firstElementChild as HTMLElement;
+    field.scrollIntoView = vi.fn();
+    field.focus();
+    // Ganz nach oben geschoben: Unter dem sichtbaren Ausschnitt liegt nichts mehr von der Seite.
+    const viewport = Object.assign(new EventTarget(), { height: 508, offsetTop: 336, scale: 1 });
+    vi.stubGlobal("visualViewport", viewport);
+    vi.spyOn(root, "clientHeight", "get").mockReturnValue(844);
+    const { unmount } = renderHook(() => useVisibleHeight());
+    viewport.dispatchEvent(new Event("resize"));
+    expect(field.scrollIntoView).not.toHaveBeenCalled();
+    viewport.offsetTop = 0;
+    viewport.dispatchEvent(new Event("scroll"));
+    expect(root.style.getPropertyValue("--app-height")).toBe("508px");
+    viewport.dispatchEvent(new Event("scroll"));
+    unmount();
+    document.body.innerHTML = "";
+    expect(field.scrollIntoView).toHaveBeenCalledOnce();
+  });
+
+  it("holt in einem langen Textfeld mit Formatierung die Zeile mit der Schreibmarke in Sicht", () => {
+    document.body.innerHTML =
+      '<div contenteditable="true" tabindex="0" data-show-caret><p>Jonas Weber</p><p>Werkstatt</p><p>Kiel</p></div>';
+    const field = document.body.firstElementChild as HTMLElement;
+    field.focus();
+    document.getSelection()?.setPosition(field.children[1]!.firstChild, 4);
+    const shown: (string | null)[] = [];
+    const viewport = Object.assign(new EventTarget(), { height: 844, offsetTop: 0, scale: 1 });
+    vi.stubGlobal("visualViewport", viewport);
+    vi.spyOn(root, "clientHeight", "get").mockReturnValue(844);
+    const { unmount } = renderHook(() => useVisibleHeight());
+    for (const element of [field, ...field.children])
+      element.scrollIntoView = () => shown.push(element.textContent);
+    viewport.height = 508;
+    viewport.dispatchEvent(new Event("resize"));
+    unmount();
+    document.body.innerHTML = "";
+    // Das ganze Feld kann höher sein als der Platz über der Tastatur.
+    expect(shown).toEqual(["Werkstatt"]);
+  });
+
+  it("scrollt nicht ohne Tastatur und nicht im Textfeld mit Formatierung", () => {
+    expect(scrolledFor("<input>", 844)).toEqual([]);
+    expect(scrolledFor('<div contenteditable="true" tabindex="0"></div>', 508)).toEqual([]);
+  });
+
   it("holt die Seite zurück nach oben, wenn Safari sie zum Feld geschoben hat", () => {
     const { appHeight, scrollTo } = phone(508, 100);
     expect(scrollTo).toHaveBeenCalledWith(0, 0);

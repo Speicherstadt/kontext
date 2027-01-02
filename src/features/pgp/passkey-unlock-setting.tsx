@@ -74,12 +74,7 @@ const PassphraseFirst = ({ own, onClose }: { own: OwnKey; onClose: () => void })
             }}
           />
         </Label>
-        {wrong ? (
-          <span role="alert" className="text-[13px] text-danger">
-            {m.pgp_wrong_passphrase()}
-          </span>
-        ) : null}
-        <DialogActions>
+        <DialogActions problem={wrong ? m.pgp_wrong_passphrase() : null}>
           <Button variant="ghost" onClick={onClose}>
             {m.common_cancel()}
           </Button>

@@ -6,6 +6,7 @@ import { CalendarDays, Copy, ListChecks, Lock, MapPin, Repeat, Users, Video } fr
 import { useRef, useState } from "react";
 import { ForeignLink, ForeignLinkGuard } from "@/components/foreign-link";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { DialogActions } from "@/components/ui/dialog";
 import { ItemLink, LinkIcon } from "@/features/links/item-link";
 import { cn } from "@/lib/cn";
 import { DOCUMENTS_ACCOUNT, documentsOfLinks } from "@/lib/document-links";
@@ -214,7 +215,8 @@ export const EventDetails = ({ event, series, onEdit, onDuplicate, onDone }: Pro
           ))}
         </fieldset>
       ) : null}
-      <div className="flex flex-wrap gap-2">
+      {actions.deletion === "series" ? <SeriesDeletion actions={actions} /> : null}
+      <DialogActions className="justify-start">
         {actions.editable ? (
           <Button variant="primary" onClick={onEdit}>
             {m.contacts_edit()}
@@ -233,31 +235,34 @@ export const EventDetails = ({ event, series, onEdit, onDuplicate, onDone }: Pro
           </Button>
         ) : null}
         <div className="flex-1" />
-        <DeleteButtons actions={actions} />
-      </div>
+        {actions.deletion === "single" ? (
+          <Button variant="danger" onClick={() => void actions.removeOne()}>
+            {m.calendar_event_delete()}
+          </Button>
+        ) : null}
+      </DialogActions>
       {task ? <TaskDialog starts={[task]} onClose={() => setTask(null)} /> : null}
     </div>
   );
 };
 
-/** Löschen wie im Menü (event-menu.tsx), ohne Rückfrage: einen Termin, eine Serie oder ab hier. */
-const DeleteButtons = ({ actions }: { actions: ReturnType<typeof useEventActions> }) =>
-  actions.deletion === "series" ? (
-    <>
-      <Button variant="outline" onClick={() => void actions.removeOne()}>
-        {m.calendar_delete_this()}
-      </Button>
-      {actions.removeFollowing ? (
-        <Button variant="outline" onClick={() => void actions.removeFollowing?.()}>
-          {m.calendar_delete_following()}
-        </Button>
-      ) : null}
-      <Button variant="danger" onClick={() => void actions.removeSeries()}>
-        {m.calendar_delete_series()}
-      </Button>
-    </>
-  ) : actions.deletion === "single" ? (
-    <Button variant="danger" onClick={() => void actions.removeOne()}>
-      {m.calendar_event_delete()}
+/**
+ * Löschen wie im Menü (event-menu.tsx), ohne Rückfrage: einen Termin, ab hier oder die Serie. Über den
+ * Aktionen, nicht darin: Mit drei Knöpfen mehr füllte die stehende Leiste am Handy ein Drittel des
+ * Bildschirms.
+ */
+const SeriesDeletion = ({ actions }: { actions: ReturnType<typeof useEventActions> }) => (
+  <div className="flex flex-wrap gap-2">
+    <Button variant="outline" onClick={() => void actions.removeOne()}>
+      {m.calendar_delete_this()}
     </Button>
-  ) : null;
+    {actions.removeFollowing ? (
+      <Button variant="outline" onClick={() => void actions.removeFollowing?.()}>
+        {m.calendar_delete_following()}
+      </Button>
+    ) : null}
+    <Button variant="danger" onClick={() => void actions.removeSeries()}>
+      {m.calendar_delete_series()}
+    </Button>
+  </div>
+);

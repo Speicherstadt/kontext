@@ -52,12 +52,7 @@ export const DeleteEmployeeDialog = ({
       <p className="m-0 text-[14px]" data-testid="delete-notice">
         {noticeOf(outcome, name)}
       </p>
-      {problem ? (
-        <p role="alert" className="m-0 text-[13px] text-danger">
-          {problem}
-        </p>
-      ) : null}
-      <DialogActions>
+      <DialogActions problem={problem}>
         <Button variant="ghost" onClick={onClose}>
           {m.common_cancel()}
         </Button>

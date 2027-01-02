@@ -3,7 +3,7 @@ import { useState } from "react";
 import { type Company, finishSync, type MailSync, runSync } from "@/company-core/api";
 import { useCompanyChange } from "@/company-core/queries";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { LOCALE } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 import { PROVIDERS } from "../../../server/migration/providers";
@@ -98,9 +98,11 @@ export const SyncRow = ({ sync, company }: { sync: MailSync; company: Company })
             {m.company_sync_finished_forward({ address: sync.accountEmail })}
           </p>
           <p className="m-0 text-[14px] text-muted">{m.company_sync_finished_domain()}</p>
-          <Button variant="primary" className="self-end" onClick={() => setDialog(null)}>
-            {m.company_done()}
-          </Button>
+          <DialogActions>
+            <Button variant="primary" onClick={() => setDialog(null)}>
+              {m.company_done()}
+            </Button>
+          </DialogActions>
         </Dialog>
       ) : null}
     </li>

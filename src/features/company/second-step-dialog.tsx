@@ -8,7 +8,6 @@ import { type Employee, resetTwoFactor } from "@/company-core/api";
 import { useCompanyChange } from "@/company-core/queries";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
-import { Problem } from "@/components/ui/problem";
 import { useToast } from "@/components/ui/toast";
 import { m } from "@/paraglide/messages";
 
@@ -83,8 +82,7 @@ export const SecondStepDialog = ({
           <li key={text}>{text}</li>
         ))}
       </ul>
-      <Problem text={problem} />
-      <DialogActions>
+      <DialogActions problem={problem}>
         <Button variant="ghost" onClick={onClose}>
           {m.common_cancel()}
         </Button>

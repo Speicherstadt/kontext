@@ -4,6 +4,7 @@ import { type ReactNode, useInsertionEffect, useRef } from "react";
 import { cn } from "@/lib/cn";
 import { isFocusLost, returnTarget } from "@/lib/focus";
 import { m } from "@/paraglide/messages";
+import { Problem } from "./problem";
 
 type DialogProps = {
   open: boolean;
@@ -39,20 +40,56 @@ const keepOpenForList = (event: KeyboardEvent) => {
 };
 
 /**
+ * Ein Feld hält beim Fokus Abstand zu den Aktionen, so hoch sie gerade sind: Eine Meldung, eine
+ * Rückfrage oder eine zweite Reihe am Handy macht sie höher. Die 8 px lassen Platz für den Fokusring.
+ */
+const keepFieldsAbove = (actions: HTMLElement | null) => {
+  const dialog = actions?.closest<HTMLElement>("[data-dialog]");
+  if (!actions || !dialog) return;
+  const observer = new ResizeObserver(() =>
+    dialog.style.setProperty("--dialog-foot", `${actions.offsetHeight + 8}px`),
+  );
+  observer.observe(actions);
+  return () => observer.disconnect();
+};
+
+/**
  * The footer of a dialog or form: the main action sits at the far right, "Cancel" and other
  * secondary actions to its left (DOM order = visual order, so Tab goes the same way). A
  * destructive or side action such as "Delete" goes in `leading`, at the far left.
+ *
+ * In einem Dialog bleibt sie am unteren Rand stehen, während der Inhalt darüber scrollt; sie ist dort
+ * das letzte Element. Sie deckt den Rand des Dialogs mit ab, sonst schiene der Inhalt daneben durch.
  */
 export const DialogActions = ({
   leading,
+  problem = null,
   className,
   children,
 }: {
   leading?: ReactNode;
+  /** Warum die Aktion nicht ging. Steht hier, weil das Ende des Inhalts weggescrollt sein kann. */
+  problem?: string | null;
   className?: string;
   children: ReactNode;
 }) => (
-  <div className={cn("flex flex-wrap items-center justify-end gap-2", className)}>
+  <div
+    ref={keepFieldsAbove}
+    data-dialog-actions
+    className={cn(
+      "flex flex-wrap items-center justify-end gap-2",
+      // Der Abstand für Felder (--dialog-foot am Dialog) gilt nicht für die Knöpfe hier: Ihr Fokus
+      // scrollte sonst den Inhalt weg, obwohl sie schon zu sehen sind.
+      "in-data-dialog:tall:**:scroll-mb-[calc(-1*var(--dialog-foot,120px))]",
+      "in-data-dialog:tall:dialog-actions-line in-data-dialog:tall:sticky in-data-dialog:bottom-0 in-data-dialog:z-10 in-data-dialog:-mx-5 in-data-dialog:-mt-2 in-data-dialog:bg-bg in-data-dialog:px-5 in-data-dialog:pt-3 in-data-dialog:pb-[max(env(safe-area-inset-bottom),20px)]",
+      className,
+    )}
+  >
+    {problem ? (
+      <div className="basis-full">
+        <Problem text={problem} />
+      </div>
+    ) : null}
     {leading ? <div className="mr-auto flex items-center gap-2">{leading}</div> : null}
     {children}
   </div>
@@ -93,14 +130,17 @@ export const Dialog = ({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="enter-fade fixed inset-0 z-40 bg-black/30" />
         <DialogPrimitive.Content
+          data-dialog
           className={cn(
-            "enter-dialog fixed z-50 flex max-h-[min(92dvh,calc(var(--app-height,100dvh)-var(--safe-top)-8px))] flex-col gap-4 scroll-py-2 overflow-y-auto border border-border bg-bg p-5 shadow-xl outline-none",
+            "enter-dialog dialog-fit fixed z-50 flex max-h-(--dialog-room) flex-col gap-4 scroll-py-2 overflow-y-auto border border-border bg-bg p-5 shadow-xl outline-none",
             // Above the keyboard on a phone: fixed sits on the page, which iOS doesn't shorten.
             "inset-x-0 bottom-[var(--keyboard-height,0px)] rounded-t-2xl",
             // Nicht `safe-bottom`: Das ließe ohne Home-Balken nur 8 px, neben 20 px an den Seiten.
             "pb-[max(env(safe-area-inset-bottom),20px)]",
+            // Den unteren Rand bringen die Aktionen mit; ein Feld hält beim Fokus Abstand zu ihnen.
+            "has-data-dialog-actions:tall:scroll-pb-[var(--dialog-foot,120px)] has-data-dialog-actions:pb-0",
             // Centered in what one sees: a keyboard over the page (tablet) covers its lower part.
-            "md:inset-auto md:top-[calc(var(--app-height,100dvh)/2)] md:left-1/2 md:w-[min(520px,calc(100vw-32px))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl",
+            "md:inset-auto md:top-(--dialog-middle) md:left-1/2 md:w-[min(520px,calc(100vw-32px))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl",
             className,
           )}
           role={role}

@@ -48,6 +48,26 @@ export const fitAboveKeyboard = (
   return { appHeight: visible.height, keyboardHeight: hidden };
 };
 
+/** Das Element um die Schreibmarke; ohne Schreibmarke das ganze Feld. */
+const caretLine = (field: Element): Element => {
+  const caret = document.getSelection()?.anchorNode;
+  const line = caret instanceof Element ? caret : caret?.parentElement;
+  return line && field.contains(line) ? line : field;
+};
+
+/**
+ * Das Feld, in das man tippt, rückt im gekürzten Rahmen (Dialog, Seite) nach: Auf dem iPhone scrollt
+ * niemand dorthin. Safari hat stattdessen die Seite verschoben, und die geht oben wieder zurück.
+ * Eine Mail scrollt im eigenen Rahmen selbst zur Schreibmarke (mail/use-text-in-view.ts); ein anderes
+ * Textfeld mit Formatierung meldet sich mit `data-show-caret`, und die Zeile mit der Schreibmarke rückt
+ * nach.
+ */
+const showFocusedField = () => {
+  const field = document.activeElement;
+  if (field?.matches("input, textarea, select")) field.scrollIntoView({ block: "nearest" });
+  if (field?.matches("[data-show-caret]")) caretLine(field).scrollIntoView({ block: "nearest" });
+};
+
 export const useVisibleHeight = () =>
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -69,12 +89,21 @@ export const useVisibleHeight = () =>
       }
       root.style.setProperty("--keyboard-height", `${fit.keyboardHeight}px`);
     };
+    const appHeight = () => root.style.getPropertyValue("--app-height");
+    const onChange = () => {
+      const before = appHeight();
+      fitToView();
+      // Nur über der Tastatur, und nur wenn sie kommt oder ihre Höhe ändert: Wer danach vom Feld
+      // wegscrollt, bleibt dort. Auch beim Scrollen: Hat Safari die Seite ganz hochgeschoben, zeigt
+      // erst ihr Rückweg, dass etwas verdeckt ist.
+      if (appHeight() && appHeight() !== before) showFocusedField();
+    };
     fitToView();
-    viewport.addEventListener("resize", fitToView);
-    viewport.addEventListener("scroll", fitToView);
+    viewport.addEventListener("resize", onChange);
+    viewport.addEventListener("scroll", onChange);
     return () => {
-      viewport.removeEventListener("resize", fitToView);
-      viewport.removeEventListener("scroll", fitToView);
+      viewport.removeEventListener("resize", onChange);
+      viewport.removeEventListener("scroll", onChange);
       root.style.removeProperty("--app-height");
       root.style.removeProperty("--keyboard-height");
     };

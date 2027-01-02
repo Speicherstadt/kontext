@@ -138,7 +138,13 @@ const useSignatureEditor = (
     extensions: richText({ embedded: true }),
     content,
     editorProps: {
-      attributes: { "aria-label": label, role: "textbox", "aria-multiline": "true" },
+      attributes: {
+        "aria-label": label,
+        role: "textbox",
+        "aria-multiline": "true",
+        // Über der Tastatur des iPhones (components/use-visible-height.ts).
+        "data-show-caret": "",
+      },
       // Aus Word und Outlook kommt neben dem HTML auch ein Bild des Ganzen; das HTML gilt.
       handlePaste: (_view, event) => {
         const files = pictureFiles(event.clipboardData?.files);

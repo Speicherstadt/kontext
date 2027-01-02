@@ -62,13 +62,30 @@ test.describe("Räume und Geräte", () => {
           await entry.click();
           const editDialog = page.getByRole("dialog");
           await editDialog.getByRole("button", { name: "Löschen" }).click();
-          await editDialog
-            .getByRole("button", { name: /Ja|Löschen/i })
-            .last()
-            .click();
+          await page.getByRole("alertdialog").getByRole("button", { name: "Löschen" }).click();
           await expect(entry).toHaveCount(0);
         }
       }
     }
+  });
+
+  test("löscht einen Raum erst nach der Rückfrage", async ({ page }) => {
+    const roomName = unique("Lager");
+    await loginAt(page, "/admin?section=resources");
+    await page.getByRole("button", { name: "Raum oder Gerät anlegen" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Name", { exact: true }).fill(roomName);
+    await dialog.getByLabel("Name vor dem @").fill(`lager-${Date.now().toString(36)}`);
+    await dialog.getByRole("button", { name: "Anlegen", exact: true }).click();
+    const entry = page.getByRole("button", { name: new RegExp(roomName) });
+    await entry.click();
+
+    await dialog.getByRole("button", { name: "Löschen", exact: true }).click();
+    const question = page.getByRole("alertdialog", { name: `„${roomName}“ wirklich löschen?` });
+    await question.getByRole("button", { name: "Abbrechen" }).click();
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Löschen", exact: true }).click();
+    await question.getByRole("button", { name: "Löschen" }).click();
+    await expect(entry).toHaveCount(0);
   });
 });

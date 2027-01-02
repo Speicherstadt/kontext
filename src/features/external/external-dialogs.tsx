@@ -2,10 +2,9 @@
 import { type FormEvent, type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { useHint } from "@/components/ui/field";
 import { Input, Label } from "@/components/ui/input";
-import { Problem } from "@/components/ui/problem";
 import { Select } from "@/components/ui/select";
 import { changeExternalAccount, createExternalAccount } from "@/external-accounts/api";
 import { useExternalChange } from "@/external-accounts/queries";
@@ -198,10 +197,11 @@ export const ConnectDialog = ({ onClose }: { onClose: () => void }) => {
           {allFolders ? m.external_import_existing_all() : m.external_import_existing()}
         </Option>
         <Checking busy={connect.isPending}>{m.company_sync_checking()}</Checking>
-        <Problem text={problem} />
-        <Button type="submit" variant="primary" className="self-end" disabled={connect.isPending}>
-          {m.external_connect()}
-        </Button>
+        <DialogActions problem={problem}>
+          <Button type="submit" variant="primary" disabled={connect.isPending}>
+            {m.external_connect()}
+          </Button>
+        </DialogActions>
       </form>
     </Dialog>
   );
@@ -237,10 +237,11 @@ export const PasswordDialog = ({ id, onClose }: { id: string; onClose: () => voi
           />
         </Label>
         <Checking busy={save.isPending}>{m.company_sync_checking()}</Checking>
-        <Problem text={problem} />
-        <Button type="submit" variant="primary" className="self-end" disabled={save.isPending}>
-          {m.company_sync_save_password()}
-        </Button>
+        <DialogActions problem={problem}>
+          <Button type="submit" variant="primary" disabled={save.isPending}>
+            {m.company_sync_save_password()}
+          </Button>
+        </DialogActions>
       </form>
     </Dialog>
   );

@@ -75,11 +75,11 @@ const RecoveryStep = ({ locked, onDone }: { locked: LockedKey; onDone: () => voi
         <Checkbox checked={kept} onChange={(event) => setKept(event.target.checked)} />
         {m.pgp_recovery_kept()}
       </label>
-      <div className="flex justify-end">
+      <DialogActions>
         <Button variant="primary" disabled={!kept} onClick={onDone}>
           {m.pgp_save_key()}
         </Button>
-      </div>
+      </DialogActions>
     </div>
   );
 };
@@ -175,12 +175,7 @@ const NewKeyDialog = ({ mode, onClose }: { mode: "create" | "import"; onClose: (
               onChange={(event) => setAgain(event.target.value)}
             />
           </Field>
-          {passphrase && problem ? (
-            <p role="alert" className="m-0 text-[13px] text-danger">
-              {problem}
-            </p>
-          ) : null}
-          <DialogActions>
+          <DialogActions problem={passphrase ? problem : null}>
             <Button variant="ghost" onClick={onClose}>
               {m.common_cancel()}
             </Button>
@@ -270,12 +265,7 @@ const PassphraseDialog = ({
             onChange={(event) => setAgain(event.target.value)}
           />
         </Field>
-        {passphrase && problem ? (
-          <p role="alert" className="m-0 text-[13px] text-danger">
-            {problem}
-          </p>
-        ) : null}
-        <DialogActions>
+        <DialogActions problem={passphrase ? problem : null}>
           <Button variant="ghost" onClick={onClose}>
             {m.common_cancel()}
           </Button>
