@@ -66,18 +66,21 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   den Einstellungen den Punkt „Verwaltung“ (`/admin`): Was für alle gilt, steht nicht zwischen den persönlichen
   Einstellungen.
 - **Startseite (`src/features/start/`):** in jeder Breite eine Spalte, je Bereich eine Kachel mit Rahmen in voller
-  Breite, höchstens 1040 px und zentriert; die Fensterbreite ordnet nie um. Am Handy zweizeilige Zeilen wie in der
-  Mailliste (Avatar 28 px, Punkt für Ungelesen, Zeit rechts, getönte Markierte, derselbe Hover), ab `md` eine Zeile
-  (40 px, bei Touch 44 px) mit mehr Angaben: Bild, erste Spalte (160 px, ab `lg` 192 px: wer oder wann), Inhalt, rechts
-  Zeichen und Zeit. Die Spalten stehen in allen Kacheln untereinander (`tile-row.tsx`, ein DOM für beide Breiten). Eine
-  leere Kachel bleibt klein und sagt es in einem Satz, ab `md` neben dem Titel; auch wenn alle leer sind, stehen sie da.
-  Unter Begrüßung und Datum steht in jeder Breite eine eigene Zeile mit 16 px Abstand, 24 px vor der ersten Kachel: was
-  heute ansteht, oder „Alles erledigt“ mit dem nächsten Termin. Sie bleibt einzeilig: Was nicht hineinpasst, fällt hinten
-  weg (Termine, Mails, überfällige Aufgaben, Chats). Anderes Offenes nennt sie nur, wenn sie sonst leer wäre; ihr Platz
-  bleibt immer. Ist alles erledigt, stehen unter den Kacheln drei Knöpfe mit ihrer Taste (neue Mail, Suche, Kürzel), nur
-  mit Maus. Platzhalter sind so viele und so hoch wie die Zeilen beim letzten Besuch: Was nachlädt, verschiebt nichts.
-  Begrüßung und Zeile unter dem Datum warten hinter einem Balken, bis ihr Text feststeht, statt sich vor den Augen zu
-  ändern. Zwischen Ladebild und Seite kommt kein leeres Bild.
+  Breite, höchstens 1040 px und zentriert; die Fensterbreite ordnet nie um.
+  - **Zeilen:** am Handy zweizeilig wie in der Mailliste (Avatar 28 px, Punkt für Ungelesen, Zeit rechts, getönte
+    Markierte, derselbe Hover), ab `md` eine Zeile (40 px, bei Touch 44 px) mit mehr Angaben: Bild, erste Spalte
+    (160 px, ab `lg` 192 px: wer oder wann), Inhalt, rechts Zeichen und Zeit. Die Spalten stehen in den Kacheln
+    untereinander (`tile-row.tsx`, ein DOM für beide Breiten); nur Aufgaben behalten die Zeile ihrer App, ab `md` Titel
+    und Angaben nebeneinander.
+  - **Leere Kachel:** bleibt klein stehen und sagt es in einem Satz, ab `md` neben dem Titel, auch wenn alle leer sind.
+  - **Zeile unter dem Datum:** 16 px Abstand, 24 px vor der ersten Kachel. Sie nennt, was heute ansteht, oder „Alles
+    erledigt“ mit dem nächsten Termin, und bleibt einzeilig: Was nicht hineinpasst, fällt hinten weg (Termine, Mails,
+    überfällige Aufgaben, Chats). Anderes Offenes nennt sie nur, wenn sie sonst leer wäre. Ihr Platz bleibt, solange
+    eine Kachel zu sehen ist.
+  - **Alles erledigt:** unter den Kacheln drei Knöpfe mit ihrer Taste (neue Mail, Suche, Kürzel), nur mit Maus.
+  - **Laden:** Platzhalter sind so viele und so hoch wie die Zeilen beim letzten Besuch: Was nachlädt, verschiebt
+    nichts. Begrüßung und Zeile unter dem Datum warten hinter einem Balken, bis ihr Text feststeht. Zwischen Ladebild
+    und Seite kommt kein leeres Bild.
 - **Aufklappen in der Seitenleiste:** Abschnitte und Ordner mit Unterordnern tragen den Pfeil links in der
   Symbolspalte. Die Kopfzeile des eigenen Postfachs ist `font-semibold`, die der anderen `font-medium`.
 - **Zahlen in der Seitenleiste:** rechtsbündig untereinander, an der Kopfzeile wie an jeder Zeile, mit und ohne „…“.
@@ -276,8 +279,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   aktiv gelten („Alle“ neben „Ungelesen“), braucht er `activeOptions={{ exact: true }}`.
 - **Bewegung** nur an Farbe, Deckkraft und `transform`, nie an Breite, Höhe oder Position. Pulsieren nur, was gerade
   live ist (Anruf, Aufnahme, Tippen, Laden).
-- **Eintritte:** Was auftaucht, kommt ein Stück aus der Richtung, aus der es stammt. Dauer, Kurve und Weg stehen nur in
-  `src/styles.css`; eine Komponente nimmt eine dieser Klassen, nichts Eigenes (geprüft in `src/design-rules.test.ts`).
+- **Eintritte:** Was auftaucht, kommt ein Stück aus der Richtung, aus der es stammt. Dauer, Kurve und Weg legt
+  `src/styles.css` fest; eine Komponente nimmt eine dieser Klassen, nichts Eigenes (geprüft in `src/design-rules.test.ts`).
 
   | Klasse | Wofür | Bewegung |
   | --- | --- | --- |
@@ -291,8 +294,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
     folgt der Mail, dem Kontakt oder der Aufgabe, nicht ihrem Stand. Schließen ist sofort, damit Fokus und Tasten nicht
     warten. Schnelles Blättern (j, k) kommt ohne Bewegung.
   - **Kein leeres Bild:** Am Desktop beginnt der neue Inhalt nie ganz durchsichtig, denn der alte ist sofort weg. Lädt
-    er noch, bleibt der bisherige 150 ms stehen (nicht bedienbar), danach kommt ein Platzhalter in seiner Form
-    (`components/ui/placeholder.tsx`), nie ein bloßes „Lädt …“.
+    eine Mail noch, bleibt die bisherige 150 ms stehen (nicht bedienbar, `use-next-mail.ts`), danach kommt ein
+    Platzhalter in ihrer Form (`mail-placeholder.tsx`). Neue Ansichten zeigen beim Laden einen Platzhalter statt eines
+    bloßen „Lädt …“.
   - **Ruhig bleibt**, was beim Tippen oder Überfahren erscheint (Vorschläge, Tooltips), was in einer Liste dazukommt
     oder geht, und die Auswahlleiste.
 - **Ansichten am Handy** gleiten gemeinsam, 300 ms: Die neue (Mail, Verfasser, Kanal, Kontakt, Aufgabe, Einstellung)

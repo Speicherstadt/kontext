@@ -9,7 +9,8 @@ Versions without an entry are left out.
 ## Unreleased
 
 - Short texts beside “Assigned to me”, “My key” and the like no longer address you: “No open mails” instead of “No open
-  mails for you”, “since the last visit” instead of “since your last visit”. The labels stay as they were.
+  mails for you”, “since the last visit” instead of “since your last visit”. In the bell, “New for you” is now
+  “Newly assigned”.
 - Start page on the PC: one wide tile per area below the other, as on the phone, with more in each line, such as the
   start of a mail or who else is in an event. Tiles no longer change places when the window's width changes, and from
   the second visit on they stay put while something still loads.
