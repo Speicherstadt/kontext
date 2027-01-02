@@ -17,6 +17,7 @@ import { SearchField } from "@/components/search-field";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
+import { Tooltip } from "@/components/ui/tooltip";
 import { useMediaQuery } from "@/components/use-media-query";
 import { useSearchWords } from "@/components/use-search-words";
 import { useMe } from "@/directory/queries";
@@ -353,14 +354,16 @@ export const CalendarPage = ({ search }: { search: Search }) => {
             {isPending ? <Loading /> : null}
           </>
         )}
-        <Link
-          to="/calendar"
-          search={(prev) => ({ ...prev, event: "new", start: `${selected}T09:00` })}
-          aria-label={m.calendar_new()}
-          className="fixed right-5 bottom-[calc(6rem+var(--keyboard-height,0px))] z-30 flex size-14 items-center justify-center rounded-2xl bg-primary text-onprimary shadow-lg md:bottom-[calc(1.25rem+var(--keyboard-height,0px))] lg:hidden"
-        >
-          <Plus size={24} />
-        </Link>
+        <Tooltip label={m.calendar_new()} shortcut="newEvent" side="top">
+          <Link
+            to="/calendar"
+            search={(prev) => ({ ...prev, event: "new", start: `${selected}T09:00` })}
+            aria-label={m.calendar_new()}
+            className="fixed right-5 bottom-[calc(6rem+var(--keyboard-height,0px))] z-30 flex size-14 items-center justify-center rounded-2xl bg-primary text-onprimary shadow-lg md:bottom-[calc(1.25rem+var(--keyboard-height,0px))] lg:hidden"
+          >
+            <Plus size={24} />
+          </Link>
+        </Tooltip>
         <TabBar />
       </main>
       {search.event ? (

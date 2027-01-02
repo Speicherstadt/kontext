@@ -103,6 +103,9 @@ test.describe("Kalender zwischen Handy und Seitenleiste", () => {
       await expect(add.filter({ visible: true }), `${width} px`).toHaveCount(1);
     }
     await page.setViewportSize({ width: 900, height: 900 });
+    await add.filter({ visible: true }).hover();
+    // Vorgelesen wird nur das Kürzel, den Namen trägt der Knopf selbst (tooltip.tsx).
+    await expect(page.getByRole("tooltip")).toHaveText("C");
     await add.filter({ visible: true }).click();
     const dialog = page.getByRole("dialog", { name: "Neuer Termin" });
     await expect(dialog.getByLabel("Titel")).toBeVisible();
