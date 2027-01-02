@@ -72,6 +72,20 @@ describe("ExplainedMark", () => {
     await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeNull());
   });
 
+  it("zeigt den Hinweis wieder, wenn die Maus die Marke schon vor Esc verlassen hat", async () => {
+    render(<ExplainedMark hint={HINT}>Erster Kontakt</ExplainedMark>);
+    const mark = screen.getByRole("button", { name: "Erster Kontakt" });
+    fireEvent.click(mark);
+    await settled();
+    fireEvent.pointerLeave(mark, { pointerType: "mouse" });
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await settled();
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    fireEvent.pointerEnter(mark, { pointerType: "mouse" });
+    fireEvent.pointerMove(mark, { pointerType: "mouse" });
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeNull());
+  });
+
   it("wird mit offenem Hinweis nicht doppelt beschrieben", () => {
     render(<ExplainedMark hint={HINT}>Erster Kontakt</ExplainedMark>);
     const mark = screen.getByRole("button", { name: "Erster Kontakt" });

@@ -111,6 +111,8 @@ export const ExplainedMark = ({
           type="button"
           aria-describedby={hintId}
           onBlur={forget}
+          // Auch beim Kommen: Verließ die Maus die Marke, solange die Erklärung offen war, tat `forget` nichts.
+          onPointerEnter={forget}
           onPointerLeave={forget}
           // Nicht `tap-area` (44 px): Marken brechen übereinander um, ihre Flächen überlappten, und ein
           // Tipp träfe die Nachbarin. So sind es 26 px (WCAG 2.5.8: 24), bei 8 px Zeilenabstand (gerechnet ab der Innenkante des Rahmens).
