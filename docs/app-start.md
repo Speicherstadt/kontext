@@ -17,7 +17,7 @@ Kontext opens with “Start”: one page with what is waiting for you, one tile 
 
 | Tile | What it shows |
 | --- | --- |
-| Today's appointments | time and place; below them invitations that still need your answer |
+| Today's appointments | time and place, or your next appointment if there is none left today; below them invitations that still need your answer |
 | New mails | from all your inboxes, and how many came since your last visit on this device |
 | Tasks | overdue ones first and in red, then today's and the next ones |
 | Assigned to me | open mails colleagues gave you in shared mailboxes |
@@ -32,7 +32,7 @@ Kontext opens with “Start”: one page with what is waiting for you, one tile 
 - **A click** on an entry opens exactly that; a tile's heading leads to everything in that area.
 - **Live:** new things appear without reloading. If an area does not answer, its tile says so and offers “Try again”.
 - **The line under the date** counts what is due: appointments, new mails, overdue tasks and unread chats, as many as fit. If there is none of these, it names what else is open, such as invitations or missed calls.
-- **Nothing waiting:** the tiles stay, and the line under the date says “All done” and names your next appointment. On a computer, buttons below the tiles start a new mail, search everything and show the shortcuts, each with its key.
+- **Nothing waiting:** the tiles stay, and the line under the date says “All done”. On a computer, buttons below the tiles start a new mail, search everything and show the shortcuts, each with its key.
 
 ### Choose the tiles { #tiles }
 

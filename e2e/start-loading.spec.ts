@@ -3,6 +3,7 @@
  * welcher Reihenfolge auch geantwortet wird.
  */
 import { expect, type Page, test } from "@playwright/test";
+import { berlinDay } from "./berlin";
 import { loginAt, personalAccountId, unique } from "./helpers";
 
 type Frame = { tiles: string; bar: string; line: string; greeting: string; text: string };
@@ -87,6 +88,16 @@ for (const where of ["am Desktop", "am Handy @phone"]) {
   test(`bleibt ruhig, wenn die Postfächer nacheinander antworten ${where}`, async ({ page }) => {
     const own = `"accountId":"${await personalAccountId("jonas")}"`;
     await loadsCalmly(page, "jonas", [{ path: /\/jmap/, ms: 600, holds: ["Email/query", own] }]);
+  });
+
+  test(`hält dem nächsten Termin den Platz frei, wenn heute keiner mehr ist ${where}`, async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date(`${berlinDay()}T20:30:00Z`));
+    await loadsCalmly(page, "jonas", [{ path: /\/jmap/, ms: 400, holds: ["CalendarEvent/query"] }]);
+    await expect(
+      page.getByRole("region", { name: "Termine heute" }).getByText("Keine mehr, nächster:"),
+    ).toBeVisible();
   });
 
   test(`nennt Aufgaben nicht kurz erledigt, wenn sie vor der Sitzung da sind ${where}`, async ({

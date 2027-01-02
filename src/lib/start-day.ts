@@ -27,6 +27,15 @@ export const todaysEvents = <T extends { start: Date; end: Date }>(events: T[], 
     .sort((a, b) => a.start.getTime() - b.start.getTime());
 };
 
+/** Der nächste Termin nach heute, wenn heute keiner mehr ist. */
+export const nextEvent = <T extends { start: Date; end: Date }>(
+  events: T[],
+  now: Date,
+): T | undefined =>
+  todaysEvents(events, now).length
+    ? undefined
+    : [...events].sort((a, b) => a.start.getTime() - b.start.getTime())[0];
+
 /**
  * Termine und offene Einladungen in zusammen `rows` Zeilen: Zwei bleiben den Einladungen, sonst
  * verschwände an einem vollen Tag, was auf eine Antwort wartet.

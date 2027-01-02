@@ -73,8 +73,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
     untereinander (`tile-row.tsx`, ein DOM für beide Breiten); nur Aufgaben behalten die Zeile ihrer App, ab `md` Titel
     und Angaben nebeneinander.
   - **Leere Kachel:** bleibt klein stehen und sagt es in einem Satz, ab `md` neben dem Titel, auch wenn alle leer sind.
+    „Termine heute“ zeigt dann den nächsten Termin als Zeile, mit dem Tag und einem Hinweis neben dem Titel; er zählt nicht mit.
   - **Zeile unter dem Datum:** 16 px Abstand, 24 px vor der ersten Kachel. Sie nennt, was heute ansteht, oder „Alles
-    erledigt“ mit dem nächsten Termin, und bleibt einzeilig: Was nicht hineinpasst, fällt hinten weg (Termine, Mails,
+    erledigt“, und bleibt einzeilig: Was nicht hineinpasst, fällt hinten weg (Termine, Mails,
     überfällige Aufgaben, Chats). Anderes Offenes nennt sie nur, wenn sie sonst leer wäre. Ihr Platz bleibt, solange
     eine Kachel zu sehen ist.
   - **Alles erledigt:** unter den Kacheln drei Knöpfe mit ihrer Taste (neue Mail, Suche, Kürzel), nur mit Maus.

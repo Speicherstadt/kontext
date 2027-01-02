@@ -101,6 +101,7 @@ const StartTileView = ({ id, data }: { id: StartTile; data: StartData }) => {
           me={me}
           people={data.people}
           events={data.events}
+          next={data.next}
           invitations={data.invitations}
           state={state}
         />

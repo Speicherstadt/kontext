@@ -3322,7 +3322,7 @@
   "start_no_answer": "Something is missing here: the server is not answering right now.",
   "start_retry": "Try again",
   "start_done": "All done",
-  "start_next": "Next appointment:",
+  "start_next": "None left, next:",
   "start_none": "All tiles are hidden.",
   "start_customize": "Customize start page",
   "start_customize_hint": "Which tiles you see and in what order. Applies to this device.",

@@ -1,6 +1,8 @@
-/** „Termine heute“: was heute noch läuft oder kommt, und Einladungen, die auf Antwort warten. */
+/**
+ * „Termine heute“: was heute noch läuft oder kommt, sonst der nächste Termin, und Einladungen, die auf
+ * Antwort warten.
+ */
 import { Link } from "@tanstack/react-router";
-import { CalendarClock } from "lucide-react";
 import { cn } from "@/lib/cn";
 import {
   addDays,
@@ -37,6 +39,13 @@ const todayTime = ({ start, end, event }: FeedEvent, today: string): string => {
 
 const invitationTime = ({ start, event }: FeedEvent): string =>
   event.showWithoutTime ? dayFormat.format(start) : `${dayFormat.format(start)}, ${clock(start)}`;
+
+/** „Morgen“ sagt mehr als das Datum; danach Wochentag und Datum. */
+const nextTime = (item: FeedEvent, today: string): string => {
+  if (dateKey(item.start) !== addDays(today, 1)) return invitationTime(item);
+  const tomorrow = m.tasks_due_tomorrow();
+  return item.event.showWithoutTime ? tomorrow : `${tomorrow}, ${clock(item.start)}`;
+};
 
 /** Wer eingeladen hat, mit Namen, sonst mit Adresse. */
 const inviter = (event: CalendarEvent): string => {
@@ -127,6 +136,7 @@ export const EventTile = ({
   me,
   people,
   events,
+  next,
   invitations,
   state,
 }: {
@@ -134,10 +144,12 @@ export const EventTile = ({
   me: string;
   people: Person[];
   events: FeedEvent[];
+  /** Der nächste Termin, wenn heute keiner mehr ist. */
+  next?: FeedEvent;
   invitations: FeedEvent[];
   state: TileState;
 }) => {
-  const shown = withInvitations(events, invitations, TILE_ROWS);
+  const shown = withInvitations(next ? [next] : events, invitations, TILE_ROWS);
   const open = invitations.length;
   return (
     <Tile
@@ -149,7 +161,9 @@ export const EventTile = ({
           ? open === 1
             ? m.start_invitations_one()
             : m.start_invitations({ count: open })
-          : null
+          : next
+            ? m.start_next()
+            : null
       }
       all={{ to: "/calendar", search: { date: today } }}
       state={state}
@@ -160,7 +174,7 @@ export const EventTile = ({
           <EventRow
             key={item.key}
             item={item}
-            time={todayTime(item, today)}
+            time={next ? nextTime(item, today) : todayTime(item, today)}
             others={othersIn(item.event, people, me)}
           />
         )),
@@ -177,30 +191,3 @@ export const EventTile = ({
     </Tile>
   );
 };
-
-/** „morgen“ sagt mehr als das Datum; danach Wochentag und Datum. */
-const nextTime = (item: FeedEvent, today: string): string => {
-  if (dateKey(item.start) !== addDays(today, 1)) return invitationTime(item);
-  const tomorrow = m.tasks_due_tomorrow();
-  return item.event.showWithoutTime ? tomorrow : `${tomorrow}, ${clock(item.start)}`;
-};
-
-/**
- * „Nächster Termin: Morgen, 08:30, Heizung prüfen“, wenn sonst nichts ansteht. Was nicht in die Zeile
- * passt, ist gekürzt; am Handy steht ein Zeichen statt der Worte davor.
- */
-export const NextEvent = ({ item, today }: { item: FeedEvent; today: string }) => (
-  <span className="flex min-w-0 items-center gap-1.5">
-    <CalendarClock size={16} aria-hidden="true" className="shrink-0 md:hidden" />
-    <span className="sr-only shrink-0 md:not-sr-only">{m.start_next()}</span>
-    <Link
-      to="/calendar"
-      search={{ date: dateKey(item.start), ...eventSearch(item.event) }}
-      className="tap-area flex min-w-0 font-medium text-fg no-underline hover:underline"
-    >
-      <span className="truncate">
-        {nextTime(item, today)}, {eventTitle(item.event, m.calendar_event_private())}
-      </span>
-    </Link>
-  </span>
-);

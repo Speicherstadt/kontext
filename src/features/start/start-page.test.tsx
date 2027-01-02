@@ -143,6 +143,8 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+const line = () => document.querySelector("header > p")?.textContent;
+
 describe("Startseite", () => {
   it("begrüßt und sagt, wenn nirgends etwas ansteht, und lässt die Kacheln stehen", () => {
     state.current.feed.coming = [
@@ -150,8 +152,8 @@ describe("Startseite", () => {
     ];
     render(<StartPage />);
     screen.getByRole("heading", { level: 1, name: "Guten Morgen, Jonas" });
-    screen.getByText("Alles erledigt");
-    screen.getByRole("link", { name: "Morgen, 08:30, Heizung prüfen" });
+    expect(line()).toBe("Alles erledigt");
+    within(tile("Termine heute")).getByRole("link", { name: /Heizung prüfen/ });
     expect(tiles()).toEqual(["Termine heute", "Neue Mails", "Aufgaben", "Mir zugewiesen", "Chat"]);
     within(tile("Neue Mails")).getByText("Keine neuen Mails.");
   });
@@ -171,7 +173,6 @@ describe("Startseite", () => {
     expect(screen.queryByRole("button", { name: /Alles durchsuchen$/ })).toBeNull();
   });
 
-  const line = () => document.querySelector("header > p")?.textContent;
   const unread = (id: string) => ({
     id,
     kind: "channel",
@@ -399,12 +400,45 @@ describe("Startseite", () => {
     const later = event("e", "Messe", "2026-12-18T07:30:00Z", "2026-12-18T08:30:00Z");
     state.current.feed.coming = [later];
     const { unmount } = render(<StartPage />);
-    screen.getByRole("link", { name: /^Fr\., 18\. Dez\., 08:30, Messe$/ });
+    within(tile("Termine heute")).getByText("Messe");
+    within(tile("Termine heute")).getByText("Fr., 18. Dez., 08:30");
+    within(tile("Termine heute")).getByText("Keine mehr, nächster:");
     unmount();
     const allDay = event("e", "Urlaub", "2026-12-15T23:00:00Z", "2026-12-16T23:00:00Z");
     state.current.feed.coming = [{ ...allDay, event: { ...allDay.event, showWithoutTime: true } }];
     render(<StartPage />);
-    screen.getByRole("link", { name: "Morgen, Urlaub" });
+    within(tile("Termine heute")).getByText("Morgen");
+  });
+
+  it("nennt den nächsten Termin auch, wenn sonst etwas offen ist, aber nicht neben einem von heute", () => {
+    const later = event("e", "Messe", "2026-12-18T07:30:00Z", "2026-12-18T08:30:00Z");
+    state.current.feed.coming = [later];
+    state.current.feed.mails = [mail("1", "Angebot")];
+    state.current.feed.invitations = [
+      event("i", "Abnahme", "2026-12-17T09:00:00Z", "2026-12-17T10:00:00Z"),
+    ];
+    const { unmount } = render(<StartPage />);
+    const rows = () =>
+      within(tile("Termine heute"))
+        .getAllByRole("listitem")
+        .map((row) => row.textContent);
+    expect(rows()).toEqual([expect.stringContaining("Messe"), expect.stringContaining("Abnahme")]);
+    expect(line()).toBe("1 neue Mail");
+    unmount();
+    state.current.feed.coming = [
+      later,
+      event("h", "Heute", "2026-12-15T09:00:00Z", "2026-12-15T10:00:00Z"),
+    ];
+    render(<StartPage />);
+    expect(rows()).toEqual([expect.stringContaining("Heute"), expect.stringContaining("Abnahme")]);
+  });
+
+  it("merkt sich die Zeile des nächsten Termins, damit beim Laden nichts rutscht", () => {
+    state.current.feed.coming = [
+      event("e", "Messe", "2026-12-18T07:30:00Z", "2026-12-18T08:30:00Z"),
+    ];
+    render(<StartPage />);
+    expect(tileRows.get().events).toBe(1);
   });
 
   it("zeigt verpasste Anrufe nur mit Telefonie", () => {

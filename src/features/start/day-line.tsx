@@ -2,7 +2,6 @@
 import { CircleCheck } from "lucide-react";
 import type { StartTile } from "@/lib/start-tiles";
 import { m } from "@/paraglide/messages";
-import { NextEvent } from "./event-tile";
 import { DayLinePlaceholder } from "./tile-placeholder";
 import type { StartData } from "./use-start";
 
@@ -45,17 +44,10 @@ const factsOf = (data: StartData): Fact[] => {
   return main.length ? main : visible(otherFacts(data));
 };
 
-/** „✓ Alles erledigt · Nächster Termin: …“; der Termin ist gekürzt, wenn er nicht in die Zeile passt. */
-const AllDone = ({ data: { next, shown, today } }: { data: StartData }) => (
-  <span className="flex min-w-0 items-center gap-1.5">
+const AllDone = () => (
+  <span className="flex items-center gap-1.5">
     <CircleCheck size={16} aria-hidden="true" className="shrink-0 text-success" />
-    <span className="shrink-0 font-medium text-fg">{m.start_done()}</span>
-    {next && shown.includes("events") ? (
-      <>
-        <span aria-hidden="true">·</span>
-        <NextEvent item={next} today={today} />
-      </>
-    ) : null}
+    <span className="font-medium text-fg">{m.start_done()}</span>
   </span>
 );
 
@@ -65,7 +57,7 @@ const AllDone = ({ data: { next, shown, today } }: { data: StartData }) => (
  */
 export const DayLine = ({ data }: { data: StartData }) => {
   if (data.loading) return <DayLinePlaceholder />;
-  if (data.done) return <AllDone data={data} />;
+  if (data.done) return <AllDone />;
   return (
     // Was nicht mehr in die Zeile passt, bricht als Ganzes um und ist damit nicht zu sehen.
     <span className="flex h-5 flex-wrap overflow-hidden">

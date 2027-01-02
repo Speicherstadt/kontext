@@ -3322,7 +3322,7 @@
   "start_no_answer": "Hier fehlt etwas: Der Server antwortet gerade nicht.",
   "start_retry": "Erneut versuchen",
   "start_done": "Alles erledigt",
-  "start_next": "Nächster Termin:",
+  "start_next": "Keine mehr, nächster:",
   "start_none": "Alle Kacheln sind ausgeblendet.",
   "start_customize": "Startseite anpassen",
   "start_customize_hint": "Welche Kacheln Sie sehen und in welcher Reihenfolge. Gilt auf diesem Gerät.",

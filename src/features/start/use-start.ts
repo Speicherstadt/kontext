@@ -12,6 +12,7 @@ import {
   mailsBesideAssigned,
   missedCalls,
   newSince,
+  nextEvent,
   startTasks,
   todaysEvents,
   unreadChannels,
@@ -46,6 +47,13 @@ const either = (a: SourceState, b: SourceState): SourceState => ({
   isPending: a.isPending || b.isPending,
   noAnswer: a.noAnswer || b.noAnswer,
 });
+
+/**
+ * Ohne Sitzung gibt es noch keine Kalender, die antworten könnten, und niemand weiß, welche Aufgaben
+ * die eigenen sind: Das ist kein leerer Tag.
+ */
+const afterSession = (me: string, state: SourceState): SourceState =>
+  either({ isPending: !me, noAnswer: false }, state);
 
 /**
  * „Neue Mails“ ohne die unter „Mir zugewiesen“. Fehlt diese Kachel (null) oder die Antwort eines
@@ -108,16 +116,14 @@ export const useStart = () => {
   const mails = mailsHere(feed.mails, shown.includes("assigned") ? assigned : null, me);
   const mine = startTasks(tasks, me, now);
   const events = todaysEvents(feed.coming, now);
+  const next = nextEvent(feed.coming, now);
   const calls = missedCalls(phone.calls, now);
   const channels = unreadChannels(chat.channels);
 
-  const session: SourceState = { isPending: !me, noAnswer: false };
   const sources: Record<StartTile, SourceState> = {
-    // Ohne Sitzung gibt es noch keine Kalender, die antworten könnten: Das ist kein leerer Tag.
-    events: either(session, feed.eventState),
+    events: afterSession(me, feed.eventState),
     mails: either(boxes, feed.mailState),
-    // Ebenso: Welche Aufgaben die eigenen sind, sagt erst die Sitzung.
-    tasks: either(session, taskState),
+    tasks: afterSession(me, taskState),
     assigned: either(boxes, assigned),
     calls: { isPending: phone.isPending, noAnswer: phone.noAnswer },
     chat: chat,
@@ -131,7 +137,8 @@ export const useStart = () => {
     chat: channels.length,
   };
   useKeepRows(
-    rowsNow(before, available, sources, counts),
+    // Der nächste Termin nimmt eine Zeile ein, ist aber nichts, was heute ansteht.
+    rowsNow(before, available, sources, { ...counts, events: counts.events + (next ? 1 : 0) }),
     !shown.some((id) => sources[id].isPending),
   );
   const stateOf = (id: StartTile): TileState => ({
@@ -150,7 +157,7 @@ export const useStart = () => {
     stateOf,
     events,
     invitations: feed.invitations,
-    next: [...feed.coming].sort((a, b) => a.start.getTime() - b.start.getTime())[0],
+    next,
     mails,
     /** „20+“, wenn es mehr sind als geladen; „0+“ hieße nichts. */
     mailCount: mails.length && feed.mailState.hasMore ? `${mails.length}+` : mails.length,
