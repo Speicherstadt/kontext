@@ -72,7 +72,7 @@ vi.mock("./channel-menu", () => ({ ChannelMenu: () => null }));
 vi.mock("./confidential", () => ({
   useSeal: () => undefined,
   useOpened: (message: Message) => message,
-  useSealedUrls: () => ({}),
+  useSealedFiles: () => ({}),
 }));
 vi.mock("./message-input", () => ({
   MessageInput: ({ autoFocus }: { autoFocus?: boolean }) => (
