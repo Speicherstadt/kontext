@@ -13,11 +13,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const setup = async ({ failing = false } = {}) => {
+const setup = async ({ failing = false, until = Promise.resolve() } = {}) => {
   const puts: string[] = [];
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     if (init?.method !== "PUT") return Response.json({ name: "Kontext", color: "gray" });
     puts.push(`${url} ${init.body}`);
+    await until;
     return failing
       ? Response.json({ error: "Geht gerade nicht" }, { status: 500 })
       : Response.json(JSON.parse(String(init.body)));
@@ -81,4 +82,16 @@ it("überschreibt mit einer neuen Farbe nicht den Namen, den inzwischen jemand a
   fireEvent.click(await screen.findByRole("button", { name: "Blau" }));
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Speichern" })));
   expect(puts).toEqual([{ name: "Kontext Weber", color: "blue" }]);
+});
+
+it("behält eine Farbe, die jemand wählt, während der Name noch gespeichert wird", async () => {
+  const answer = Promise.withResolvers<void>();
+  const { name, save } = await setup({ until: answer.promise });
+  fireEvent.change(name, { target: { value: "Weber" } });
+  await act(async () => fireEvent.click(save));
+  fireEvent.click(screen.getByRole("button", { name: "Blau" }));
+  await act(async () => answer.resolve());
+  await waitFor(() => expect(show).toHaveBeenCalledWith("Gespeichert"));
+  expect(screen.getByRole("button", { name: "Blau", pressed: true })).toBeTruthy();
+  expect(save.disabled).toBe(false);
 });

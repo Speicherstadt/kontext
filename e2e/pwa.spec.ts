@@ -107,6 +107,21 @@ test.describe("App (PWA)", () => {
     await context.setOffline(false);
   });
 
+  test("heißt ohne Netz, wie der Server sie zuletzt nannte", async ({ page, context }) => {
+    await controlled(page);
+    await page.evaluate(() =>
+      localStorage.setItem("kontext.appIdentity", '{"name":"Kontext Weber","color":"blue"}'),
+    );
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page).toHaveTitle("Kontext Weber");
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute(
+      "href",
+      "/icons/blue/favicon.svg",
+    );
+    await context.setOffline(false);
+  });
+
   test("bietet eine neue Version an und lädt sie erst auf Wunsch", async ({ page }) => {
     await controlled(page);
     const first = await page.evaluate(
