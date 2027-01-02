@@ -5,14 +5,19 @@ import { MenuContent, MenuRoot, MenuTrigger } from "@/components/ui/menu";
 import { ToastProvider } from "@/components/ui/toast";
 import type { People, Presence } from "@/lib/presence";
 import { readingOffline } from "@/lib/reading-offline";
-import { EmployeePresence, PersonAvatar, PresenceText } from "./person-avatar";
+
+import { EmployeeAvatar, EmployeePresence, PersonAvatar, PresenceText } from "./person-avatar";
 import { PresenceBadge } from "./presence-badge";
 import { StatusDialog } from "./status-dialog";
+
 import { StatusItems } from "./status-items";
 
 vi.mock("@/directory/queries", () => ({
   useMe: () => "jonas",
-  usePeople: () => [{ id: "max", email: "max@weber-haustechnik.test" }],
+  usePeople: () => [
+    { id: "max", email: "max@weber-haustechnik.test" },
+    { id: "sandra", email: "sandra@weber.test" },
+  ],
 }));
 vi.mock("@/features/photos/colleague-avatar", () => ({ ColleagueAvatar: () => null }));
 
@@ -23,15 +28,17 @@ const PEOPLE: People = {
   statuses: [{ memberId: "max", mode: "away", until: null }],
 };
 
-const server = { people: PEOPLE, put: vi.fn(), refuses: false };
+const server = { people: PEOPLE, put: vi.fn(), refuses: false, before: Promise.resolve() };
 
 beforeEach(() => {
   server.people = PEOPLE;
   server.refuses = false;
+  server.before = Promise.resolve();
   server.put.mockClear();
   vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) => {
     if (init?.method !== "PUT") return Response.json(server.people);
     server.put(JSON.parse(String(init.body)));
+    await server.before;
     return server.refuses
       ? Response.json({ error: "Ungültig" }, { status: 400 })
       : new Response(null, { status: 204 });
@@ -176,6 +183,13 @@ describe("StatusDialog", () => {
   });
 });
 
+describe("EmployeeAvatar", () => {
+  it("finds the person by their address", async () => {
+    show(<EmployeeAvatar email="sandra@weber.test" name="Sandra Weber" size={36} />);
+    expect(await screen.findByTitle("Offline, wird am Handy benachrichtigt")).toBeTruthy();
+  });
+});
+
 describe("StatusItems", () => {
   const openMenu = async () => {
     show(
@@ -188,10 +202,47 @@ describe("StatusItems", () => {
     );
     await screen.findByText("Status: Online");
   };
-  const pickOpenEnded = async (status: string) => {
+  const pick = async (status: string, duration: string) => {
     fireEvent.keyDown(screen.getByRole("menuitem", { name: status }), { key: "ArrowRight" });
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Bis ich es ändere" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: duration }));
   };
+  const pickOpenEnded = (status: string) => pick(status, "Bis ich es ändere");
+
+  it("sends the end of the chosen time", async () => {
+    await openMenu();
+    const before = Date.now();
+    await pick("Abwesend", "1 Stunde");
+    await waitFor(() => expect(server.put).toHaveBeenCalled());
+    const { mode, until } = server.put.mock.calls[0]![0] as { mode: string; until: string };
+    expect(mode).toBe("away");
+    expect(Math.abs(Date.parse(until) - before - 3_600_000)).toBeLessThan(5_000);
+  });
+
+  it("shows the chosen status before the server answers, and the old one if it refuses", async () => {
+    server.refuses = true;
+    show(
+      <>
+        <PersonAvatar id="jonas" name="Jonas" size={24} />
+        <p data-testid="own">
+          <PresenceText id="jonas" />
+        </p>
+        <MenuRoot defaultOpen modal={false}>
+          <MenuTrigger>Menü</MenuTrigger>
+          <MenuContent>
+            <StatusItems />
+          </MenuContent>
+        </MenuRoot>
+      </>,
+    );
+    await screen.findByText("Status: Online");
+    const own = () => screen.getByTestId("own").textContent;
+    const answer = Promise.withResolvers<void>();
+    server.before = answer.promise;
+    await pickOpenEnded("Abwesend");
+    await waitFor(() => expect(own()).toBe(", Abwesend"));
+    answer.resolve();
+    await waitFor(() => expect(own()).toBe(", Online"));
+  });
 
   it("sets a status for as long as chosen", async () => {
     await openMenu();

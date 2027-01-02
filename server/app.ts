@@ -170,13 +170,18 @@ export const createApp = async (env: Env) => {
   // Open like /healthz: the app's public files carry the version too, and their hashed names tell
   // one release from the next, so hiding it here would hide nothing.
   app.get("/api/version", (c) => c.json({ version: packageVersion }));
-  mountSignIn(app, signIn);
+  const session = createSessionInfo(env, auth, grants);
+  const presence = mountPresence(app, { db, hub, gate, session });
+  /** A device came or went: who gets notifications on a phone may have changed. */
+  const devicesChanged = () => void presence.publish().catch(() => undefined);
+  mountSignIn(app, { ...signIn, sessionsEnded: devicesChanged });
   const smimeAuthorities = createAuthorityStore(db);
   const company = env.STALWART_ADMIN_KEY
     ? await mountCompany(app, {
         env,
         adminKey: env.STALWART_ADMIN_KEY,
         signIn,
+        sessionsEnded: devicesChanged,
         categories,
         senderLogos: logos.senderLogos,
         smimeAuthorities,
@@ -185,21 +190,19 @@ export const createApp = async (env: Env) => {
       })
     : null;
   mountSecondStep(app, env, signIn, company?.secondStepSetup ?? null);
-  const session = createSessionInfo(env, auth, grants);
   company?.mountPersonal(session.accountsOf);
   if (company) {
     await mountExternalAccounts(app, { env, db, grants, importer: company.importer, session });
   }
   mountLive(app, hub, session);
   mountMailReaders(app, hub, session);
-  const presence = mountPresence(app, { db, hub, gate, session });
   const pusher = await mountPush(app, {
     env,
     db,
     grants,
     gate,
     infoOf: session.infoOf,
-    changed: () => void presence.publish().catch(() => undefined),
+    changed: devicesChanged,
   });
   const chatStore = createChatStore(db, chat.messages);
   const tasks = createTaskStore(db);

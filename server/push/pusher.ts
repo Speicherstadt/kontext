@@ -24,6 +24,7 @@ export const createPusher = ({
   keys,
   subject,
   send = sendPush,
+  forgotten = () => undefined,
 }: {
   store: PushStore;
   keys: VapidKeys;
@@ -36,6 +37,8 @@ export const createPusher = ({
     subject: string,
     options: { ttl?: number; urgency?: "normal" | "high" },
   ) => Promise<{ status: number }>;
+  /** Runs after a browser was forgotten: nobody is reached there any more. */
+  forgotten?: () => void;
 }): Pusher => ({
   notify: async (memberIds, notice, options) => {
     const targets = await store.targetsOf([...new Set(memberIds)]);
@@ -46,7 +49,9 @@ export const createPusher = ({
             urgency: "high",
             ...options,
           });
-          if (status === 404 || status === 410) await store.remove(target.endpoint);
+          if (status !== 404 && status !== 410) return;
+          await store.remove(target.endpoint);
+          forgotten();
         } catch {
           // Unreachable for now; the next message tries again.
         }

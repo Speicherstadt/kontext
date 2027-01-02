@@ -101,6 +101,9 @@ away, online, phone, offline.
   six hours, at every change and when the server starts.
 - A push subscription only says that the browser once agreed; whether the phone is on, no push
   service tells. An iPad that calls itself a Mac counts as a computer.
+- Signing out, ending a session under “Zugänge” or in the Verwaltung, and a push service that no longer knows
+  the browser all remove the subscription; the server then sends `people` at once. A session that merely
+  expires is noticed with the next `people`.
 - There is no “inactive” after a few minutes: an open app counts as online.
 - While the presence is not known (loading, no network) the app shows no sign.
 

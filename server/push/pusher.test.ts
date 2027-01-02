@@ -40,4 +40,28 @@ describe("pusher", () => {
     expect(await sent()).toEqual([{ urgency: "high" }]);
     expect(await sent({ ttl: 3600 })).toEqual([{ urgency: "high", ttl: 3600 }]);
   });
+
+  it.each([
+    [410, ["removed", "told"]],
+    [404, ["removed", "told"]],
+    [500, []],
+  ])(
+    "forgets a browser the push service no longer knows and tells it (%i)",
+    async (status, done) => {
+      const happened: string[] = [];
+      const store = {
+        targetsOf: async () => [target],
+        remove: async () => happened.push("removed"),
+      };
+      const pusher = createPusher({
+        store: store as unknown as PushStore,
+        keys: { publicKey: "", privateKey: {} },
+        subject: "https://kontext.example",
+        send: async () => ({ status }),
+        forgotten: () => happened.push("told"),
+      });
+      await pusher.notify(["jonas"], notice);
+      expect(happened).toEqual(done);
+    },
+  );
 });

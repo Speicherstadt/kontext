@@ -27,7 +27,12 @@ export const mountPush = async (
   const { env, db, grants } = deps;
   const store = createPushStore(db, deps.gate.open);
   const vapid = await loadVapidKeys(db, await createSealer(env.BETTER_AUTH_SECRET, "web-push"));
-  const pusher = createPusher({ store, keys: vapid, subject: new URL(env.BETTER_AUTH_URL).origin });
+  const pusher = createPusher({
+    store,
+    keys: vapid,
+    subject: new URL(env.BETTER_AUTH_URL).origin,
+    forgotten: deps.changed,
+  });
   const mailWatch = createMailWatch({ env, grants, store, pusher });
   const watchMail = () => void mailWatch.refresh().catch(() => undefined);
   watchMail();

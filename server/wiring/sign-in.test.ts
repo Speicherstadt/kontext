@@ -88,6 +88,14 @@ describe("Sitzungen beenden", () => {
     }
   });
 
+  it("sagt danach Bescheid, auch wenn Dokumente nicht zu erreichen ist", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { db, grants, documents, done } = setup(async () => {}, true);
+    await endSessionsOf(db, grants, documents, LIMIT_MS, () => done.push("Gesagt"))(anna.email);
+    expect(done).toEqual([...ALL.slice(0, 3), "Gesagt", ...ALL.slice(3)]);
+    warn.mockRestore();
+  });
+
   it("gelingt auch, wenn Dokumente nicht zu erreichen ist", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { db, grants, documents, done } = setup(async () => {}, true);
