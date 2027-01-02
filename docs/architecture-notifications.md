@@ -80,9 +80,10 @@ On top of that comes what Stalwart itself reports, under “Shares and changes�
       those stay unread for 30 days (`expungeSchedulingInboxAfter`), in a busy info@ calendar more than a `…/get`
       without ids answers (500, `maxGetResults`).
 
-A click opens the calendar or contacts and deletes the entry with `…/set` `destroy`; Stalwart then hides it
-only for you, on all devices. Both kinds live under their account's key, so push keeps them up to date like
-mail; new ones count toward the dot on the bell.
+A click opens the calendar or contacts and deletes the entry with `…/set` `destroy`, for an event together with its
+older entries that the bell does not show (`clearedWith`); Stalwart then hides it only for you, on all devices. Both
+kinds live under their account's key, so push keeps them up to date like mail; new ones count toward the dot on the
+bell.
 
 ### Badges { #abzeichen }
 
