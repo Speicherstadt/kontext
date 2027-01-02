@@ -188,6 +188,8 @@ up.
   under the keyboard. It moves up by `--keyboard-height` and is at most as tall as the visible part
   (`src/components/ui/dialog.tsx`); from `md` (tablet) on it sits in the middle of `--app-height`, not of the whole
   page.
+- When the keyboard opens, the field you tapped is scrolled into view inside the shortened dialog or page; Safari does
+  not do that itself. Rich text fields follow their cursor on their own (`src/features/mail/use-text-in-view.ts`).
 - Toasts (`toast.tsx`), the app banner (`pwa-status.tsx`) and the “New event” button in the calendar move up by
   `--keyboard-height` too.
 - When zoomed in with two fingers, the page stays as it is.

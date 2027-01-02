@@ -48,6 +48,17 @@ export const fitAboveKeyboard = (
   return { appHeight: visible.height, keyboardHeight: hidden };
 };
 
+/**
+ * Das Feld, in das man tippt, rückt im gekürzten Rahmen (Dialog, Seite) nach: Auf dem iPhone scrollt
+ * niemand dorthin. Safari hat stattdessen die Seite verschoben, und die geht oben wieder zurück.
+ * Textfelder mit Formatierung (`contenteditable`) scrollen selbst zur Schreibmarke
+ * (mail/use-text-in-view.ts).
+ */
+const showFocusedField = () => {
+  const field = document.activeElement;
+  if (field?.matches("input, textarea, select")) field.scrollIntoView({ block: "nearest" });
+};
+
 export const useVisibleHeight = () =>
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -69,11 +80,17 @@ export const useVisibleHeight = () =>
       }
       root.style.setProperty("--keyboard-height", `${fit.keyboardHeight}px`);
     };
+    const onResize = () => {
+      fitToView();
+      // Nur über der Tastatur, und nur wenn sie kommt oder ihre Höhe ändert: Wer danach vom Feld
+      // wegscrollt, bleibt dort.
+      if (root.style.getPropertyValue("--app-height")) showFocusedField();
+    };
     fitToView();
-    viewport.addEventListener("resize", fitToView);
+    viewport.addEventListener("resize", onResize);
     viewport.addEventListener("scroll", fitToView);
     return () => {
-      viewport.removeEventListener("resize", fitToView);
+      viewport.removeEventListener("resize", onResize);
       viewport.removeEventListener("scroll", fitToView);
       root.style.removeProperty("--app-height");
       root.style.removeProperty("--keyboard-height");

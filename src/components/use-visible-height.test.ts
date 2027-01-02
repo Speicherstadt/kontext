@@ -98,6 +98,35 @@ describe("useVisibleHeight", () => {
     expect(keyboard).toBe("336px");
   });
 
+  /** Der Fokus liegt im Element, dann kommt die Tastatur; was dabei in Sicht gescrollt wurde. */
+  const scrolledFor = (html: string, height: number) => {
+    document.body.innerHTML = html;
+    const field = document.body.firstElementChild as HTMLElement;
+    field.scrollIntoView = vi.fn();
+    field.focus();
+    expect(document.activeElement).toBe(field);
+    const viewport = Object.assign(new EventTarget(), { height: 844, offsetTop: 0, scale: 1 });
+    vi.stubGlobal("visualViewport", viewport);
+    vi.spyOn(root, "clientHeight", "get").mockReturnValue(844);
+    const { unmount } = renderHook(() => useVisibleHeight());
+    viewport.height = height;
+    viewport.dispatchEvent(new Event("resize"));
+    viewport.dispatchEvent(new Event("scroll"));
+    unmount();
+    document.body.innerHTML = "";
+    return vi.mocked(field.scrollIntoView).mock.calls;
+  };
+
+  it("holt das Feld einmal in Sicht, wenn die Tastatur kommt", () => {
+    expect(scrolledFor("<input>", 508)).toEqual([[{ block: "nearest" }]]);
+    expect(scrolledFor("<textarea></textarea>", 508)).toEqual([[{ block: "nearest" }]]);
+  });
+
+  it("scrollt nicht ohne Tastatur und nicht im Textfeld mit Formatierung", () => {
+    expect(scrolledFor("<input>", 844)).toEqual([]);
+    expect(scrolledFor('<div contenteditable="true" tabindex="0"></div>', 508)).toEqual([]);
+  });
+
   it("holt die Seite zurück nach oben, wenn Safari sie zum Feld geschoben hat", () => {
     const { appHeight, scrollTo } = phone(508, 100);
     expect(scrollTo).toHaveBeenCalledWith(0, 0);

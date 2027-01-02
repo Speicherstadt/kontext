@@ -1,0 +1,44 @@
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { loginAt } from "./helpers";
+
+/**
+ * Das iPhone legt die Tastatur über die Seite, ohne sie zu kürzen; die App passt sich selbst ein
+ * (use-visible-height.ts). Chromium kennt das nicht, hier verkleinert der Test den sichtbaren
+ * Ausschnitt, wie Safari ihn meldet.
+ */
+const VISIBLE = 500;
+
+const openKeyboard = (page: Page) =>
+  page.evaluate((height) => {
+    Object.defineProperty(window.visualViewport!, "height", { value: height, configurable: true });
+    window.visualViewport!.dispatchEvent(new Event("resize"));
+  }, VISIBLE);
+
+/** Tippt, wo das Feld gerade steht: `tap()` von Playwright scrollte es vorher in die Mitte. */
+const tapInPlace = async (page: Page, field: Locator) => {
+  const box = (await field.boundingBox())!;
+  expect(box.y, "Das Feld läge sonst schon ohne Scrollen über der Tastatur").toBeGreaterThan(
+    VISIBLE,
+  );
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(field).toBeFocused();
+};
+
+test("Termin am iPhone: Das angetippte Feld bleibt über der Tastatur @phone", async ({ page }) => {
+  await loginAt(page, "/calendar?event=new");
+  const dialog = page.getByRole("dialog");
+  const field = dialog.getByLabel("Teilnehmer", { exact: true });
+  await expect(field).toBeInViewport({ ratio: 1 });
+  await dialog.evaluate((sheet) =>
+    Promise.all(sheet.getAnimations().map((motion) => motion.finished)),
+  );
+  await tapInPlace(page, field);
+  await openKeyboard(page);
+
+  await expect.poll(async () => (await dialog.boundingBox())!.height).toBeLessThan(VISIBLE);
+  const actions = (await dialog.locator("[data-dialog-actions]").boundingBox())!;
+  const box = (await field.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual((await dialog.boundingBox())!.y);
+  expect(box.y + box.height, "Feld über den Aktionen").toBeLessThanOrEqual(actions.y);
+  expect(actions.y + actions.height, "Aktionen über der Tastatur").toBeLessThanOrEqual(VISIBLE);
+});

@@ -10,6 +10,8 @@ Versions without an entry are left out.
 
 - Dialogs: “Save”, “Cancel” and the other actions stay at the bottom while the content scrolls, e.g. in a new
   appointment. What is wrong with a form is shown next to them, so you see it without scrolling.
+- iPhone: a field you tap in a dialog or form, such as the attendees of an appointment, stays visible above the
+  keyboard. Before, it could end up hidden below it.
 - Short texts beside “Assigned to me”, “My key” and the like no longer address you: “No open mails” instead of “No open
   mails for you”, “since the last visit” instead of “since your last visit”. In the bell, “New for you” is now
   “Newly assigned”.
