@@ -169,6 +169,47 @@ describe("Startseite", () => {
     expect(screen.queryByRole("button", { name: /Alles durchsuchen$/ })).toBeNull();
   });
 
+  const line = () => document.querySelector("header > p")?.textContent;
+  const unread = (id: string) => ({
+    id,
+    kind: "channel",
+    name: id,
+    members: [],
+    unread: 1,
+    mentions: 0,
+  });
+
+  it("zählt Termine, Mails, überfällige Aufgaben und ungelesene Chats zusammen", () => {
+    state.current.feed.coming = [
+      event("e", "Abnahme", "2026-12-15T09:00:00Z", "2026-12-15T10:00:00Z"),
+    ];
+    state.current.feed.invitations = [
+      event("i", "Richtfest", "2026-12-17T09:00:00Z", "2026-12-17T10:00:00Z"),
+    ];
+    state.current.feed.mails = [mail("1", "Angebot"), mail("2", "Rechnung")];
+    state.current.tasks.tasks = [task("Pumpe", "2026-12-14")];
+    state.current.chat.channels = [unread("a"), unread("b")];
+    render(<StartPage />);
+    expect(line()).toBe("1 Termin, 2 neue Mails, 1 überfällige Aufgabe, 2 ungelesene Chats");
+  });
+
+  it("nennt anderes Offenes nur, wenn die Zeile sonst leer wäre, und erst, wenn alles da ist", () => {
+    state.current.feed.invitations = [
+      event("i", "Richtfest", "2026-12-17T09:00:00Z", "2026-12-17T10:00:00Z"),
+    ];
+    state.current.assigned = { ...state.current.assigned, mails: [mail("1", "Angebot")], total: 3 };
+    state.current.tasks.tasks = [task("Pumpe", "2026-12-16")];
+    state.current.chat.isPending = true;
+    const { rerender } = render(<StartPage />);
+    expect(line()).toBe("");
+    state.current.chat.isPending = false;
+    rerender(<StartPage />);
+    expect(line()).toBe("1 offene Einladung, 3 zugewiesene Mails, 1 Aufgabe");
+    state.current.chat = { ...state.current.chat, channels: [unread("a")] };
+    rerender(<StartPage />);
+    expect(line()).toBe("1 ungelesener Chat");
+  });
+
   it("sagt nicht „Alles erledigt“, solange etwas lädt oder nicht antwortet", () => {
     state.current.tasks.isPending = true;
     const { unmount } = render(<StartPage />);

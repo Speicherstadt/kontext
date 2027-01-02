@@ -3,7 +3,7 @@
  * steht nirgends etwas an, sagt es die Zeile unter der Begrüßung.
  */
 import { useNavigate } from "@tanstack/react-router";
-import { CircleCheck, SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { openHelp } from "@/components/shell/open-help";
 import { openSearch } from "@/components/shell/open-search";
@@ -19,7 +19,8 @@ import { m } from "@/paraglide/messages";
 import { CallTile } from "./call-tile";
 import { ChatTile } from "./chat-tile";
 import { CustomizeDialog } from "./customize-dialog";
-import { EventTile, NextEvent } from "./event-tile";
+import { amount, DayLine } from "./day-line";
+import { EventTile } from "./event-tile";
 import { MailRows } from "./mail-tile";
 import { TaskTile } from "./task-tile";
 import { Tile } from "./tile";
@@ -42,51 +43,6 @@ const GREETINGS = {
 const greeting = (now: Date, name: string): string => {
   const [plain, named] = GREETINGS[dayPart(now)];
   return name ? named({ name }) : plain();
-};
-
-const amount = (
-  count: number | string,
-  one: () => string,
-  many: (input: { count: number | string }) => string,
-) => (count === 1 ? one() : many({ count }));
-
-/** „✓ Alles erledigt · Nächster Termin: …“; der Termin ist gekürzt, wenn er nicht in die Zeile passt. */
-const AllDone = ({ data: { next, shown, today } }: { data: StartData }) => (
-  <span className="flex min-w-0 items-center gap-1.5">
-    <CircleCheck size={16} aria-hidden="true" className="shrink-0 text-success" />
-    <span className="shrink-0 font-medium text-fg">{m.start_done()}</span>
-    {next && shown.includes("events") ? (
-      <>
-        <span aria-hidden="true">·</span>
-        <NextEvent item={next} today={today} />
-      </>
-    ) : null}
-  </span>
-);
-
-/** „3 Termine, 7 neue Mails, 1 überfällige Aufgabe“, nur aus Kacheln, die zu sehen sind. */
-const Facts = ({ data }: { data: StartData }) => {
-  const { shown, events, mails, mailCount, overdue } = data;
-  const facts = [
-    shown.includes("events") && events.length
-      ? amount(events.length, m.start_sum_events_one, m.start_sum_events)
-      : "",
-    shown.includes("mails") && mails.length
-      ? amount(mailCount, m.start_sum_mails_one, m.start_sum_mails)
-      : "",
-  ].filter(Boolean);
-  const late = shown.includes("tasks") && overdue > 0;
-  return (
-    <>
-      {facts.join(", ")}
-      {facts.length && late ? ", " : ""}
-      {late ? (
-        <span className="font-semibold text-danger">
-          {amount(overdue, m.start_sum_overdue_one, m.start_sum_overdue)}
-        </span>
-      ) : null}
-    </>
-  );
 };
 
 const Header = ({ data, onCustomize }: { data: StartData; onCustomize: () => void }) => {
@@ -114,8 +70,8 @@ const Header = ({ data, onCustomize }: { data: StartData; onCustomize: () => voi
       </div>
       {/* Auch leer da, schon beim Laden: Was später darin steht, verschiebt keine Kachel. */}
       {data.shown.length > 0 ? (
-        <p className="m-0 min-h-5 text-[14px] leading-5 text-muted">
-          {data.done ? <AllDone data={data} /> : <Facts data={data} />}
+        <p className="m-0 h-5 text-[14px] leading-5 text-muted">
+          <DayLine data={data} />
         </p>
       ) : null}
     </header>

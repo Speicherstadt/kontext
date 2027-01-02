@@ -72,9 +72,10 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Zeichen und Zeit. Die Spalten stehen in allen Kacheln untereinander (`tile-row.tsx`, ein DOM für beide Breiten). Eine
   leere Kachel bleibt klein und sagt es in einem Satz, ab `md` neben dem Titel; auch wenn alle leer sind, stehen sie da.
   Unter Begrüßung und Datum steht in jeder Breite eine eigene Zeile mit 16 px Abstand, 24 px vor der ersten Kachel: was
-  heute ansteht, oder „Alles erledigt“ mit dem nächsten Termin. Ist sie leer, bleibt ihr Platz. Ist alles erledigt,
-  stehen unter den Kacheln drei Knöpfe mit ihrer Taste (neue Mail, Suche, Kürzel), nur mit Maus. Platzhalter sind
-  so viele und so hoch wie die Zeilen beim letzten Besuch: Was nachlädt, verschiebt nichts.
+  heute ansteht, oder „Alles erledigt“ mit dem nächsten Termin. Sie bleibt einzeilig: Was nicht hineinpasst, fällt hinten
+  weg (Termine, Mails, überfällige Aufgaben, Chats). Anderes Offenes nennt sie nur, wenn sie sonst leer wäre; ihr Platz
+  bleibt immer. Ist alles erledigt, stehen unter den Kacheln drei Knöpfe mit ihrer Taste (neue Mail, Suche, Kürzel), nur
+  mit Maus. Platzhalter sind so viele und so hoch wie die Zeilen beim letzten Besuch: Was nachlädt, verschiebt nichts.
 - **Aufklappen in der Seitenleiste:** Abschnitte und Ordner mit Unterordnern tragen den Pfeil links in der
   Symbolspalte. Die Kopfzeile des eigenen Postfachs ist `font-semibold`, die der anderen `font-medium`.
 - **Zahlen in der Seitenleiste:** rechtsbündig untereinander, an der Kopfzeile wie an jeder Zeile, mit und ohne „…“.
