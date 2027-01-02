@@ -8,6 +8,8 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Caddy's log leaves out the secret part of addresses: links to calendars and video meetings, answers to
+  invitations and the token for joining a call. **Upgrade** Reload Caddy.
 - Short texts beside “Assigned to me”, “My key” and the like no longer address you: “No open mails” instead of “No open
   mails for you”, “since the last visit” instead of “since your last visit”. In the bell, “New for you” is now
   “Newly assigned”.

@@ -113,7 +113,8 @@ the links with the person's token (`src/jmap/calendar-links.ts`). What a link sh
 - **For the whole company,** the administration switches `publishEnable` in `x:Calendar` and reloads the settings
   (`server/company/calendar-links.ts`).
 - **The address** is `/calfeed/<id>-<secret>.ics`. Caddy passes on only files of this form and asks Stalwart for
-  exactly the one it checked; nothing else of Stalwart becomes public.
+  exactly the one it checked; nothing else of Stalwart becomes public. It leaves the file name out of its log
+  (`deploy/Caddyfile`).
 - **The service worker** leaves `/calfeed/` alone; otherwise it would open the app instead of the file.
 
 ### Deputy { #vertretung }
